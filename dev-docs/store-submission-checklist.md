@@ -266,6 +266,10 @@ later, not for approval.
 - [ ] Promo video rebuilt? A new YouTube id. Play takes the full `watch?v=`
       URL (no `youtu.be`, playlist or timestamp params, age restriction or
       ads). The site carries the same id (`#film` in `docs/index.html`).
+      Set the upload's thumbnail to `assets/store/video-thumbnail-1280x720.png`
+      (YouTube Studio → Details → Thumbnail): Play's web listing stretches
+      YouTube's 480x360 copy of it across the top of the page, and a frame
+      picked from the video comes out blurred.
 
 ## Reference
 

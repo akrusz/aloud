@@ -30,5 +30,6 @@ render "$ROOT/assets/share-card.svg"               1200 "$ROOT/docs/assets/aloud
 render "$ROOT/assets/store/feature-graphic.svg"    1024 "$ROOT/assets/store/play-feature-graphic-1024x500.png"
 render "$ROOT/assets/store/video-title-card.svg"   1080 "$ROOT/assets/store/video-title-card.png"
 render "$ROOT/assets/store/video-end-card.svg"     1080 "$ROOT/assets/store/video-end-card.png"
+render "$ROOT/assets/store/video-thumbnail.svg"    1280 "$ROOT/assets/store/video-thumbnail-1280x720.png"
 
 echo "Done."
