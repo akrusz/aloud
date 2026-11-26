@@ -50,10 +50,12 @@ function minimums(): string {
     return sh(`for p in desktop android ios; do printf '%s=%s ' "$p" "$(minver_current "$p" "${REL}")"; done`).stdout.trim();
 }
 
+// Every test starts from no minimum at all, whatever is checked in: copied as
+// it stands, a raised minimum would make the raises below a lowering.
 beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'aloud-minver-'));
     mkdirSync(join(dir, 'ts/server/src'), { recursive: true });
-    copyFileSync(REAL_FILE, join(dir, REL));
+    writeMinimums({ desktop: '0.0.0', android: '0.0.0', ios: '0.0.0' });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -64,6 +66,7 @@ describe('min-version.sh', () => {
     });
 
     it('reads every minimum from the real file', () => {
+        copyFileSync(REAL_FILE, join(dir, REL));
         expect(minimums()).toMatch(/^desktop=\d+\.\d+\.\d+ android=\d+\.\d+\.\d+ ios=\d+\.\d+\.\d+$/);
     });
 
