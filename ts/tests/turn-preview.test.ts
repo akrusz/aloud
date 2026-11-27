@@ -37,12 +37,8 @@ describe('the turn preview', () => {
         preview.final(true);
         // The command judge is out on a short turn: the words stay.
         expect(screen).toEqual([{ text: 'A remark on emptiness', partial: true }]);
-        let seenWhileShowing: Bubble[] = [];
-        preview.replaceWith(() => {
-            seenWhileShowing = [...screen];
-            showTurn('A remark on emptiness.')();
-        });
-        expect(seenWhileShowing).toEqual([]);
+        preview.clear();
+        showTurn('A remark on emptiness.')();
         expect(screen).toEqual([{ text: 'A remark on emptiness.', partial: false }]);
     });
 
@@ -51,6 +47,14 @@ describe('the turn preview', () => {
         preview.partial('I notice', false);
         preview.partial('I notice the breath', false);
         expect(screen).toEqual([{ text: 'I notice the breath', partial: true }]);
+    });
+
+    it("says which passes were the meditator's words", () => {
+        // The session prefetches the command judge on those alone.
+        const { preview } = transcript();
+        expect(preview.partial('I notice', false)).toBe(true);
+        expect(preview.partial('[BLANK_AUDIO]', false)).toBe(false);
+        expect(preview.partial('Notice the breath', true)).toBe(false);
     });
 
     it('keeps the words when a later pass comes back wordless', () => {
@@ -88,9 +92,11 @@ describe('the turn preview', () => {
         expect(screen).toEqual([]);
     });
 
-    it('lets a turn with no preview show its bubble', () => {
+    it('takes down nothing but the preview', () => {
         const { screen, preview, showTurn } = transcript();
-        preview.replaceWith(showTurn('Yes.'));
+        preview.clear();
+        showTurn('Yes.')();
+        preview.clear();
         expect(screen).toEqual([{ text: 'Yes.', partial: false }]);
     });
 });

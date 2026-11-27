@@ -1756,7 +1756,9 @@ export async function mountSessionView(
 
     /** A meditator utterance on screen and in the soak tap (not in history). */
     function showUserTurn(text: string): void {
-        preview.replaceWith(() => appendMessage('user', text));
+        // In one task, so nothing paints between the preview and the bubble.
+        preview.clear();
+        appendMessage('user', text);
         tapTurn('user', 'user', text);
     }
 
@@ -3125,9 +3127,7 @@ export async function mountSessionView(
                             // partial bubble showing the facilitator's sentence
                             // breaks immersion even when the final is dropped.
                             // Non-speech markers ("[NOISES]") show nothing.
-                            const echo = previewIsEcho(event.text, event.startedDuringTts);
-                            preview.partial(event.text, echo);
-                            if (echo || isNonSpeechOnly(event.text)) continue;
+                            if (!preview.partial(event.text, previewIsEcho(event.text, event.startedDuringTts))) continue;
                             commandPrefetch?.note(event.text);
                             if (troubleOnTurns || silenceMode) troublePrefetch.note(event.text);
                         } else if (event.type === 'final') {

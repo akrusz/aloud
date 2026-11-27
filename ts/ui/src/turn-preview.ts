@@ -21,17 +21,17 @@ export interface PreviewBubbles<B> {
 export interface TurnPreview {
     /** A speculative transcript of the turn being heard. `echo`: it reads as
      *  the facilitator's own words, which never show as the meditator's.
-     *  Wordless text leaves what is shown alone: it is not newer words. */
-    partial(text: string, echo: boolean): void;
+     *  Wordless text leaves what is shown alone: it is not newer words. True
+     *  when it was the meditator's words, neither of those. */
+    partial(text: string, echo: boolean): boolean;
     /** The turn's final transcript is in. Kept means the turn goes on to be
-     *  dispatched and the preview stays up until `replaceWith`; not kept (no
-     *  words, the facilitator's echo, the mic muted meanwhile) takes it down. */
+     *  dispatched and the preview stays up until its own bubble goes up;
+     *  not kept (no words, the facilitator's echo, the mic muted meanwhile)
+     *  takes it down. */
     final(kept: boolean): void;
-    /** The turn's own bubble goes up in the preview's place, in one task, so
-     *  nothing paints between the two. */
-    replaceWith(showTurn: () => void): void;
-    /** Take down anything left: a turn dispatched without a bubble of its own
-     *  (a "say that again"), or the loop starting over. */
+    /** Take down anything left: as the turn's own bubble goes up, for a turn
+     *  dispatched without a bubble of its own (a "say that again"), or the
+     *  loop starting over. */
     clear(): void;
 }
 
@@ -43,17 +43,17 @@ export function createTurnPreview<B>(bubbles: PreviewBubbles<B>): TurnPreview {
     };
     return {
         partial(text, echo) {
-            if (echo) return clear();
-            if (isNonSpeechOnly(text)) return;
+            if (echo) {
+                clear();
+                return false;
+            }
+            if (isNonSpeechOnly(text)) return false;
             if (shown === null) shown = bubbles.add(text);
             else bubbles.set(shown, text);
+            return true;
         },
         final(kept) {
             if (!kept) clear();
-        },
-        replaceWith(showTurn) {
-            clear();
-            showTurn();
         },
         clear,
     };
