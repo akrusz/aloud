@@ -6,19 +6,24 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 [mobile-signin-setup.md](mobile-signin-setup.md) (OAuth consoles). Bead
 `meditation-pal-7rh`. Finished steps are deleted, not ticked.
 
-## Where we are (2026-11-20)
+## Where we are (2026-11-27)
 
-- **Android**: Play has granted production access, so open testing is
-  unlocked. The closed test ran from 2.17.0 (approved 2026-10-14) through the
-  Google Group. Signing, the app-signing OAuth client, demo account + App
-  access text, Data Safety, descriptions and promo video are all in. `main`
-  is at 2.20.1 / versionCode 55 in `ts/android/app/build.gradle`;
-  `scripts/android-aab.sh` bumps it.
-- **Beta bonus is on** (`ALOUD_BETA_BONUS_CLIENT_IDS` set on Fly, `bb4k`) and
-  stays on through the open beta.
-- **iOS**: TestFlight 2.17.0, Sign in with Apple works. Never run on an
-  iPhone. No Google sign-in. The App Store listing is filled in but not
-  submitted (section 2 holds what blocks it).
+- **Android**: open beta, public on Play
+  (`https://play.google.com/store/apps/details?id=app.aloud.meditation`),
+  with 2.22.0 live. Production access is granted. `scripts/android-aab.sh`
+  bumps `versionCode` in `ts/android/app/build.gradle`; the repo's count runs
+  two ahead of Play's (two re-releases bumped it without a build), which is
+  harmless.
+- **Beta bonus is on** (`ALOUD_BETA_BONUS_CLIENT_IDS` set on Fly, `bb4k`), at
+  10 credits since 2026-11-21, and stays on through the open beta.
+- **iOS**: external TestFlight, joined from the link on
+  `docs/mobile-beta/index.html`. A dozen or more have signed up and a few have
+  run it (Alex, 2026-11-27). 2.22.0 was uploaded on 2026-11-26. Sign in with
+  Apple works; no Google sign-in. Alex has no iPhone. The App Store listing is
+  filled in but not submitted (section 2 holds what blocks it).
+- **The stores go separately** (Alex, 2026-11-27): Android to production
+  first, selling nothing in the app; iOS follows once it has store-billed
+  packs.
 - **Both**: the model is aloud cloud (sign-in + ☁). Noting defaults to a circle
   of one sound participant: no model, no account. The phone builds sell
   nothing.
@@ -26,184 +31,53 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
   iPhone's speaker (`hi6f`, headphones only), no anonymous
   first session on iPhone web (`2dy1`, native apps unaffected).
 
-## 1. Before the Android open beta
-
-Everything left, in order, written to be followed without the session that
-made it. A step marked (Claude) is one to ask any Claude session for; the
-rest are Alex's. Delete this section once the open test is live.
-
-Where things stand (2026-11-21): the Play Console steps that need no build
-are done (content rating, target audience 13 and up, countries, the
-description; `meditation-pal-p6ml.1`), and Data safety needed no change. `ts/server/`
-changed on 2026-11-21 (the keep-alive route, the badges, the minimum app
-version), and all of it goes out with the release's own server deploy in
-step A. The tour has been run on the phone
-and called ready. Alex called the rest of the phone pass fine or not worth
-holding the release for; what is left of it is under "Nice to have".
-
-Known and parked until after the release, so not a failure in the smoke: the
-opening and closing sounds drop in level partway and sound thinner than the
-promo video (`meditation-pal-grfo`); with Parakeet PICKED, "Harper" and "back"
-said over a tour line are sometimes misheard (a tap always works). Someone who
-never picked hears the tour on GPT (`setupHostedChoice`), though in English
-GPT gets no hint for the names either (`meditation-pal-bpgu`). That is 2.21.0;
-from 2.22.0 a stored Parakeet pick runs as Hybrid, which the setup screen
-hears on GPT.
-
-**A. The release**
-
-- [ ] **Push**: `git push` from `main`. Do not push `pending/open-beta-site`
-      (step C).
-- [ ] (Claude) **"Run the pre-release check"**
-      ([pre-release-checklist.md](pre-release-checklist.md)), or let
-      `scripts/release.sh` run it: due, since the keep-alive, the rebadge and
-      the update screen landed after the last run on 2026-11-21. Its reply
-      now ends with a minimum-version recommendation (Part D); expect none,
-      since no build before this one has the check.
-- [ ] **`scripts/release.sh`** (patch by default, `scripts/release.sh minor`
-      for a minor). It publishes the release, which deploys the server and
-      then the web app. At "Mobile builds" answer `p` for Play only. The
-      bundle lands at
-      `ts/android/app/build/outputs/bundle/release/app-release.aab`.
-- [ ] **Screenshots**, since the setup screen changed:
-      `node scripts/site-screenshots.mjs` for the site (commit and push
-      them). The listing's were shot from `main` on 2026-11-20
-      (`node scripts/store-screenshots.mjs`, the four `<device>/cap-*.png`,
-      uploaded in step B by hand: nothing here uploads to a store); run it
-      again only if the setup, session or noting screen changes before the
-      release.
-- [ ] **Internal testing first** (no review): Play Console → Testing →
-      Internal testing → Create new release → upload the `.aab`. On the
-      phone, uninstall the debug build (same `applicationId`, different key)
-      and install from Play.
-- [ ] **Smoke the Play-installed build**: sign in with Google and see the
-      beta bonus land (if not, the server logs `beta bonus check`, and
-      `eligible: false` means the listed client id isn't the one the build
-      presents); one Exploration session end to end; signed-out noting on the
-      default circle with no sign-in modal (the App access text claims it);
-      no buy button anywhere (Account shows "at aloud.rest/account" as plain
-      text); the app opens with no age screen; change the voice and one
-      setting, close the app and open it again, and both are as left (stored
-      settings changed shape on 2026-11-21 and have never run on a phone); in a hosted
-      session stay quiet for over 5 minutes and speak again, then open that
-      session's calls page in the admin panel: keep-alive rows in the gap
-      and no cold call after it ("Prompt-cache keep-alive" in
-      [ts-server.md](ts-server.md)).
-
-**B. Open testing, in Play Console**
-
-- [ ] **Testing → Open testing → Create new release → Add from library**:
-      the bundle just smoked. Release notes ("What's new"), the feedback
-      email, a tester cap if wanted. On the track's Countries / regions tab,
-      check the same five are off: a testing track follows production's list
-      until "Unsync countries/regions" is clicked.
-- [ ] **Upload the new screenshots** to the listing.
-- [ ] **EU trader status**, if the console asks for it here: **trader**, same
-      contact details as Apple's (section 2). Where Play keeps it has not
-      been looked up.
-- [ ] **Send for review.** The closed track can stay as it is: a tester on
-      both gets whichever track holds the highest versionCode. The beta
-      bonus stays on, at 10 credits since 2026-11-21 (Alex lowered it from
-      40 in the admin panel for the open beta, and `ALOUD_BETA_BONUS_CREDITS`
-      defaults to 10 to match).
-
-**C. When Play approves**
-
-- [ ] **Publish the site copy**: `git cherry-pick pending/open-beta-site`,
-      then `git push`. It holds the hero line and the mobile beta page's
-      Android section in Alex's wording, and waits on a local branch because
-      a push to `docs/` is live at once.
-- [ ] Tell the closed testers and post it.
-
-**D. Afterwards** (Claude, on request)
-
-- [ ] Delete this section and the open-beta reminders in `CLAUDE.md`; close
-      `meditation-pal-k8gf`; delete branch `pending/open-beta-site`. Two quotes
-      in [pre-release-checklist.md](pre-release-checklist.md) Part A then
-      name the closed beta ("iOS and Android are in closed beta", "how to
-      join the Play closed test"): reword them to what the site says.
-- [ ] The agreed simplifications in the setup voice code
-      (`meditation-pal-abp8`).
-- [ ] The sounds' level on Android (`meditation-pal-grfo`, with a lead to
-      try first), the iPhone checks, the 中文 pass and per-language voice
-      picks (`meditation-pal-fz1k`).
-
-**Nice to have on the Play build**, none of it blocking:
-
-- [ ] **"Yes"** (`meditation-pal-cs6y`), the next time a session is run
-      anyway: say "end the session", then a quick, soft "yes" right as the
-      question finishes: the close starts about two seconds later. Again with
-      "yes", a breath, "no, not yet": the session goes on. With "no" the
-      answer comes sooner, and "hmm... yes" still waits the full pause.
-- [ ] **Bluetooth (`4xkx`)**: headphones on, aloud cloud speech recognition,
-      lock ~30s, unlock: the reply is still in the headphones. Then
-      headphones off and on mid-session: the voice moves to the speaker and
-      back.
-- [ ] **Device checks**: a lock/unlock mid-session picks up again at full
-      loudness (`wxj5`); 30 minutes; unplugged, three minutes untouched →
-      screen goes black with "Screen dimmed, tap to brighten" still faintly
-      readable, a tap brings it back (`screen-dim.ts`); speak a few seconds
-      after the facilitator stops → the transcript starts where the sentence
-      does (`0l0w`, `wlp9`).
-- [ ] **Check-ins after quiet (`v85a`)**: with Settings → Developer →
-      "Check-in debug HUD", go quiet at Balanced and read what each ask
-      decided.
-
-## 2. Do later (production and App Store launch)
-
-- [ ] **The house voice.** Alex is researching voice choice (2026-11-21):
-      Harper's setup lines are fine but she sounds a little too sultry,
-      mostly on the first couple. Ask him where that landed before either
-      store's full release.
-
-**Android**
+## 1. Android to production
 
 - [ ] The design push ([design-push.md](design-push.md)), before the wider
       audience.
 - [ ] End the beta bonus (`b73h`): admin panel → Free credits → Beta bonus → 0,
       then remove the code. Granted ☁ stay.
-- [ ] EU trader status: **trader**, same contact details as Apple's (below).
-      Not yet looked up where Play Console keeps it.
+- [ ] EU trader status: **trader**, same contact details as Apple's (section
+      2). Not yet looked up where Play Console keeps it.
 - [ ] Promote to production, roll out (another review, a few days; public
-      reviews open here).
+      reviews open here). On the production track's Countries / regions tab,
+      check the same five are off (see "Both stores").
 - [ ] Then the site's platform line, the README (no mobile mention yet) and the
       store links.
 
-**iOS**
+**Device checks still owed on a Play build**, none of them blocking:
 
-- [ ] **External TestFlight group**: by email or a public link with a cap.
-      Testers need only an Apple ID and the TestFlight app. The first build
-      of a version goes through Beta App Review, about a day.
+- [ ] **Bluetooth (`4xkx`)**: headphones on, aloud cloud speech recognition,
+      lock ~30s, unlock: the reply is still in the headphones. Then
+      headphones off and on mid-session: the voice moves to the speaker and
+      back.
+- [ ] **Lock, length, dimming, first words**: a lock/unlock mid-session picks
+      up again at full loudness (`wxj5`); 30 minutes; unplugged, three minutes
+      untouched → screen goes black with "Screen dimmed, tap to brighten"
+      still faintly readable, a tap brings it back (`screen-dim.ts`); speak a
+      few seconds after the facilitator stops → the transcript starts where
+      the sentence does (`0l0w`, `wlp9`).
+- [ ] **Check-ins after quiet (`v85a`)**: with Settings → Developer →
+      "Check-in debug HUD", go quiet at Balanced and read what each ask
+      decided.
+- [ ] **Stored settings**: change the voice and one setting, close the app
+      and open it again, and both are as left (stored settings changed shape
+      on 2026-11-21).
+- [ ] **The age check** (`meditation-pal-p6ml.9`): the app opens with no age
+      screen and launch is no slower.
+
+## 2. iOS to the App Store
+
 - [ ] **A real iPhone run** (section 3 of
-      [manual-smoke.md](manual-smoke.md)). The dev has no iPhone, so until
-      someone lends one the first external testers are the first hardware.
+      [manual-smoke.md](manual-smoke.md)). A few external testers have run
+      sessions; nobody has walked that section on one, and the dev has no
+      iPhone.
 - [ ] **An iPad or two among the testers.** The build declares iPad
       (`TARGETED_DEVICE_FAMILY = "1,2"`); the simulator showed the desktop
       layout fine at rest. Landscape, resizing and audio are unchecked.
-- [ ] **Store-billed packs** (StoreKit; Play Billing too, but Android's beta
-      doesn't need it). **Required before iOS review**, see "Buying ☁".
-- [ ] **Countries**, both stores (decided 2026-11-20): everywhere the store
-      offers except Brazil, Russia, Belarus, Hong Kong and Macau. Play
-      Console → the track's countries, and App Store Connect → Pricing and
-      Availability. The web app stays reachable everywhere; nothing is
-      blocked by IP.
-      - Brazil (`meditation-pal-p6ml.3`): the ECA Digital presumes a
-        conversational AI is covered and asks for a local legal
-        representative, among other things. Revisit if aloud gains
-        Portuguese.
-      - Russia and Belarus: no Play billing, a data-localization law in
-        Russia, and believed absent from Anthropic's and OpenAI's supported
-        regions (not confirmed).
-      - Hong Kong and Macau: absent from Anthropic's supported regions by a
-        secondary source; OpenAI says offering access outside its list can
-        get an account suspended. A contract risk to the accounts aloud
-        cloud runs on, not a legal one. Revisit when a vendor adds them.
-      - Not yet decided: mainland China on the App Store (Play is not
-        there). Apple asks for an ICP filing, and the same vendor lists
-        leave it out.
-- [ ] **Tax on web credit sales** (`meditation-pal-ga25`): none is collected
-      today. Decide before production; the plan so far is store-billed packs
-      on the phones and Stripe Managed Payments on the web.
+- [ ] **Store-billed packs** (StoreKit). **Required before iOS review**, see
+      "Buying ☁". Play Billing can follow; Android's production launch does
+      not wait for it.
 - [ ] **Declared Age Range**, before 2027-01-01: enable the capability in
       Xcode (App target → Signing & Capabilities), which writes
       `com.apple.developer.declared-age-range` into `App.entitlements` and
@@ -242,7 +116,39 @@ hears on GPT.
       [mobile-signin-setup.md](mobile-signin-setup.md). Apple is already
       offered, so 4.8 is met either way.
 - [ ] Submit for App Store review (a few days). First rename the version
-      record from "1.0" to the build's version (2.17.0 or later).
+      record from "1.0" to the build's version.
+- [ ] Once the listing is live: the update screen's iOS button opens
+      TestFlight and must become the App Store URL (`STORE_LISTING` in
+      `ts/ui/src/views/update-block.ts`).
+
+## 3. Both stores
+
+- [ ] **The house voice.** Alex is researching voice choice (2026-11-21):
+      Harper's setup lines are fine but she sounds a little too sultry,
+      mostly on the first couple. Ask him where that landed before either
+      store's full release.
+- [ ] **Countries**, both stores (decided 2026-11-20): everywhere the store
+      offers except Brazil, Russia, Belarus, Hong Kong and Macau. Play
+      Console → the track's countries, and App Store Connect → Pricing and
+      Availability. The web app stays reachable everywhere; nothing is
+      blocked by IP.
+      - Brazil (`meditation-pal-p6ml.3`): the ECA Digital presumes a
+        conversational AI is covered and asks for a local legal
+        representative, among other things. Revisit if aloud gains
+        Portuguese.
+      - Russia and Belarus: no Play billing, a data-localization law in
+        Russia, and believed absent from Anthropic's and OpenAI's supported
+        regions (not confirmed).
+      - Hong Kong and Macau: absent from Anthropic's supported regions by a
+        secondary source; OpenAI says offering access outside its list can
+        get an account suspended. A contract risk to the accounts aloud
+        cloud runs on, not a legal one. Revisit when a vendor adds them.
+      - Not yet decided: mainland China on the App Store (Play is not
+        there). Apple asks for an ICP filing, and the same vendor lists
+        leave it out.
+- [ ] **Tax on web credit sales** (`meditation-pal-ga25`): none is collected
+      today. Decide before production; the plan so far is store-billed packs
+      on the phones and Stripe Managed Payments on the web.
 
 **Optional**: trademark the stylized "aloud." mark (`lkh`), for takedowns
 later, not for approval.

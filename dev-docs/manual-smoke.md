@@ -17,15 +17,6 @@ per-device STT/TTS quality matrix.
 
 ---
 
-## This release (everything after v2.20.1)
-
-What is left to hear and see before Android goes to open beta is section 1 of
-[store-submission-checklist.md](store-submission-checklist.md), with the
-console and release steps around it. The iPhone checks and the 中文 pass wait
-until after this release. Delete this section once it ships.
-
----
-
 ## 0. Before you start
 
 ```bash

@@ -22,7 +22,7 @@ check each of these still reflects reality:
 - **`docs/index.html`** - hero copy, the modes section, provider list, the
   hero tagline/pun, **OG/Twitter metadata** (title, description, image - the
   meta description carries its own tagline, so it drifts from the hero), and the
-  mobile-status platform line ("iOS and Android are in closed beta").
+  mobile-status platform line ("Android and iOS are in beta").
 - **`docs/privacy/index.html`** - data-flow descriptions, provider examples,
   on-device claims, "last updated" date. "Who runs each aloud cloud model" is a
   table of every hosted facilitator, speech model and voice by who runs it,
@@ -40,7 +40,7 @@ check each of these still reflects reality:
   `ts/ui/src/purchase-channel.ts`), so the page and that string move together.
 - **`docs/support/index.html`** - the App Store support URL: contact, the mic
   (and iOS Speech Recognition) permission paths per platform, account links.
-- **`docs/mobile-beta/index.html`** - how to join the Play closed test and
+- **`docs/mobile-beta/index.html`** - the Play open beta's install link, how to join
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,
   means an edit).
