@@ -101,7 +101,13 @@ these are exposure rather than known blocks):
       layout fine at rest. Landscape, resizing and audio are unchecked.
 - [ ] **Store-billed packs** (StoreKit). **Required before iOS review**, see
       "Buying ☁". Play Billing can follow; Android's production launch does
-      not wait for it.
+      not wait for it. A design with its open decisions is in
+      `meditation-pal-6g32`, unapproved and unbuilt.
+- [ ] **Two console steps with a lead time**, worth starting before the
+      packs are built: the Paid Apps Agreement with banking and a W-9
+      (nothing works until it is Active, the sandbox included), and the
+      Small Business Program (the 15% rate starts 15 days after the end of
+      the fiscal month of approval).
 - [ ] **Declared Age Range**, before 2027-01-01: enable the capability in
       Xcode (App target → Signing & Capabilities), which writes
       `com.apple.developer.declared-age-range` into `App.entitlements` and
@@ -319,6 +325,11 @@ no "add more" or "purchase". Rules as read 2026-10-10 (they move, reread):
   spending web-bought credits only if they're also sold in-app; 3.1.3(f)
   allows no outside-purchase call to action, so iOS says nothing. The US
   storefront permits links, commission in litigation.
+- **Read again 2026-11-27**: in the US storefront an iOS app may now link
+  to the web, but in-app purchase is still required for credits. Play's fee
+  in the US, EEA and UK is 10% service plus 5% billing on the first $1M,
+  still 15% in total. Apple's EU rate is 15% for Small Business Program
+  members. Play Billing Library 7 is no longer accepted; use 9.
 - **Store-billed packs** (the third `purchaseChannel()` value): same modal, a
   native billing plugin, a server check that credits the ledger like the
   Stripe webhook, priced to cover the store's cut. In-app credits may not
