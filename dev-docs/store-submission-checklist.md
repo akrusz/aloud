@@ -173,6 +173,19 @@ these are exposure rather than known blocks):
 - [ ] **Speech Recognition denied** in noting reads "Mic permission
       denied": `describeSttError` should point to Settings → aloud → Speech
       Recognition (Alex's wording).
+- [ ] **The Apple logo on the sign-in button** (`native-signin.ts`,
+      `.apple-signin-button`): it is the system font's glyph, and Apple's
+      rules ask for the artwork from Apple Design Resources, which sits
+      behind a licence only a Developer Program member can accept. Alex's
+      call whether to accept it and whether the file can live in a public
+      repo.
+- [ ] **Look at on an iPhone, both themes**: the sign-in modal (the Apple
+      button is the widest and tallest there, white on dark and black on
+      light); Settings → Setup guide and the LLM "?" panel carry no macOS,
+      Windows, Ollama or Claude subscription text (on an iPad too, whose web
+      view reports itself as a Mac); device voices in the voice picker wear
+      a "macOS" badge (`isMac()` in `voice-picker.ts`), which wants another
+      label.
 - [ ] Submit for App Store review (a few days). First rename the version
       record from "1.0" to the build's version.
 - [ ] Once the listing is live: the update screen's iOS button opens
@@ -207,6 +220,11 @@ these are exposure rather than known blocks):
 - [ ] **Tax on web credit sales** (`meditation-pal-ga25`): none is collected
       today. Decide before production; the plan so far is store-billed packs
       on the phones and Stripe Managed Payments on the web.
+- [ ] **About's "aloud." wordmark** opens the landing page in the in-app
+      browser, and that page has the tip buttons and "add prepaid credits".
+      The donate block itself is gone from the phone builds (2026-11-27,
+      "Kind words" with it, since it sat inside). Leave the wordmark, or make
+      it plain on phones.
 - [ ] **SB 243** (`meditation-pal-p6ml.10`, `.11`): the crisis card and the
       published stepping-out protocol were put off until "after the Android
       open beta", which is now. The law has been in force since 2026-01-01.
