@@ -42,6 +42,7 @@ import { setUiLang, localizeChrome, LANGUAGE_CHANGED_EVENT, t } from './i18n.js'
 import { bootAgeTier, isBlockingTier } from './age-tier.js';
 import { mountAgeBlockView } from './views/age-block.js';
 import { blockIfOutdatedAtBoot, updateBlockAtBegin } from './update-gate.js';
+import { trackOverlay } from './overlay-stack.js';
 
 type View = 'setup' | 'session' | 'history' | 'settings' | 'account';
 
@@ -297,8 +298,17 @@ function wireNav(): void {
 function wireMobileMore(): void {
     const sheet = document.getElementById('mobileMoreSheet');
     if (!sheet) return;
-    const open = (): void => sheet.classList.remove('hidden');
-    const close = (): void => sheet.classList.add('hidden');
+    let untrack: (() => void) | null = null;
+    const close = (): void => {
+        sheet.classList.add('hidden');
+        untrack?.();
+        untrack = null;
+    };
+    const open = (): void => {
+        sheet.classList.remove('hidden');
+        untrack?.();
+        untrack = trackOverlay(sheet, close);
+    };
     document.addEventListener('click', (e) => {
         const t = e.target as HTMLElement;
         if (t.closest('[data-mobile-more-open]')) {

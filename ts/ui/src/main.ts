@@ -55,7 +55,8 @@ if (isIosWeb()) {
     if (viewport) viewport.content += ', maximum-scale=1';
 }
 
-// Android hardware/gesture back walks in-app history instead of exiting.
+// Android hardware/gesture back closes the overlay on top, else walks in-app
+// history instead of exiting.
 initAndroidBack();
 
 // A page scroll that starts on a slider must not change the slider.

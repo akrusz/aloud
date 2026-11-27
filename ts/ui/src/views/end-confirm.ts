@@ -11,6 +11,7 @@
  */
 
 import { t } from '../i18n.js';
+import { trackOverlay } from '../overlay-stack.js';
 
 export interface EndConfirmConfig {
     /** When true, saving is the recommended action (primary button saves). */
@@ -47,6 +48,7 @@ export function showEndConfirm(
         yes.removeEventListener('click', onYes);
         no.removeEventListener('click', onNo);
         skip.removeEventListener('click', onSkip);
+        untrack();
     };
     const choose = (save: boolean): void => {
         cleanup();
@@ -59,4 +61,6 @@ export function showEndConfirm(
     yes.addEventListener('click', onYes);
     no.addEventListener('click', onNo);
     skip.addEventListener('click', onSkip);
+    // Android's back, which opened this mid-session, closes it as Cancel does.
+    const untrack = trackOverlay(overlay, onNo);
 }

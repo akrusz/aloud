@@ -419,6 +419,13 @@ Android build is enough for most of it - see [mobile.md](mobile.md).
       `keyboard-inset.ts`). Measured on the Android app only (OnePlus 13,
       2026-11-13); on the other two only its arithmetic has run, against a
       stand-in viewport.
+- [ ] **Android back closes what is open first.** With the About box, the
+      sign-in modal, a voice picker or a choice dialog up, back closes it and
+      the page behind stays put; a dialog over a picker takes two presses.
+      With nothing open, back walks history and backgrounds the app from the
+      setup screen. Mid-session it asks to end, and back again cancels that.
+      On a dimmed screen it only brightens (`android-back.ts`,
+      `overlay-stack.ts`). Never run on a device.
 - [ ] **A mail link leaves the app cleanly.** About → "Report a bug" → "Send
       report via email" opens the mail composer, and back in the app taps
       still work (the phones have no "Kind words" link, which went with the

@@ -14,6 +14,7 @@
 
 import { isCapacitor } from './is-desktop.js';
 import { t } from './i18n.js';
+import { trackOverlay } from './overlay-stack.js';
 
 export const DIM_AFTER_MS = 3 * 60_000;
 /** How long the hint shows at full brightness, for whoever is looking as the
@@ -39,6 +40,7 @@ let active = false;
 let onBattery = false;
 let installed = false;
 let cover: HTMLElement | null = null;
+let untrackCover: (() => void) | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let hintTimer: ReturnType<typeof setTimeout> | null = null;
 let driftTimer: ReturnType<typeof setInterval> | null = null;
@@ -93,6 +95,8 @@ function dim(): void {
     el.addEventListener('click', brighten);
     document.body.appendChild(el);
     cover = el;
+    // Android's back wakes it like a tap, rather than acting unseen beneath.
+    untrackCover = trackOverlay(el, brighten);
     // Lay it out transparent first, or there is nothing to fade from.
     void el.offsetWidth;
     el.classList.add('visible');
@@ -120,6 +124,8 @@ function brighten(): void {
     if (cover) {
         cover.remove();
         cover = null;
+        untrackCover?.();
+        untrackCover = null;
         void setNativeDim(false);
     }
     arm();

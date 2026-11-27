@@ -42,6 +42,7 @@ export interface SessionInfoPanel {
 
 import { t } from './i18n.js';
 import { escapeHtml } from './escape-html.js';
+import { trackOverlay } from './overlay-stack.js';
 
 
 /** `buildRows` runs on every open and refresh, so rows reflect live state. */
@@ -98,12 +99,17 @@ export function mountSessionInfoPanel(
             .join('');
     }
 
+    let untrack: (() => void) | null = null;
     function open(): void {
         render();
         overlay.classList.remove('hidden');
+        untrack?.();
+        untrack = trackOverlay(overlay, close);
     }
     function close(): void {
         overlay.classList.add('hidden');
+        untrack?.();
+        untrack = null;
     }
     function isOpen(): boolean {
         return !overlay.classList.contains('hidden');

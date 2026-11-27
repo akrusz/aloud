@@ -8,6 +8,7 @@
 import { sharedKv } from '../state.js';
 import { t } from '../i18n.js';
 import { footerHtml as sharedFooterHtml, getNavHeight, placeCard, type FooterOpts } from './tour-common.js';
+import { trackOverlay } from '../overlay-stack.js';
 
 const TOUR_DISMISSED_KEY = 'aloud-tour-dismissed';
 const TOUR_REMIND_KEY = 'aloud-tour-remind-later';
@@ -41,6 +42,7 @@ function createOverlay(): void {
 
     document.body.appendChild(overlayEl);
     document.body.appendChild(spotlightEl);
+    trackOverlay(overlayEl, dismissRemindLater);
 }
 
 function cleanup(): void {
@@ -59,7 +61,11 @@ function hideTour(): void {
 }
 
 function showTour(): void {
-    if (overlayEl && !overlayEl.parentNode) document.body.appendChild(overlayEl);
+    if (overlayEl && !overlayEl.parentNode) {
+        document.body.appendChild(overlayEl);
+        // Detached, it dropped out of Android's back (overlay-stack.ts).
+        trackOverlay(overlayEl, dismissRemindLater);
+    }
     if (spotlightEl && !spotlightEl.parentNode) document.body.appendChild(spotlightEl);
 }
 

@@ -24,6 +24,7 @@ import { escapeHtml } from '../escape-html.js';
 import { isCapacitor, isTauri } from '../is-desktop.js';
 import { displayVoiceName, parseTourCommand, type OfferedVoice, type SetupLineId } from '../../../src/facilitation/index.js';
 import { footerHtml, getNavHeight, placeCard } from './tour-common.js';
+import { trackOverlay } from '../overlay-stack.js';
 
 const GUIDE_DONE_KEY = 'aloud-index-guide-done';
 const GUIDE_REMIND_KEY = 'aloud-index-guide-remind';
@@ -260,6 +261,9 @@ function createOverlay(): void {
     spotlightEl.className = 'tour-spotlight';
     document.body.appendChild(overlayEl);
     document.body.appendChild(spotlightEl);
+    // Android's back does what that tap does. cleanup() takes the overlay out
+    // of the page, which ends the registration.
+    trackOverlay(overlayEl, dismissRemindLater);
 }
 
 /** Drop the spotlit target's elevation and close every info panel. */

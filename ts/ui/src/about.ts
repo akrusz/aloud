@@ -64,8 +64,6 @@ export function initAbout(): void {
         setDevMode(!isDevMode());
         syncVersionLine();
     });
-    const updateEl = document.getElementById('aboutUpdate');
-
     // CSS reveals the nav "Update" pill (and its More-sheet twin) when the brand
     // carries has-update; clicking opens the About box, where installing lives.
     const updateBtn = document.getElementById('updateBtn');
@@ -75,20 +73,13 @@ export function initAbout(): void {
         openAbout();
     });
 
-    // Hiding the modal also collapses the crypto panel, so it re-opens clean.
-    const hide = () => {
-        modal.classList.add('hidden');
-        crypto?.classList.add('hidden');
-    };
-
     brand.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const opened = modal.classList.toggle('hidden') === false;
-        if (opened) runUpdateCheck(updateEl);
+        if (modal.classList.contains('hidden')) showAbout(modal);
+        else hideAbout(modal);
     });
-    close.addEventListener('click', hide);
-    onBackdropClick(modal, hide);
+    close.addEventListener('click', () => hideAbout(modal));
     document.getElementById('aboutReportBug')?.addEventListener('click', (e) => {
         // preventDefault keeps the '#' href from routing; the composer opens
         // over whatever page the user was on.
@@ -195,9 +186,26 @@ function markUpdateAvailable(brand: HTMLElement): void {
  *  version + whether an update is waiting. */
 export function openAbout(): void {
     const modal = document.getElementById('aboutModal');
-    if (!modal) return;
+    if (modal) showAbout(modal);
+}
+
+// The box stays in the page, so its backdrop tap (and with it Android's back,
+// overlay-stack.ts) is registered each time it opens and dropped as it closes.
+let offBackdrop: (() => void) | null = null;
+
+function showAbout(modal: HTMLElement): void {
     modal.classList.remove('hidden');
+    offBackdrop?.();
+    offBackdrop = onBackdropClick(modal, () => hideAbout(modal));
     runUpdateCheck(document.getElementById('aboutUpdate'));
+}
+
+/** Also collapses the crypto panel, so the box re-opens clean. */
+function hideAbout(modal: HTMLElement): void {
+    modal.classList.add('hidden');
+    document.getElementById('aboutCrypto')?.classList.add('hidden');
+    offBackdrop?.();
+    offBackdrop = null;
 }
 
 // Refresh the update line every time the box opens. Web mode auto-updates on

@@ -10,6 +10,7 @@
 
 import { t } from './i18n.js';
 import { onBackdropClick } from './modal-backdrop.js';
+import { trackOverlay } from './overlay-stack.js';
 
 interface ButtonSpec<T> {
     label: string;
@@ -128,6 +129,7 @@ function showDialog<T>(
         if (dismissOnTap) {
             box.classList.add('is-tap-dismiss');
             backdrop.addEventListener('click', () => finish(dismissValue));
+            trackOverlay(backdrop, () => finish(dismissValue));
         } else {
             onBackdropClick(backdrop, () => finish(dismissValue));
         }
