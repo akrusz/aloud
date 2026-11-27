@@ -703,13 +703,12 @@ it (`ui/src/voice-start.ts`, `voiceStartBlocker`, `listenOnSetup`):
   line in a local voice the OS may speak past the canceller, still stops the
   recognizer. The clips already open on 0.24 to 0.62s of the provider's
   silence (median 0.36s), so leading silence long enough to cover 1.4s would
-  have added a second to every line on every platform. On desktop and an
-  iPhone hosted recognition stops between turns and for every line, as the
-  other recognizers do: the problem is Android's, an iPhone's canceller let
-  the facilitator through (meditation-pal-hi6f), and on desktop this would
-  rest on an echo path nobody has listened to. One tour heard on MacBook
-  speakers with diag on, reading each line's `[vad] tts window` overGate,
-  would lift it there.
+  have added a second to every line on every platform. On an iPhone
+  hosted recognition stops between turns and for every line, as the other
+  recognizers do: its canceller let the facilitator through
+  (meditation-pal-hi6f), and nobody has listened to a tour on one. Desktop
+  and the browser joined Android after one tour heard on MacBook speakers
+  (2026-11-20).
 - **A line waits for a mic opened cold.** Opening an echo-cancelled capture
   with no other capture of ours open starts voice processing on macOS, which
   rebuilds the audio output, and switches a Bluetooth headset from music to
