@@ -22,6 +22,7 @@ import {
     COMMAND_ANSWER_NOTE,
     SessionManager,
     appControlsChangeNote,
+    buildClosingWordEvent,
     isSyntheticEventTurn,
 } from '../src/facilitation/index.js';
 import { createFakeClock } from '../src/clock.js';
@@ -273,5 +274,76 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a command's ans
         }
         const setting = last.find((m) => m.text.includes('Setting change'));
         expect(setting?.role).toBe(supportsMidConversationSystem(model) ? 'system' : 'user');
+    });
+});
+
+/**
+ * The closing word (closing-word.ts): asked for as the end question starts,
+ * with the log as it will stand after a yes plus the closing event, and
+ * nothing logged then. A yes logs the event and the line; a no logs neither,
+ * and the next turn's request drops the event, the one break allowed above.
+ * Driven as views/session.ts drives it (prefetchClosingWord, endAfterYes).
+ */
+describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('the closing word (%s)', (model) => {
+    function sitToTheEndQuestion() {
+        const { provider, bodies } = recordingFacilitator(model, { turns: [], checkins: [] });
+        const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        session.startSession();
+        const system = 'You are a meditation facilitator.';
+        const turn = async (): Promise<void> => {
+            const { text } = await provider.complete(session.getContextMessages(), { system });
+            session.addAssistantMessage(text);
+        };
+        const askEnd = async (): Promise<{ event: string; reply: string; logLength: number }> => {
+            session.addUserMessage('I think I will end the session now.');
+            session.addCommandAnswer('Would you like to end the session now?', COMMAND_ANSWER_NOTE, COMMAND_ANSWER_AGAIN);
+            const event = buildClosingWordEvent();
+            const logLength = session.state!.exchanges.length;
+            const { text } = await provider.complete([...session.getContextMessages(), { role: 'user', content: event }], {
+                system,
+            });
+            return { event, reply: text, logLength };
+        };
+        return { bodies, session, turn, askEnd, resend: () => provider.complete(session.getContextMessages(), { system }) };
+    }
+
+    it('asks without touching the log, and a yes logs what the request carried', async () => {
+        const { bodies, session, turn, askEnd, resend } = sitToTheEndQuestion();
+        session.addControlMessage('user', 'Open the session.', 'opener');
+        await turn();
+        session.addUserMessage('That was good.');
+        await turn();
+        const { event, reply, logLength } = await askEnd();
+        expect(session.state!.exchanges.length).toBe(logLength);
+        // The yes.
+        session.addControlMessage('user', event, 'event');
+        session.addAssistantMessage(reply);
+        // The log as it now stands, sent once more (as a resumed session's
+        // history would be), extends the closing request.
+        await resend();
+        const asked = bodies[bodies.length - 2]!.messages.map(plain);
+        const after = bodies[bodies.length - 1]!.messages.map(plain);
+        expect(isSyntheticEventTurn(asked[asked.length - 1]!.text)).toBe(true);
+        expect(after.length).toBeGreaterThan(asked.length);
+        expect(startsWith(after, asked)).toBe(true);
+    });
+
+    it('a no leaves no trace, and the next turn extends everything before the event', async () => {
+        const { bodies, session, turn, askEnd } = sitToTheEndQuestion();
+        session.addControlMessage('user', 'Open the session.', 'opener');
+        await turn();
+        await askEnd();
+        session.addUserMessage('Not yet.');
+        session.addCommandAnswer("Okay, we'll keep going.", COMMAND_ANSWER_NOTE, COMMAND_ANSWER_AGAIN);
+        session.addUserMessage('The warmth is back.');
+        await turn();
+        expect(session.state!.exchanges.some((e) => e.content.startsWith('[Closing:'))).toBe(false);
+        for (let i = 1; i < bodies.length; i++) {
+            const prev = bodies[i - 1]!.messages.map(plain);
+            const next = bodies[i]!.messages.map(plain);
+            if (startsWith(next, prev)) continue;
+            expect(isSyntheticEventTurn(prev[prev.length - 1]!.text), `request ${i} broke the prefix`).toBe(true);
+            expect(startsWith(next, prev.slice(0, -1)), `request ${i} broke the prefix`).toBe(true);
+        }
     });
 });

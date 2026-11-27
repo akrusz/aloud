@@ -170,6 +170,18 @@ export {
     type TimerEventOptions,
 } from './session-timer.js';
 export {
+    buildClosingWordEvent,
+    parseClosingWordReply,
+    runClosingWord,
+    CLOSING_WORD_EVENT_PREFIX,
+    CLOSING_WORD_MAX_CHARS,
+    CLOSING_WORD_MAX_SENTENCES,
+    CLOSING_WORD_MAX_TOKENS,
+    CLOSING_WORD_WAIT_MS,
+    type ClosingWordReply,
+    type ClosingWordResult,
+} from './closing-word.js';
+export {
     looksLikeTtsEcho,
     previewLooksLikeTtsEcho,
     looksLikePartOfLine,

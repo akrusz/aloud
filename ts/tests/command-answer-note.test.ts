@@ -29,7 +29,7 @@ describe("a spoken command's answer", () => {
         expect(functionBody(session, 'respondWithFacilitatorLine')).toMatch(
             /if \(kind === 'command'\) session\.addCommandAnswer\(text, COMMAND_ANSWER_NOTE, COMMAND_ANSWER_AGAIN\);\s*else session\.addAssistantMessage\(text\);/
         );
-        expect(functionBody(session, 'speakCommandLine')).toMatch(/await respondWithFacilitatorLine\(line, 'command'\);/);
+        expect(functionBody(session, 'speakCommandLine')).toMatch(/await respondWithFacilitatorLine\(line, 'command', onLogged\);/);
     });
 
     it('reaches the log only through speakCommandLine', () => {

@@ -28,6 +28,7 @@ import {
 import { StagedModeController } from '../../src/facilitation/modes.js';
 import { buildSmartCheckinEvent } from '../../src/facilitation/smart-checkin.js';
 import { buildTimerApproachEvent, buildTimerCompletionEvent } from '../../src/facilitation/session-timer.js';
+import { buildClosingWordEvent } from '../../src/facilitation/closing-word.js';
 import { generateSessionSummary } from '../../src/facilitation/summary.js';
 import { buildResumeContext, RESUME_COMPRESS_CHARS } from '../../src/facilitation/resume.js';
 import type { SessionState } from '../../src/facilitation/session.js';
@@ -199,6 +200,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     const TIMER = 'ts/src/facilitation/session-timer.ts';
     add('session', TIMER, 'session-timer/approach', variants(buildTimerApproachEvent(180, 30), buildTimerApproachEvent(60, 10, { staged: true })));
     add('session', TIMER, 'session-timer/completion', variants(buildTimerCompletionEvent(30), buildTimerCompletionEvent(20, { endsSession: true, staged: true })));
+    add('session', 'ts/src/facilitation/closing-word.ts', 'closing-word/buildClosingWordEvent', buildClosingWordEvent());
 
     const summary = recorder('{note}');
     const sat = [

@@ -152,6 +152,9 @@ export class BargeInListener {
 export interface BargeInTtsOptions extends BargeInListenerOptions {
     /** Called after TTS has been cancelled due to barge-in detection. */
     onBargeIn?: () => void;
+    /** Read as each line starts: true speaks it with no detector, so nothing
+     *  said over it cuts it (a session's closing word). */
+    standDown?: () => boolean;
 }
 
 /**
@@ -231,7 +234,7 @@ export function wrapTtsWithBargeIn(
 ): TtsEngine {
     const wrapped: TtsEngine = {
         async speak(text: string, speakOpts?: TtsOptions): Promise<void> {
-            if (!voiceEchoCancelled(inner)) return inner.speak(text, speakOpts);
+            if (!voiceEchoCancelled(inner) || options.standDown?.()) return inner.speak(text, speakOpts);
             const listener = new BargeInListener(options);
             await listener.start(() => {
                 void inner.cancel();

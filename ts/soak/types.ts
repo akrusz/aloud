@@ -91,6 +91,7 @@ export type TurnKind =
     | 'checkin-canned'
     | 'timer-approach'
     | 'timer-completion'
+    | 'closing-word'
     | 'reentry'
     | 'command'
     | 'user'

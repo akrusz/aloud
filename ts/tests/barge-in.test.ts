@@ -87,6 +87,20 @@ describe('voiceEchoCancelled', () => {
         await speaking('Google UK English Female');
         expect(getUserMedia).toHaveBeenCalledTimes(1);
     });
+
+    it('opens no mic for a line spoken while it stands down (the closing word)', async () => {
+        const getUserMedia = vi.fn().mockRejectedValue(new Error('denied'));
+        vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+        let closing = true;
+        const inner = new RecordingTts();
+        const wrapped = wrapTtsWithBargeIn(inner, { standDown: () => closing });
+        await wrapped.speak('Rest well.');
+        expect(getUserMedia).not.toHaveBeenCalled();
+        expect(inner.spoken.map((s) => s.text)).toEqual(['Rest well.']);
+        closing = false;
+        await wrapped.speak('Hello there');
+        expect(getUserMedia).toHaveBeenCalledTimes(1);
+    });
 });
 
 describe('bargesInOnOwnStream', () => {

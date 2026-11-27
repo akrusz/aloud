@@ -15,6 +15,7 @@
  */
 
 import { PASS_PREFIX, SMART_CHECKIN_EVENT_PREFIX } from './smart-checkin.js';
+import { CLOSING_WORD_EVENT_PREFIX } from './closing-word.js';
 import {
     registerZhPool,
     ZH_TIMER_APPROACH_FALLBACKS,
@@ -43,10 +44,15 @@ export function isSessionTimerEvent(text: string): boolean {
     return text.trimStart().startsWith(SESSION_TIMER_EVENT_PREFIX);
 }
 
-/** True for any synthetic (non-spoken) user turn: check-in or timer event. */
+/** True for any synthetic (non-spoken) user turn: a check-in, timer or
+ *  closing-word event. */
 export function isSyntheticEventTurn(text: string): boolean {
     const t = text.trimStart();
-    return t.startsWith(SMART_CHECKIN_EVENT_PREFIX) || t.startsWith(SESSION_TIMER_EVENT_PREFIX);
+    return (
+        t.startsWith(SMART_CHECKIN_EVENT_PREFIX) ||
+        t.startsWith(SESSION_TIMER_EVENT_PREFIX) ||
+        t.startsWith(CLOSING_WORD_EVENT_PREFIX)
+    );
 }
 
 /**

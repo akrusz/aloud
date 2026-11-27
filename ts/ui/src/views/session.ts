@@ -69,7 +69,11 @@ import {
     EMPTY_REPLY_FALLBACKS,
     CLAUDE_STALLED_APOLOGIES,
     llmUsageOf,
+    buildClosingWordEvent,
+    runClosingWord,
+    CLOSING_WORD_WAIT_MS,
 } from '../../../src/facilitation/index.js';
+import { ClosingWordPrefetch, closeWithClosingWord } from '../closing-word.js';
 import type { SessionState } from '../../../src/facilitation/session.js';
 import {
     AnthropicProvider,
@@ -861,6 +865,13 @@ export async function mountSessionView(
     let activeTtsAbort: AbortController | null = null;
     // Set while a reply is in the log and still being spoken (watchReply).
     let cutReply: (() => void) | null = null;
+    // The facilitator's last word, asked for as the end question starts
+    // (prefetchClosingWord); a yes takes it, anything else drops it.
+    let closingPrefetch: ClosingWordPrefetch | null = null;
+    // From a yes to the end question until the session has ended: the closing
+    // word is on its way or being spoken. Nothing else may start (the check-in,
+    // timer and idle polls, barge-in); an End tap still closes at once.
+    let closingByVoice = false;
     // The hosted voice catalog, once fetched (voiceNoteReady); empty until then.
     let hostedCatalog: CloudVoice[] = [];
     /** Whether the voice speaking now takes a whole reply per request
@@ -932,6 +943,7 @@ export async function mountSessionView(
                       activeTtsAbort?.abort();
                       onBargeIn();
                   },
+                  standDown: () => closingByVoice,
                   micDeviceId: appSettings.micDeviceId,
               })
             : engine;
@@ -1043,6 +1055,7 @@ export async function mountSessionView(
         echoListener()?.noteVoicePlayback();
         // A line after the end question closes it: a yes to that line's own
         // question (a check-in, a timer notice) must not end the sit.
+        if (Date.now() < endConfirmUntil) dropClosingWord();
         endConfirmUntil = 0;
     }
     function ttsPlaybackEnded(): void {
@@ -1166,8 +1179,8 @@ export async function mountSessionView(
             // trigger costs the rest of the reply. In a silence hold there's
             // nothing to interrupt (busy is false) and the resume classifier
             // owns leaving the hold, so don't clear it here.
-            if (!busy || openingSounding) {
-                diag(`[vad] barge-in ignored: busy=${busy} opening=${openingSounding}`);
+            if (!busy || openingSounding || closingByVoice) {
+                diag(`[vad] barge-in ignored: busy=${busy} opening=${openingSounding} closing=${closingByVoice}`);
                 return;
             }
             void tts.cancel();
@@ -2092,11 +2105,11 @@ export async function mountSessionView(
      *  doesn't later read itself announcing a timer nobody asked for, with a
      *  note that the line was the app's (respondWithFacilitatorLine), and keeps
      *  a silence hold held - a command is not a call back. */
-    async function speakCommandLine(userText: string, line: string): Promise<void> {
+    async function speakCommandLine(userText: string, line: string, onLogged?: () => void): Promise<void> {
         takeFloor();
         showUserTurn(userText);
         session.addUserMessage(userText);
-        await respondWithFacilitatorLine(line, 'command');
+        await respondWithFacilitatorLine(line, 'command', onLogged);
         restoreHoldAfterNotice('command');
     }
 
@@ -2176,14 +2189,15 @@ export async function mountSessionView(
         return next;
     }
 
-    /** One command's effect. Returns what to say about it; `after` runs once
-     *  that has been spoken (the speaker can't announce its own switching off
+    /** One command's effect. Returns what to say about it; `onLogged` runs
+     *  once that is in the log, as it starts to be spoken, and `after` once it
+     *  has been spoken (the speaker can't announce its own switching off
      *  after the fact, and the end question's window opens when it ends). */
     function applyCommand(
         command: VoiceCommandId,
         userText: string,
         lang: SessionLanguage
-    ): { line: string; after?: () => void } {
+    ): { line: string; onLogged?: () => void; after?: () => void } {
         switch (command) {
             case 'slower':
             case 'faster': {
@@ -2292,9 +2306,11 @@ export async function mountSessionView(
                         : endConfirmSkipSave
                           ? COMMAND_LINES.endDiscardConfirm(lang)
                           : COMMAND_LINES.endSaveConfirm(lang);
-                // From the end of the question, not the start of speaking it.
+                // The window opens at the end of the question, not the start of
+                // speaking it; the closing word is asked for at the start.
                 return {
                     line,
+                    onLogged: prefetchClosingWord,
                     after: () => {
                         endAskedAt = Date.now();
                         endConfirmUntil = endAskedAt + END_CONFIRM_WINDOW_MS;
@@ -2333,8 +2349,79 @@ export async function mountSessionView(
             return;
         }
         const done = cmd.commands.map((c) => applyCommand(c, userText, lang));
-        await speakCommandLine(userText, done.map((d) => d.line).filter(Boolean).join(' '));
+        await speakCommandLine(userText, done.map((d) => d.line).filter(Boolean).join(' '), () => done.forEach((d) => d.onLogged?.()));
         for (const d of done) d.after?.();
+    }
+
+    /**
+     * Ask for the facilitator's closing word as the end question starts, so it
+     * is usually in by the time a yes is heard (a yes can come over the
+     * question's tail). The log as it will stand after a yes, which logs
+     * nothing of its own, plus the closing event (core closing-word.ts).
+     * Nothing is logged here; a yes logs the event and the line it speaks.
+     */
+    function prefetchClosingWord(): void {
+        dropClosingWord();
+        if (!ttsEnabled || torn) return;
+        const event = buildClosingWordEvent();
+        const messages: Message[] = [...session.getContextMessages(), { role: 'user', content: event }];
+        const system = systemPrompt();
+        const keepAliveTicket = cacheKeepAlive?.begin();
+        const startedAt = Date.now();
+        closingPrefetch = new ClosingWordPrefetch(event, session.state?.exchanges.length ?? 0, async (signal) => {
+            try {
+                const { reply, usage } = await runClosingWord(provider, messages, { system, signal });
+                tapCall('closing-word', Date.now() - startedAt);
+                // Billed whatever the answer turns out to be.
+                session.recordLlmUsage(usage);
+                return reply;
+            } finally {
+                keepAliveTicket?.end();
+            }
+        });
+    }
+
+    function dropClosingWord(): void {
+        closingPrefetch?.drop();
+        closingPrefetch = null;
+    }
+
+    /** A yes to the end question: the closing word if it is in time and is
+     *  one, then the close (ui/src/closing-word.ts). `heardAt`: when the yes
+     *  came in, which the wait for a late reply counts from. */
+    async function endAfterYes(heardAt: number): Promise<void> {
+        const prefetch = closingPrefetch;
+        const close = (): Promise<void> => endSession(undefined, endConfirmSkipSave);
+        // Nothing to speak it with, or the log moved on after it was asked
+        // (a line that started while the judge read the yes).
+        if (!prefetch || !ttsEnabled || prefetch.logLength !== session.state?.exchanges.length) {
+            diag(`[turn] closing word: skipped, ${!prefetch ? 'none asked' : !ttsEnabled ? 'voice off' : 'log moved on'}`);
+            dropClosingWord();
+            await close();
+            return;
+        }
+        closingByVoice = true;
+        // A check-in or timer notice still being composed stays unsaid.
+        ++turnGen;
+        activeFullAbort?.abort();
+        await closeWithClosingWord({
+            prefetch,
+            waitMs: CLOSING_WORD_WAIT_MS - (Date.now() - heardAt),
+            ended: () => torn,
+            speak: async (event, line) => {
+                // The voice went off while it waited, or a line holds the floor
+                // (respondWithFacilitatorLine would drop this one): log nothing.
+                if (busy || !ttsEnabled) return;
+                session.addControlMessage('user', event, 'event');
+                tapTurn('user', 'event', event);
+                await respondWithFacilitatorLine(line, 'closing-word');
+            },
+            close,
+            onOutcome: (outcome) => {
+                diag(`[turn] closing word: ${outcome}, ${((Date.now() - heardAt) / 1000).toFixed(1)}s after the yes`);
+                tapEvent('note', `closing-word:${outcome}`);
+            },
+        });
     }
 
     /** The reply to "Would you like to end the session now?". True when it was
@@ -2343,7 +2430,8 @@ export async function mountSessionView(
         // A cough is no answer: the question stays open for the one that comes.
         if (isNonSpeechOnly(userText)) return false;
         endConfirmUntil = 0;
-        const heardAfterMs = Date.now() - endAskedAt;
+        const heardAt = Date.now();
+        const heardAfterMs = heardAt - endAskedAt;
         // The judge reads the reply where there is one. A plain yes or no is
         // also recognized outright (core end-command.ts): all a sit without
         // the judge has, and what one whose judge failed falls back to.
@@ -2360,9 +2448,10 @@ export async function mountSessionView(
             showUserTurn(userText);
             // Same terms as the timer's close and the idle auto-quit: they asked
             // for this twice, so no dialog.
-            await endSession(undefined, endConfirmSkipSave);
+            await endAfterYes(heardAt);
             return true;
         }
+        dropClosingWord();
         if (verdict === 'no') {
             await speakCommandLine(userText, COMMAND_LINES.endDeclined(sessionLanguageOf(sessionLanguage)));
             return true;
@@ -3702,7 +3791,7 @@ export async function mountSessionView(
     const CHECK_IN_POLL_MS = 10_000;
     const checkInTimer: ReturnType<typeof setInterval> | null = pacingConfig.silenceCheckinsEnabled
         ? setInterval(() => {
-              if (torn || busy || muted) return;
+              if (torn || busy || muted || closingByVoice) return;
               // The pacing controller only sees COMPLETED turns, so it can't
               // tell the user is mid-ramble. Without this guard a long
               // utterance gets a check-in spoken over it.
@@ -3726,7 +3815,7 @@ export async function mountSessionView(
     // late beats barging in.
     const TIMER_POLL_MS = 2000;
     const timerPoll = setInterval(() => {
-        if (torn || busy || timerNoticeInFlight) return;
+        if (torn || busy || timerNoticeInFlight || closingByVoice) return;
         if (stt?.userSpeechActive) return;
         const due = sessionClock.timerDue(
             timerApproachLeadSec(sessionClock.timerTotalSec(), avgTurnSec())
@@ -3865,7 +3954,7 @@ export async function mountSessionView(
     // listening and checking in, which slowly spends cloud credit.
     const AUTO_QUIT_POLL_MS = 30_000;
     const idleQuitTimer = setInterval(() => {
-        if (torn || busy) return;
+        if (torn || busy || closingByVoice) return;
         if (!appSettings.autoQuitAfterSilence) return;
         // A silent sit on a timer longer than the window is not a walk-away:
         // the window opens when the countdown ends, not before.
@@ -3880,11 +3969,13 @@ export async function mountSessionView(
     /**
      * Speak a line the caller already has (a check-in, timer notice, command
      * acknowledgment, or hold re-entry line): transcript + session history +
-     * TTS. No LLM call here.
+     * TTS. No LLM call here. `onLogged` runs once the line is in the log,
+     * before it is spoken.
      */
     async function respondWithFacilitatorLine(
         text: string,
-        kind: TurnKind = 'checkin-canned'
+        kind: TurnKind = 'checkin-canned',
+        onLogged?: () => void
     ): Promise<void> {
         if (busy) return;
         busy = true;
@@ -3896,6 +3987,7 @@ export async function mountSessionView(
             if (kind === 'command') session.addCommandAnswer(text, COMMAND_ANSWER_NOTE, COMMAND_ANSWER_AGAIN);
             else session.addAssistantMessage(text);
             tapTurn('assistant', kind, text);
+            onLogged?.();
             // Reveal with the voice, like LLM replies.
             const reveal = createAssistantReveal();
             reveal.anchor();
@@ -4050,6 +4142,11 @@ export async function mountSessionView(
     if (endBtn) {
         endBtn.addEventListener('click', (e) => {
             e.preventDefault();
+            // They have said yes already: the tap ends it now, closing word or not.
+            if (closingByVoice) {
+                void endSession(undefined, endConfirmSkipSave);
+                return;
+            }
             showEndConfirm(t('End this session?'), undefined);
         });
     }
@@ -4106,6 +4203,7 @@ export async function mountSessionView(
         tapEvent('note', `session-ended${skipSave ? ' (unsaved)' : ''}`);
         // Stop any in-flight turn from generating/speaking into a torn-down view.
         activeFullAbort?.abort();
+        dropClosingWord();
         unsubscribeBalance?.();
         if (checkInTimer) clearInterval(checkInTimer);
         clearInterval(idleQuitTimer);

@@ -107,6 +107,60 @@ Where there is a judge it still hears everything first. These run after it:
 save/discard variants ("end without saving") and every other command stay
 judge-only.
 
+## The closing word
+
+A yes to the end question gives the facilitator one last line before the
+close (meditation-pal-89ii; the event's wording is a draft Alex has not
+approved). The question itself is unchanged, and so is how its answer is
+heard. Every spoken end goes this way, "end without saving" and "end and
+save" included, since they ask through the same question
+(`applyCommand` in `views/session.ts`). Not the End button, the timer's own
+close (it has its closing word already, [pacing.md](pacing.md#session-timer)),
+the idle auto-quit, a noting circle, or a session with the facilitator's
+voice off.
+
+- **Sent early.** One request goes out as the question is logged, before it
+  is spoken (`prefetchClosingWord`, from the end command's `onLogged`): the
+  log as it will stand after a yes, which logs nothing of its own, plus a
+  `[Closing: ...]` event (`buildClosingWordEvent`, core `closing-word.ts`). It
+  logs nothing. A yes heard over the question's tail is answered at the end of
+  the question, so the reply has the question's length and the answer's pass
+  to arrive in.
+- **A yes** (`endAfterYes`, `closeWithClosingWord` in `ui/src/closing-word.ts`)
+  waits for the reply until `CLOSING_WORD_WAIT_MS` (2.5 s) after the yes came
+  in, the judge's reading of it included. A reply in time is logged (the
+  event, then the line, the way a spoken timer notice is) and spoken, then the
+  session closes as before. A `[PASS]`, a failed request, a late one, or a log
+  that moved on since the question (another line started while the yes was
+  being read: `ClosingWordPrefetch.logLength`) closes at once with nothing
+  logged, as a yes always did. The line is the facilitator's own words only:
+  no canned line stands in.
+- **A no**, an answer that is neither, another line starting while the
+  question is open, and the session ending all drop the request
+  (`dropClosingWord`), so nothing is logged and nothing is spoken.
+- **The reply** (`parseClosingWordReply`): every turn signal comes off,
+  leading ones on any line too, and none is acted on, since the session is
+  closing: no hold, no `[WAIT]`, no stage move. A `[PASS]` anywhere, nothing
+  speakable left, reasoning, a reply cut off at the token cap
+  (`CLOSING_WORD_MAX_TOKENS`), or one past `CLOSING_WORD_MAX_CHARS` or
+  `CLOSING_WORD_MAX_SENTENCES` is a pass: a runaway reply is never half-said.
+- **Between the yes and the end** (`closingByVoice`): the check-in, timer and
+  idle polls stay quiet, a check-in or timer notice still being composed is
+  superseded, and nothing the meditator says is acted on (the listen loop is
+  still handling the yes) or cuts the line (both barge-in detectors stand
+  down). The mic stays open as between any two turns, so on Android the close
+  still plays with the capture open ([audio-output.md](audio-output.md#the-mic-around-a-sessions-sounds)).
+  A tap on End closes at once, cutting the line, with no dialog: they have
+  said yes already. The line stays in the log whole even when cut, as a
+  timer's closing word does.
+
+Each yes leaves a `[turn] closing word: <outcome>` line (spoke, pass, late,
+failed, or ended by a tap, with how long after the yes it came; or skipped,
+and why). In a 中文
+session the event is in English, as the timer's events are. The wording,
+the pass rate per model and the frightened case are owed a probe
+(`dev-docs/prompt-writing.md`); nothing of this has run on a device.
+
 ## Voice on the setup screen
 
 Settings → Language & Speech Recognition → **Voice control on the setup

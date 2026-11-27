@@ -50,6 +50,7 @@ export const FACILITATOR_CALL_KINDS: ReadonlySet<string> = new Set([
     'checkin',
     'timer-approach',
     'timer-completion',
+    'closing-word',
 ]);
 
 export interface UsageTotals {

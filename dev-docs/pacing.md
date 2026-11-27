@@ -102,6 +102,10 @@ transcripts (`isSyntheticEventTurn` still catches ones saved before `kind`). A
 `parseSmartCheckinReply` / `runSmartCheckin` take a `maxChars` so a closing word
 can run longer than a check-in.
 
+A session ended by voice gets a closing word of its own after the yes, and
+check-ins and the timer stay quiet until it has closed
+([voice-commands.md](voice-commands.md#the-closing-word)).
+
 Settings: `sessionClockMode`, `sessionTimerMin`, `showSessionClock`,
 `endSessionOnTimer`. Hiding the readout never disarms the timer, and
 `endSessionOnTimer` (default off) ends the sit only *after* the closing word

@@ -127,13 +127,30 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     // `calls` are facilitator replies. The trouble check (core stepping-out.ts)
     // asks the same endpoint on the models that get it, during the pause
     // before a turn is final: counted apart, or "the model was called" would
-    // come true before the turn it was said of.
-    const model = { calls: 0, checks: 0, requests: [] };
+    // come true before the turn it was said of. So is the closing word, asked
+    // for as the end question starts (core closing-word.ts): `closings`, its
+    // reply `closingReply`, held back `closingDelayMs`.
+    const model = { calls: 0, checks: 0, closings: 0, closingReply: 'Rest well.', closingDelayMs: 0, requests: [] };
     await context.route('https://api.openai.com/**', async (route) => {
         const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
         if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
         const body = JSON.parse(route.request().postData() || '{}');
         const asked = JSON.stringify(body.messages ?? body.input ?? '');
+        const sent = body.messages ?? body.input ?? [];
+        if (/\[Closing:/.test(JSON.stringify(sent[sent.length - 1] ?? ''))) {
+            model.closings++;
+            if (model.closingDelayMs) await new Promise((r) => setTimeout(r, model.closingDelayMs));
+            try {
+                await route.fulfill({
+                    status: 200,
+                    headers: { ...cors, 'content-type': 'application/json' },
+                    body: JSON.stringify({ choices: [{ message: { content: model.closingReply }, finish_reason: 'stop' }] }),
+                });
+            } catch {
+                // The page dropped it (a no, or the wait ran out).
+            }
+            return;
+        }
         if (/You are screening one thing/.test(asked)) {
             model.checks++;
             const verdict = /disappearing|can't breathe|not want to be alive/i.test(asked) ? 'YES' : 'NO';
@@ -311,6 +328,83 @@ try {
         const taps = await s.taps();
         if (taps === null) console.log('SKIP  the match was made on the device  (soak tap not armed on this load)');
         else check('the match was made on the device', taps.includes('command:end-matched-locally'));
+        await s.context.close();
+    }
+
+    // ---- the closing word after a yes --------------------------------------------
+    // One session per answer, since a yes ends it. The stood-in voice plays a
+    // line for up to `speechCapMs`.
+    {
+        const endWith = async (setupModel, { speechCapMs = 2500 } = {}) => {
+            const s = await open({ setupVoice: false }, {}, { speechCapMs });
+            setupModel(s.model);
+            await s.setup();
+            await s.begin();
+            await s.until(s.inSession);
+            await s.say('End the session.');
+            await s.shown(/Would you like to end the session now\?/);
+            return s;
+        };
+        const lastSpoken = async (s) => (await s.spoken()).at(-1) ?? '';
+
+        let s = await endWith((m) => (m.closingReply = '[WAIT:5m] Rest well, and thank you.'));
+        check('closing word: asked for as the end question plays', await s.until(() => s.model.closings === 1, 5_000));
+        const calls = s.model.calls;
+        await s.say('Yes.');
+        check('closing word: a yes speaks it, its signal stripped', await s.shown(/Rest well, and thank you\./));
+        check('closing word: then the session ends', await s.until(async () => !(await s.inSession())));
+        check('closing word: and it was no facilitator turn', s.model.calls === calls, `(${s.model.calls - calls} calls)`);
+        await s.context.close();
+
+        s = await endWith((m) => (m.closingReply = '[PASS]'));
+        await s.until(() => s.model.closings === 1, 5_000);
+        await s.say('Yes.');
+        check('closing word: a pass ends the session at once', await s.until(async () => !(await s.inSession()), 4_000));
+        check('closing word: with nothing said after the question', /end the session now\?$/.test(await lastSpoken(s)), `(${await lastSpoken(s)})`);
+        await s.context.close();
+
+        s = await endWith((m) => {
+            m.closingReply = 'Too late to say.';
+            m.closingDelayMs = 15_000;
+        });
+        await s.until(() => s.model.closings === 1, 5_000);
+        const yesAt = Date.now();
+        await s.say('Yes.');
+        const ended = await s.until(async () => !(await s.inSession()), 6_000);
+        check('closing word: a late reply is not waited for past the wait', ended, `(${((Date.now() - yesAt) / 1000).toFixed(1)}s)`);
+        check('closing word: and is never said', !(await s.spoken()).includes('Too late to say.'));
+        await s.context.close();
+
+        s = await endWith((m) => (m.closingDelayMs = 1_500));
+        await s.until(() => s.model.closings === 1, 5_000);
+        await s.say('No.');
+        check('closing word: a no carries on', await s.shown(/we'll keep going/));
+        await s.page.waitForTimeout(2_500);
+        check('closing word: and the line is never said', !(await s.spoken()).includes('Rest well.'));
+        const before = s.model.calls;
+        await s.say('There is a warmth in my chest.');
+        await s.modelCalledSince(before);
+        check('closing word: and the next turn carries no closing event', !/\[Closing:/.test(s.model.requests.at(-1) ?? ''));
+        await s.context.close();
+
+        // About five seconds of stood-in speech, so a tap that only opened the
+        // End dialog would still be waiting on the line.
+        s = await endWith(
+            (m) => (m.closingReply = 'Thank you for this session together, and rest now, letting everything settle in its own time.'),
+            { speechCapMs: 8_000 }
+        );
+        await s.until(() => s.model.closings === 1, 5_000);
+        await s.say('Yes.');
+        await s.shown(/Thank you for this session together/);
+        const cutBefore = await s.page.evaluate(() => window.__speechCut);
+        const tappedAt = Date.now();
+        await s.tap('#end-btn');
+        check(
+            'closing word: an End tap mid-line ends the session at once, no dialog',
+            await s.until(async () => !(await s.inSession()), 1_500),
+            `(${((Date.now() - tappedAt) / 1000).toFixed(1)}s)`
+        );
+        check('closing word: and cuts the line', (await s.page.evaluate(() => window.__speechCut)) > cutBefore);
         await s.context.close();
     }
 
