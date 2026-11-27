@@ -29,6 +29,7 @@ import { manageModalFocus } from './modal-focus.js';
 import { t } from './i18n.js';
 import { escapeHtml } from './escape-html.js';
 import { onBackdropClick } from './modal-backdrop.js';
+import { privacyPolicyLink, termsLink } from './legal-links.js';
 
 const OVERLAY_ID = 'signin-modal-overlay';
 
@@ -56,6 +57,50 @@ const DEFAULT_TITLE = 'Sign in to aloud cloud';
 const DEFAULT_SUBTITLE =
     'Sign up for free. Connecting {providers} adds free credits to try aloud cloud.';
 
+/** The modal's markup, for showSignInModal. */
+export function signInModalHtml(options: SignInModalOptions): string {
+    return `
+        <div class="voice-modal signin-modal" role="dialog" aria-modal="true" aria-label="${t('Sign in')}">
+            <div class="voice-modal-header">
+                <span class="voice-modal-title">${escapeHtml(options.title ?? t(DEFAULT_TITLE))}</span>
+                <button type="button" class="voice-modal-close" id="signin-modal-close" aria-label="${t('Close')}">&times;</button>
+            </div>
+            <p class="provider-hint signin-modal-subtitle">${escapeHtml(options.subtitle ?? t(DEFAULT_SUBTITLE, { providers: signInNames() }))}</p>
+            <div class="signin-oauth" id="signin-oauth">
+                <div class="signin-modal-button" id="signin-google-button"></div>
+                <div class="signin-modal-button" id="signin-apple-button"></div>
+            </div>
+            <div class="signin-divider"><span>${t('or')}</span></div>
+            <form class="signin-email-form" id="signin-email-form" novalidate>
+                <input type="email" id="signin-email" placeholder="you@example.com"
+                    autocomplete="email" required class="signin-input" />
+                <input type="password" id="signin-password" placeholder="${t('Password')}"
+                    autocomplete="current-password" required class="signin-input" />
+                <label class="checkbox-label signin-updates-optin hidden" id="signin-updates-row">
+                    <input type="checkbox" id="signin-email-updates">
+                    <span>${t("Email me occasional updates about aloud (we'll never share or sell your address)")}</span>
+                </label>
+                <button type="submit" class="btn btn-primary signin-email-submit" id="signin-email-submit">
+                    ${t('Sign in')}
+                </button>
+                <button type="button" class="signin-email-toggle" id="signin-email-toggle">
+                    ${t('New here? Create an account')}
+                </button>
+            </form>
+            <div class="provider-hint signin-modal-error hidden" id="signin-modal-error"></div>
+            <p class="provider-hint signin-oauth-hint hidden" id="signin-oauth-hint"></p>
+            ${
+                options.alternative
+                    ? `<div class="signin-divider" id="signin-alternative-divider"><span>${t('or')}</span></div>
+            <div class="signin-alternative">
+                <button type="button" class="btn btn-secondary" id="signin-alternative">${escapeHtml(options.alternative.label)}</button>
+            </div>`
+                    : ''
+            }
+            <p class="signin-legal">${privacyPolicyLink()}${termsLink()}</p>
+        </div>`;
+}
+
 /**
  * Resolves true after a successful sign-in, by which point the session token is
  * cached, and after any thank-you for free ☁ has been closed. Resolves false on dismiss (close, overlay click, Escape) and when a
@@ -68,45 +113,7 @@ export function showSignInModal(options: SignInModalOptions = {}): Promise<boole
         const overlay = document.createElement('div');
         overlay.id = OVERLAY_ID;
         overlay.className = 'voice-modal-overlay';
-        overlay.innerHTML = `
-            <div class="voice-modal signin-modal" role="dialog" aria-modal="true" aria-label="${t('Sign in')}">
-                <div class="voice-modal-header">
-                    <span class="voice-modal-title">${escapeHtml(options.title ?? t(DEFAULT_TITLE))}</span>
-                    <button type="button" class="voice-modal-close" id="signin-modal-close" aria-label="${t('Close')}">&times;</button>
-                </div>
-                <p class="provider-hint signin-modal-subtitle">${escapeHtml(options.subtitle ?? t(DEFAULT_SUBTITLE, { providers: signInNames() }))}</p>
-                <div class="signin-oauth" id="signin-oauth">
-                    <div class="signin-modal-button" id="signin-google-button"></div>
-                    <div class="signin-modal-button" id="signin-apple-button"></div>
-                </div>
-                <div class="signin-divider"><span>${t('or')}</span></div>
-                <form class="signin-email-form" id="signin-email-form" novalidate>
-                    <input type="email" id="signin-email" placeholder="you@example.com"
-                        autocomplete="email" required class="signin-input" />
-                    <input type="password" id="signin-password" placeholder="${t('Password')}"
-                        autocomplete="current-password" required class="signin-input" />
-                    <label class="checkbox-label signin-updates-optin hidden" id="signin-updates-row">
-                        <input type="checkbox" id="signin-email-updates">
-                        <span>${t("Email me occasional updates about aloud (we'll never share or sell your address)")}</span>
-                    </label>
-                    <button type="submit" class="btn btn-primary signin-email-submit" id="signin-email-submit">
-                        ${t('Sign in')}
-                    </button>
-                    <button type="button" class="signin-email-toggle" id="signin-email-toggle">
-                        ${t('New here? Create an account')}
-                    </button>
-                </form>
-                <div class="provider-hint signin-modal-error hidden" id="signin-modal-error"></div>
-                <p class="provider-hint signin-oauth-hint hidden" id="signin-oauth-hint"></p>
-                ${
-                    options.alternative
-                        ? `<div class="signin-divider" id="signin-alternative-divider"><span>${t('or')}</span></div>
-                <div class="signin-alternative">
-                    <button type="button" class="btn btn-secondary" id="signin-alternative">${escapeHtml(options.alternative.label)}</button>
-                </div>`
-                        : ''
-                }
-            </div>`;
+        overlay.innerHTML = signInModalHtml(options);
         document.body.appendChild(overlay);
         // Focus into the dialog now, restore on close; Tab cycles inside.
         const releaseFocus = manageModalFocus(overlay);
@@ -214,9 +221,13 @@ export function showSignInModal(options: SignInModalOptions = {}): Promise<boole
                 note.textContent = t(
                     'Sign in with Apple is coming soon on desktop. For now, use Google above, or set a password on the web app and sign in with email.'
                 );
-                // With the form, above any way on that follows it.
+                // With the form, above any way on that follows it and the
+                // legal footer.
                 const modal = overlay.querySelector('.signin-modal');
-                modal?.insertBefore(note, modal.querySelector('#signin-alternative-divider'));
+                modal?.insertBefore(
+                    note,
+                    modal.querySelector('#signin-alternative-divider') ?? modal.querySelector('.signin-legal')
+                );
             }
         } else {
             void renderGoogleSignInButton(googleHost, {

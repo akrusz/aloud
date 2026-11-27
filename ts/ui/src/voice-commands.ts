@@ -56,12 +56,8 @@ export async function canReachJudge(): Promise<boolean> {
 }
 
 // English source strings; callers pass them through t().
+/** Trailed by privacyPolicyLink (legal-links.ts) wherever it is shown. */
 export const VOICE_COMMANDS_CONSENT = "What you say is checked through aloud cloud; we don't store it.";
-/** Trails the consent line wherever it is shown. A plain anchor: the webview
- *  shells route it through external-links.ts. */
-export function privacyPolicyLink(): string {
-    return `<a href="https://aloud.rest/privacy/" target="_blank" rel="noopener">${t('Privacy policy')}</a>`;
-}
 export const VOICE_COMMANDS_NEEDS_ACCOUNT = 'Needs a free account.';
 export const VOICE_COMMANDS_SIGN_IN = 'Sign in to enable voice commands.';
 export const VOICE_COMMANDS_ALWAYS_ON = 'Always on with aloud cloud.';

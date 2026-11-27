@@ -110,9 +110,9 @@ import {
     VOICE_COMMANDS_NEEDS_ACCOUNT,
     VOICE_COMMANDS_OWN_KEY,
     canReachJudge,
-    privacyPolicyLink,
     showVoiceCommandExamples,
 } from '../voice-commands.js';
+import { privacyPolicyLink } from '../legal-links.js';
 import { showErrorToast, showSavedTick, showSuccessToast } from '../toast.js';
 import { resetModelAndVoicePicks, resetSessionSetup, resetTourAndTips } from '../settings-reset.js';
 import {

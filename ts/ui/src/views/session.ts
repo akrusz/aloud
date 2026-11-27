@@ -116,10 +116,10 @@ import {
     VOICE_COMMANDS_SIGN_IN,
     canReachJudge,
     judgeContextFor,
-    privacyPolicyLink,
     showVoiceCommandExamples,
     voiceCommandsAccess,
 } from '../voice-commands.js';
+import { privacyPolicyLink } from '../legal-links.js';
 import {
     claimVoiceHint,
     claimIntroSession,

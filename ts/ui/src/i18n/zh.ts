@@ -784,6 +784,7 @@ export const ZH: Record<string, string> = {
     "What you say is checked through aloud cloud; we don't store it.": "你说的话会经 aloud cloud 判断；我们不会保存。",
     "Needs a free account.": "需要一个免费账号。",
     "Privacy policy": "隐私政策",
+    "Terms": "服务条款",
     "Always on with aloud cloud.": "使用 aloud cloud 时始终开启。",
     "On with your TypeSafe key. Nothing goes through aloud cloud.": "已用你自己的 TypeSafe 密钥开启，不经过 aloud cloud。",
     "Optional. Runs voice commands on your own key instead of aloud cloud.": "可选。用你自己的密钥运行语音指令，不经过 aloud cloud。",

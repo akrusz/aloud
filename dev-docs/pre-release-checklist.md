@@ -32,6 +32,10 @@ check each of these still reflects reality:
   embed on a `docs/` page needs an entry here.
 - **`docs/terms/index.html`** - anything the product now does with money or
   accounts: refunds, credit expiry, what deletion forfeits, "last updated" date.
+  Both pages are linked from inside the app, which Play requires of the
+  policy: the About box (`ts/ui/index.html`) and the sign-in modal and the
+  voice-commands consent line (`ts/ui/src/legal-links.ts`). A moved or renamed
+  page takes those links with it.
 - **`docs/delete-account/index.html`** - the account-deletion instructions Play
   requires (a public URL, reachable without the app). Must match what
   `identity.ts` actually does on delete, including the credit balance.
