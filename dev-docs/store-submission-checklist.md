@@ -311,8 +311,9 @@ app for mail, which Play's policy does not accept (`meditation-pal-3xit`).
 Nothing is sold in the mobile app: `purchaseChannel()` (`purchase-channel.ts`)
 is `'none'` there, and every buy entry point asks it. Web-bought ☁ land in the
 same account. The out-of-credits line (`outOfCreditsNotice`, the server's
-`OUT_OF_CREDITS_PLAIN_MESSAGE`) and the cloud error (`describeCloudError`) say
-no "add more" or "purchase". Rules as read 2026-10-10 (they move, reread):
+`OUT_OF_CREDITS_PLAIN_MESSAGE`), the cloud error (`describeCloudError`) and a
+voice preview's credits error (`previewErrorMessage`, "You're out of clouds"
+as at the start gate) say no "add more" or "purchase". Rules as read 2026-10-10 (they move, reread):
 
 - **Play**: Payments policy section 4 bars in-app calls to action toward
   another payment method in every country; each exception is a paid program

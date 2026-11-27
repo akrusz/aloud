@@ -1,4 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+
+const sale = vi.hoisted(() => ({ channel: 'web' as 'web' | 'none' }));
+vi.mock('../ui/src/purchase-channel.js', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../ui/src/purchase-channel.js')>()),
+    purchaseChannel: () => sale.channel,
+}));
+
 import {
     bestFreeVoice,
     buildScoredVoiceList,
@@ -18,6 +25,7 @@ import { setUiLang } from '../ui/src/i18n.js';
 afterEach(() => {
     vi.unstubAllGlobals();
     setUiLang('en');
+    sale.channel = 'web';
 });
 
 describe('voiceLabel', () => {
@@ -283,6 +291,16 @@ describe('previewErrorMessage', () => {
     it('maps hosted credit/auth failures to their own lines', () => {
         expect(previewErrorMessage(new Error('TTS endpoint 402'))).toMatch(/credit/i);
         expect(previewErrorMessage(new Error('TTS endpoint 401'))).toMatch(/sign in/i);
+    });
+
+    it('asks no one to add credits in a build that sells nothing', () => {
+        expect(previewErrorMessage(new Error('TTS endpoint 402'))).toMatch(/Add credits/);
+        sale.channel = 'none';
+        // The start gate's line in the store builds (cloud-gate.ts).
+        expect(previewErrorMessage(new Error('TTS endpoint 402'))).toBe("You're out of clouds");
+        expect(previewErrorMessage(new Error('insufficient credits'))).toBe("You're out of clouds");
+        setUiLang('zh');
+        expect(previewErrorMessage(new Error('TTS endpoint 402'))).toBe('你的云朵用完了');
     });
 
     it('blames the service, not the connection, when the server answered', () => {

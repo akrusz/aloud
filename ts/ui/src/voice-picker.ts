@@ -28,6 +28,7 @@ import { t, uiLang } from './i18n.js';
 import { alertDialog } from './dialog.js';
 import { manageModalFocus } from './modal-focus.js';
 import { readNdjson } from './ndjson.js';
+import { purchaseChannel } from './purchase-channel.js';
 
 /** Raw voice metadata returned from `/app/v1/voices`. */
 export interface ServerVoice {
@@ -850,7 +851,11 @@ export function previewErrorMessage(err: unknown): string {
     }
     if (/\b401\b/.test(msg)) return t('aloud cloud needs you to sign in again (in Settings).');
     if (/\b402\b/.test(msg) || /credit/i.test(msg)) {
-        return t('aloud cloud voices need credits to preview. Add credits, or pick a free voice.');
+        // A build that sells nothing says what the start gate says there
+        // (cloud-gate.ts), with no call to buy.
+        return purchaseChannel() === 'none'
+            ? t("You're out of clouds")
+            : t('aloud cloud voices need credits to preview. Add credits, or pick a free voice.');
     }
     if (/\b403\b/.test(msg)) return t('Verify your email to use aloud cloud voices.');
     // A speechSynthesis voice that couldn't render, most often a Microsoft
