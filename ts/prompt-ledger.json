@@ -1,6 +1,6 @@
 {
-  "stampedAt": "62ae2995595cb40b43687753847fabf3a2f27df0",
-  "stampedOn": "2026-11-23",
+  "stampedAt": "31dac2c8fa49d14c4972b9ef3ae2e9553edf9973",
+  "stampedOn": "2026-11-27",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "5a6b5534f8b5ef5a",
@@ -67,6 +67,18 @@
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "baseline"
+    },
+    "prompts/COMMAND_ANSWER_NOTE": {
+      "hash": "98abcd2954ac782b",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "read"
+    },
+    "prompts/COMMAND_ANSWER_AGAIN": {
+      "hash": "b24803f61ab17a7a",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "read"
     },
     "prompts/waitBiasFragment/active": {
       "hash": "4dcfa02cc848568f",
@@ -301,6 +313,12 @@
       "reach": "session",
       "file": "ts/src/facilitation/session-timer.ts",
       "status": "baseline"
+    },
+    "closing-word/buildClosingWordEvent": {
+      "hash": "0cc90d9ebd43a191",
+      "reach": "session",
+      "file": "ts/src/facilitation/closing-word.ts",
+      "status": "read"
     },
     "summary/SUMMARY_SYSTEM_PROMPT": {
       "hash": "fc007a5d2f104250",
@@ -835,18 +853,6 @@
       "reach": "dev",
       "file": "ts/server/scripts/audition/sources.ts",
       "status": "baseline"
-    },
-    "prompts/COMMAND_ANSWER_NOTE": {
-      "hash": "98abcd2954ac782b",
-      "reach": "session",
-      "file": "ts/src/facilitation/prompts.ts",
-      "status": "read"
-    },
-    "prompts/COMMAND_ANSWER_AGAIN": {
-      "hash": "b24803f61ab17a7a",
-      "reach": "session",
-      "file": "ts/src/facilitation/prompts.ts",
-      "status": "read"
     }
   }
 }
