@@ -100,7 +100,7 @@ import { escapeHtml } from '../escape-html.js';
 import { routePath } from '../route-base.js';
 import { readNdjson } from '../ndjson.js';
 import { browserVoicesSettled } from '../voices.js';
-import { resetAndStart as resetSettingsTour } from '../tour/settings-tour.js';
+import { resetAndStart as resetSettingsTour, type TourOptions } from '../tour/settings-tour.js';
 import { devQueueWelcome, type WelcomeVariant } from '../tour/index-guide.js';
 import { confirmDialog, alertDialog } from '../dialog.js';
 import {
@@ -882,31 +882,10 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         refreshElevenLabsRow();
     }
 
-    /**
-     * Engine-specific hint below the TTS dropdown. On a Mac with macOS TTS it
-     * carries the "Download Premium voices" CTA, the main route to good voices
-     * on Apple Silicon.
-     */
     function updateTtsEngineHint(): void {
         const hintEl = root.querySelector<HTMLElement>('#s-tts-engine-hint');
         if (!hintEl) return;
-        const openSettingsLink = isDesktopSync()
-            ? ` <a href="#" data-open-voice-settings>${t('Download Premium voices')}</a>. ${t('In the System Voice row, click the <b>ⓘ</b> then click Voice.')}`
-            : '';
-        const hints: Record<TtsEngineChoice, string> = {
-            cloud: t('Natural hosted voices, metered from your credit balance. Pick one in Manage Voices - the ☁ entries.'),
-            macos:
-                t('Built-in macOS voices. Zero latency, works offline.') +
-                (isMacPlatform() ? openSettingsLink : ''),
-            browser:
-                t("Uses your browser's built-in speech synthesis. On Windows, Edge and the desktop app include high-quality natural voices."),
-            elevenlabs:
-                t('Cloud neural TTS. Requires an API key and internet.'),
-            piper:
-                t('Fast local neural TTS. Download voice models (~60–100 MB each) from the voice picker.') +
-                ` <a href="https://rhasspy.github.io/piper-samples/" target="_blank" rel="noopener">${t('Listen to samples')}</a>`,
-        };
-        hintEl.innerHTML = hints[settings.ttsEngine];
+        hintEl.innerHTML = ttsEngineHintHtml(settings.ttsEngine);
         // /app/v1/open-voice-settings opens macOS System Settings straight to
         // Accessibility → Spoken Content.
         const link = hintEl.querySelector<HTMLAnchorElement>('[data-open-voice-settings]');
@@ -1626,10 +1605,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
         // Relaunch the onboarding tour: reset the dismiss flags and walk the
         // wizard from the welcome step.
-        // Piper is provided by the desktop (Rust) shell; the hosted web app has
-        // no local TTS, so the tour must not recommend it there.
         root.querySelector('#btn-show-tour')?.addEventListener('click', () => {
-            void resetSettingsTour({ piperAvailable: isDesktopSync(), isMac: isMacPlatform() });
+            void resetSettingsTour(settingsTourOptions());
         });
 
         // Only shown when the app backend has the route: the desktop shell
@@ -1714,8 +1691,44 @@ function pasteShortcut(): string {
     return /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘V' : 'Ctrl+V';
 }
 
+/**
+ * Engine-specific hint below the TTS dropdown. On a Mac with macOS TTS it
+ * carries the "Download Premium voices" CTA, the main route to good voices
+ * on Apple Silicon.
+ */
+export function ttsEngineHintHtml(engine: TtsEngineChoice): string {
+    const openSettingsLink = isDesktopSync()
+        ? ` <a href="#" data-open-voice-settings>${t('Download Premium voices')}</a>. ${t('In the System Voice row, click the <b>ⓘ</b> then click Voice.')}`
+        : '';
+    const hints: Record<TtsEngineChoice, string> = {
+        cloud: t('Natural hosted voices, metered from your credit balance. Pick one in Manage Voices - the ☁ entries.'),
+        macos:
+            t('Built-in macOS voices. Zero latency, works offline.') +
+            (isMacPlatform() ? openSettingsLink : ''),
+        // Its second sentence is desktop advice, and it is one catalog entry.
+        browser: isCapacitor()
+            ? ''
+            : t("Uses your browser's built-in speech synthesis. On Windows, Edge and the desktop app include high-quality natural voices."),
+        elevenlabs:
+            t('Cloud neural TTS. Requires an API key and internet.'),
+        piper:
+            t('Fast local neural TTS. Download voice models (~60–100 MB each) from the voice picker.') +
+            ` <a href="https://rhasspy.github.io/piper-samples/" target="_blank" rel="noopener">${t('Listen to samples')}</a>`,
+    };
+    return hints[engine];
+}
+
+/** False in the phone apps, though an iPad's web view says MacIntel. */
 function isMacPlatform(): boolean {
+    if (isCapacitor()) return false;
     return /Mac/.test(typeof navigator !== 'undefined' ? navigator.platform || '' : '');
+}
+
+/** What the Settings "Setup guide" offers on this platform. Piper is provided
+ *  by the desktop (Rust) shell; the hosted web app has no local TTS, so the
+ *  tour must not recommend it there. */
+export function settingsTourOptions(): TourOptions {
+    return { piperAvailable: isDesktopSync(), isMac: isMacPlatform() };
 }
 
 type BooleanSettingKey = {
@@ -1818,6 +1831,21 @@ function renderHTML(s: AppSettings): string {
     })}`;
 }
 
+/** The LLM section's "?" panel. The Claude subscription and Ollama run only in
+ *  the desktop app, so the phone apps leave them out. */
+export function llmInfoPanelHtml(): string {
+    const desktopOnly = isCapacitor()
+        ? ''
+        : `
+            <p><strong>${t('Anthropic (Subscription)')}</strong> - ${t('Uses your existing Claude Pro/Max subscription via the locally-installed <code>claude</code> command-line tool (install with <code>npm install -g @anthropic-ai/claude-code</code> - the CLI, not the Claude desktop app). Desktop only.')}</p>
+            <p><strong>${t('Ollama (Local)')}</strong> - ${t('Free and private. Runs the AI entirely on your computer.')}</p>`;
+    return `
+        <div class="info-panel hidden" id="llm-info-panel">
+            <p><strong>${t('What is an LLM?')}</strong> - ${t("A large language model is the AI that reads what you say and writes the facilitator's replies.")}</p>${desktopOnly}
+            <p><strong>${t('API Key providers')}</strong> - ${t('Pay-per-use cloud AI. Sign up with the provider, paste the key here.')}</p>
+        </div>`;
+}
+
 function renderProviderSection(s: AppSettings): string {
     const keyRows = ALL_PROVIDERS.filter((p) => p.needsKey)
         .map(
@@ -1835,12 +1863,7 @@ function renderProviderSection(s: AppSettings): string {
     return `
     <section class="settings-section">
         <h2>${t('LLM Provider')} <button type="button" class="info-btn" id="llm-info-btn" aria-label="${t('LLM provider info')}">?</button></h2>
-        <div class="info-panel hidden" id="llm-info-panel">
-            <p><strong>${t('What is an LLM?')}</strong> - ${t("A large language model is the AI that reads what you say and writes the facilitator's replies.")}</p>
-            <p><strong>${t('Anthropic (Subscription)')}</strong> - ${t('Uses your existing Claude Pro/Max subscription via the locally-installed <code>claude</code> command-line tool (install with <code>npm install -g @anthropic-ai/claude-code</code> - the CLI, not the Claude desktop app). Desktop only.')}</p>
-            <p><strong>${t('Ollama (Local)')}</strong> - ${t('Free and private. Runs the AI entirely on your computer.')}</p>
-            <p><strong>${t('API Key providers')}</strong> - ${t('Pay-per-use cloud AI. Sign up with the provider, paste the key here.')}</p>
-        </div>
+        ${llmInfoPanelHtml()}
         <p class="settings-desc">${t('Choose how aloud connects to a language model.')}</p>
 
         <div class="form-row provider-row">

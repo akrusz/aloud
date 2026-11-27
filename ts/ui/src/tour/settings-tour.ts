@@ -9,6 +9,7 @@ import { sharedKv } from '../state.js';
 import { t } from '../i18n.js';
 import { footerHtml as sharedFooterHtml, getNavHeight, placeCard, type FooterOpts } from './tour-common.js';
 import { trackOverlay } from '../overlay-stack.js';
+import { isCapacitor } from '../is-desktop.js';
 
 const TOUR_DISMISSED_KEY = 'aloud-tour-dismissed';
 const TOUR_REMIND_KEY = 'aloud-tour-remind-later';
@@ -26,7 +27,7 @@ let skipVoiceStep = false;
 let resizeTimer: ReturnType<typeof setTimeout> | null = null;
 let lastViewportWidth = 0;
 
-interface TourOptions {
+export interface TourOptions {
     piperAvailable?: boolean;
     isMac?: boolean;
 }
@@ -347,46 +348,55 @@ function showVoiceStep(): void {
 
         let html = '<h3>' + t('Set Up Your Voice') + '</h3>';
         html += '<p>' + t('This is how aloud speaks to you. A natural-sounding voice makes a big difference.') + '</p>';
-        html += '<div class="tour-choices">';
-
-        // Hosted voices speak for any provider: an `aloud:` voice bills to
-        // aloud cloud on its own (cloud-gate.ts sessionUsesCloud).
-        html += '<button class="tour-choice" data-action="voice" data-value="cloud">';
-        html += '<strong>aloud cloud</strong>';
-        html += '<small>' + t('Natural hosted voices, metered from your credit balance. No setup.') + '</small>';
-        html += '</button>';
-
-        if (tourOptions.piperAvailable) {
-            html += '<button class="tour-choice" data-action="voice" data-value="piper">';
-            html += '<strong>' + t('Piper: free, natural sounding') + '</strong>';
-            html += '<small>' + t('Local neural TTS. Pick and download a voice (~60–100 MB).') + '</small>';
-            html += '</button>';
-        }
-
-        if (tourOptions.isMac) {
-            html += '<button class="tour-choice" data-action="voice" data-value="macos">';
-            html += '<strong>' + t('Premium macOS voices') + '</strong>';
-            html += '<small>' + t('Download from System Settings → Accessibility → Spoken Content. In the System Voice row, click the <b>ⓘ</b> then click Voice.') + ' <a href="#" onclick="fetch(\'/app/v1/open-voice-settings\',{method:\'POST\'}); return false;">' + t('Open Settings') + '</a></small>';
-            html += '</button>';
-        }
-
-        if (!tourOptions.isMac) {
-            html += '<button class="tour-choice" data-action="voice" data-value="skip">';
-            html += '<strong>' + t('Browser voices') + '</strong>';
-            html += '<small>' + t('On Windows, Edge and the desktop app include high-quality natural voices.') + '</small>';
-            html += '</button>';
-        }
-
-        html += '<button class="tour-choice" data-action="voice" data-value="skip">';
-        html += '<strong>' + t('Skip, I’ll pick later') + '</strong>';
-        html += '</button>';
-
-        html += '</div>';
+        html += voiceChoicesHtml(tourOptions);
         html += footerHtml({ back: true, skip: true });
 
         showCard(html, 'tour-tooltip');
         positionTooltip(section);
     });
+}
+
+/** The voice step's choices, for showVoiceStep. */
+export function voiceChoicesHtml(options: TourOptions): string {
+    let html = '<div class="tour-choices">';
+
+    // Hosted voices speak for any provider: an `aloud:` voice bills to
+    // aloud cloud on its own (cloud-gate.ts sessionUsesCloud).
+    html += '<button class="tour-choice" data-action="voice" data-value="cloud">';
+    html += '<strong>aloud cloud</strong>';
+    html += '<small>' + t('Natural hosted voices, metered from your credit balance. No setup.') + '</small>';
+    html += '</button>';
+
+    if (options.piperAvailable) {
+        html += '<button class="tour-choice" data-action="voice" data-value="piper">';
+        html += '<strong>' + t('Piper: free, natural sounding') + '</strong>';
+        html += '<small>' + t('Local neural TTS. Pick and download a voice (~60–100 MB).') + '</small>';
+        html += '</button>';
+    }
+
+    if (options.isMac) {
+        html += '<button class="tour-choice" data-action="voice" data-value="macos">';
+        html += '<strong>' + t('Premium macOS voices') + '</strong>';
+        html += '<small>' + t('Download from System Settings → Accessibility → Spoken Content. In the System Voice row, click the <b>ⓘ</b> then click Voice.') + ' <a href="#" onclick="fetch(\'/app/v1/open-voice-settings\',{method:\'POST\'}); return false;">' + t('Open Settings') + '</a></small>';
+        html += '</button>';
+    }
+
+    if (!options.isMac) {
+        html += '<button class="tour-choice" data-action="voice" data-value="skip">';
+        html += '<strong>' + t('Browser voices') + '</strong>';
+        // A phone has neither Windows nor the desktop app.
+        if (!isCapacitor()) {
+            html += '<small>' + t('On Windows, Edge and the desktop app include high-quality natural voices.') + '</small>';
+        }
+        html += '</button>';
+    }
+
+    html += '<button class="tour-choice" data-action="voice" data-value="skip">';
+    html += '<strong>' + t('Skip, I’ll pick later') + '</strong>';
+    html += '</button>';
+
+    html += '</div>';
+    return html;
 }
 
 function chooseVoice(value: string): void {
