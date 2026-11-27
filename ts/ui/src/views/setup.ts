@@ -1888,8 +1888,10 @@ export async function mountSetupView(
             // in a session. Not on an iPhone (setupCaptureRunsOn).
             continuous: setupCaptureRunsOn(choice, engine),
             onHearing: (state) => {
-                if (state === 'hearing') settleOwed();
-                if (state === 'hearing') tourMicFailed(false);
+                if (state === 'hearing') {
+                    settleOwed();
+                    tourMicFailed(false);
+                }
                 if (voiceStart?.handle !== handle) return;
                 micHearing = state;
                 if (micShows === 'listening') paintVoiceMic('listening');
