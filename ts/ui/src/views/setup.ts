@@ -1880,34 +1880,13 @@ export async function mountSetupView(
             ...setupListeningLimits(
                 isCapacitor() ? 'phone' : choice === 'whisper' || choice === 'web-speech' ? 'free' : 'hosted'
             ),
-            ...(engine instanceof WhisperPcmSttEngine
-                ? { whenHearing: () => engine.whenHearing(), coldOpening: () => engine.coldOpening() }
-                : {}),
             // Hosted recognition's echo-cancelled capture runs on between
             // turns and hears through the tour's lines, as a session's barges
             // in on it (voice-barge-in.md), the engine's bar raised above a
-            // line's echo. Not on an iPhone (setupCaptureRunsOn).
-            ...(engine instanceof WhisperPcmSttEngine && isHostedSttChoice(choice) && setupCaptureRunsOn()
-                ? {
-                      // The full bar over every line: this engine is never
-                      // asked expectAnswer, which lowers it over a question's
-                      // tail in a session.
-                      continuous: {
-                          lineStarted: () => {
-                              engine.noteVoicePlayback();
-                              // A line here reports no start: its echo
-                              // warm-up counts from now.
-                              engine.noteVoiceAudible();
-                              engine.setTtsActive(true);
-                          },
-                          lineEnded: () => {
-                              engine.notePlaybackEnded();
-                              engine.setTtsActive(false);
-                          },
-                          keepOnsetTail: (ms: number) => engine.keepOnsetTail(ms),
-                      },
-                  }
-                : {}),
+            // line's echo: the full bar over every line, since this engine is
+            // never asked expectAnswer, which lowers it over a question's tail
+            // in a session. Not on an iPhone (setupCaptureRunsOn).
+            continuous: setupCaptureRunsOn(choice, engine),
             onHearing: (state) => {
                 if (state === 'hearing') settleOwed();
                 if (state === 'hearing') tourMicFailed(false);

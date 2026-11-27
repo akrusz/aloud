@@ -40,6 +40,8 @@
 
 import type { SttEngine } from '../../src/platform/index.js';
 import { parseBeginRequest, type BeginRequest } from '../../src/facilitation/begin-command.js';
+import { isHostedSttChoice } from './adapters/stt-picker.js';
+import type { SttEngineChoice } from './app-settings.js';
 import { appUrl } from './app-base.js';
 import { capacitorPlatform, isTauri } from './is-desktop.js';
 import { micOpenedThisPage } from './mic-check.js';
@@ -122,16 +124,45 @@ export function setupListeningLimits(listener: SetupListener): SetupListeningLim
 }
 
 /**
- * Whether the setup screen's hosted listener runs its capture on between
- * turns and hears through the tour's lines (`ListenOnSetupOptions.continuous`).
- * Everywhere but an iPhone, whose echo canceller let the facilitator through
+ * What listenOnSetup asks of a recognizer beyond SttEngine, where it has it
+ * (WhisperPcmSttEngine, whose capture stream is ours). The browser's and the
+ * phones' recognizers have none of it. Being optional, a method renamed on
+ * the engine drops out with no type error (voice-start.test.ts checks the
+ * engine has them all).
+ */
+export interface SetupSttEngine extends SttEngine {
+    /** Settles once a turn just started can hear: the first frame with sound
+     *  in it. Asked as each turn starts, with the recognizer stopped. Absent,
+     *  a turn hears as soon as it has started. */
+    whenHearing?(): Promise<void>;
+    /** A capture opened cold and still coming up, or null. A hold waits for
+     *  it before it stops the recognizer and starts its line, so it must
+     *  settle by itself. */
+    coldOpening?(): Promise<void> | null;
+    /** A line of the app's plays from now, audible at once: the speech bar
+     *  goes up above its echo, and a turn begun meanwhile is marked
+     *  (`startedDuringTts`). For a `continuous` listener. */
+    lineStarted?(): void;
+    /** That line, and its tail, are over. */
+    lineEnded?(): void;
+    /** Keep only the last `ms` of what the idle capture held for the next
+     *  turn's onset. */
+    keepOnsetTail?(ms: number): void;
+}
+
+/**
+ * Whether the setup screen's listener runs its capture on between turns and
+ * hears through the tour's lines (`ListenOnSetupOptions.continuous`): hosted
+ * recognition on an engine that can be told of a line, everywhere but an
+ * iPhone, whose echo canceller let the facilitator through
  * (meditation-pal-hi6f) and which has not been listened to since. It was
  * built for Android, where a stop closed the engine's audio graph, a
  * call-stream player of its own, as a line began, and the line lost its first
  * words.
  */
-export function setupCaptureRunsOn(): boolean {
-    return capacitorPlatform() !== 'ios';
+export function setupCaptureRunsOn(choice: SttEngineChoice, engine: SetupSttEngine): boolean {
+    const toldOfLines = !!engine.lineStarted && !!engine.lineEnded && !!engine.keepOnsetTail;
+    return isHostedSttChoice(choice) && toldOfLines && capacitorPlatform() !== 'ios';
 }
 
 /** After the app has finished speaking, before the recognizer listens again.
@@ -327,7 +358,7 @@ export interface VoiceStartHandle {
 }
 
 export interface ListenOnSetupOptions {
-    engine: SttEngine;
+    engine: SetupSttEngine;
     /** False once the setup screen is gone; checked on every tick. */
     alive: () => boolean;
     /** Runs once listening has stopped. Carries what the request named beyond
@@ -357,35 +388,20 @@ export interface ListenOnSetupOptions {
     /** Why listening ended, for the mic beside Begin. */
     onEnd: (why: VoiceStartEnd) => void;
     /**
-     * Settles once a turn just started can hear (WhisperPcmSttEngine
-     * whenHearing: the first frame with sound in it). Asked as each turn
-     * starts, with the recognizer stopped. Absent, a turn hears as soon as it
-     * has started, the best the browser's and the phones' recognizers can say.
+     * For an engine whose capture runs on between turns, as a session's does
+     * (setupCaptureRunsOn): an echo-cancelled capture that raises its speech
+     * bar above a line's echo while told one plays (`lineStarted` /
+     * `lineEnded`) and marks a turn begun meanwhile (`startedDuringTts` on its
+     * final). With it a turn ends without stopping the recognizer and the
+     * capture idles, unheard, until the next, so nothing is torn down and
+     * built again around the app's lines; each turn opens with only the last
+     * `SPEECH_TAIL_MS` the idle capture held (`keepOnsetTail`), not an answer
+     * just spoken (which is said through `say`, so the engine is told of it);
+     * and a line held with `hearThrough` is heard through (one held without
+     * still stops it). Without it the recognizer stops between turns and for
+     * every line.
      */
-    whenHearing?: () => Promise<void>;
-    /**
-     * A capture opened cold and still coming up, or null
-     * (WhisperPcmSttEngine coldOpening). A hold waits for it before it stops
-     * the recognizer and starts its line, so it must settle by itself. Absent,
-     * as for a recognizer with no capture stream of ours, nothing waits.
-     */
-    coldOpening?: () => Promise<void> | null;
-    /**
-     * Present for an engine whose capture runs on between turns, as a
-     * session's does (WhisperPcmSttEngine on hosted recognition, where
-     * setupCaptureRunsOn): an
-     * echo-cancelled capture that raises its speech bar above a line's echo
-     * while told one plays (`lineStarted` / `lineEnded`) and marks a turn
-     * begun meanwhile (`startedDuringTts` on its final). With it a turn ends
-     * without stopping the recognizer and the capture idles, unheard, until
-     * the next, so nothing is torn down and built again around the app's
-     * lines; each turn opens with only the last `SPEECH_TAIL_MS` the idle
-     * capture held (`keepOnsetTail`), not an answer just spoken (which is
-     * said through `say`, so the engine is told of it); and a line held with
-     * `hearThrough` is heard through (one held without still stops it). Absent,
-     * the recognizer stops between turns and for every line.
-     */
-    continuous?: { lineStarted(): void; lineEnded(): void; keepOnsetTail(ms: number): void };
+    continuous?: boolean;
     /** Each change of SetupHearing, which starts at `opening`. Not called once
      *  listening has ended. */
     onHearing?: (hearing: SetupHearing) => void;
@@ -433,11 +449,11 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
     // over: heard through (hold) or said between turns (say). They overlap
     // when a tap starts a tour line under an answer.
     let linesSounding = 0;
-    const lineStarted = (through: NonNullable<ListenOnSetupOptions['continuous']>): void => {
-        if (linesSounding++ === 0) through.lineStarted();
+    const lineStarted = (): void => {
+        if (linesSounding++ === 0) opts.engine.lineStarted?.();
     };
-    const lineEnded = (through: NonNullable<ListenOnSetupOptions['continuous']>): void => {
-        if (--linesSounding === 0) through.lineEnded();
+    const lineEnded = (): void => {
+        if (--linesSounding === 0) opts.engine.lineEnded?.();
     };
     // Between turns and under a line the recognizer stops but keeps its mic
     // stream, until listening is over. On macOS, letting an echo-cancelled
@@ -507,16 +523,15 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
     const hold = async <T>(during: () => Promise<T>, hearThrough = false): Promise<T> => {
         // Not heard through (a voice's sample, a line in a local voice the
         // OS may speak past the echo canceller), the recognizer stops.
-        const through = hearThrough && opts.overLine ? opts.continuous : undefined;
-        if (through) {
+        if (hearThrough && opts.overLine && opts.continuous) {
             // The turn running beneath opens the capture after the line has
             // been asked for, so coldOpening alone can still be null here.
             await Promise.race([firstHeard, pause(HEARING_WAIT_MAX_MS)]);
-            const opening = opts.coldOpening?.();
+            const opening = opts.engine.coldOpening?.();
             if (opening) await opening.catch(() => undefined);
             linesHeardThrough++;
             heardThroughOnce = true;
-            lineStarted(through);
+            lineStarted();
             try {
                 return await during();
             } finally {
@@ -524,7 +539,7 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
                 // the line's last words.
                 await pause(SPEECH_TAIL_MS);
                 linesHeardThrough--;
-                lineEnded(through);
+                lineEnded();
                 if (linesHeardThrough === 0) {
                     for (const resolve of linesOverWaiters.splice(0)) resolve();
                 }
@@ -539,7 +554,7 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
         // Started under a capture opened cold, a line begins late and quiet.
         // The turn runs on meanwhile: its frames are how the engine sees the
         // first sound, and a stop now would close the capture as it opens.
-        const opening = opts.coldOpening?.();
+        const opening = opts.engine.coldOpening?.();
         if (opening) await opening.catch(() => undefined);
         await stopBetweenTurns().catch(() => undefined);
         try {
@@ -553,13 +568,12 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
     };
 
     const say = async <T>(during: () => Promise<T>): Promise<T> => {
-        const through = ended ? undefined : opts.continuous;
-        if (!through) return during();
-        lineStarted(through);
+        if (ended || !opts.continuous) return during();
+        lineStarted();
         try {
             return await during();
         } finally {
-            void pause(SPEECH_TAIL_MS).then(() => lineEnded(through));
+            void pause(SPEECH_TAIL_MS).then(lineEnded);
         }
     };
 
@@ -571,9 +585,9 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
             let failed = false;
             // This turn's words were said over a line: they go to `overLine`.
             let overLine = false;
-            if (turnsBegun++ > 0) opts.continuous?.keepOnsetTail(SPEECH_TAIL_MS);
+            if (turnsBegun++ > 0 && opts.continuous) opts.engine.keepOnsetTail?.(SPEECH_TAIL_MS);
             const turn = ++turnSeq;
-            const canHear = opts.whenHearing?.().catch(() => undefined) ?? Promise.resolve();
+            const canHear = opts.engine.whenHearing?.().catch(() => undefined) ?? Promise.resolve();
             void Promise.race([canHear, pause(HEARING_WAIT_MAX_MS)]).then(() => {
                 if (turn === turnSeq) setHearing('hearing');
             });

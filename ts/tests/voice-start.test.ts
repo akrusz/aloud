@@ -31,9 +31,11 @@ import {
     type ListenOnSetupOptions,
     type SetupHearing,
     type SetupListeningLimits,
+    type SetupSttEngine,
     type VoiceStartEnd,
     type VoiceStartHandle,
 } from '../ui/src/voice-start.js';
+import { WhisperPcmSttEngine } from '../ui/src/adapters/whisper-pcm-stt.js';
 
 const ready = { enabled: true, mic: 'granted', canBegin: true, touched: true } as const;
 
@@ -598,6 +600,11 @@ function hearingSignal(): { asked: number; whenHearing: () => Promise<void>; hea
     return signal;
 }
 
+/** The engine, with WhisperPcmSttEngine's sign that a turn can hear. */
+function hearingWith<E extends SttEngine>(engine: E, whenHearing: () => Promise<void>): E & SetupSttEngine {
+    return Object.assign(engine, { whenHearing });
+}
+
 /** An engine whose turn ends when say() hands it words, or when stopped. */
 function liveEngine(): SttEngine & { starts: number; say: (text: string) => void } {
     let deliver: ((text: string | null) => void) | null = null;
@@ -641,7 +648,7 @@ describe('listenOnSetup: whether the recognizer can hear', () => {
         // A capture opened afresh on macOS sends digital silence first.
         const engine = scriptedEngine([]);
         const signal = hearingSignal();
-        const { states } = listen(engine, { whenHearing: signal.whenHearing });
+        const { states } = listen(hearingWith(engine, signal.whenHearing));
         await vi.advanceTimersByTimeAsync(1_000);
         expect(engine.starts).toBe(1);
         expect(signal.asked).toBe(1);
@@ -654,7 +661,7 @@ describe('listenOnSetup: whether the recognizer can hear', () => {
     it('is paused for a line and its tail, and hears again only once the next turn can', async () => {
         const engine = scriptedEngine([]);
         const signal = hearingSignal();
-        const { handle, states } = listen(engine, { whenHearing: signal.whenHearing });
+        const { handle, states } = listen(hearingWith(engine, signal.whenHearing));
         await vi.advanceTimersByTimeAsync(100);
         signal.hear();
         await vi.advanceTimersByTimeAsync(0);
@@ -673,8 +680,7 @@ describe('listenOnSetup: whether the recognizer can hear', () => {
     it('is paused while a request is answered and through the tail after it', async () => {
         const engine = liveEngine();
         const signal = hearingSignal();
-        const { states } = listen(engine, {
-            whenHearing: signal.whenHearing,
+        const { states } = listen(hearingWith(engine, signal.whenHearing), {
             onHeard: async () => {
                 await new Promise((r) => setTimeout(r, 2_000));
                 return true;
@@ -701,7 +707,7 @@ describe('listenOnSetup: whether the recognizer can hear', () => {
         // and that is what it still is.
         const engine = scriptedEngine([]);
         const signal = hearingSignal();
-        const { handle, states } = listen(engine, { whenHearing: signal.whenHearing });
+        const { handle, states } = listen(hearingWith(engine, signal.whenHearing));
         await vi.advanceTimersByTimeAsync(100);
         void handle.hold(() => new Promise<void>((r) => setTimeout(r, 1_000)));
         await vi.advanceTimersByTimeAsync(1_000 + SPEECH_TAIL_MS + 50);
@@ -715,7 +721,7 @@ describe('listenOnSetup: whether the recognizer can hear', () => {
     it('stops waiting HEARING_WAIT_MAX_MS into a turn whose sign never comes, counted from that turn', async () => {
         // A mic that sends only silence must not leave the mic pulsing.
         const engine = scriptedEngine([]);
-        const { handle, states } = listen(engine, { whenHearing: () => new Promise<void>(() => undefined) });
+        const { handle, states } = listen(hearingWith(engine, () => new Promise<void>(() => undefined)));
         await vi.advanceTimersByTimeAsync(1_000);
         void handle.hold(() => new Promise<void>((r) => setTimeout(r, 3_000)));
         // The first turn's wait runs out under the line: not counted.
@@ -741,7 +747,7 @@ describe('listenOnSetup: whether the recognizer can hear', () => {
     it('says nothing more once listening has ended, stopped or failed', async () => {
         const engine = scriptedEngine([]);
         const signal = hearingSignal();
-        const stopped = listen(engine, { whenHearing: signal.whenHearing });
+        const stopped = listen(hearingWith(engine, signal.whenHearing));
         await vi.advanceTimersByTimeAsync(100);
         await stopped.handle.stop();
         signal.hear();
@@ -749,9 +755,7 @@ describe('listenOnSetup: whether the recognizer can hear', () => {
         expect(stopped.ends).toEqual(['stopped']);
         expect(stopped.states).toEqual([]);
 
-        const failed = listen(scriptedEngine([new Error('not-allowed')]), {
-            whenHearing: () => new Promise<void>(() => undefined),
-        });
+        const failed = listen(hearingWith(scriptedEngine([new Error('not-allowed')]), () => new Promise<void>(() => undefined)));
         await vi.advanceTimersByTimeAsync(HEARING_WAIT_MAX_MS * 2);
         expect(failed.ends).toEqual(['error']);
         expect(failed.states).toEqual([]);
@@ -782,11 +786,10 @@ describe('listenOnSetup: a line held for a capture opened cold', () => {
 
     function listen(engine: SttEngine, coldOpening?: () => Promise<void> | null) {
         return listenOnSetup({
-            engine,
+            engine: coldOpening ? Object.assign(engine, { coldOpening }) : engine,
             alive: () => true,
             onBegin: () => undefined,
             onEnd: () => undefined,
-            ...(coldOpening ? { coldOpening } : {}),
         });
     }
 
@@ -872,13 +875,19 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         return engine;
     }
 
+    /** Listening on `engine`, which can be told of a line whether or not the
+     *  listener is `continuous`. */
     function listen(engine: SttEngine, continuous = true, extra: Partial<ListenOnSetupOptions> = {}) {
         const calls: string[] = [];
         const heard: string[] = [];
         const ends: VoiceStartEnd[] = [];
         const begun: BeginRequest[] = [];
         const handle = listenOnSetup({
-            engine,
+            engine: Object.assign(engine, {
+                lineStarted: () => void calls.push('line'),
+                lineEnded: () => void calls.push('line over'),
+                keepOnsetTail: (ms: number) => void calls.push(`onset ${ms}`),
+            }),
             alive: () => true,
             onBegin: (request) => void begun.push(request),
             onHeard: (text) => {
@@ -887,16 +896,8 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
             },
             onEnd: (why) => void ends.push(why),
             overLine: () => false,
+            continuous,
             ...extra,
-            ...(continuous
-                ? {
-                      continuous: {
-                          lineStarted: () => void calls.push('line'),
-                          lineEnded: () => void calls.push('line over'),
-                          keepOnsetTail: (ms: number) => void calls.push(`onset ${ms}`),
-                      },
-                  }
-                : {}),
         });
         return { handle, calls, heard, ends, begun };
     }
@@ -921,7 +922,7 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         // 3.65s of audio (desktop app, 2026-11-20).
         const engine = liveEngine();
         const signal = hearingSignal();
-        const { handle } = listen(engine, true, { whenHearing: signal.whenHearing });
+        const { handle } = listen(hearingWith(engine, signal.whenHearing));
         const started: string[] = [];
         void handle.hold(async () => void started.push('first'), true);
         await vi.advanceTimersByTimeAsync(2_000);
@@ -937,7 +938,7 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
 
     it('starts its first line HEARING_WAIT_MAX_MS on at most, should the capture never hear', async () => {
         const engine = liveEngine();
-        const { handle } = listen(engine, true, { whenHearing: () => new Promise<void>(() => undefined) });
+        const { handle } = listen(hearingWith(engine, () => new Promise<void>(() => undefined)));
         let started = false;
         void handle.hold(async () => void (started = true), true);
         await vi.advanceTimersByTimeAsync(HEARING_WAIT_MAX_MS - 100);
@@ -1130,20 +1131,50 @@ describe('setupCaptureRunsOn', () => {
     afterEach(() => vi.unstubAllGlobals());
     const nativeApp = (platform: 'ios' | 'android') =>
         vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true, getPlatform: () => platform } });
+    /** A recognizer that can be told of a line, as WhisperPcmSttEngine can. */
+    const toldOfLines = (): SetupSttEngine =>
+        Object.assign(scriptedEngine([]), {
+            lineStarted: () => undefined,
+            lineEnded: () => undefined,
+            keepOnsetTail: () => undefined,
+        });
+    const hosted = ['aloud-gpt-transcribe', 'aloud-hybrid', 'aloud-parakeet', 'aloud-grok'] as const;
 
-    it('is the Android app, the desktop app and a browser', () => {
+    it('is hosted recognition in the Android app, the desktop app and a browser', () => {
         nativeApp('android');
-        expect(setupCaptureRunsOn()).toBe(true);
+        expect(setupCaptureRunsOn('aloud-gpt-transcribe', toldOfLines())).toBe(true);
         vi.stubGlobal('window', { __TAURI_INTERNALS__: {} });
-        expect(setupCaptureRunsOn()).toBe(true);
+        expect(setupCaptureRunsOn('aloud-gpt-transcribe', toldOfLines())).toBe(true);
         vi.stubGlobal('window', {});
-        expect(setupCaptureRunsOn()).toBe(true);
+        for (const choice of hosted) expect(setupCaptureRunsOn(choice, toldOfLines())).toBe(true);
+    });
+
+    it('is on the hosted engine itself, which has all listenOnSetup asks of one', () => {
+        // SetupSttEngine's methods are optional: one renamed on the engine
+        // would drop out with no type error.
+        vi.stubGlobal('window', {});
+        const engine: SetupSttEngine = new WhisperPcmSttEngine();
+        expect(setupCaptureRunsOn('aloud-gpt-transcribe', engine)).toBe(true);
+        expect([typeof engine.whenHearing, typeof engine.coldOpening]).toEqual(['function', 'function']);
     });
 
     // An iPhone's canceller let the facilitator through (meditation-pal-hi6f).
     it('is not an iPhone', () => {
         nativeApp('ios');
-        expect(setupCaptureRunsOn()).toBe(false);
+        expect(setupCaptureRunsOn('aloud-gpt-transcribe', toldOfLines())).toBe(false);
+    });
+
+    it("is not local Whisper, the browser's recognizer or a phone's", () => {
+        vi.stubGlobal('window', {});
+        for (const choice of ['whisper', 'web-speech', 'capacitor'] as const) {
+            expect(setupCaptureRunsOn(choice, toldOfLines())).toBe(false);
+        }
+    });
+
+    it('is not a recognizer that cannot be told of a line', () => {
+        // As one standing in for a simulated fault (dev-sim.ts).
+        vi.stubGlobal('window', {});
+        expect(setupCaptureRunsOn('aloud-gpt-transcribe', scriptedEngine([]))).toBe(false);
     });
 });
 

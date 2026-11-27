@@ -125,6 +125,28 @@ describe('the voice warm-up on a new capture stream', () => {
         expect(bargedIn).toBe(false);
     });
 
+    it('counts a setup line from lineStarted, which reports no start of its own', async () => {
+        const e = await freshEngine();
+        e.lineStarted();
+        level = ECHO;
+        await advance(1000);
+        await speak(OVER_LINE);
+        expect(bargedIn).toBe(false);
+        await advance(2200);
+        await speak(OVER_LINE);
+        expect(bargedIn).toBe(true);
+    });
+
+    it('takes the bar down with lineEnded', async () => {
+        const e = await freshEngine();
+        e.lineStarted();
+        level = ECHO;
+        await advance(1000);
+        e.lineEnded();
+        await speak(OVER_LINE);
+        expect(bargedIn).toBe(true);
+    });
+
     it('counts a line begun over another from its own audible start', async () => {
         // A notice's speak() beginning while a reply plays: the reply is cut
         // and the playback never ends between the two.

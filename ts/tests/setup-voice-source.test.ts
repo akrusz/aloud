@@ -16,13 +16,6 @@ function withoutComments(code: string): string {
 const setup = withoutComments(readFileSync(join(UI_SRC, 'views', 'setup.ts'), 'utf8'));
 
 describe("the setup screen's listener", () => {
-    it('runs its capture on and hears through lines only where setupCaptureRunsOn allows', () => {
-        const at = setup.indexOf('continuous: {');
-        expect(at).toBeGreaterThan(0);
-        expect(setup.indexOf('continuous: {', at + 1)).toBe(-1);
-        expect(setup.slice(setup.lastIndexOf('...(', at), at)).toMatch(/&& setupCaptureRunsOn\(\)\s*\?/);
-    });
-
     it("waits out a session's close before it builds a listener, holding the session's mic meanwhile", () => {
         // session-mic-order.test.ts plays this order against the real engine
         // and sounds, with the wait written into the test: this is what ties

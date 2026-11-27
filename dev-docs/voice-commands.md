@@ -676,10 +676,11 @@ it (`ui/src/voice-start.ts`, `voiceStartBlocker`, `listenOnSetup`):
   under the close dropped its level
   ([audio-output.md](audio-output.md#the-mic-around-a-sessions-sounds)).
 - **Except on an iPhone, hosted recognition is not stopped at all between
-  turns** (`continuous` in `listenOnSetup`, wired in `views/setup.ts` for
-  `WhisperPcmSttEngine` on a hosted pick where `setupCaptureRunsOn` in
-  `voice-start.ts` allows it). A stop closes the engine's audio graph
-  as well as pausing it, and on Android that graph is a 48 kHz call-stream
+  turns** (`continuous` in `listenOnSetup`, set in `views/setup.ts` where
+  `setupCaptureRunsOn` in `voice-start.ts` allows it: a hosted pick on an
+  engine that can be told of a line, `WhisperPcmSttEngine`). A stop closes
+  the engine's audio graph as well as pausing it, and on Android that graph
+  is a 48 kHz call-stream
   player of its own: both lines Alex heard lose their first words (Harper's
   felt sense card, "partway into the f", and Ethan's methods line, about
   1.4s) began within a second of the graph being closed, and its next turn
@@ -689,7 +690,8 @@ it (`ui/src/voice-start.ts`, `voiceStartBlocker`, `listenOnSetup`):
   idles, unheard, as a session's does between replies; an answer plays while
   it idles, and the next turn opens on only the last `SPEECH_TAIL_MS` it held
   (`keepOnsetTail`), not on the answer. The engine is told the answer plays,
-  as for a tour line (`say` in `voice-start.ts`, from `sayLines`): its echo is
+  as for a tour line (`say` in `voice-start.ts`, from `sayLines`, which calls
+  the engine's `lineStarted` and `lineEnded`): its echo is
   logged as a `[vad] tts window` and spends the capture's echo warm-up, and
   its bar is down again as the next turn opens, as after a line heard
   through. The graph starts once per listener

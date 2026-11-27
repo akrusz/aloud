@@ -1418,6 +1418,26 @@ export class WhisperPcmSttEngine implements SttEngine {
         this.ttsActive = active;
     }
 
+    /**
+     * A line plays from now, audible at once, its gates down again with
+     * lineEnded: the setup screen's (voice-start.ts SetupSttEngine), whose
+     * clips report no start, so the echo warm-up counts from here. A
+     * session's reply makes these calls one at a time, since its voice is
+     * audible only from the TTS engine's onStart and its gates outlast it
+     * (session.ts TTS_ACTIVE_HANGOVER_MS).
+     */
+    lineStarted(): void {
+        this.noteVoicePlayback();
+        this.noteVoiceAudible();
+        this.setTtsActive(true);
+    }
+
+    /** The line lineStarted announced is over, and its tail with it. */
+    lineEnded(): void {
+        this.notePlaybackEnded();
+        this.setTtsActive(false);
+    }
+
     /** Transcribe a snapshot of captured frames - a speculative pass or the
      *  final submission. `label` feeds [stt-cost]: spec-vs-final is invisible
      *  server-side. On incremental passes `piece` says what precedes the
