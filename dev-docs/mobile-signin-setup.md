@@ -171,5 +171,25 @@ the native picker and leaves you signed in (the token flows into the same
 `googleSignIn`/`appleSignIn` the web app uses). If a button is missing, its
 config (steps 1/3/4 for Google, step 2/6 for Apple) is incomplete.
 
+## The Apple button
+
+App Review checks a custom Sign in with Apple button against the Human
+Interface Guidelines' Sign in with Apple page, so the modal's is drawn to them
+(`.apple-signin-button` and `.signin-apple-native-btn` in `app-base.css`,
+`renderNativeButton` in `native-signin.ts`): "Continue with Apple" (通过 Apple
+继续 in 中文, Apple's own wording), white with black content on the dark theme
+and black with white content on the light one, the whole width of the modal
+like the email submit under it, 44px tall at the default text size with the
+title 43% of the height, and corners like the modal's other buttons. A Google
+button beside it stays the narrower of the two.
+
+The logo is U+F8FF in the system font, which on an Apple device is Apple's own
+logo. The guidelines ask for the logo artwork from Apple Design Resources
+instead; that download is under Apple's Developer Artwork License, which has to
+be accepted by an Apple Developer Program member and limits redistributing the
+files, so it is not in this public repo. On an iPhone, look at: the logo
+shows, in both themes, at the size of the title; the button is the widest and
+tallest in the modal; and "Signing in…" while the sheet is up.
+
 Related: `dev-docs/mobile.md` (build), `dev-docs/mobile-signing.md` (TestFlight),
 bead `tpj4`.

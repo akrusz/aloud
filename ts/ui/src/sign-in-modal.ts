@@ -188,6 +188,7 @@ export function showSignInModal(options: SignInModalOptions = {}): Promise<boole
             // account-picker flows (native-signin.ts). Each renderer returns
             // false when its provider isn't configured, dropping its button and
             // leaving email to carry the modal.
+            oauth.classList.add('signin-oauth-native');
             void renderNativeGoogleSignInButton(googleHost, {
                 onSignedIn,
                 onError: (e) => showError(e.message),

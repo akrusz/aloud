@@ -267,6 +267,16 @@ app uses. The consoles, the `Info.plist` URL scheme, build-time client ids and
 server audiences are in [mobile-signin-setup.md](mobile-signin-setup.md). App
 Store Guideline 4.8: if iOS offers Google it must offer Apple too.
 
+App Review checks a custom Sign in with Apple button against Apple's Human
+Interface Guidelines, so the Apple button wears the web's `.apple-signin-button`
+(the Apple logo from the system font; white on the dark theme, black on the
+light) at the modal's full width and Apple's 44px with the title 43% of the
+height (`.signin-apple-native-btn` in `app-base.css`, pinned by
+`tests/native-signin-button.test.ts`): Apple wants it no smaller than any other
+sign-in button. The logo is a font glyph, not Apple's downloadable artwork,
+which comes under a license of its own (see
+[mobile-signin-setup.md](mobile-signin-setup.md#the-apple-button)).
+
 ### App icons
 
 Generated, not hand-made: `scripts/generate-app-icons.sh` renders the iOS icon

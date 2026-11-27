@@ -4376,7 +4376,12 @@ p.clouds-hint-row {
     gap: 0.5rem;
 }
 
-/* Apple's button (Apple's own JS button is popup-only; this is our styled one). */
+/* Apple's button, ours on the web and in the phone apps (Apple's own JS button
+   is popup-only, and its native one can't be drawn in a webview). Apple's
+   rules for a custom one, which App Review checks: logo and title both white
+   on black or both black on white, picked to stand out from what is behind
+   it (white on the dark card, black on the light one), and the title one of
+   "Sign in with Apple", "Sign up with Apple" or "Continue with Apple". */
 .apple-signin-button {
     display: inline-flex;
     align-items: center;
@@ -4388,14 +4393,38 @@ p.clouds-hint-row {
     height: 40px;
     border-radius: 20px;
     border: none;
-    background: #000;
-    color: #fff;
+    background: #fff;
+    color: #000;
+    font-family: var(--font);
     font-size: 0.95rem;
     cursor: pointer;
 }
+[data-theme="light"] .apple-signin-button {
+    background: #000;
+    color: #fff;
+}
 .apple-signin-button::before {
-    content: '\f8ff'; /* Apple logo glyph on Apple platforms; harmless elsewhere */
-    font-size: 1rem;
+    /* The Apple logo as Apple's own system font draws it, so it shows only on
+       an Apple device; elsewhere it is whatever the fallback font holds. */
+    content: '\f8ff';
+    font-size: 1.05em;
+}
+/* The phone apps' (native-signin.ts): Apple's rules want it no smaller than
+   any other way in, so it spans the modal like the email submit and stands
+   taller. The title is 43% of the height, Apple's proportion: 44px at the
+   default text size, Apple's recommended height, and 35px at the smallest,
+   over Apple's floor of 30. Corners match the modal's other buttons, which
+   the rules allow. */
+.signin-apple-native-btn {
+    width: 100%;
+    font-size: 1.05rem;
+    font-weight: 500;
+    height: 2.33em;
+    border-radius: var(--radius-sm);
+}
+/* A row of its own, so the button inside can take the full width. */
+.signin-oauth-native > #signin-apple-button {
+    flex-basis: 100%;
 }
 .apple-signin-button:disabled {
     opacity: 0.6;

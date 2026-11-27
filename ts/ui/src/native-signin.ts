@@ -159,7 +159,7 @@ export function nativeAuthErrorMessage(err: unknown, provider: string): string {
 interface NativeProvider {
     name: 'Google' | 'Apple';
     configured: () => boolean;
-    buttonClass: string;
+    className: string;
     /** The plugin flow, resolving to the OIDC ID token (null/undefined if none). */
     login: (social: SocialLogin) => Promise<string | null | undefined>;
     /** Trade the token for an aloud session. */
@@ -170,7 +170,7 @@ interface NativeProvider {
 const GOOGLE: NativeProvider = {
     name: 'Google',
     configured: isNativeGoogleConfigured,
-    buttonClass: 'signin-google-native-btn',
+    className: 'btn btn-secondary signin-google-native-btn',
     login: async (social) => {
         // No explicit scopes: both platforms default to email/profile/openid,
         // and passing ANY scopes on Android trips the plugin's "modify the
@@ -188,7 +188,10 @@ const GOOGLE: NativeProvider = {
 const APPLE: NativeProvider = {
     name: 'Apple',
     configured: isNativeAppleConfigured,
-    buttonClass: 'signin-apple-native-btn',
+    // The web button's look (logo, theme-picked black or white), sized up
+    // in app-base.css: App Review judges a custom Sign in with Apple button
+    // against Apple's rules, and the ones that bite are in that CSS.
+    className: 'apple-signin-button signin-apple-native-btn',
     login: async (social) => {
         const { result } = await social.login({
             provider: 'apple',
@@ -226,7 +229,7 @@ async function renderNativeButton(
     if (!provider.configured()) return false;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `btn btn-secondary ${provider.buttonClass}`;
+    btn.className = provider.className;
     btn.textContent = t('Continue with {provider}', { provider: provider.name });
     btn.addEventListener('click', () => void runNativeSignIn(provider, btn, handlers));
     container.appendChild(btn);
