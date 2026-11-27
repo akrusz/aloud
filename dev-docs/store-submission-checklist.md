@@ -45,6 +45,30 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 - [ ] Then the site's platform line, the README (no mobile mention yet) and the
       store links.
 
+**From the Play policy read on 2026-11-27** (an audit of 2.22.0 against the
+policy pages as they stood that day; it has passed review twice as it is, so
+these are exposure rather than known blocks):
+
+- [ ] **In-app AI report** (`meditation-pal-3xit`): the policy asks for
+      reporting "without needing to exit the app", and "Report AI content"
+      hands off to the mail app.
+- [ ] **Store description**: the Health Content policy asks health apps for
+      a line that the app "is not a medical device and does not diagnose,
+      treat, cure, or prevent any medical condition" and a reminder to
+      consult a professional. Whether a meditation app is in scope is
+      unclear; one sentence in [store-descriptions.md](store-descriptions.md)
+      settles it (Alex's wording, both stores).
+- [ ] **Health apps declaration**, in Play Console: confirm it says "Stress
+      Management, Relaxation, Mental Acuity", not "Mental and Behavioral
+      Health", and note the answer under "Privacy answers on file".
+- [ ] **Device backup** (`meditation-pal-0j8r`): the token, own keys and
+      saved sessions go into the user's Google backup, and the privacy page
+      says they stay on the device. Turn backup off, or reword the page.
+- [ ] **The mic prompt** (`meditation-pal-sjvu`): nothing says where speech
+      goes before the system asks, and a denial has no way back.
+- [ ] **No recognizer on the device** (`meditation-pal-qk5n`): Noting's
+      default path shows a raw error.
+
 **Device checks still owed on a Play build**, none of them blocking:
 
 - [ ] **Bluetooth (`4xkx`)**: headphones on, aloud cloud speech recognition,
@@ -88,7 +112,9 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 - [ ] Reviewer note: noting works free with no account and by default never
       shows the sign-in modal; an AI companion switches it to the paid cloud
       path; give the demo account (heads off a 5.1.1 "why must I sign in").
-      The Play App access text is the template.
+      The Play App access text is the template. Also name what is native
+      (the recognizer, Apple sign-in, audio route and volume, keep-awake,
+      file export: heads off 4.2) and where the consent sheet appears.
 - [ ] iPad decision: a device family can't be dropped after the first release,
       so if no iPad has run a session by then, ship iPhone-only and add iPad
       later.
@@ -115,6 +141,32 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
       upload, ITMS-90158), audience into `GOOGLE_CLIENT_IDS`. Steps in
       [mobile-signin-setup.md](mobile-signin-setup.md). Apple is already
       offered, so 4.8 is met either way.
+- [ ] **Consent before third-party AI** (`meditation-pal-pa59`): 5.1.2(i)
+      asks for disclosure and explicit permission before speech or words go
+      to an AI vendor, and the privacy page's third-party paragraph must
+      affirm equal protection. The likeliest rejection after the packs. The
+      mic purpose string in `Info.plist` is reworded in the same pass.
+- [ ] **"Beta" in the build** (2.2): end the beta bonus, or drop the iOS
+      bundle id from `ALOUD_BETA_BONUS_CLIENT_IDS`, before review, since a
+      reviewer's first Apple sign-in otherwise reads "Thanks for joining the
+      beta!" (`sign-in-thanks.ts`); and '中文 (Beta)' in `LANGUAGES`
+      (`app-settings.ts`) needs another label.
+- [ ] **Revoke Apple tokens on account deletion** (`meditation-pal-ha2x`):
+      Apple asks for it; needs a Sign in with Apple key.
+- [ ] **A "not therapy or medical care" line** in the app (About or the
+      consent sheet), Alex's wording. 5.1.1(ix) wants apps in regulated
+      fields submitted by a legal entity, so the listing and the reviewer
+      note should read as a meditation guide; consider "parts work" without
+      "IFS" in the listing.
+- [ ] **Age rating questionnaire**: it has gained required items since the
+      listing was entered (social media, shared location, dating; all apps
+      by 2027-01-12). Suggested: no to the new ones, Health or Wellness
+      Topics yes, Mature or Suggestive Themes infrequent, then raise the
+      rating to 13+ by hand; Age Assurance yes only once Declared Age Range
+      is on.
+- [ ] **Speech Recognition denied** in noting reads "Mic permission
+      denied": `describeSttError` should point to Settings → aloud → Speech
+      Recognition (Alex's wording).
 - [ ] Submit for App Store review (a few days). First rename the version
       record from "1.0" to the build's version.
 - [ ] Once the listing is live: the update screen's iOS button opens
@@ -149,6 +201,10 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 - [ ] **Tax on web credit sales** (`meditation-pal-ga25`): none is collected
       today. Decide before production; the plan so far is store-billed packs
       on the phones and Stripe Managed Payments on the web.
+- [ ] **SB 243** (`meditation-pal-p6ml.10`, `.11`): the crisis card and the
+      published stepping-out protocol were put off until "after the Android
+      open beta", which is now. The law has been in force since 2026-01-01.
+      Build them, or go to production without them on purpose.
 
 **Optional**: trademark the stylized "aloud." mark (`lkh`), for takedowns
 later, not for approval.
@@ -241,7 +297,8 @@ request, so relayed content is on the label. Tracking: none.
 | Diagnostics → Other Diagnostic Data | App Functionality, Analytics | Yes |
 
 Account deletion URL: `https://aloud.rest/delete-account/`. GenAI reporting:
-in-session ⓘ → "Report AI content", on both session views.
+in-session ⓘ → "Report AI content", on both session views; it leaves the
+app for mail, which Play's policy does not accept (`meditation-pal-3xit`).
 
 ### Buying ☁ in the store builds
 
