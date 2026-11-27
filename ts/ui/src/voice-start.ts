@@ -305,14 +305,14 @@ export interface VoiceStartHandle {
      * after it settles. The mic can't hear what plays inside. A capture
      * opened cold is let settle first (`coldOpening`).
      *
-     * With `overLine`, on a listener that can (`ListenOnSetupOptions.continuous`),
-     * the recognizer goes on hearing through the line instead, which waits
-     * until the listener has first heard (at most HEARING_WAIT_MAX_MS). What is said
-     * over it (begun while it played) goes to `overLine` alone, which returns
-     * true when it acted: nothing said over a line begins a session or reaches
-     * `onHeard`, since a line can name "begin" or a setting.
+     * With `hearThrough`, on a listener that can (`ListenOnSetupOptions.continuous`
+     * and `overLine`), the recognizer goes on hearing through the line instead,
+     * which waits until the listener has first heard (at most
+     * HEARING_WAIT_MAX_MS). What is said over it (begun while it played) goes
+     * to `overLine` alone: nothing said over a line begins a session or
+     * reaches `onHeard`, since a line can name "begin" or a setting.
      */
-    hold<T>(during: () => Promise<T>, overLine?: (text: string) => boolean): Promise<T>;
+    hold<T>(during: () => Promise<T>, hearThrough?: boolean): Promise<T>;
     /**
      * Say a line between turns: the answer `onHeard` gives. Where the capture
      * runs on beneath it (`ListenOnSetupOptions.continuous`) the engine is
@@ -350,6 +350,10 @@ export interface ListenOnSetupOptions {
      * word must not be able to start a session.
      */
     isEcho?: (text: string) => boolean;
+    /** What is said over a line held with `hearThrough` (VoiceStartHandle.hold),
+     *  in place of `onHeard`. True when it acted. Absent, every line stops the
+     *  recognizer. */
+    overLine?: (text: string) => boolean;
     /** Why listening ended, for the mic beside Begin. */
     onEnd: (why: VoiceStartEnd) => void;
     /**
@@ -378,7 +382,7 @@ export interface ListenOnSetupOptions {
      * lines; each turn opens with only the last `SPEECH_TAIL_MS` the idle
      * capture held (`keepOnsetTail`), not an answer just spoken (which is
      * said through `say`, so the engine is told of it); and a line held with
-     * `overLine` is heard through (one held without still stops it). Absent,
+     * `hearThrough` is heard through (one held without still stops it). Absent,
      * the recognizer stops between turns and for every line.
      */
     continuous?: { lineStarted(): void; lineEnded(): void; keepOnsetTail(ms: number): void };
@@ -416,15 +420,15 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
     // Settles when nothing is holding the recognizer stopped.
     let held: Promise<void> | null = null;
     let holds = 0;
-    // Lines being said that the recognizer hears through (hold's overLine),
-    // newest last, and the last of them to begin: a turn begun over it may
-    // end after it has.
-    const overLineHandlers: Array<(text: string) => boolean> = [];
-    let lastOverLine: ((text: string) => boolean) | null = null;
+    // Lines being said that the recognizer hears through (hold's
+    // hearThrough), and whether one ever has been: a turn begun over a line
+    // may end after it has.
+    let linesHeardThrough = 0;
+    let heardThroughOnce = false;
     // Waiting for the last line heard through to end (linesOver).
     const linesOverWaiters: Array<() => void> = [];
     const linesOver = (): Promise<void> =>
-        overLineHandlers.length === 0 ? Promise.resolve() : new Promise((resolve) => linesOverWaiters.push(resolve));
+        linesHeardThrough === 0 ? Promise.resolve() : new Promise((resolve) => linesOverWaiters.push(resolve));
     // Lines the `continuous` engine has been told of and not yet told are
     // over: heard through (hold) or said between turns (say). They overlap
     // when a tap starts a tour line under an answer.
@@ -497,21 +501,21 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
     const watchdog = setInterval(() => {
         if (!opts.alive()) void end('stopped');
         // Not while the app is mid-sentence: the line finishes, then it closes.
-        else if (now() >= deadline && holds === 0 && overLineHandlers.length === 0) void end('window');
+        else if (now() >= deadline && holds === 0 && linesHeardThrough === 0) void end('window');
     }, 500);
 
-    const hold = async <T>(during: () => Promise<T>, overLine?: (text: string) => boolean): Promise<T> => {
-        // Without `overLine` (a voice's sample, a line in a local voice the
-        // OS may speak past the echo canceller) the recognizer stops.
-        const through = overLine ? opts.continuous : undefined;
-        if (overLine && through) {
+    const hold = async <T>(during: () => Promise<T>, hearThrough = false): Promise<T> => {
+        // Not heard through (a voice's sample, a line in a local voice the
+        // OS may speak past the echo canceller), the recognizer stops.
+        const through = hearThrough && opts.overLine ? opts.continuous : undefined;
+        if (through) {
             // The turn running beneath opens the capture after the line has
             // been asked for, so coldOpening alone can still be null here.
             await Promise.race([firstHeard, pause(HEARING_WAIT_MAX_MS)]);
             const opening = opts.coldOpening?.();
             if (opening) await opening.catch(() => undefined);
-            overLineHandlers.push(overLine);
-            lastOverLine = overLine;
+            linesHeardThrough++;
+            heardThroughOnce = true;
             lineStarted(through);
             try {
                 return await during();
@@ -519,9 +523,9 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
                 // The engine's bar stays up while the room still rings with
                 // the line's last words.
                 await pause(SPEECH_TAIL_MS);
-                overLineHandlers.splice(overLineHandlers.indexOf(overLine), 1);
+                linesHeardThrough--;
                 lineEnded(through);
-                if (overLineHandlers.length === 0) {
+                if (linesHeardThrough === 0) {
                     for (const resolve of linesOverWaiters.splice(0)) resolve();
                 }
             }
@@ -565,8 +569,8 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
             if (ended) return;
             let heard = '';
             let failed = false;
-            // Who hears this turn's words, if they were said over a line.
-            let overLine: ((text: string) => boolean) | null = null;
+            // This turn's words were said over a line: they go to `overLine`.
+            let overLine = false;
             if (turnsBegun++ > 0) opts.continuous?.keepOnsetTail(SPEECH_TAIL_MS);
             const turn = ++turnSeq;
             const canHear = opts.whenHearing?.().catch(() => undefined) ?? Promise.resolve();
@@ -586,9 +590,10 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
                         // leaving a mic open that no one is reading. (A
                         // `continuous` capture is read between turns too.)
                         heard = event.text;
-                        overLine =
-                            overLineHandlers.at(-1) ??
-                            (opts.continuous && event.startedDuringTts ? lastOverLine : null);
+                        // Begun under a line, it may outlast it. The engine
+                        // marks one begun under an answer (say) the same way:
+                        // until a line has been heard through, a request.
+                        overLine = linesHeardThrough > 0 || (event.startedDuringTts === true && heardThroughOnce);
                         await endTurn().catch(() => undefined);
                         break;
                     }
@@ -607,7 +612,7 @@ export function listenOnSetup(opts: ListenOnSetupOptions): VoiceStartHandle {
             }
             if (heard && opts.isEcho?.(heard)) heard = '';
             if (heard && overLine) {
-                if (overLine(heard)) {
+                if (opts.overLine?.(heard)) {
                     keepOpen();
                     continue;
                 }

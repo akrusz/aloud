@@ -886,6 +886,7 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
                 return true;
             },
             onEnd: (why) => void ends.push(why),
+            overLine: () => false,
             ...extra,
             ...(continuous
                 ? {
@@ -905,7 +906,7 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         const { handle, calls } = listen(engine);
         await vi.advanceTimersByTimeAsync(100);
         let done = false;
-        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 3_000)), () => false).then(() => (done = true));
+        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 3_000)), true).then(() => (done = true));
         await vi.advanceTimersByTimeAsync(2_900);
         expect(engine.stops).toBe(0);
         expect(engine.starts).toBe(1);
@@ -922,14 +923,14 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         const signal = hearingSignal();
         const { handle } = listen(engine, true, { whenHearing: signal.whenHearing });
         const started: string[] = [];
-        void handle.hold(async () => void started.push('first'), () => false);
+        void handle.hold(async () => void started.push('first'), true);
         await vi.advanceTimersByTimeAsync(2_000);
         expect(started).toEqual([]);
         signal.hear();
         await vi.advanceTimersByTimeAsync(0);
         expect(started).toEqual(['first']);
         await vi.advanceTimersByTimeAsync(SPEECH_TAIL_MS + 50);
-        void handle.hold(async () => void started.push('second'), () => false);
+        void handle.hold(async () => void started.push('second'), true);
         await vi.advanceTimersByTimeAsync(0);
         expect(started).toEqual(['first', 'second']);
     });
@@ -938,7 +939,7 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         const engine = liveEngine();
         const { handle } = listen(engine, true, { whenHearing: () => new Promise<void>(() => undefined) });
         let started = false;
-        void handle.hold(async () => void (started = true), () => false);
+        void handle.hold(async () => void (started = true), true);
         await vi.advanceTimersByTimeAsync(HEARING_WAIT_MAX_MS - 100);
         expect(started).toBe(false);
         await vi.advanceTimersByTimeAsync(100);
@@ -947,16 +948,15 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
 
     it('hands what is said over the line to the line alone, and begins nothing', async () => {
         const engine = liveEngine();
-        const { handle, heard, ends, begun } = listen(engine);
-        await vi.advanceTimersByTimeAsync(100);
         const over: string[] = [];
-        void handle.hold(
-            () => new Promise<void>((r) => setTimeout(r, 5_000)),
-            (text) => {
+        const { handle, heard, ends, begun } = listen(engine, true, {
+            overLine: (text) => {
                 over.push(text);
                 return text === 'next';
-            }
-        );
+            },
+        });
+        await vi.advanceTimersByTimeAsync(100);
+        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 5_000)), true);
         await vi.advanceTimersByTimeAsync(500);
         engine.say('begin', true);
         await vi.advanceTimersByTimeAsync(500);
@@ -973,17 +973,16 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
 
     it('still hands over an utterance begun over the line that ends after it', async () => {
         const engine = liveEngine();
-        const { handle, heard } = listen(engine);
-        await vi.advanceTimersByTimeAsync(100);
         const over: string[] = [];
+        const { handle, heard } = listen(engine, true, {
+            overLine: (text) => {
+                over.push(text);
+                return true;
+            },
+        });
+        await vi.advanceTimersByTimeAsync(100);
         await Promise.all([
-            handle.hold(
-                () => new Promise<void>((r) => setTimeout(r, 1_000)),
-                (text) => {
-                    over.push(text);
-                    return true;
-                }
-            ),
+            handle.hold(() => new Promise<void>((r) => setTimeout(r, 1_000)), true),
             vi.advanceTimersByTimeAsync(1_000 + SPEECH_TAIL_MS + 50),
         ]);
         engine.say('next', true);
@@ -994,7 +993,25 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         expect(heard).toEqual(['twenty minutes']);
     });
 
-    it('stops for a line held without a listener of its own, which the OS may speak past the canceller', async () => {
+    it('takes a turn begun under an answer as a request until a line has been heard through', async () => {
+        // The engine marks a turn begun while it was told an answer plays
+        // (say) as it does one begun over a line.
+        const engine = liveEngine();
+        const over: string[] = [];
+        const { heard } = listen(engine, true, {
+            overLine: (text) => {
+                over.push(text);
+                return true;
+            },
+        });
+        await vi.advanceTimersByTimeAsync(100);
+        engine.say('twenty minutes', true);
+        await vi.advanceTimersByTimeAsync(SPEECH_TAIL_MS + 100);
+        expect(heard).toEqual(['twenty minutes']);
+        expect(over).toEqual([]);
+    });
+
+    it('stops for a line not heard through, which the OS may speak past the canceller', async () => {
         const engine = liveEngine();
         const { handle, calls } = listen(engine);
         await vi.advanceTimersByTimeAsync(100);
@@ -1023,7 +1040,7 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         const engine = liveEngine();
         const { handle, ends } = listen(engine, true, { unheardLimit: 2 });
         await vi.advanceTimersByTimeAsync(100);
-        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 3_000)), () => false);
+        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 3_000)), true);
         await vi.advanceTimersByTimeAsync(200);
         engine.say('the weather on channel one', true);
         await vi.advanceTimersByTimeAsync(200);
@@ -1039,7 +1056,7 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         const engine = liveEngine();
         const { handle, ends } = listen(engine);
         await vi.advanceTimersByTimeAsync(100);
-        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 2_000)), () => false);
+        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 2_000)), true);
         await vi.advanceTimersByTimeAsync(200);
         engine.fail();
         await vi.advanceTimersByTimeAsync(500);
@@ -1077,7 +1094,7 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
         const listening = listen(engine, true, {
             onHeard: async () => {
                 // A tap starts a tour line under the answer, and it runs on past it.
-                tourLine = handle.hold(() => new Promise<void>((r) => setTimeout(r, 3_000)), () => false);
+                tourLine = handle.hold(() => new Promise<void>((r) => setTimeout(r, 3_000)), true);
                 await handle.say(() => new Promise<void>((r) => setTimeout(r, 1_000)));
                 return true;
             },
@@ -1095,12 +1112,12 @@ describe('listenOnSetup: a capture that runs on between turns (continuous)', () 
 
     it('stops the recognizer between turns and for a line as before without it', async () => {
         const engine = liveEngine();
-        const { handle, calls } = listen(engine, false);
+        const { handle, calls } = listen(engine, false, { overLine: () => true });
         await vi.advanceTimersByTimeAsync(100);
         engine.say('twenty minutes');
         await vi.advanceTimersByTimeAsync(SPEECH_TAIL_MS + 100);
         expect(engine.stops).toBe(1);
-        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 1_000)), () => true);
+        void handle.hold(() => new Promise<void>((r) => setTimeout(r, 1_000)), true);
         await vi.advanceTimersByTimeAsync(500);
         expect(engine.stops).toBe(2);
         await handle.say(() => Promise.resolve());

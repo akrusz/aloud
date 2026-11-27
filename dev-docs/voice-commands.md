@@ -862,11 +862,12 @@ voices and would move them off it.
   held line too.
 - **A word over a line, on hosted recognition except on an iPhone.** Its
   echo-cancelled capture goes on hearing while a tour line plays (`hold` with
-  `overLine` in `voice-start.ts`, `continuous` in `views/setup.ts`), its speech
+  `hearThrough` in `voice-start.ts`, `continuous` in `views/setup.ts`), its speech
   bar raised above the line's echo as in a session (`setTtsActive`,
   [voice-barge-in.md](voice-barge-in.md)). A turn said over a line, or begun
   over one and ended after it (`startedDuringTts`), goes to the tour alone
-  (`heardOverTourLine`): its commands act and cut the line as a tap would.
+  (`heardOverTourLine`, the listener's `overLine`): its commands act and cut
+  the line as a tap would.
   Such a turn ends on a 0.45s pause (`overLineSilenceMs`), not the 0.7s and
   up of `LOBBY_STT`'s: "Next." said over the noting line cut it 2s later,
   0.77s of that the pause (2026-11-20). A word said after it, while the turn

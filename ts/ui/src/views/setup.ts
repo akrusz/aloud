@@ -1643,12 +1643,12 @@ export async function mountSetupView(
 
     let turnClearOfEcho: (() => boolean) | null = null;
     /** Words begun while a tour line played, on a listener that hears through
-     *  one (voice-start.ts hold): the tour's own commands act, and cut the
-     *  line as a tap would. Anything that could be the line itself, or the one
-     *  just before it, come back past the echo canceller, is let go, unless the
-     *  engine measured the turn as too loud to be echo (lastTurnClearOfEcho);
-     *  and with the voice picker up (it sits over the tour) the tour hears
-     *  nothing. */
+     *  one (voice-start.ts listenOnSetup overLine): the tour's own commands
+     *  act, and cut the line as a tap would. Anything that could be the line
+     *  itself, or the one just before it, come back past the echo canceller,
+     *  is let go, unless the engine measured the turn as too loud to be echo
+     *  (lastTurnClearOfEcho); and with the voice picker up (it sits over the
+     *  tour) the tour hears nothing. */
     function heardOverTourLine(text: string): boolean {
         if (openVoicePicker) return false;
         const echo = !turnClearOfEcho?.() && linesInTheRoom(speaker, SETUP_ECHO_WINDOW_MS).some((line) => looksLikePartOfLine(text, line));
@@ -1876,6 +1876,7 @@ export async function mountSetupView(
             keepMicForBegin: holdCaptureForSession,
             onHeard: heardOnSetup,
             isEcho: heardOwnLine,
+            overLine: heardOverTourLine,
             ...setupListeningLimits(
                 isCapacitor() ? 'phone' : choice === 'whisper' || choice === 'web-speech' ? 'free' : 'hosted'
             ),
@@ -2121,10 +2122,10 @@ export async function mountSetupView(
 
     /** Speak with the recognizer stopped, where one is running, and once a
      *  mic it has just opened cold has settled (voice-start.ts hold). With
-     *  `overLine`, a listener that can hears through the line instead. */
-    function sayHeld(say: () => Promise<void>, overLine?: (text: string) => boolean): Promise<void> {
+     *  `hearThrough`, a listener that can hears through the line instead. */
+    function sayHeld(say: () => Promise<void>, hearThrough = false): Promise<void> {
         const tail = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, SPEECH_TAIL_MS));
-        const run = voiceStart ? voiceStart.handle.hold(say, overLine) : say().then(tail);
+        const run = voiceStart ? voiceStart.handle.hold(say, hearThrough) : say().then(tail);
         speaking = run.catch(() => undefined);
         quietRingDuring(speaking);
         return speaking;
@@ -2149,7 +2150,7 @@ export async function mountSetupView(
                     asked === tourLines && appSettings.setupVoice
                         ? speaker.sayLine(id, as ? { voice: as } : {})
                         : Promise.resolve(),
-                clip ? heardOverTourLine : undefined
+                clip
             );
         },
         stop: () => {
