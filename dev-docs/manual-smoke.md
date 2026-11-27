@@ -419,8 +419,10 @@ Android build is enough for most of it - see [mobile.md](mobile.md).
       `keyboard-inset.ts`). Measured on the Android app only (OnePlus 13,
       2026-11-13); on the other two only its arithmetic has run, against a
       stand-in viewport.
-- [ ] **A mail link leaves the app cleanly.** About → "Kind words" opens the
-      mail composer, and back in the app taps still work. Through the in-app
+- [ ] **A mail link leaves the app cleanly.** About → "Report a bug" → "Send
+      report via email" opens the mail composer, and back in the app taps
+      still work (the phones have no "Kind words" link, which went with the
+      donate block). Through the in-app
       browser tab it left an invisible activity over the app until Back; the
       fix (`openExternal` in `external-links.ts`) was read from the plugin
       source, never run on a device.

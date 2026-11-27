@@ -1,6 +1,6 @@
 /**
- * About modal wiring: version line, crypto donation panel, and the desktop
- * update flow.
+ * About modal wiring: version line, the donate block with its crypto panel
+ * (web and desktop only, dropDonations), and the desktop update flow.
  *
  * The address button copies the raw 0x address, not the ENS name: krusz.eth
  * only resolves on Ethereum mainnet, so the name would fail in a Base wallet
@@ -22,15 +22,26 @@ import { checkForUpdate, RELEASES_PAGE } from './update-check.js';
 import { openBugReport } from './bug-report.js';
 import { t } from './i18n.js';
 import { onBackdropClick } from './modal-backdrop.js';
+import { purchaseChannel } from './purchase-channel.js';
 
 // krusz.eth, resolved. The QR (ts/ui/public/krusz-eth-qr.svg) encodes this same
 // bare address, so a scan and a copy give the same address.
 const DONATE_ADDRESS = '0x7895267268918407d14a7F37f2C4035BA985E2Ca';
 
+/**
+ * The store builds link to no way of paying outside the store
+ * (purchase-channel.ts), a donation included, so there the donate block
+ * (Ko-fi, Venmo, the crypto address) leaves the About box altogether.
+ */
+export function dropDonations(root: ParentNode): void {
+    if (purchaseChannel() === 'none') root.querySelector('#aboutDonate')?.remove();
+}
+
 export function initAbout(): void {
     const brand = document.getElementById('aboutLink');
     const modal = document.getElementById('aboutModal');
     const close = document.getElementById('aboutClose');
+    if (modal) dropDonations(modal);
     const ethEl = document.querySelector<HTMLElement>('.about-eth');
     const crypto = document.getElementById('aboutCrypto');
     const addrBtn = document.getElementById('aboutCryptoAddr');

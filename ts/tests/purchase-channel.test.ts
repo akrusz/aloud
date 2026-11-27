@@ -2,15 +2,20 @@
  * purchaseChannel() / topUpHint() - whether this build may sell ☁ itself.
  *
  * The store builds must not: an in-app button or link to our own checkout
- * breaks both stores' payment rules. The native app is simulated the way
+ * breaks both stores' payment rules, and so does the About box's donate block.
+ * The native app is simulated the way
  * is-desktop-capacitor.test.ts does it, by planting `window.Capacitor`.
  */
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { purchaseChannel, topUpHint } from '../ui/src/purchase-channel.js';
 import { showBuyCreditsModal } from '../ui/src/buy-credits-modal.js';
 import { outOfCreditsNotice } from '../ui/src/billing-messages.js';
 import { describeCloudError } from '../ui/src/stt-errors.js';
+import { dropDonations } from '../ui/src/about.js';
 
 function setNative(platform: 'ios' | 'android' | null): void {
     (globalThis as unknown as { window: unknown }).window = platform
@@ -79,5 +84,49 @@ describe('what a store build says when the credits run out', () => {
         expect(describeCloudError('endpoint 402')).not.toMatch(SELLING);
         setNative(null);
         expect(describeCloudError('endpoint 402')).toMatch(/Purchase more/);
+    });
+});
+
+describe('the About box in a store build', () => {
+    /** index.html split at its `<div id="aboutDonate">`, through the closing tag. */
+    function split(): { inside: string; outside: string } {
+        const here = dirname(fileURLToPath(import.meta.url));
+        const html = readFileSync(join(here, '../ui/index.html'), 'utf8');
+        const start = html.indexOf('<div id="aboutDonate">');
+        expect(start).toBeGreaterThan(-1);
+        const tags = /<div\b|<\/div>/g;
+        tags.lastIndex = start;
+        let depth = 0;
+        let end = -1;
+        for (let m = tags.exec(html); m; m = tags.exec(html)) {
+            depth += m[0] === '</div>' ? -1 : 1;
+            if (depth === 0) {
+                end = tags.lastIndex;
+                break;
+            }
+        }
+        expect(end).toBeGreaterThan(start);
+        return { inside: html.slice(start, end), outside: html.slice(0, start) + html.slice(end) };
+    }
+
+    it('keeps every way to donate in the block it removes', () => {
+        const { inside, outside } = split();
+        for (const way of ['ko-fi.com', 'venmo.com', 'krusz.eth', 'id="aboutCrypto"', '>Donate<']) {
+            expect(inside).toContain(way);
+        }
+        expect(outside).not.toMatch(/ko-fi\.com|venmo\.com|krusz\.eth|aboutCrypto|>Donate</);
+    });
+
+    it('removes the block on both phones and nowhere else', () => {
+        const block = { remove: vi.fn() };
+        const root = { querySelector: (sel: string) => (sel === '#aboutDonate' ? block : null) };
+        setNative(null);
+        dropDonations(root as unknown as ParentNode);
+        expect(block.remove).not.toHaveBeenCalled();
+        setNative('android');
+        dropDonations(root as unknown as ParentNode);
+        setNative('ios');
+        dropDonations(root as unknown as ParentNode);
+        expect(block.remove).toHaveBeenCalledTimes(2);
     });
 });

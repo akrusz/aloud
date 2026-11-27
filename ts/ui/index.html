@@ -215,17 +215,21 @@
                         <a href="https://aloud.rest/privacy/" target="_blank" rel="noopener" data-i18n>Privacy policy</a>
                         <a href="https://aloud.rest/terms/" target="_blank" rel="noopener" data-i18n>Terms</a>
                     </div>
-                    <div class="about-donate-label" data-i18n>Donate</div>
-                    <div class="about-links about-donate">
-                        <a href="https://ko-fi.com/alexkrusz" target="_blank" rel="noopener">Ko-fi</a>
-                        <a href="https://venmo.com/Alex-Krusz" target="_blank" rel="noopener">Venmo</a>
-                        <span class="about-eth" title="Show crypto address & QR" data-i18n-attrs="title">krusz.eth</span>
-                        <a href="mailto:lexkrusz@gmail.com?subject=aloud" data-i18n>Kind words</a>
-                    </div>
-                    <div class="about-crypto hidden" id="aboutCrypto">
-                        <img class="about-crypto-qr" src="%BASE_URL%krusz-eth-qr.svg" width="120" height="120" alt="QR code for the krusz.eth donation address" data-i18n-attrs="alt" />
-                        <button type="button" class="about-crypto-addr" id="aboutCryptoAddr" title="Click to copy the full address" data-i18n-attrs="title">0x7895…E2Ca</button>
-                        <div class="about-crypto-note" data-i18n>ETH or stablecoins · Ethereum &amp; Base</div>
+                    <!-- Every way to pay stays inside #aboutDonate: the store
+                         builds take it out (dropDonations in about.ts). -->
+                    <div id="aboutDonate">
+                        <div class="about-donate-label" data-i18n>Donate</div>
+                        <div class="about-links about-donate">
+                            <a href="https://ko-fi.com/alexkrusz" target="_blank" rel="noopener">Ko-fi</a>
+                            <a href="https://venmo.com/Alex-Krusz" target="_blank" rel="noopener">Venmo</a>
+                            <span class="about-eth" title="Show crypto address & QR" data-i18n-attrs="title">krusz.eth</span>
+                            <a href="mailto:lexkrusz@gmail.com?subject=aloud" data-i18n>Kind words</a>
+                        </div>
+                        <div class="about-crypto hidden" id="aboutCrypto">
+                            <img class="about-crypto-qr" src="%BASE_URL%krusz-eth-qr.svg" width="120" height="120" alt="QR code for the krusz.eth donation address" data-i18n-attrs="alt" />
+                            <button type="button" class="about-crypto-addr" id="aboutCryptoAddr" title="Click to copy the full address" data-i18n-attrs="title">0x7895…E2Ca</button>
+                            <div class="about-crypto-note" data-i18n>ETH or stablecoins · Ethereum &amp; Base</div>
+                        </div>
                     </div>
                 </div>
             </div>
