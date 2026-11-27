@@ -1392,14 +1392,21 @@ input[type="range"].slider-stops {
     content: "- ";
 }
 
-/* Second line: the active picks, ellipsized. Same size as the label; muted
-   color carries the de-emphasis. */
+/* Below the label: the active picks, one line each, small, ellipsized. Muted
+   color and size carry the de-emphasis. */
 .customize-toggle-summary {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.customize-summary-line {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--text-muted);
 }
 
 .customize-toggle-summary:empty {

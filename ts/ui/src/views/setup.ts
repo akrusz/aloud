@@ -23,7 +23,9 @@ import {
     sessionNeedsLlm,
     type ProviderAvailabilityOpts,
     FOCUS_LABELS,
+    FOCUS_SHORT_LABELS,
     QUALITY_LABELS,
+    QUALITY_SHORT_LABELS,
     VERBOSITY_LABELS,
     loadSetup,
     saveSetup,
@@ -508,11 +510,21 @@ export async function mountSetupView(
     function updateCustomizeSummary(): void {
         const el = root.querySelector<HTMLElement>('#customize-summary');
         if (!el) return;
-        const names = [
-            ...setup.focuses.map((f) => FOCUS_LABELS[f]),
-            ...setup.qualities.map((q) => QUALITY_LABELS[q]),
-        ].filter(Boolean).map((n) => t(n));
-        el.textContent = names.join(', ');
+        const line = (label: string, words: string[]): HTMLElement => {
+            const row = document.createElement('span');
+            row.className = 'customize-summary-line';
+            row.textContent = `${t(label)}: ${words.map((w) => t(w)).join(', ')}`;
+            return row;
+        };
+        const rows = [
+            line('Focus', setup.focuses.length > 0
+                ? setup.focuses.map((f) => FOCUS_SHORT_LABELS[f])
+                : [FOCUS_SHORT_LABELS.open_awareness]),
+        ];
+        if (setup.qualities.length > 0) {
+            rows.push(line('Vibe', setup.qualities.map((q) => QUALITY_SHORT_LABELS[q])));
+        }
+        el.replaceChildren(...rows);
     }
 
     function paintModifiers(name: 'focus' | 'quality', list: readonly string[]): void {
