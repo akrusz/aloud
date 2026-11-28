@@ -38,7 +38,12 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 - [ ] End the beta bonus (`b73h`): admin panel → Free credits → Beta bonus → 0,
       then remove the code. Granted ☁ stay.
 - [ ] EU trader status: **trader**, same contact details as Apple's (section
-      2). Not yet looked up where Play Console keeps it.
+      2). Every Play account must declare by **2027-02-01**, wherever its apps
+      are sold; from 2027-03-01 a personal account that is a trader shows a
+      phone number and an address (Play's "Trader status declaration" help
+      page, read 2026-11-27). The page does not say which address or whether
+      a mailbox is accepted: unlike Apple's, it may be the verified legal one.
+      Not yet looked up where Play Console keeps it.
 - [ ] Promote to production, roll out (another review, a few days; public
       reviews open here). On the production track's Countries / regions tab,
       check the same five are off (see "Both stores").
