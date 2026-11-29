@@ -24,7 +24,13 @@ and dropped when it stops being true.
    the same 0 fails of 22 with a different sentence from each model. A note
    that ended "you can't be sure what that amounts to" put "amounts to" in
    every reply. (`ts/evals/results/2026-11-23-prompt-notes`, `life4` against
-   `life7`, and `honest2`.) A quoted ban comes back too: told not to say
+   `life7`, and `honest2`.) A quoted stand-in does it across a whole session:
+   the style fragment once offered "Yes...", "I see..." and "Right..." in place
+   of filler sounds, and on a real session replayed turn by turn "Yes" opened
+   75% of Opus 5.5's replies, 18% with that sentence cut (Sonnet 5.5 28% to
+   12%, Haiku 5.5 40% to 7%; 57 replies a cell, on the subscription,
+   2026-11-29; the runs are in `.probe-data/yes-openers-2026-11-29`, outside
+   the repo). A quoted ban comes back too: told not to say
    "stone" again, a simulated meditator said it; say what to call the thing
    instead. Two cases keep their quotes: a line a persona must say word for
    word, which is a script and is checked, and a technique whose method is its
