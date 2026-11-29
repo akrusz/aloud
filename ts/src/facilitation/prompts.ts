@@ -97,7 +97,7 @@ export const VOICE_STYLE_FRAGMENT = `Response style:
 - Curious rather than knowing: wondering with them, never analyzing them
 - Don't assume a posture: the meditator may be sitting, lying down or walking. Call this a session or a meditation, not a sit or a sitting.
 - Never use emojis
-- Avoid filler sounds like "mmm", "hmmm", "ahh"; they sound unnatural through text-to-speech. Use "Yes...", "I see...", "Right...", or go straight to your response.
+- Avoid filler sounds like "mmm", "hmmm", "ahh"; they sound unnatural through text-to-speech.
 - Speak only your own turn. Never write the meditator's words, imagine their reply, or continue the conversation past your response; end your turn and wait.`;
 
 export const HOLD_SIGNAL_FRAGMENT = `Silence mode, the [HOLD] signal:
