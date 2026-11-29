@@ -202,7 +202,7 @@ every Parakeet request, and hedges a stall ("Parakeet requests" in
 the select, with developer mode off, and so does a stored Parakeet pick, which
 runs as Hybrid in English (`succeededBy` in `stt-picker.ts`).
 
-Four switches also live there with no URL twin:
+Five switches also live there with no URL twin:
 
 - **Setup welcome card** (`devQueueWelcome` in `tour/index-guide.ts`, one
   sessionStorage read): opens the setup page on the first-run card or the
@@ -235,6 +235,9 @@ Four switches also live there with no URL twin:
   the end-of-turn check on each model's own punctuation. Its `--set noise`
   sends generated noise only; every other set sends the recorded voice to
   each model named.
+- **Save each session as a file** (`isSessionFilesDebug`, `dev-mode.ts`,
+  localStorage `aloud:debugSessionFiles`), browser only: each session's final
+  save also downloads it as JSON (see [Sessions](#sessions)).
 - **Jev silence classifiers** (`getJevClassifierMode`, `dev-mode.ts`,
   localStorage `aloud:jevClassifiers`), aloud cloud sessions only, read at
   session start: `on` (default) lets Jev decide with the LLM classifier as
@@ -617,6 +620,15 @@ Web/mobile builds store session state in the browser (localStorage) via
 session under `<app-data>/sessions/`, through `/app/v1/sessions` and
 `ui/src/adapters/backend-session-store.ts` (`BackendSessionStore`, wired in
 `state.ts` only when `isTauri()`).
+
+To get web sessions onto disk, turn on Settings → Developer → **Save each
+session as a file**: each session's final save to History then downloads
+`aloud-session-<sessionId>.json`, the state as stored (`downloadSessionFile` in
+`ui/src/session-file-log.ts`). A plain browser only, and nothing for a session
+ended without saving or with "Save session logs (locally)" off. Alex's own
+web sessions are kept one file each in `.probe-data/sessions/web/`
+(gitignored), moved there from his downloads folder or split out of a History →
+Export sessions file.
 
 A saved session's `run` (`SessionRunRecord`, `ts/src/facilitation/session.ts`;
 absent on older ones) holds the build, an allowlist of the settings behind the

@@ -17,6 +17,7 @@ const DEBUG_AEC_OFF_KEY = 'aloud:debugAecOff';
 const JEV_CLASSIFIERS_KEY = 'aloud:jevClassifiers';
 const DEBUG_STT_CLIPS_KEY = 'aloud:debugSttClips';
 const DEBUG_STT_FULL_PASSES_KEY = 'aloud:debugSttFullPasses';
+const DEBUG_SESSION_FILES_KEY = 'aloud:debugSessionFiles';
 
 /** A '1'-valued localStorage flag. Storage unavailable reads as off, and a
  *  write just doesn't persist. */
@@ -121,6 +122,16 @@ export function isSttClipsDebug(): boolean {
 
 export function setSttClipsDebug(on: boolean): void {
     writeFlag(DEBUG_STT_CLIPS_KEY, on);
+}
+
+/** Developer switch: a browser downloads each session's JSON as it is saved
+ *  to History (session-file-log.ts). */
+export function isSessionFilesDebug(): boolean {
+    return readFlag(DEBUG_SESSION_FILES_KEY);
+}
+
+export function setSessionFilesDebug(on: boolean): void {
+    writeFlag(DEBUG_SESSION_FILES_KEY, on);
 }
 
 /** Soak-harness switch with no UI (soak/browser/scenarios.ts `pauses-full`

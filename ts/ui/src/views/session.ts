@@ -111,6 +111,7 @@ import { CloudLlmProvider, onCloudLlmRetry, type CloudProviderId } from '../adap
 import { CloudJudge, type RemoteJudge } from '../adapters/cloud-judge.js';
 import { OwnKeyJudge } from '../adapters/own-key-judge.js';
 import { downloadSttClips } from '../stt-clip-recorder.js';
+import { downloadSessionFile } from '../session-file-log.js';
 import {
     VOICE_COMMANDS_CONSENT,
     VOICE_COMMANDS_SIGN_IN,
@@ -4278,6 +4279,7 @@ export async function mountSessionView(
             try {
                 await autosaveSettled;
                 await sessionStore.save(finalState);
+                downloadSessionFile(finalState);
             } catch (err) {
                 console.warn('Failed to save session', err);
             }

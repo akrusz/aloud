@@ -42,6 +42,8 @@ import {
     setAecOffDebug,
     isSttClipsDebug,
     setSttClipsDebug,
+    isSessionFilesDebug,
+    setSessionFilesDebug,
     getJevClassifierMode,
     setJevClassifierMode,
     typedUrlParams,
@@ -64,6 +66,7 @@ import {
     type SttFault,
 } from '../dev-sim.js';
 import { MIC_SIM_STATUSES, getSimMic, setSimMic, type MicStatus } from '../mic-check.js';
+import { sessionFilesSupported } from '../session-file-log.js';
 import { appUrl } from '../app-base.js';
 import { openAbout, PREVIEW_UPDATE_KEY } from '../about.js';
 import {
@@ -1439,6 +1442,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         aec?.addEventListener('change', () => setAecOffDebug(aec.checked));
         const clips = root.querySelector<HTMLInputElement>('#s-dev-stt-clips');
         clips?.addEventListener('change', () => setSttClipsDebug(clips.checked));
+        const sessionFiles = root.querySelector<HTMLInputElement>('#s-dev-session-files');
+        sessionFiles?.addEventListener('change', () => setSessionFilesDebug(sessionFiles.checked));
         const jev = root.querySelector<HTMLSelectElement>('#s-dev-jev');
         jev?.addEventListener('change', () => setJevClassifierMode(jev.value as JevClassifierMode));
         const welcome = root.querySelector<HTMLSelectElement>('#s-dev-welcome');
@@ -2588,6 +2593,14 @@ function renderDeveloperSection(): string {
                 devCheck('s-dev-stt-clips', 'Save my speech clips', isSttClipsDebug()),
                 `Saves every transcription clip (audio and transcript), for comparing STT models. Browser: one .tar downloads when the session ends. Desktop: each clip goes to stt-clips/ in the data folder as you speak. Not on mobile; cloud or local Whisper STT only.`
             )}
+            ${
+                sessionFilesSupported()
+                    ? devRow(
+                          devCheck('s-dev-session-files', 'Save each session as a file', isSessionFilesDebug()),
+                          `Downloads a JSON of every saved session.`
+                      )
+                    : ''
+            }
             ${devRow(
                 devField(
                     's-dev-jev',

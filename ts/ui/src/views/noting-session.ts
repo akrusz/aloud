@@ -53,6 +53,7 @@ import { isCapacitor } from '../is-desktop.js';
 import { sessionStore } from '../state.js';
 import { sessionAutosave } from '../session-autosave.js';
 import { downloadSttClips } from '../stt-clip-recorder.js';
+import { downloadSessionFile } from '../session-file-log.js';
 import { markSessionStarted } from '../tour/index-guide.js';
 import { acquireWakeLock, releaseWakeLock } from '../wakelock.js';
 import { playClosing, playOpening, resolveSignatureSound } from '../signature-sound.js';
@@ -921,6 +922,7 @@ export async function mountNotingSessionView(
             try {
                 await autosaveSettled;
                 await sessionStore.save(finalState);
+                downloadSessionFile(finalState);
             } catch {
                 /* non-fatal */
             }
