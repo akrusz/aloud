@@ -14,6 +14,7 @@ import {
     PacingController,
     TurnDecision,
     parseTurnSignals,
+    turnSignalNames,
     looksLikeTtsEcho,
     previewLooksLikeTtsEcho,
     getMode,
@@ -2912,7 +2913,7 @@ export async function mountSessionView(
                 setStatus(idleStatus());
                 return;
             }
-            if (!ephemeral) session.addAssistantMessage(cleanText, undefined, usage);
+            if (!ephemeral) session.addAssistantMessage(cleanText, undefined, usage, turnSignalNames({ hold, stage, waitSec }));
             // Claim the bubble's transcript spot now (still hidden if nothing
             // has been spoken), so a turn that supersedes us mid-playback can't
             // end up ordered above this reply.
@@ -3730,7 +3731,8 @@ export async function mountSessionView(
             clearSlowResponseStatus();
             // Strip control tokens an eager model put on the greeting: an opener
             // can neither hold nor move the arc.
-            const { cleanText } = parseTurnSignals(rawText);
+            const parsed = parseTurnSignals(rawText);
+            const { cleanText } = parsed;
             // An empty greeting is a failed opener: throw so the catch uses the
             // static fallback rather than a blank first turn. Tested on
             // cleanText, so a signal-only greeting falls back too (9era).
@@ -3740,7 +3742,7 @@ export async function mountSessionView(
                 );
             }
             if (!resuming) tapTurn('assistant', 'opener', cleanText, { raw: rawText });
-            session.addAssistantMessage(cleanText, undefined, usage);
+            session.addAssistantMessage(cleanText, undefined, usage, turnSignalNames(parsed));
             reveal.anchor();
             const settleReply = watchReply(cleanText, heard);
             try {
@@ -3855,12 +3857,14 @@ export async function mountSessionView(
             localizePool(fallbackPool, sessionLanguageOf(sessionLanguage)),
             total
         );
-        const speakNotice = async (line: string): Promise<void> => {
+        const speakNotice = async (line: string, signals?: readonly string[]): Promise<void> => {
             // The closing word: nothing is worth keeping warm past it.
             if (endsSession) cacheKeepAlive?.stop();
             await respondWithFacilitatorLine(
                 line,
-                kind === 'approach' ? 'timer-approach' : 'timer-completion'
+                kind === 'approach' ? 'timer-approach' : 'timer-completion',
+                undefined,
+                signals
             );
             if (endsSession) void closeAfterTimer();
             else restoreHoldAfterNotice();
@@ -3909,7 +3913,7 @@ export async function mountSessionView(
             session.addControlMessage('user', eventText, 'event');
             keepAliveTicket?.end({ messages, options: { system } });
             tapTurn('user', 'event', eventText);
-            await speakNotice(line);
+            await speakNotice(line, reply.kind === 'speak' ? turnSignalNames(reply) : undefined);
         } catch {
             keepAliveTicket?.end();
             if (torn || myArm !== sessionClock.armGeneration()) return;
@@ -3971,12 +3975,14 @@ export async function mountSessionView(
      * Speak a line the caller already has (a check-in, timer notice, command
      * acknowledgment, or hold re-entry line): transcript + session history +
      * TTS. No LLM call here. `onLogged` runs once the line is in the log,
-     * before it is spoken.
+     * before it is spoken. `signals`: those parsed off a model's line
+     * (turnSignalNames), for the log.
      */
     async function respondWithFacilitatorLine(
         text: string,
         kind: TurnKind = 'checkin-canned',
-        onLogged?: () => void
+        onLogged?: () => void,
+        signals?: readonly string[]
     ): Promise<void> {
         if (busy) return;
         busy = true;
@@ -3986,7 +3992,7 @@ export async function mountSessionView(
         tapFlags({ busy: true, awaitingHoldConfirm: false });
         try {
             if (kind === 'command') session.addCommandAnswer(text, COMMAND_ANSWER_NOTE, COMMAND_ANSWER_AGAIN);
-            else session.addAssistantMessage(text);
+            else session.addAssistantMessage(text, undefined, undefined, signals);
             tapTurn('assistant', kind, text);
             onLogged?.();
             // Reveal with the voice, like LLM replies.
@@ -4113,7 +4119,7 @@ export async function mountSessionView(
                 session.addControlMessage('user', eventText, 'event');
                 keepAliveTicket?.end({ messages, options: { system } });
                 tapTurn('user', 'event', eventText);
-                await respondWithFacilitatorLine(reply.text, 'checkin');
+                await respondWithFacilitatorLine(reply.text, 'checkin', undefined, turnSignalNames(reply));
             } else {
                 keepAliveTicket?.end();
                 debugLog('→ fallback (canned)');

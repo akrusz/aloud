@@ -24,6 +24,8 @@ import {
     appControlsChangeNote,
     buildClosingWordEvent,
     isSyntheticEventTurn,
+    parseTurnSignals,
+    turnSignalNames,
 } from '../src/facilitation/index.js';
 import { createFakeClock } from '../src/clock.js';
 
@@ -345,5 +347,38 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('the closing wor
             expect(isSyntheticEventTurn(prev[prev.length - 1]!.text), `request ${i} broke the prefix`).toBe(true);
             expect(startsWith(next, prev.slice(0, -1)), `request ${i} broke the prefix`).toBe(true);
         }
+    });
+});
+
+/**
+ * A reply's turn signals ride on its exchange for whoever reads the session
+ * back (Exchange.signals), and never on a request.
+ */
+describe("a reply's logged signals (claude-opus-5-5)", () => {
+    async function sitLogging(withSignals: boolean): Promise<string[]> {
+        const { provider, bodies } = recordingFacilitator('claude-opus-5-5', {
+            turns: ["[HOLD] I'll be quiet now.", '[NEXT] [WAIT:5m] Sense it as a whole.', 'Mm. Take your time.'],
+            checkins: [],
+        });
+        const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        session.startSession();
+        const system = 'You are a meditation facilitator.';
+        const turn = async (): Promise<void> => {
+            const { text } = await provider.complete(session.getContextMessages(), { system });
+            const parsed = parseTurnSignals(text);
+            session.addAssistantMessage(parsed.cleanText, undefined, undefined, withSignals ? turnSignalNames(parsed) : undefined);
+        };
+        session.addControlMessage('user', 'Open the session.', 'opener');
+        await turn();
+        session.addUserMessage('Something heavy in my chest.');
+        await turn();
+        session.addUserMessage('It is grey.');
+        await turn();
+        if (withSignals) expect(session.state!.exchanges.filter((e) => e.signals).length).toBe(2);
+        return bodies.map((b) => JSON.stringify(b));
+    }
+
+    it('sends the same requests as a log without them', async () => {
+        expect(await sitLogging(true)).toEqual(await sitLogging(false));
     });
 });

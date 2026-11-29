@@ -27,7 +27,7 @@ describe("a spoken command's answer", () => {
 
     it('is logged with the note that it was the app', () => {
         expect(functionBody(session, 'respondWithFacilitatorLine')).toMatch(
-            /if \(kind === 'command'\) session\.addCommandAnswer\(text, COMMAND_ANSWER_NOTE, COMMAND_ANSWER_AGAIN\);\s*else session\.addAssistantMessage\(text\);/
+            /if \(kind === 'command'\) session\.addCommandAnswer\(text, COMMAND_ANSWER_NOTE, COMMAND_ANSWER_AGAIN\);\s*else session\.addAssistantMessage\(text, undefined, undefined, signals\);/
         );
         expect(functionBody(session, 'speakCommandLine')).toMatch(/await respondWithFacilitatorLine\(line, 'command', onLogged\);/);
     });

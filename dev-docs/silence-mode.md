@@ -11,6 +11,11 @@ the other turn signals (`parseTurnSignals`, `modes.ts`) and stripped, after
 path feeds history, so a model that starts writing the meditator's turn never
 reaches the transcript.
 
+The log keeps the reply without its tokens, so the model never re-reads them;
+which ones it carried go beside it on the exchange as `signals` (`['HOLD']`,
+`turnSignalNames` in `modes.ts`), saved with the session and never sent to a
+model. They are what the reply carried, whether or not the app acted on it.
+
 With silence mode off in settings, `HOLD_SIGNAL_FRAGMENT` leaves the system
 prompt, so the facilitator can't promise a silence the app won't deliver.
 

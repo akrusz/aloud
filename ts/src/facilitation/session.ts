@@ -45,6 +45,12 @@ export interface Exchange {
     /** Display name, e.g. participant name in noting circles. */
     name?: string;
     /**
+     * The turn signals the reply carried, which `content` has stripped
+     * (turnSignalNames, modes.ts): kept for reading the session back, never
+     * sent to a model. Absent when it carried none.
+     */
+    signals?: string[];
+    /**
      * LLM usage, present only on assistant turns from a completion (not user
      * turns or static/fallback messages). Input and output stay SEPARATE
      * (priced very differently); cache fields appear only when non-zero.
@@ -350,9 +356,10 @@ export class SessionManager {
      * Add an assistant (facilitator) message. Pass `usage` from the
      * CompletionResult for LLM turns, omit for static/fallback messages. Usage
      * is recorded on the exchange AND folded into the session tally, so callers
-     * must not also call recordLlmUsage.
+     * must not also call recordLlmUsage. Pass `signals` (turnSignalNames) for a
+     * reply whose turn signals were parsed off `content`.
      */
-    addAssistantMessage(content: string, name?: string, usage?: LlmUsage): void {
+    addAssistantMessage(content: string, name?: string, usage?: LlmUsage, signals?: readonly string[]): void {
         const hasUsage =
             usage !== undefined &&
             (usage.tokensIn != null || usage.tokensOut != null);
@@ -361,6 +368,7 @@ export class SessionManager {
             content,
             timestamp: this.clock(),
             ...(name !== undefined && { name }),
+            ...(signals !== undefined && signals.length > 0 && { signals: [...signals] }),
             ...(hasUsage && {
                 tokensIn: usage.tokensIn ?? 0,
                 tokensOut: usage.tokensOut ?? 0,
@@ -460,7 +468,9 @@ export class SessionManager {
 
     /**
      * Conversation history shaped for an LLM provider (role/content only):
-     * the whole log, control entries included, exactly as recorded.
+     * the whole log, control entries included, exactly as recorded. Picked,
+     * not passed through: an Exchange fits where a Message is wanted, and its
+     * usage and signals must not reach a request.
      *
      * The 'rolling' strategy returns at most `windowSize` MESSAGES, trimmed
      * forward to the nearest user-message boundary: a window opening on an

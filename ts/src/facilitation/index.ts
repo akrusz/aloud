@@ -209,6 +209,7 @@ export {
     getMode,
     listModes,
     parseTurnSignals,
+    turnSignalNames,
     matchWaitToken,
     scrubControlTokens,
     findRoleLeak,

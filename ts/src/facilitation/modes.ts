@@ -307,6 +307,21 @@ export function parseTurnSignals(response: string): TurnSignals {
 }
 
 /**
+ * The signals a parsed reply carried, named for the session log
+ * (Exchange.signals): 'HOLD', 'NEXT' or 'BACK', 'WAIT:<seconds>s'. Empty when
+ * it carried none. What the parse found, not what the app did with it: an
+ * opener's [HOLD] or a [WAIT:Nm] under fixed timing is named too.
+ */
+export function turnSignalNames(signals: Partial<Pick<TurnSignals, 'hold' | 'stage' | 'waitSec'>>): string[] {
+    const names: string[] = [];
+    if (signals.hold) names.push('HOLD');
+    if (signals.stage === 'advance') names.push('NEXT');
+    else if (signals.stage === 'back') names.push('BACK');
+    if (signals.waitSec != null) names.push(`WAIT:${signals.waitSec}s`);
+    return names;
+}
+
+/**
  * Tracks the active phase of a staged mode and renders its system-prompt
  * section. One instance per session; the session view applies each turn's
  * StageSignal and persists the phase id (SessionState.modePhase) so an

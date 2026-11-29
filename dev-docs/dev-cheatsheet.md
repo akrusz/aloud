@@ -637,6 +637,12 @@ fixtures: built in `ui/src/session-run-record.ts`, stamped by `stampRunRecord`
 in `ui/src/views/session.ts`. A noting circle's is stamped in
 `ui/src/views/noting-session.ts`, with the build and settings but no prompt.
 
+A facilitator reply's exchange carries `signals` (`Exchange.signals`, e.g.
+`['HOLD']` or `['NEXT', 'WAIT:300s']`; `turnSignalNames` in
+`ts/src/facilitation/modes.ts`) for the turn signals stripped from its
+`content`; absent on a reply with none and on sessions saved before the field,
+and never sent to a model.
+
 ## Dev gotchas
 
 - **UI strings are localized**: any user-visible literal in `ts/ui/src` goes

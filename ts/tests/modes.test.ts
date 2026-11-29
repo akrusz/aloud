@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     getMode,
     parseTurnSignals,
+    turnSignalNames,
     scrubControlTokens,
     StagedModeController,
     EXPLORATION_MODE,
@@ -111,6 +112,37 @@ describe('parseTurnSignals', () => {
 
 // meditation-pal-wgtb: the opening tag was in the prompt (Qwen-style chat
 // templates), so the reply is reasoning, a bare closing tag, then the reply.
+describe('turnSignalNames', () => {
+    const names = (raw: string) => turnSignalNames(parseTurnSignals(raw));
+
+    it('names each signal a reply carried', () => {
+        expect(names("[HOLD] I'll be quiet.")).toEqual(['HOLD']);
+        expect(names('[NEXT] Is there a word that fits?')).toEqual(['NEXT']);
+        expect(names('[BACK] Sense it as a whole again.')).toEqual(['BACK']);
+        expect(names('[WAIT:8m] Rest here.')).toEqual(['WAIT:480s']);
+        expect(names('[WAIT:90s] Almost there.')).toEqual(['WAIT:90s']);
+    });
+
+    it('names them in one order, whatever order the reply had them in', () => {
+        expect(names('[WAIT:5m] [NEXT] [HOLD] Quietly now.')).toEqual(['HOLD', 'NEXT', 'WAIT:300s']);
+    });
+
+    it('names what the parse kept: the first of contradictory stage tokens', () => {
+        expect(names('[NEXT] [BACK] Hm.')).toEqual(['NEXT']);
+    });
+
+    it('is empty for a reply with none, a misplaced one, or one that was reasoning', () => {
+        expect(names('What do you notice?')).toEqual([]);
+        expect(names('Sure. [HOLD] Want some quiet?')).toEqual([]);
+        expect(names('<think>They want quiet.</think>')).toEqual([]);
+    });
+
+    it('takes a check-in reply, which carries only a wait', () => {
+        expect(turnSignalNames({ waitSec: 900 })).toEqual(['WAIT:900s']);
+        expect(turnSignalNames({ waitSec: null })).toEqual([]);
+    });
+});
+
 describe('a closing reasoning tag with no opening one', () => {
     // bonsai-2:27b, ts/evals/results/ollama-tiers-2026-11-14/bonsai-2-27b.json
     const BONSAI =

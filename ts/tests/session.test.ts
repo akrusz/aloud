@@ -6,6 +6,7 @@ import {
     isControlExchange,
     spokenExchanges,
 } from '../src/facilitation/session.js';
+import { parseTurnSignals, turnSignalNames } from '../src/facilitation/modes.js';
 import { createFakeClock } from '../src/clock.js';
 
 function makeManager(opts?: ConstructorParameters<typeof SessionManager>[0]) {
@@ -357,6 +358,61 @@ describe('SessionManager — control entries and system notes', () => {
         manager.addCommandAnswer('Embers on.', 'full note', 'short note');
         const notes = manager.state!.exchanges.filter((e) => e.kind === 'command').map((e) => e.content);
         expect(notes).toEqual(['short note', 'full note', 'short note']);
+    });
+});
+
+describe("SessionManager — a reply's turn signals", () => {
+    // As views/session.ts logs a reply.
+    function logReply(manager: SessionManager, raw: string): void {
+        const parsed = parseTurnSignals(raw);
+        manager.addAssistantMessage(parsed.cleanText, undefined, { tokensIn: 10, tokensOut: 5 }, turnSignalNames(parsed));
+    }
+
+    it('logs the signals a reply carried beside its clean text', () => {
+        const { manager } = makeManager();
+        manager.startSession();
+        manager.addUserMessage('Could I have some quiet?');
+        logReply(manager, "[HOLD] I'll be quiet now.");
+        expect(manager.state!.exchanges[1]).toEqual({
+            role: 'assistant',
+            content: "I'll be quiet now.",
+            timestamp: 1_000_000,
+            signals: ['HOLD'],
+            tokensIn: 10,
+            tokensOut: 5,
+        });
+    });
+
+    it('leaves the key out for a reply that carried none', () => {
+        const { manager } = makeManager();
+        manager.startSession();
+        manager.addUserMessage('hello');
+        logReply(manager, 'What do you notice?');
+        manager.addAssistantMessage('A canned line.');
+        manager.addAssistantMessage('Another.', undefined, undefined, []);
+        for (const ex of manager.state!.exchanges) expect('signals' in ex).toBe(false);
+    });
+
+    it('keeps them on a reply cut down to what was heard', () => {
+        const { manager } = makeManager();
+        manager.startSession();
+        manager.addUserMessage('u0');
+        logReply(manager, '[NEXT] One. Two.');
+        expect(manager.cutUnspokenReply('One. Two.', 'One.')).toBe(true);
+        expect(manager.state!.exchanges[1]).toMatchObject({ content: 'One.', signals: ['NEXT'] });
+    });
+
+    it('never sends them: the context messages match a log without them', () => {
+        const run = (withSignals: boolean) => {
+            const { manager } = makeManager();
+            manager.startSession();
+            manager.addUserMessage('u0');
+            manager.addAssistantMessage('Rest here.', undefined, undefined, withSignals ? ['HOLD', 'WAIT:480s'] : undefined);
+            manager.addUserMessage('u1');
+            return manager.getContextMessages();
+        };
+        expect(run(true)).toEqual(run(false));
+        expect(JSON.stringify(run(true))).not.toContain('signals');
     });
 });
 
