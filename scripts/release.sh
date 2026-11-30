@@ -305,6 +305,19 @@ if [ "$RETRY" = false ] && [ -f "$STATE_DIR/version" ]; then
     echo "  Continuing replaces it."
 fi
 
+# The stored voice previews ship with this release's server: a note when an
+# English take is unheard (npm run clips:hear), never a stop.
+if [ "$RETRY" = false ]; then
+    UNHEARD_PREVIEWS=$(node -e '
+        const m = require("./ts/server/preview-clips/manifest.json");
+        const n = Object.values(m.voices).filter((v) => v.clips["preview-en"] && !v.clips["preview-en"].heard).length;
+        process.stdout.write(String(n));
+    ' 2>/dev/null || true)
+    if [ "${UNHEARD_PREVIEWS:-0}" -gt 0 ] 2>/dev/null; then
+        echo "  Note: ${UNHEARD_PREVIEWS} English voice preview take(s) not yet heard: npm run clips:hear"
+    fi
+fi
+
 if [ "$RETRY" = true ]; then
     echo ""
     echo "  Retry ${TITLE}  (on $BRANCH)$([ "$PRERELEASE" = true ] && echo ', prerelease')"

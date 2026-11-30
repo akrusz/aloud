@@ -30,6 +30,7 @@
         "clips:render": "tsx --tsconfig server/tsconfig.json server/scripts/render-voice-clips.ts",
         "clips:render:yes": "npm run clips:render -- --yes",
         "clips:check": "npm run clips:render -- --check",
+        "clips:hear": "tsx --tsconfig server/tsconfig.json server/scripts/hear-preview-clips.ts",
         "voice:check": "node scripts/voice-loop-check.mjs",
         "smoke": "node smoke/local.mjs",
         "stt:replay": "tsx scripts/stt-replay.ts",

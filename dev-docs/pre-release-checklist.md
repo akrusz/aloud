@@ -228,7 +228,9 @@ check each of these still reflects reality:
   ([ts-server.md](ts-server.md#hosted-voices--auditioning-new-ones)): a
   changed preview phrase or house voice (id, style, lead, pace, levels)
   leaves its preview stale, played live until it is rendered, heard and
-  deployed with the server.
+  deployed with the server. A new take starts unheard: `npm run clips:hear`
+  plays the unheard English ones and marks the good ones heard
+  (`-- --zh` for Chinese); `scripts/release.sh` notes any English left.
 - **Changed when the mic listens** (e.g. voice control opening it on setup,
   before a session) → the iOS mic purpose string in `ios/App/App/Info.plist`
   (`NSMicrophoneUsageDescription`, today "to hear what you say", with no

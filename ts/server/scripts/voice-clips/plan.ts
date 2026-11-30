@@ -23,6 +23,11 @@ export interface ClipEntry {
     /** Brought to the clips' own loudness target when it was rendered, so a
      *  change of gainDb renames it and moves nothing. */
     levelled?: true;
+    /** The day (YYYY-MM-DD) someone listened to this take and approved it;
+     *  preview clips only (scripts/hear-preview-clips.ts). A new take, a
+     *  forced one under the same file name included, and a relevel start
+     *  without it; --trim, which cuts only silence after the voice, keeps it. */
+    heard?: string;
 }
 
 export interface VoiceEntry {
@@ -132,6 +137,30 @@ export function planClips(
         }
     }
     return targets;
+}
+
+/** The entry for a new take, from what the render knows of it alone. */
+export function newTakeEntry(take: {
+    file: string;
+    text: string;
+    gainDb?: number | undefined;
+    levelled: boolean;
+    faults: readonly string[];
+}): ClipEntry {
+    return {
+        file: take.file,
+        text: take.text,
+        ...(take.gainDb ? { gainDb: take.gainDb } : {}),
+        ...(take.levelled ? { levelled: true as const } : {}),
+        ...(take.faults.length ? { suspect: true as const, suspectReason: take.faults.join('; ') } : {}),
+    };
+}
+
+/** A clip moved to a new file by a change of gain: the same take, so it
+ *  keeps its text and any suspect mark, but not `heard`. */
+export function relevelledEntry(entry: ClipEntry, file: string, gainDb: number | undefined): ClipEntry {
+    const { heard: _heard, gainDb: _gainDb, ...kept } = entry;
+    return { ...kept, file, ...(gainDb ? { gainDb } : {}) };
 }
 
 /**

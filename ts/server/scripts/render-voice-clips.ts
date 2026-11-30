@@ -26,7 +26,8 @@
  * of the phrase and everything about the voice that shapes it
  * (previewClipFile), which is also how the route finds it: a stale preview
  * is never served. Its length is checked against the voice's setup clips
- * only in the voice's own language.
+ * only in the voice's own language. Every take it writes starts without the
+ * manifest's `heard` mark; `npm run clips:hear` is how one gets it.
  *
  * Cheap to re-run: a clip whose manifest entry has the line's current text,
  * whose file name carries the current (text, voice id, style, gain) hash and
@@ -85,16 +86,18 @@ import { TAIL, cutMp3Tail, soundEndS, trailingSilenceS, trimTail, withoutHeader 
 import { MIN_HEARD_WORDS, findWhisper, transcriptFaults, transcribe, words } from './voice-clips/transcript.js';
 import {
     emptyManifest,
+    newTakeEntry,
     orphanFiles,
     planClips,
     pruneManifest,
+    relevelledEntry,
     serializeManifest,
     voiceDetails,
-    type ClipEntry,
     type ClipManifest,
     type ClipTarget,
     type HouseVoice,
 } from './voice-clips/plan.js';
+import { unheardSummary } from './voice-clips/hear.js';
 
 const UI_DIR = resolve(import.meta.dirname, '..', '..', 'ui');
 const CLIPS_DIR = resolve(UI_DIR, 'public', 'voice-clips');
@@ -575,6 +578,8 @@ async function main(): Promise<void> {
             for (const r of set.removed) console.log(`  extra   ${r}`);
             for (const f of orphans) console.log(`  orphan  ${rel(clipPath(set, f))}`);
             for (const { target, silenceS } of tails) console.log(`  tail    ${label(target).padEnd(32)} ${silenceS.toFixed(2)}s`);
+            const unheard = set === previews ? unheardSummary(set.manifest) : null;
+            if (unheard) console.log(`  ${unheard} (npm run clips:hear)`);
         }
         if (!ffmpeg) console.log('  (no ffmpeg: the silence after each voice was not checked)');
         printSuspects(suspects);
@@ -667,10 +672,8 @@ async function main(): Promise<void> {
             const { manifest } = target.set;
             mkdirSync(dirname(clipPath(target.set, target.file)), { recursive: true });
             writeFileSync(clipPath(target.set, target.file), bytes);
-            const entry: ClipEntry = { ...manifest.voices[target.voice.name]!.clips[target.lineId]!, file: target.file };
-            delete entry.gainDb;
-            if (target.voice.gainDb) entry.gainDb = target.voice.gainDb;
-            manifest.voices[target.voice.name]!.clips[target.lineId] = entry;
+            const clips = manifest.voices[target.voice.name]!.clips;
+            clips[target.lineId] = relevelledEntry(clips[target.lineId]!, target.file, target.voice.gainDb);
             console.log(`  ${label(target).padEnd(32)} ${target.why}`);
         }
         for (const set of new Set(relevels.map((r) => r.target.set))) saveManifest(set);
@@ -732,15 +735,14 @@ async function main(): Promise<void> {
             clipPath(set, target.file),
             ffmpeg && pcm ? encodeClip(ffmpeg, trimTail(pcm, DECODE_RATE, gain ?? 0), gain ?? 0, set.bitrate) : best.bytes
         );
-        const faults = faultsOf(best, target.text, norm);
-        set.manifest.voices[target.voice.name]!.clips[target.lineId] = {
+        set.manifest.voices[target.voice.name]!.clips[target.lineId] = newTakeEntry({
             file: target.file,
             text: target.text,
             // A preview's name leaves the gain out (previewClipFile), so it would go stale here.
-            ...(target.voice.gainDb && set === setup ? { gainDb: target.voice.gainDb } : {}),
-            ...(gain !== null ? { levelled: true as const } : {}),
-            ...(faults.length ? { suspect: true as const, suspectReason: faults.join('; ') } : {}),
-        };
+            gainDb: set === setup ? target.voice.gainDb : undefined,
+            levelled: gain !== null,
+            faults: faultsOf(best, target.text, norm),
+        });
         saveManifest(set);
     };
 

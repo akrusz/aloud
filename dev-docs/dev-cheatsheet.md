@@ -361,6 +361,7 @@ cd ts && npm run jev:setup             # the setup screen's judge tier (voice-co
 # results/summary.txt and misheard.ts, so commit them), and check the clips
 cd ts && npx tsx scripts/setup-voice/run.ts --summary-only
 npm run clips:check          # every setup line and voice preview has a current clip per house voice
+npm run clips:hear           # play the voice previews nobody has marked heard (-- --zh, -- --list)
 
 # STT replay (by hand, NOT in CI - real provider calls, cents; sends a saved
 # "Save my speech clips" capture to each model named, see Developer mode above)

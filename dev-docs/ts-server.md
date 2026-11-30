@@ -404,6 +404,14 @@ Any other voice, speed or language, or a file that is missing or not an MP3,
 is synthesized live once per process and cached in `PREVIEW_AUDIO`, so those
 takes still change with every deploy. A new take of one voice:
 `npm run clips:render -- --voice Harper --only preview-en --force --yes`.
+A take someone has listened to and approved carries `heard` (the date) in
+`server/preview-clips/manifest.json`; a new take, forced under the same name
+included, starts without it (`plan.ts` `newTakeEntry`, `relevelledEntry`),
+and `--trim` keeps it. `npm run clips:hear` (`scripts/hear-preview-clips.ts`)
+plays the unheard English takes one at a time and marks the good ones
+(`-- --zh` the Chinese, `-- --all` heard ones too, `-- --list` lists them
+without audio); `clips:check` counts the unheard, and `scripts/release.sh`
+prints a note while any English take is unheard.
 
 **Levels.** Every voice carries a `gainDb` (`CuratedVoice`, how to pick one
 is on the field) that `routes/tts.ts` `synthFor` applies to all of its audio by
