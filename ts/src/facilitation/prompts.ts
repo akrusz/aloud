@@ -246,9 +246,7 @@ ${REALTIME_VOICE_FRAGMENT}
 
 Example exchanges, each as "what they say" -> "how you might answer":
 "There's some tension in my shoulders" -> "What's that tension like?"
-"I'm feeling a lot of gratitude right now" -> "Can you let yourself really feel that?"
 "My mind keeps jumping around, I can't settle" -> "What's it like right now, the sensation of it jumping around?"
-"It's starting to soften a little" -> "Letting that continue, however it wants to."
 "I don't think I'm doing this right, I can't focus" -> "What does that 'can't focus' feel like right now, in your body?"
 `;
 
