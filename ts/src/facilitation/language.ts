@@ -59,6 +59,8 @@ The hidden control tokens are the one exception: [HOLD], [NEXT], [BACK], [PASS],
 // each module body). Importing the en pools here instead closes an import
 // cycle whose TDZ crash depends on module load ORDER - fine under vitest, dead
 // on a different entry point.
+export const ZH_RESUME_FALLBACKS: readonly string[] = ['欢迎回来，我们继续。'];
+
 export const ZH_EMPTY_REPLY_FALLBACKS: readonly string[] = [
     '我陪着你，继续。',
     '嗯。',

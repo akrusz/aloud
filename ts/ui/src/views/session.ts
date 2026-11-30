@@ -68,6 +68,7 @@ import {
     sessionLanguageOf,
     localizePool,
     EMPTY_REPLY_FALLBACKS,
+    RESUME_FALLBACKS,
     CLAUDE_STALLED_APOLOGIES,
     llmUsageOf,
     buildClosingWordEvent,
@@ -3766,9 +3767,9 @@ export async function mountSessionView(
             clearSlowResponseStatus();
             reveal.discard();
             hideTyping();
-            const welcomeBack =
-                sessionLanguageOf(sessionLanguage) === 'zh-CN' ? '欢迎回来，我们继续。' : 'Welcome back. Let’s continue.';
-            const fallback = resuming ? welcomeBack : builder.getSessionOpener();
+            const fallback = resuming
+                ? localizePool(RESUME_FALLBACKS, sessionLanguageOf(sessionLanguage))[0]!
+                : builder.getSessionOpener();
             session.addAssistantMessage(fallback);
             appendMessage('assistant', fallback);
             if (!resuming) {

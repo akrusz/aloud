@@ -16,6 +16,7 @@ import {
     ZH_LANGUAGE_FRAGMENT,
     ZH_CHECK_IN_PROMPTS,
     ZH_EMPTY_REPLY_FALLBACKS,
+    ZH_RESUME_FALLBACKS,
     ZH_CLAUDE_STALLED_APOLOGIES,
     ZH_HOLD_REENTRY_LINES,
     ZH_COMMON_OPENERS,
@@ -474,6 +475,9 @@ export const EMPTY_REPLY_FALLBACKS: readonly string[] = [
     'What are you noticing now?',
 ];
 
+/** Spoken when a continued session's opener fails. */
+export const RESUME_FALLBACKS: readonly string[] = ['Welcome back. Let’s continue.'];
+
 /** Spoken when the local Claude CLI fails every retry (claude_proxy_stalled),
  *  and [1] is its toast too. Positional: [0] a spent usage limit, [1] anything else. */
 export const CLAUDE_STALLED_APOLOGIES: readonly string[] = [
@@ -741,12 +745,6 @@ const OPENER_CLOSING =
     'Do not mention the session settings directly. ' +
     'Speak naturally, as you would to begin a conversation.';
 
-/** Ends the opener prompt of a 中文 session. The instruction is English and the
- *  log holds no Chinese yet, and ZH_LANGUAGE_FRAGMENT alone lost to that on
- *  Kimi: 9 openers in 120 came back in English, 1 with this
- *  (meditation-pal-c3vd). */
-const ZH_OPENER_REMINDER = 'Say it in Simplified Chinese.';
-
 /** Opens a first sit (buildOpenerPrompt's `firstSit`) in place of the usual
  *  straight-to-the-invitation lead: nobody has told this meditator what to do
  *  with a facilitator that listens. It has to license talking about the
@@ -920,7 +918,6 @@ export class PromptBuilder {
                 parts.push(`The meditator has set an intention: "${intention}". You can refer to it.`);
             }
             parts.push(OPENER_CLOSING);
-            if (this.config.language === 'zh-CN') parts.push(ZH_OPENER_REMINDER);
             return parts.join(' ');
         }
         const parts: string[] = [
@@ -961,7 +958,6 @@ export class PromptBuilder {
         }
 
         parts.push(OPENER_CLOSING);
-        if (this.config.language === 'zh-CN') parts.push(ZH_OPENER_REMINDER);
         return parts.join(' ');
     }
 
@@ -982,6 +978,7 @@ export class PromptBuilder {
 // the pairing can't race initialization).
 registerZhPool(CHECK_IN_PROMPTS, ZH_CHECK_IN_PROMPTS);
 registerZhPool(EMPTY_REPLY_FALLBACKS, ZH_EMPTY_REPLY_FALLBACKS);
+registerZhPool(RESUME_FALLBACKS, ZH_RESUME_FALLBACKS);
 registerZhPool(CLAUDE_STALLED_APOLOGIES, ZH_CLAUDE_STALLED_APOLOGIES);
 registerZhPool(HOLD_REENTRY_LINES, ZH_HOLD_REENTRY_LINES);
 registerZhPool(COMMON_OPENERS, ZH_COMMON_OPENERS);
