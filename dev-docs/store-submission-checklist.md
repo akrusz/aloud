@@ -207,6 +207,11 @@ these are exposure rather than known blocks):
       2026-11-29): Sonnet as the hosted default if its sessions hold up
       beside Opus, and then a small aloud cloud fee. Ask him where it
       landed before he starts promoting a store release.
+- [ ] **Promo video from a real session** (shelved by Alex 2026-11-30
+      until just before the mobile release): three treatments and rough
+      audio cuts made from his 2026-11-29 session, local only, in
+      `.probe-data/promo-2026-11-30/treatments.md`. Nothing with his words
+      is published without his approval.
 - [ ] **Countries**, both stores (decided 2026-11-20): everywhere the store
       offers except Brazil, Russia, Belarus, Hong Kong and Macau. Play
       Console → the track's countries, and App Store Connect → Pricing and
