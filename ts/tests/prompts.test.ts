@@ -255,6 +255,15 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
         expect(prompt).toContain('suggest where to begin');
     });
 
+    it('ends a 中文 session\'s opener prompt on the language, and leaves English alone', () => {
+        const zh = new PromptBuilder({ config: { language: 'zh-CN', focuses: ['emotions'] } });
+        expect(zh.buildOpenerPrompt()).toMatch(/Say it in Simplified Chinese\.$/);
+        expect(zh.buildOpenerPrompt('', { firstSit: true })).toMatch(/Say it in Simplified Chinese\.$/);
+        const en = new PromptBuilder({ config: { focuses: ['emotions'] } });
+        expect(en.buildOpenerPrompt()).not.toContain('Chinese');
+        expect(zh.buildOpenerPrompt().replace(' Say it in Simplified Chinese.', '')).toBe(en.buildOpenerPrompt());
+    });
+
     it('explains the format on a first sit, in place of the straight invitation', () => {
         const builder = new PromptBuilder({
             config: { focuses: ['emotions'], directiveness: 4 },
