@@ -203,6 +203,10 @@ these are exposure rather than known blocks):
       Harper's setup lines are fine but she sounds a little too sultry,
       mostly on the first couple. Ask him where that landed before either
       store's full release.
+- [ ] **Pricing before promoting** (`meditation-pal-ktcn`, Alex's idea of
+      2026-11-29): Sonnet as the hosted default if its sessions hold up
+      beside Opus, and then a small aloud cloud fee. Ask him where it
+      landed before he starts promoting a store release.
 - [ ] **Countries**, both stores (decided 2026-11-20): everywhere the store
       offers except Brazil, Russia, Belarus, Hong Kong and Macau. Play
       Console → the track's countries, and App Store Connect → Pricing and
