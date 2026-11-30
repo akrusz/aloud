@@ -8,7 +8,7 @@ Every script lives in a folder named for what it does; the top level holds short
 - `desktop-dev.sh`: run the desktop app beside a local aloud cloud (`dev/desktop-dev.sh`).
 - `server-dev.sh`: run a local aloud cloud in watch mode (`dev/server-dev.sh`).
 - `android-run.sh`: build and run the app on an Android device (`dev/android-run.sh`).
-- `smoke-test.sh`: smoke-test a local build, about 10 s, spends nothing (`test/smoke-test.sh`).
+- `smoke-test.sh`: check a signed-out first visit still works, about 10 s, spends nothing (`test/smoke-test.sh`).
 - `site-screenshots.sh`: re-shoot the landing page's app screenshots (`assets/site-screenshots.mjs`).
 - `store-screenshots.sh`: shoot the app-store screenshots (`assets/store-screenshots.mjs`).
 
@@ -43,7 +43,7 @@ Every script lives in a folder named for what it does; the top level holds short
 
 - `blackhole-driver.sh`: park or unpark the BlackHole audio driver the web soak uses.
 - `check-voice-loop.sh`: run a whole session by voice in the web UI, no mic.
-- `smoke-test.sh`: run the smoke suite against a local build.
+- `smoke-test.sh`: build the web app and check a signed-out first visit: it boots, the model and voice lists load, "Try right now" asks for sign-in, Settings opens, and an own-key session reaches Listening. Signed-in use, billing, real model replies and speech are not covered.
 - `soak-web.sh`: soak tier 2, whole sessions through the web UI out loud.
 - `soak.sh`: soak tier 1, an LLM meditator through whole sessions, scored.
 
