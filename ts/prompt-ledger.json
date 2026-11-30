@@ -285,10 +285,10 @@
       "status": "baseline"
     },
     "prompts/buildOpenerPrompt": {
-      "hash": "ecb14c70cc5a5c25",
+      "hash": "47ab8ba0b948067e",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "baseline"
+      "status": "read"
     },
     "felt-sense/opener": {
       "hash": "6b60285526cf36bf",

@@ -186,7 +186,8 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         opener({ directiveness: 2, focuses: ['body_sensations'], qualities: ['playful'] }, '{intention}'),
         opener({ directiveness: 3 }),
         opener({ directiveness: 4 }),
-        opener({}, '', true)
+        opener({}, '', true),
+        opener({ directiveness: 3, language: 'zh-CN' })
     ));
     add('session', FELT, 'felt-sense/opener', variants(...FELT_SENSE_OPENER_ANGLES.map((_, i, all) =>
         new PromptBuilder({ mode: FELT_SENSE_MODE, random: () => i / all.length }).buildOpenerPrompt('{intention}'))));
