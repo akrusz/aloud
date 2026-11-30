@@ -107,4 +107,9 @@ describe('scripts/lib/entry.sh', () => {
             `${dir}/caps/run1`, `${dir}/caps/new`, 'nowhere/dir', '--models', 'or:qwen/qwen3-asr', 'bare',
         ]);
     });
+
+    it('runs the same through a shortcut, --help included', () => {
+        expect(entry('smoke-test.sh', 'x').lines).toEqual(['--prefix', 'ts', 'run', 'smoke', '--', 'x']);
+        expect(entry('smoke-test.sh', '--help').lines[0]).toMatch(/^The smoke suite/);
+    });
 });

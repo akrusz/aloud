@@ -1,6 +1,16 @@
 # scripts
 
-Every script lives in a folder named for what it does.
+Every script lives in a folder named for what it does; the top level holds shortcuts to the ones Alex runs most.
+
+## Shortcuts
+
+- `release.sh`: cut a release (`release/release.sh`).
+- `desktop-dev.sh`: run the desktop app beside a local aloud cloud (`dev/desktop-dev.sh`).
+- `server-dev.sh`: run a local aloud cloud in watch mode (`dev/server-dev.sh`).
+- `android-run.sh`: build and run the app on an Android device (`dev/android-run.sh`).
+- `smoke-test.sh`: smoke-test a local build, about 10 s, spends nothing (`test/smoke-test.sh`).
+- `site-screenshots.sh`: re-shoot the landing page's app screenshots (`assets/site-screenshots.mjs`).
+- `store-screenshots.sh`: shoot the app-store screenshots (`assets/store-screenshots.mjs`).
 
 ## dev/
 
