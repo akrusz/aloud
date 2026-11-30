@@ -280,7 +280,7 @@ const MODELS: Record<string, ModelPricing> = {
     'anthropic:claude-haiku-5-5': {
         provider: 'anthropic',
         model: 'claude-haiku-5-5',
-        zhExpanded: true, // zh's budget slot goes to Kimi (zhCurated below)
+        zhExpanded: true, // the GPTs read better in Chinese (see zh flags above); zh has no budget slot since Kimi left it (meditation-pal-c3vd)
         input: 0.1 / M,
         output: 0.5 / M,
         cacheRead: 0.01 / M,
@@ -464,7 +464,9 @@ const MODELS: Record<string, ModelPricing> = {
     // The Kimi slot. THE ID IS NOT THE MODEL: it is served by Kimi K2.6
     // (openrouter-hosts.ts says why the id stayed), reasoning off, ~0.5s to
     // first token (K3's mandatory reasoning ran 7-12s). The one openrouter LLM
-    // entry, so OPENROUTER_API_KEY must be set. A niche draw like Opus 3. The
+    // entry, so OPENROUTER_API_KEY must be set. A niche draw like Opus 3, in
+    // 中文 too: about 1 opener in 10 there carries English words and about 1
+    // turn in 9 is thinking said as the reply (meditation-pal-c3vd). The
     // rates are CoreWeave's, the first host in OPENROUTER_HOSTS; a turn that
     // falls to Crusoe costs us $0.70/$3.50 and $0.35 for cache reads, more
     // than twice what the meter debits for a re-read while CoreWeave is down.
@@ -478,7 +480,6 @@ const MODELS: Record<string, ModelPricing> = {
         provider: 'openrouter',
         model: 'moonshotai/kimi-k2',
         expanded: true, // niche draw, same logic as Opus 3
-        zhCurated: true, // zh shortlist: Moonshot's own model, the budget slot there
         cacheHitRate: 0.8,
         input: viaOpenRouter(0.65 / M),
         output: viaOpenRouter(3.41 / M),
