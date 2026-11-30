@@ -6,23 +6,24 @@
  * voice-previews/index.html - a sortable, filterable, shortlist-able page with
  * one player per voice.
  *
- * Run it from ANYWHERE in the repo via the npm delegate - note the `--`, which
- * passes the rest through:
+ * Run it from anywhere in the repo with scripts/audition-voices.sh, which
+ * passes every argument through (`npm run voices -- <args>` from the repo root
+ * is the same):
  *
- *   npm run voices                    # what we ship, as a session hears it (the default)
- *   npm run voices -- google          # ~130 Google voices, all English locales
- *   npm run voices -- openai gemini   # several sources at once
- *   npm run voices -- all             # every source with a key
- *   npm run voices -- google --locales=en-US,en-GB,en-AU
- *   npm run voices -- google --filter=Chirp3-HD --limit=12
- *   npm run voices -- inworld --only=Serena,Luna,Gareth   # exact voice ids
- *   npm run voices -- all --rate=0.85          # audition at session pace
- *   npm run voices -- google --prosody --limit=4   # every prosody treatment
- *                                                  # per voice, side by side
- *   npm run voices -- curated --treatments=plain,ssml-spacious
- *   npm run voices -- curated --only=Harper,Wren   # re-render two shipped voices
- *   npm run voices -- --rebuild       # rewrite the page from the clips on disk
- *                                     # (after a catalog edit), synthesizing nothing
+ *   scripts/audition-voices.sh                   # what we ship, as a session hears it (the default)
+ *   scripts/audition-voices.sh google            # ~130 Google voices, all English locales
+ *   scripts/audition-voices.sh openai gemini     # several sources at once
+ *   scripts/audition-voices.sh all               # every source with a key
+ *   scripts/audition-voices.sh google --locales=en-US,en-GB,en-AU
+ *   scripts/audition-voices.sh google --filter=Chirp3-HD --limit=12
+ *   scripts/audition-voices.sh inworld --only=Serena,Luna,Gareth   # exact voice ids
+ *   scripts/audition-voices.sh all --rate=0.85   # audition at session pace
+ *   scripts/audition-voices.sh google --prosody --limit=4   # every prosody treatment
+ *                                                           # per voice, side by side
+ *   scripts/audition-voices.sh curated --treatments=plain,ssml-spacious
+ *   scripts/audition-voices.sh curated --only=Harper,Wren   # re-render two shipped voices
+ *   scripts/audition-voices.sh --rebuild         # rewrite the page from the clips on disk
+ *                                                # (after a catalog edit), synthesizing nothing
  *
  * AS SHIPPED. A curated run renders each catalog voice through the server's own
  * synth dispatch (routes/tts.ts synthFor): its style, its pace bias, the lead
@@ -293,7 +294,7 @@ function html(rows: Row[], skipped: Skipped[], sources: SourceMeta[]): string {
     const unrenderedHtml = unrendered.length
         ? `<div class="skipped"><b>No as-shipped clip</b> for ${esc(unrendered.join(', '))}, so the shipped view is missing ${
               unrendered.length === 1 ? 'it' : 'them'
-          }. Render with <code>npm run voices</code>.</div>`
+          }. Render with <code>scripts/audition-voices.sh</code>.</div>`
         : '';
 
     const skippedHtml = skipped.length
@@ -781,9 +782,9 @@ async function main(): Promise<void> {
     if (wanted[0] === 'curated' && !rebuildOnly) {
         console.log(
             '\nThat was the CURATED set - the voices we ship, as a session hears them. To hear new ones:\n' +
-                '  npm run voices -- google --locales=en-US,en-GB,en-AU   # ~130 Google voices\n' +
-                '  npm run voices -- openai                               # the full OpenAI roster\n' +
-                '  npm run voices -- all                                  # every source with a key'
+                '  scripts/audition-voices.sh google --locales=en-US,en-GB,en-AU   # ~130 Google voices\n' +
+                '  scripts/audition-voices.sh openai                               # the full OpenAI roster\n' +
+                '  scripts/audition-voices.sh all                                  # every source with a key'
         );
     }
 

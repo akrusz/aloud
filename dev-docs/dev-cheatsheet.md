@@ -289,6 +289,7 @@ relaunch; a phone variant's button opens that store's listing in the browser.
 
 ```bash
 cd ts/server && npm run dev      # :8787, watch mode
+scripts/audition-voices.sh       # the voice audition page (paid synthesis; --rebuild is free)
 ```
 
 Boots with in-memory stores + stubs in dev (no secrets required). Config comes
@@ -360,8 +361,8 @@ cd ts && npm run jev:setup             # the setup screen's judge tier (voice-co
 # against the parser after touching setup-command.ts (it rewrites
 # results/summary.txt and misheard.ts, so commit them), and check the clips
 cd ts && npx tsx scripts/setup-voice/run.ts --summary-only
-npm run clips:check          # every setup line and voice preview has a current clip per house voice
-npm run clips:hear           # play the voice previews nobody has marked heard (-- --zh, -- --list)
+scripts/check-clips.sh       # every setup line and voice preview has a current clip per house voice
+scripts/hear-clips.sh        # play the voice previews nobody has marked heard (--zh, --list)
 
 # STT replay (by hand, NOT in CI - real provider calls, cents; sends a saved
 # "Save my speech clips" capture to each model named, see Developer mode above)
@@ -520,8 +521,8 @@ reasoning and the change, asks (Enter is yes), and writes and commits
 for a prerelease. What the minimum does: [ts-server.md](ts-server.md#minimum-client-version).
 
 The checklist's Part E lists the prompts changed since the last release
-(`npm --prefix ts run prompts:check`) for Alex to read; the ledger is
-restamped on his word.
+(`scripts/check-prompts.sh`) for Alex to read; the ledger is restamped on his
+word (`scripts/stamp-prompts.sh`).
 
 **CI**: publishing the release runs `tauri-release.yml` (desktop bundles for all
 three platforms, signed updater artifacts) and `deploy-release.yml` (server,

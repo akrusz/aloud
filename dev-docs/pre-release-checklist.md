@@ -216,10 +216,10 @@ check each of these still reflects reality:
   `jev:setup` scores against), the read-aloud sheet in `manual-smoke.md`,
   and a rerun of `node ts/scripts/voice-loop-check.mjs`.
 - **Edited a spoken setup line** (`SETUP_LINES` in `setup-lines.ts`, en or zh)
-  → `npm run clips:render` (it renders only what changed and prices the run
+  → `scripts/render-clips.sh` (it renders only what changed and prices the run
   first; a line edited without it is silently not played on hosted voices),
   listen to anything it lists as suspect, commit the new clips with the
-  manifest, and `npm run clips:check` before a release. The same
+  manifest, and `scripts/check-clips.sh` before a release. The same
   after changing which voices are flagged `house` in `voice-catalog.ts`, or a
   house voice's `gainDb` (the render re-levels its clips from their files,
   free; until it runs and the server deploys, the setup screen and the
@@ -228,9 +228,9 @@ check each of these still reflects reality:
   ([ts-server.md](ts-server.md#hosted-voices--auditioning-new-ones)): a
   changed preview phrase or house voice (id, style, lead, pace, levels)
   leaves its preview stale, played live until it is rendered, heard and
-  deployed with the server. A new take starts unheard: `npm run clips:hear`
+  deployed with the server. A new take starts unheard: `scripts/hear-clips.sh`
   plays the unheard English ones and marks the good ones heard
-  (`-- --zh` for Chinese); `scripts/release.sh` notes any English left.
+  (`--zh` for Chinese); `scripts/release.sh` notes any English left.
 - **Changed when the mic listens** (e.g. voice control opening it on setup,
   before a session) → the iOS mic purpose string in `ios/App/App/Info.plist`
   (`NSMicrophoneUsageDescription`, today "to hear what you say", with no
@@ -386,11 +386,11 @@ which skips the check. The rule for phones above is yours to keep here.
 
 ## Part E - prompts since the last release
 
-`npm --prefix ts run prompts:check` lists each prompt whose text changed since
+`scripts/check-prompts.sh` lists each prompt whose text changed since
 `ts/prompt-ledger.json` was stamped, by reach with session first, the diff,
 and the pieces still `draft` (changed by an agent, not read by Alex). It is a
 report and never fails. A prompt added since then shows only if
 `ts/scripts/prompt-ledger/registry.ts` lists it, so add any it misses first.
 Show Alex the session and support changes. On his word, restamp with what he
-read and what he wrote (`npm --prefix ts run prompts:stamp -- --read <id,...>
---edited <id,...>`; every other change becomes draft) and commit the ledger.
+read and what he wrote (`scripts/stamp-prompts.sh --read <id,...> --edited
+<id,...>`; every other change becomes draft) and commit the ledger.

@@ -3,7 +3,8 @@
  * one of these, heard and approved once, in place of a take synthesized per
  * process, for the one combination each covers (a house voice, a language
  * the picker offers it in, at the app's default speed). Rendered and checked
- * by scripts/render-voice-clips.ts (`npm run clips:render`, `clips:check`).
+ * by scripts/render-voice-clips.ts (`scripts/render-clips.sh`,
+ * `scripts/check-clips.sh`).
  *
  * The files live in ts/server/preview-clips/, which the server's deploy image
  * copies (ts/ui/ is not in its build context). Each is named by a hash of

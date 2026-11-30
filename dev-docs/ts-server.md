@@ -394,24 +394,24 @@ Harper and Ethan play theirs at every speed, since a voice with a style is
 synthesized at rate 1 whatever is asked (`ignoresRate`, shared with
 `effectiveRate`); Dahai and Xiaoyue play theirs at 140 wpm only. They
 live in `server/preview-clips/`, inside the deploy image (`ui/` is not), and
-`npm run clips:render` renders them as line ids `preview-en`/`preview-zh`
+`scripts/render-clips.sh` renders them as line ids `preview-en`/`preview-zh`
 through the same gate, levelled and at 96 kbps. The file name hashes the
 phrase and the voice's id, style, pace bias, lead and `sessionLufs`
 (`providers/preview-clips.ts` `previewClipFile`), and `routes/tts.ts`
 `storedPreview` looks for that name, so a changed voice falls back to live
-synthesis rather than playing an old take, and `clips:check` lists it stale.
-Any other voice, speed or language, or a file that is missing or not an MP3,
-is synthesized live once per process and cached in `PREVIEW_AUDIO`, so those
-takes still change with every deploy. A new take of one voice:
-`npm run clips:render -- --voice Harper --only preview-en --force --yes`.
+synthesis rather than playing an old take, and `scripts/check-clips.sh` lists
+it stale. Any other voice, speed or language, or a file that is missing or not
+an MP3, is synthesized live once per process and cached in `PREVIEW_AUDIO`, so
+those takes still change with every deploy. A new take of one voice:
+`scripts/render-clips.sh --voice Harper --only preview-en --force --yes`.
 A take someone has listened to and approved carries `heard` (the date) in
 `server/preview-clips/manifest.json`; a new take, forced under the same name
 included, starts without it (`plan.ts` `newTakeEntry`, `relevelledEntry`),
-and `--trim` keeps it. `npm run clips:hear` (`scripts/hear-preview-clips.ts`)
-plays the unheard English takes one at a time and marks the good ones
-(`-- --zh` the Chinese, `-- --all` heard ones too, `-- --list` lists them
-without audio); `clips:check` counts the unheard, and `scripts/release.sh`
-prints a note while any English take is unheard.
+and `--trim` keeps it. `scripts/hear-clips.sh` (`scripts/hear-preview-clips.ts`)
+plays the unheard English takes one at a time and marks the good ones (`--zh`
+the Chinese, `--all` heard ones too, `--list` lists them without audio);
+`scripts/check-clips.sh` counts the unheard, and `scripts/release.sh` prints a
+note while any English take is unheard.
 
 **Levels.** Every voice carries a `gainDb` (`CuratedVoice`, how to pick one
 is on the field) that `routes/tts.ts` `synthFor` applies to all of its audio by
@@ -583,20 +583,21 @@ sortable, filterable page with a player per voice, a shortlist that emits
 paste-ready `CURATED_VOICES` lines, and keyboard shortcuts (`e` play/pause,
 `w`/`s` prev/next, `f` shortlist; space is left alone so it still scrolls).
 
-Run it through the npm delegate, from anywhere in the repo (there is a second
-`scripts/` directory at the repo root, so a bare relative path from the wrong
-place fails with a confusing `MODULE_NOT_FOUND`):
+Run it with `scripts/audition-voices.sh`, from anywhere in the repo (`npm run
+voices --` from the root is the same; a bare `tsx scripts/preview-voices.ts`
+from the wrong place finds the repo root's `scripts/` and fails with a
+confusing `MODULE_NOT_FOUND`):
 
 ```bash
-npm run voices                    # what we ship, as a session hears it (the default)
-npm run voices -- google          # ~130 Google voices, all English locales
-npm run voices -- openai gemini   # several sources at once
-npm run voices -- all             # every source with a key
-npm run voices -- google --locales=en-US,en-GB,en-AU
-npm run voices -- google --filter=Chirp3-HD --limit=12
-npm run voices -- curated --prosody       # every prosody treatment, side by side
-npm run voices -- all --rate=0.85         # at session pace
-npm run voices -- --rebuild               # rewrite the page after a catalog edit, no synthesis
+scripts/audition-voices.sh                   # what we ship, as a session hears it (the default)
+scripts/audition-voices.sh google            # ~130 Google voices, all English locales
+scripts/audition-voices.sh openai gemini     # several sources at once
+scripts/audition-voices.sh all               # every source with a key
+scripts/audition-voices.sh google --locales=en-US,en-GB,en-AU
+scripts/audition-voices.sh google --filter=Chirp3-HD --limit=12
+scripts/audition-voices.sh curated --prosody   # every prosody treatment, side by side
+scripts/audition-voices.sh all --rate=0.85     # at session pace
+scripts/audition-voices.sh --rebuild           # rewrite the page after a catalog edit, no synthesis
 ```
 
 A curated run renders each catalog voice through the route's own dispatch

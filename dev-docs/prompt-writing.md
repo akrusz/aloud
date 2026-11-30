@@ -192,5 +192,5 @@ Then, by reach:
 Nothing to record as you go, except that a new prompt goes into
 `ts/scripts/prompt-ledger/registry.ts`: at each release, Part E of
 [pre-release-checklist.md](pre-release-checklist.md) lists the prompts changed
-since the last one for Alex to read (`npm --prefix ts run prompts:check`), and
+since the last one for Alex to read (`scripts/check-prompts.sh`), and
 it sees only the prompts that file lists.

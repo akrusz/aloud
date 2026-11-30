@@ -306,7 +306,7 @@ if [ "$RETRY" = false ] && [ -f "$STATE_DIR/version" ]; then
 fi
 
 # The stored voice previews ship with this release's server: a note when an
-# English take is unheard (npm run clips:hear), never a stop.
+# English take is unheard (scripts/hear-clips.sh), never a stop.
 if [ "$RETRY" = false ]; then
     UNHEARD_PREVIEWS=$(node -e '
         const m = require("./ts/server/preview-clips/manifest.json");
@@ -314,7 +314,7 @@ if [ "$RETRY" = false ]; then
         process.stdout.write(String(n));
     ' 2>/dev/null || true)
     if [ "${UNHEARD_PREVIEWS:-0}" -gt 0 ] 2>/dev/null; then
-        echo "  Note: ${UNHEARD_PREVIEWS} English voice preview take(s) not yet heard: npm run clips:hear"
+        echo "  Note: ${UNHEARD_PREVIEWS} English voice preview take(s) not yet heard: scripts/hear-clips.sh"
     fi
 fi
 

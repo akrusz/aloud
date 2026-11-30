@@ -510,7 +510,7 @@ Clips are static files under `ui/public/voice-clips/`, listed in
 `ui/src/voice-clips.json` with the text each was rendered from. A line edited
 in `setup-lines.ts` without a re-render is simply not played (`clipFor`
 compares the text), and the hash in the file name makes a re-rendered line a
-new URL. `npm run clips:render` (`server/scripts/render-voice-clips.ts`)
+new URL. `scripts/render-clips.sh` (`server/scripts/render-voice-clips.ts`)
 renders what changed, prices the run first, and checks each clip for the two
 faults these voices have (a short line said twice, a first word cut),
 re-rendering up to four times. Every clip ends 0.15s after its last sound

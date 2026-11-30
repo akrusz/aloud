@@ -87,7 +87,7 @@ export interface CuratedVoice {
     paceBias?: number;
     /** Level trim in dB, so every voice plays about as loud as the rest.
      *  For a new voice: render its as-shipped clip with gainDb 0
-     *  (`npm run voices -- curated --only=<name>`), measure it
+     *  (`scripts/audition-voices.sh curated --only=<name>`), measure it
      *  (`ffmpeg -i <clip> -af ebur128=peak=true -f null -`), and take the
      *  1.5 dB step nearest to -22.4 LUFS minus its loudness (the catalog
      *  average, dev-docs/ts-server.md). Whole steps only (providers/mp3-gain.ts).

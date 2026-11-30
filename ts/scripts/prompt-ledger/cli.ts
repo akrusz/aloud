@@ -3,9 +3,12 @@
  * (dev-docs/pre-release-checklist.md, Part E). `check` is a report and always
  * exits 0; nothing here runs in tests or CI.
  *
- *   npm --prefix ts run prompts:check
- *   npm --prefix ts run prompts:stamp -- [--read <id,...>] [--edited <id,...>]
+ *   scripts/check-prompts.sh
+ *   scripts/stamp-prompts.sh [--read <id,...>] [--edited <id,...>]
  *   npm --prefix ts run prompts:mark -- <id> read|edited|draft
+ *
+ * The two scripts/ entries are `npm --prefix ts run prompts:check` and
+ * `prompts:stamp -- <args>`.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -25,7 +28,9 @@ const REACHES: ReadonlyArray<[Reach, string]> = [
 ];
 
 const git = (...args: string[]): string => execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8', maxBuffer: 1 << 26 });
-const cmd = (name: string, args = ''): string => `npm --prefix ts run prompts:${name}${args ? ` -- ${args}` : ''}`;
+/** What to type from the repo root: the scripts/ entry where there is one. */
+const cmd = (name: 'check' | 'stamp' | 'mark', args = ''): string =>
+    name === 'mark' ? `npm --prefix ts run prompts:mark${args ? ` -- ${args}` : ''}` : `scripts/${name}-prompts.sh${args ? ` ${args}` : ''}`;
 
 async function currentPieces(): Promise<Piece[]> {
     return (await promptPieces()).map(({ id, reach, file, text }) => ({ id, reach, file, hash: hashText(text) }));
