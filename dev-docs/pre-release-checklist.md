@@ -59,7 +59,8 @@ check each of these still reflects reality:
 - **`docs/assets/aloud-share.png`** + `assets/share-card.svg` - the share-card
   tagline if the positioning/tagline changed. The PNGs are **generated**:
   `scripts/generate-share-cards.sh` re-renders the share card, the Play feature
-  graphic and both video cards from their SVGs (needs Knewave installed).
+  graphic, both video cards and the video thumbnail from their SVGs (needs
+  Knewave installed). A changed thumbnail is set on YouTube by hand.
 - **`README.md`** - product description, modes, provider list, platform notes,
   tips, install instructions, screenshot reference. The **download links are
   expected to name the last published release**, not the one being cut:
@@ -259,7 +260,9 @@ check each of these still reflects reality:
   `ui/src/purchase-channel.ts`, a new payment method, store billing) → every
   string that tells someone to buy, shown or spoken, on a build that can't
   (`billing-messages.ts` and its server twin `CANNED_MESSAGES`,
-  `describeCloudError`, the out-of-clouds dialogs), `topUpHint` +
+  `describeCloudError`, the out-of-clouds dialogs, a voice preview's
+  `previewErrorMessage`), the About box's donate block (`dropDonations` in
+  `about.ts`), `topUpHint` +
   `docs/account/`, the terms' payment paragraph, the "Buying ☁" section of
   `store-submission-checklist.md`, and the Play "App access" text.
 - **Changed data handling** (new network call, new stored data, new third-party
@@ -278,6 +281,21 @@ check each of these still reflects reality:
   policy's "Children" paragraph, the block screen's copy (`views/age-block.ts`)
   and its zh, `age-tier.md`, the terms' age paragraph, and the consoles'
   rating and target audience.
+- **Added a modal, panel or full-screen cover** → it registers with
+  `overlay-stack.ts` as it opens (`onBackdropClick`, or `trackOverlay` for one
+  closed some other way), or Android's back acts on the page beneath it; one
+  that must stay up never registers. The list is in `mobile.md`'s "Back
+  button" row.
+- **Added copy about another platform or a desktop-only provider** (macOS,
+  Windows, the desktop app, Ollama, the Claude subscription) → leave it out
+  when `isCapacitor()`, since a store reviewer can reach it, with a case in
+  `tests/phone-desktop-passages.test.ts`; `mobile.md`'s row of that name lists
+  what is left out today.
+- **Changed when the facilitator gets a last word, or a synthetic event turn**
+  (`closing-word.ts`, `session-timer.ts`, `smart-checkin.ts`) → a new event's
+  prefix in `isSyntheticEventTurn`, its text in the prompt ledger's registry,
+  `TurnKind` and `FACILITATOR_CALL_KINDS` in `ts/soak/`, `pacing.md` and
+  `voice-commands.md`, and a rerun of `node ts/scripts/voice-loop-check.mjs`.
 - **Changed what a signed-out first visit meets** (the welcome card's "Try
   right now", the sign-in modal, the Settings heading, the session's Listening
   status, the catalog routes) → `ts/smoke/smoke.mjs`, which finds each by its

@@ -110,11 +110,10 @@ judge-only.
 ## The closing word
 
 A yes to the end question gives the facilitator one last line before the
-close (meditation-pal-89ii; the event's wording is a draft Alex has not
-approved). The question itself is unchanged, and so is how its answer is
-heard. Every spoken end goes this way, "end without saving" and "end and
-save" included, since they ask through the same question
-(`applyCommand` in `views/session.ts`). Not the End button, the timer's own
+close (meditation-pal-89ii; the event's wording is one Alex picked). The
+question itself is unchanged, and so is how its answer is heard. Every spoken
+end goes this way, "end without saving" and "end and save" included, since
+they ask through the same question (`applyCommand` in `views/session.ts`). Not the End button, the timer's own
 close (it has its closing word already, [pacing.md](pacing.md#session-timer)),
 the idle auto-quit, a noting circle, or a session with the facilitator's
 voice off.
@@ -156,10 +155,15 @@ voice off.
 
 Each yes leaves a `[turn] closing word: <outcome>` line (spoke, pass, late,
 failed, or ended by a tap, with how long after the yes it came; or skipped,
-and why). In a 中文
-session the event is in English, as the timer's events are. The wording,
-the pass rate per model and the frightened case are owed a probe
-(`dev-docs/prompt-writing.md`); nothing of this has run on a device.
+and why). In a 中文 session the event is in English, as the timer's events are.
+
+Drafts of the wording were probed on six models (Opus, Sonnet, Haiku, GPT-6
+Sol, Kimi K2.6, Gemini 3.5 Flash-Lite), the pass rate and the frightened case
+included; the counts are in the bead. On them Haiku and Gemini passed nearly
+every time outside the frightened case, and nearly every spoken line was some
+form of "take that feeling with you", which Alex dislikes. Not yet run: a
+device, a real ending through the app, the other shipped models, an end inside
+a held silence, a 中文 session, and a resume after a closing word.
 
 ## Voice on the setup screen
 

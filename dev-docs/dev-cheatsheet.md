@@ -250,7 +250,7 @@ Five switches also live there with no URL twin:
 
 Dev mode is also what turns the diagnostic console lines on in a release build
 (`diag()`, `ui/src/diag.ts`): `[vad]`, `[stt-cost]`, `[stt-native]`, `[stt-text]`,
-`[judge]`, `[command]`. Dev builds always print them, and one served by Vite
+`[judge]`, `[command]`, `[turn]`. Dev builds always print them, and one served by Vite
 (`tauri:dev`, `web:dev`) also appends the audio lines to
 `.probe-data/dev-diag/<date>.log` (`fileLine` in `ui/src/diag.ts`, the
 `diag-file` plugin in `ui/vite.config.ts`), so a desktop test pass can be read
@@ -640,8 +640,9 @@ in `ui/src/views/session.ts`. A noting circle's is stamped in
 A facilitator reply's exchange carries `signals` (`Exchange.signals`, e.g.
 `['HOLD']` or `['NEXT', 'WAIT:300s']`; `turnSignalNames` in
 `ts/src/facilitation/modes.ts`) for the turn signals stripped from its
-`content`; absent on a reply with none and on sessions saved before the field,
-and never sent to a model.
+`content`; absent on a reply with none, on sessions saved before the field, and
+on the earlier replies a continued session loads (`buildResumeContext` keeps
+role, content and kind), and never sent to a model.
 
 ## Dev gotchas
 

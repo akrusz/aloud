@@ -59,6 +59,12 @@ a cut reply is dropped, since its question comes last. So a false trigger
 costs the rest of that reply. A turn superseded while still generating is not
 recorded at all, as before.
 
+A session's closing word is never cut by speech: from a yes to the end
+question until the session has ended (`closingByVoice` in `session.ts`) the
+engine's barge-in handler ignores what it hears and the generic wrapper opens
+no detector (`standDown`). A tap on End does cut it
+([voice-commands.md](voice-commands.md#the-closing-word)).
+
 The model's reasoning is cut the same way with no barge-in (core
 `reasoning.ts`, `streamCompletionWithChunkedTts`). Nothing inside an open
 reasoning block is spoken. A chunk that reads as reasoning (`isReasoningAloud`)

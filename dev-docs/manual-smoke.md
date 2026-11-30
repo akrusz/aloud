@@ -74,6 +74,11 @@ exist only here.
       ([stepping-out.md](stepping-out.md); no test drives this through the real
       turn loop.)
 - [ ] **End the session** and confirm it appears in History with a summary.
+      Then end one by voice, with the facilitator's voice on: after your yes
+      it says one closing line, or none if the model passes, and then the
+      close plays. A tap on End during that line closes at once, with no
+      dialog. Never heard on a device
+      ([voice-commands.md](voice-commands.md#the-closing-word)).
 
 Failure states, in a dev build, via `?nomic=` (see `ui/src/mic-check.ts`):
 

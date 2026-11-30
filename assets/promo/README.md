@@ -179,8 +179,9 @@ only, rendered frame by frame in the system Chrome and assembled with ffmpeg.
 Kill any dev servers afterwards.
 
 **Existing assets**: `assets/store/video-title-card.*`,
-`assets/store/video-end-card.*`, `scripts/build-promo-video.sh` (tops and tails
-a phone recording). Use them as a starting point, not a template.
+`assets/store/video-end-card.*`, `assets/store/video-thumbnail*` (the Play
+video's YouTube thumbnail), `scripts/build-promo-video.sh` (tops and tails a
+phone recording). Use them as a starting point, not a template.
 
 **Facilitator voice**: Harper, the app's default hosted voice (lines f0, f1,
 f3). The dev picked her over Wren, the voice he sat with (2026-10-08). Render
