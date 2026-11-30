@@ -741,6 +741,12 @@ const OPENER_CLOSING =
     'Do not mention the session settings directly. ' +
     'Speak naturally, as you would to begin a conversation.';
 
+/** Ends the opener prompt of a 中文 session. The instruction is English and the
+ *  log holds no Chinese yet, and ZH_LANGUAGE_FRAGMENT alone lost to that on
+ *  Kimi: 9 openers in 120 came back in English, 1 with this
+ *  (meditation-pal-c3vd). */
+const ZH_OPENER_REMINDER = 'Say it in Simplified Chinese.';
+
 /** Opens a first sit (buildOpenerPrompt's `firstSit`) in place of the usual
  *  straight-to-the-invitation lead: nobody has told this meditator what to do
  *  with a facilitator that listens. It has to license talking about the
@@ -914,6 +920,7 @@ export class PromptBuilder {
                 parts.push(`The meditator has set an intention: "${intention}". You can refer to it.`);
             }
             parts.push(OPENER_CLOSING);
+            if (this.config.language === 'zh-CN') parts.push(ZH_OPENER_REMINDER);
             return parts.join(' ');
         }
         const parts: string[] = [
@@ -954,6 +961,7 @@ export class PromptBuilder {
         }
 
         parts.push(OPENER_CLOSING);
+        if (this.config.language === 'zh-CN') parts.push(ZH_OPENER_REMINDER);
         return parts.join(' ');
     }
 

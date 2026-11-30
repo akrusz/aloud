@@ -3766,7 +3766,9 @@ export async function mountSessionView(
             clearSlowResponseStatus();
             reveal.discard();
             hideTyping();
-            const fallback = resuming ? 'Welcome back. Let’s continue.' : builder.getSessionOpener();
+            const welcomeBack =
+                sessionLanguageOf(sessionLanguage) === 'zh-CN' ? '欢迎回来，我们继续。' : 'Welcome back. Let’s continue.';
+            const fallback = resuming ? welcomeBack : builder.getSessionOpener();
             session.addAssistantMessage(fallback);
             appendMessage('assistant', fallback);
             if (!resuming) {
