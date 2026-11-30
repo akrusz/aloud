@@ -524,10 +524,9 @@ export async function mountSessionView(
         return { teardown: noop, requestLeave: onEnd, showInfo: noop, toggleKasina: noop };
     }
 
-    // The pause-before-submit window is provider-aware. A non-streaming
-    // provider (the Claude subscription) can't talk over a mid-thought pause,
-    // and a too-early submit that the next utterance supersedes costs a
-    // subscriber nothing, so it gets a shorter window to cut latency.
+    // The pause-before-submit window is provider-aware: a non-streaming
+    // provider (the Claude subscription) gets a shorter one to cut latency
+    // (AppSettings.nonStreamingSilenceBaseMs has the cost of going too short).
     const providerStreams = canStream(provider);
     const silenceBaseMs = providerStreams
         ? appSettings.silenceBaseMs

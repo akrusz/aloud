@@ -141,11 +141,13 @@ export interface AppSettings {
     responseDelayMs: number;
     /**
      * Pause-detection window (VAD trailing-silence submit base + max) for
-     * non-streaming providers, i.e. the Claude subscription. Such a reply can't
-     * speak until fully generated, so it can't talk over a mid-thought pause,
-     * and these users pay by subscription, so a too-early submit that a resumed
-     * utterance supersedes (respondTo's turnGen/activeFullAbort) costs nothing.
-     * Shorter than the streaming values purely to cut latency. Floored at 1s.
+     * non-streaming providers, i.e. the Claude subscription. These users pay
+     * by subscription, so a too-early submit that a resumed utterance
+     * supersedes (respondTo's turnGen/activeFullAbort) costs no money, and the
+     * window is shorter than the streaming one to cut latency. It is not free:
+     * a soft resumption does not cancel the pending reply, which then plays
+     * over the meditator (base 1500 did that three times in one session,
+     * meditation-pal-nt3s). Floored at 1s.
      */
     nonStreamingSilenceBaseMs: number;
     nonStreamingSilenceMaxMs: number;
@@ -203,7 +205,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     silenceBaseMs: 3000,
     silenceMaxMs: 5000,
     responseDelayMs: 2000,
-    nonStreamingSilenceBaseMs: 1500,
+    nonStreamingSilenceBaseMs: 2500,
     nonStreamingSilenceMaxMs: 4000,
     silenceCheckinSec: 300,
     // Smart by default for both halves: the model paces the silences ([WAIT:Nm],
