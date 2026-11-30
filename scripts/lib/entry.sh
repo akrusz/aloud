@@ -1,4 +1,4 @@
-# What every thin entry at the top of scripts/ does before handing over to its
+# What every thin entry in a scripts/ folder does before handing over to its
 # tool. Sourced by them; bash 3.2 (macOS).
 #
 # -h or --help anywhere prints the entry's header comment and stops. It is

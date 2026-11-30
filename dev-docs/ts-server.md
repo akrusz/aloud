@@ -68,7 +68,7 @@ load logic is `loadConfig` in `config.ts`.
 | `GOOGLE_TTS_API_KEY` | server TTS | Google Cloud TTS key (Cloud TTS API enabled); distinct from `GEMINI_API_KEY`. Unset → `/cloud/v1/tts` reports not-configured, client falls back to browser TTS |
 | `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` | server TTS | Azure AI Speech key + region (region defaults to `eastus`). Unset → the Azure voices drop out of `GET /cloud/v1/voices`, including the flagged default Harper, and `defaultVoice()` falls down `DEFAULT_VOICE_CHAIN` to Leda, then Luna. Azure bills SSML markup and counts each CJK char twice; `providers/tts.ts azureBilledChars` is what the meter charges on |
 | `INWORLD_API_KEY` | server TTS | Inworld key; a read-only one synthesizes. Unset → the Inworld voices (Luna, Wren, Silas, Clive) drop out of `GET /cloud/v1/voices`. Wren and Silas are custom voices in the key's own workspace, so a key from another account 404s them. Billed per character of spoken text: TTS-2 $25/1M, TTS-2 Flash $15/1M (`pricing/providers.inworldTtsRateFor`, the model is the part of the catalog id after the colon) |
-| `TYPESAFE_API_KEY` | server judge | TypeSafe (Jev) key for `/cloud/v1/judge`, the typed-judgment path for the silence classifiers and the spoken commands. Unset → the route reports not-configured, clients keep the Haiku classifier, and there are no spoken commands (they have no LLM twin). Also read by `scripts/score-silence-judge.sh` (classifiers) and `scripts/score-command-judge.sh` (every command ask, through the gate) |
+| `TYPESAFE_API_KEY` | server judge | TypeSafe (Jev) key for `/cloud/v1/judge`, the typed-judgment path for the silence classifiers and the spoken commands. Unset → the route reports not-configured, clients keep the Haiku classifier, and there are no spoken commands (they have no LLM twin). Also read by `scripts/evals/score-silence-judge.sh` (classifiers) and `scripts/evals/score-command-judge.sh` (every command ask, through the gate) |
 | `ALOUD_FREE_SIGNUP_CREDITS` | free tier | default 20 (≈ $1 provider cost). Granted on CONNECTING a trusted, verified identity (Google/Apple), not on signup - once per account, once per identity (meditation-pal-116, `quota/freetier.ts` `decideConnectGrant`) |
 | `ALOUD_FREE_GRANT_BUDGET_PER_HOUR` | abuse brake | default 2000 (≈ 100 signups/hr) |
 | `ALOUD_JUDGE_CALLS_PER_DAY` | abuse brake | default 500000 (≈ $50/day at worst). Judge calls across ALL accounts per UTC day; past it, accounts with no credits are refused until the day turns (`deps.judgeGlobalCap`). The per-account cap can't do this alone, since an email signup is free to repeat |
@@ -82,10 +82,10 @@ load logic is `loadConfig` in `config.ts`.
 ## Running the full loop locally (UI ↔ server)
 
 Put one real provider key in `.env` (e.g. `ANTHROPIC_API_KEY`; `/health` then
-lists it under `providers`), and run `scripts/web-dev.sh` from the repo root. In
-the UI pick provider **aloud cloud**, choose a model (populated live from
-`GET /cloud/v1/me/models`), and start a session; the first LLM turn signs in
-via the dev route below and caches the token.
+lists it under `providers`), and run `scripts/dev/web-dev.sh` from the repo
+root. In the UI pick provider **aloud cloud**, choose a model (populated live
+from `GET /cloud/v1/me/models`), and start a session; the first LLM turn signs
+in via the dev route below and caches the token.
 
 **On the hosted provider, STT and TTS also route through the server**
 (`/cloud/v1/stt` and `/cloud/v1/tts`). STT needs `OPENAI_API_KEY` (or the
@@ -387,31 +387,31 @@ short name back, which `/cloud/v1/tts` resolves. To add more: audition, then app
 
 **Voice preview.** The picker's preview line (`PREVIEW_PHRASE`, or
 `PREVIEW_PHRASE_ZH` for `lang=zh`) is a stored take for each house voice, in
-every language the picker offers it in (`storedPreviewLangs`: Harper, Ethan
-and Dahai in both, Xiaoyue in zh), at the default 140 wpm
-(`STORED_PREVIEW_RATE`), heard and approved once like the setup lines.
-Harper and Ethan play theirs at every speed, since a voice with a style is
-synthesized at rate 1 whatever is asked (`ignoresRate`, shared with
-`effectiveRate`); Dahai and Xiaoyue play theirs at 140 wpm only. They
-live in `server/preview-clips/`, inside the deploy image (`ui/` is not), and
-`scripts/render-clips.sh` renders them as line ids `preview-en`/`preview-zh`
-through the same gate, levelled and at 96 kbps. The file name hashes the
-phrase and the voice's id, style, pace bias, lead and `sessionLufs`
-(`providers/preview-clips.ts` `previewClipFile`), and `routes/tts.ts`
-`storedPreview` looks for that name, so a changed voice falls back to live
-synthesis rather than playing an old take, and `scripts/check-clips.sh` lists
-it stale. Any other voice, speed or language, or a file that is missing or not
-an MP3, is synthesized live once per process and cached in `PREVIEW_AUDIO`, so
-those takes still change with every deploy. A new take of one voice:
-`scripts/render-clips.sh --voice Harper --only preview-en --force --yes`.
-A take someone has listened to and approved carries `heard` (the date) in
-`server/preview-clips/manifest.json`; a new take, forced under the same name
-included, starts without it (`plan.ts` `newTakeEntry`, `relevelledEntry`),
-and `--trim` keeps it. `scripts/hear-clips.sh` (`scripts/hear-preview-clips.ts`)
-plays the unheard English takes one at a time and marks the good ones (`--zh`
-the Chinese, `--all` heard ones too, `--list` lists them without audio);
-`scripts/check-clips.sh` counts the unheard, and `scripts/release.sh` prints a
-note while any English take is unheard.
+every language the picker offers it in (`storedPreviewLangs`: Harper, Ethan and
+Dahai in both, Xiaoyue in zh), at the default 140 wpm (`STORED_PREVIEW_RATE`),
+heard and approved once like the setup lines. Harper and Ethan play theirs at
+every speed, since a voice with a style is synthesized at rate 1 whatever is
+asked (`ignoresRate`, shared with `effectiveRate`); Dahai and Xiaoyue play
+theirs at 140 wpm only. They live in `server/preview-clips/`, inside the deploy
+image (`ui/` is not), and `scripts/voice/render-clips.sh` renders them as line
+ids `preview-en`/`preview-zh` through the same gate, levelled and at 96 kbps.
+The file name hashes the phrase and the voice's id, style, pace bias, lead and
+`sessionLufs` (`providers/preview-clips.ts` `previewClipFile`), and
+`routes/tts.ts` `storedPreview` looks for that name, so a changed voice falls
+back to live synthesis rather than playing an old take, and
+`scripts/voice/check-clips.sh` lists it stale. Any other voice, speed or
+language, or a file that is missing or not an MP3, is synthesized live once per
+process and cached in `PREVIEW_AUDIO`, so those takes still change with every
+deploy. A new take of one voice: `scripts/voice/render-clips.sh --voice Harper
+--only preview-en --force --yes`. A take someone has listened to and approved
+carries `heard` (the date) in `server/preview-clips/manifest.json`; a new take,
+forced under the same name included, starts without it (`plan.ts`
+`newTakeEntry`, `relevelledEntry`), and `--trim` keeps it.
+`scripts/voice/hear-clips.sh` (`scripts/hear-preview-clips.ts`) plays the
+unheard English takes one at a time and marks the good ones (`--zh` the
+Chinese, `--all` heard ones too, `--list` lists them without audio);
+`scripts/voice/check-clips.sh` counts the unheard, and `scripts/release.sh`
+prints a note while any English take is unheard.
 
 **Levels.** Every voice carries a `gainDb` (`CuratedVoice`, how to pick one
 is on the field) that `routes/tts.ts` `synthFor` applies to all of its audio by
@@ -583,21 +583,21 @@ sortable, filterable page with a player per voice, a shortlist that emits
 paste-ready `CURATED_VOICES` lines, and keyboard shortcuts (`e` play/pause,
 `w`/`s` prev/next, `f` shortlist; space is left alone so it still scrolls).
 
-Run it with `scripts/audition-voices.sh`, from anywhere in the repo (`npm run
-voices --` from the root is the same; a bare `tsx scripts/preview-voices.ts`
-from the wrong place finds the repo root's `scripts/` and fails with a
-confusing `MODULE_NOT_FOUND`):
+Run it with `scripts/voice/audition-voices.sh`, from anywhere in the repo (`npm
+run voices --` from the root is the same; a bare `tsx
+scripts/preview-voices.ts` from the wrong place finds the repo root's
+`scripts/` and fails with a confusing `MODULE_NOT_FOUND`):
 
 ```bash
-scripts/audition-voices.sh                   # what we ship, as a session hears it (the default)
-scripts/audition-voices.sh google            # ~130 Google voices, all English locales
-scripts/audition-voices.sh openai gemini     # several sources at once
-scripts/audition-voices.sh all               # every source with a key
-scripts/audition-voices.sh google --locales=en-US,en-GB,en-AU
-scripts/audition-voices.sh google --filter=Chirp3-HD --limit=12
-scripts/audition-voices.sh curated --prosody   # every prosody treatment, side by side
-scripts/audition-voices.sh all --rate=0.85     # at session pace
-scripts/audition-voices.sh --rebuild           # rewrite the page after a catalog edit, no synthesis
+scripts/voice/audition-voices.sh                # what we ship, as a session hears it (the default)
+scripts/voice/audition-voices.sh google         # ~130 Google voices, all English locales
+scripts/voice/audition-voices.sh openai gemini  # several sources at once
+scripts/voice/audition-voices.sh all            # every source with a key
+scripts/voice/audition-voices.sh google --locales=en-US,en-GB,en-AU
+scripts/voice/audition-voices.sh google --filter=Chirp3-HD --limit=12
+scripts/voice/audition-voices.sh curated --prosody  # every prosody treatment, side by side
+scripts/voice/audition-voices.sh all --rate=0.85    # at session pace
+scripts/voice/audition-voices.sh --rebuild          # rewrite the page after a catalog edit, no synthesis
 ```
 
 A curated run renders each catalog voice through the route's own dispatch

@@ -60,7 +60,7 @@ export function readPreviewManifest(path: string): ClipManifest {
 }
 
 export function renderCommand(take: PreviewTake): string {
-    return `scripts/render-clips.sh --voice ${take.voice} --only ${take.lineId} --force --yes`;
+    return `scripts/voice/render-clips.sh --voice ${take.voice} --only ${take.lineId} --force --yes`;
 }
 
 export interface HearDeps {
@@ -113,7 +113,7 @@ export async function hear(argv: readonly string[], deps: HearDeps): Promise<num
     if (!queue.length) {
         const other: PreviewLang = lang === 'en' ? 'zh' : 'en';
         const waiting = takesToHear(takes, other, false).length;
-        const pointer = waiting ? ` (${waiting} ${LANGUAGE[other]}: scripts/hear-clips.sh${other === 'zh' ? ' --zh' : ''})` : '';
+        const pointer = waiting ? ` (${waiting} ${LANGUAGE[other]}: scripts/voice/hear-clips.sh${other === 'zh' ? ' --zh' : ''})` : '';
         deps.write(`No ${all ? '' : 'unheard '}${LANGUAGE[lang]} preview takes${pointer}.\n`);
         return 0;
     }
@@ -131,7 +131,7 @@ export async function hear(argv: readonly string[], deps: HearDeps): Promise<num
         deps.write(`\n${take.voice}, ${LANGUAGE[take.lang]} (${i + 1} of ${queue.length})${take.heard ? `, heard ${take.heard}` : ''}\n`);
         deps.write(`  "${take.text}"\n`);
         if (missing(take)) {
-            deps.write(`  File missing: ${shown(pathOf(take))} (scripts/check-clips.sh)\n`);
+            deps.write(`  File missing: ${shown(pathOf(take))} (scripts/voice/check-clips.sh)\n`);
             tally.skipped++;
             continue;
         }

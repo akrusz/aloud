@@ -2,15 +2,15 @@
  * Render the setup screen's fixed lines (core facilitation/setup-lines.ts)
  * once per house voice (voice-catalog `house`) into static clips the UI
  * ships, and write the manifest it reads (ui/src/voice-clips.json). From
- * anywhere in the repo, through scripts/render-clips.sh and check-clips.sh (the
+ * anywhere in the repo, through scripts/voice/render-clips.sh and check-clips.sh (the
  * clips:* npm scripts in ts/ work too):
  *
- *   scripts/render-clips.sh --dry-run    # what would render and what it costs; no provider calls
- *   scripts/render-clips.sh --yes        # render what is missing or stale (= npm run clips:render:yes)
- *   scripts/check-clips.sh               # exit 1 if any clip is missing, stale or ends in long silence (pre-release)
- *   scripts/render-clips.sh --trim       # cut the silence after each clip's voice, from the files; no provider calls
- *   scripts/render-clips.sh --voice Harper --only mode-noting,timer-off --force --yes
- *   scripts/render-clips.sh --voice Harper --only preview-en --force --yes   # a new take of her voice-picker preview
+ *   scripts/voice/render-clips.sh --dry-run    # what would render and what it costs; no provider calls
+ *   scripts/voice/render-clips.sh --yes        # render what is missing or stale (= npm run clips:render:yes)
+ *   scripts/voice/check-clips.sh               # exit 1 if any clip is missing, stale or ends in long silence (pre-release)
+ *   scripts/voice/render-clips.sh --trim       # cut the silence after each clip's voice, from the files; no provider calls
+ *   scripts/voice/render-clips.sh --voice Harper --only mode-noting,timer-off --force --yes
+ *   scripts/voice/render-clips.sh --voice Harper --only preview-en --force --yes   # a new take of her voice-picker preview
  *
  * Flags: --voice <name>[,<name>], --only <line-id>[,<line-id>], --force
  * (re-render current clips too), --yes (without it a run prints the estimate
@@ -28,7 +28,7 @@
  * (previewClipFile), which is also how the route finds it: a stale preview
  * is never served. Its length is checked against the voice's setup clips
  * only in the voice's own language. Every take it writes starts without the
- * manifest's `heard` mark; `scripts/hear-clips.sh` is how one gets it.
+ * manifest's `heard` mark; `scripts/voice/hear-clips.sh` is how one gets it.
  *
  * Cheap to re-run: a clip whose manifest entry has the line's current text,
  * whose file name carries the current (text, voice id, style, gain) hash and
@@ -580,12 +580,12 @@ async function main(): Promise<void> {
             for (const f of orphans) console.log(`  orphan  ${rel(clipPath(set, f))}`);
             for (const { target, silenceS } of tails) console.log(`  tail    ${label(target).padEnd(32)} ${silenceS.toFixed(2)}s`);
             const unheard = set === previews ? unheardSummary(set.manifest) : null;
-            if (unheard) console.log(`  ${unheard} (scripts/hear-clips.sh)`);
+            if (unheard) console.log(`  ${unheard} (scripts/voice/hear-clips.sh)`);
         }
         if (!ffmpeg) console.log('  (no ffmpeg: the silence after each voice was not checked)');
         printSuspects(suspects);
-        if (problems) console.log('\nFix with: scripts/render-clips.sh --yes');
-        if (tailCount) console.log('\nTrim with: scripts/render-clips.sh --trim (from the files, no cost)');
+        if (problems) console.log('\nFix with: scripts/voice/render-clips.sh --yes');
+        if (tailCount) console.log('\nTrim with: scripts/voice/render-clips.sh --trim (from the files, no cost)');
         if (problems || tailCount) process.exit(1);
         return;
     }
@@ -650,7 +650,7 @@ async function main(): Promise<void> {
     if ((jobs.length || relevels.length) && !args.yes) {
         // `npm run clips:render --yes` hands --yes to npm, not to this script.
         const eaten = process.env['npm_config_yes'] ? ' (npm kept your --yes for itself: it needs the bare -- first)' : '';
-        console.log(`\nNothing ${jobs.length ? 'spent' : 'changed'}${eaten}. To render: scripts/render-clips.sh --yes`);
+        console.log(`\nNothing ${jobs.length ? 'spent' : 'changed'}${eaten}. To render: scripts/voice/render-clips.sh --yes`);
         return;
     }
 
@@ -834,7 +834,7 @@ function printSuspects(suspects: readonly Target[]): void {
         byVoice.set(t.voice.name, [...(byVoice.get(t.voice.name) ?? []), t.lineId]);
     }
     console.log('Re-roll them with:');
-    for (const [name, ids] of byVoice) console.log(`  scripts/render-clips.sh --voice ${name} --only ${ids.join(',')} --force --yes`);
+    for (const [name, ids] of byVoice) console.log(`  scripts/voice/render-clips.sh --voice ${name} --only ${ids.join(',')} --force --yes`);
 }
 
 main().catch((err: unknown) => {

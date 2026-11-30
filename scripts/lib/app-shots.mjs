@@ -148,7 +148,7 @@ export async function preflight(urlBase) {
     try {
         await fetch(urlBase, { signal: AbortSignal.timeout(2000) });
     } catch {
-        die(`Nothing serving ${urlBase} - run \`npm run web:dev\` first.`);
+        die(`Nothing serving ${urlBase} - run \`scripts/dev/web-dev.sh\` first.`);
     }
 }
 

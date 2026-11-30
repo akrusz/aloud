@@ -43,15 +43,15 @@ missing are skipped, not failed. Models run four at a time (`--concurrency`),
 except Ollama models, which share the GPU and run one after another.
 
 **Claude runs on your subscription by default**, through the `claude` CLI
-(`scriptClaude` in `soak/providers.ts`; the soak specs and `scripts/score-silence-judge.sh` go
-through it too). `ALOUD_CLAUDE_VIA=api` switches every one of them to
-`ANTHROPIC_API_KEY`. The subscription path is the desktop app's "Anthropic
-Subscription" request, not aloud cloud's: the conversation goes in as one
-prompt, the CLI adds an identity line and an environment block, and its startup
-lands in every latency. On the check-in probe it matched the API's verdict in 9
-cells of 10. So explore on the subscription, and run with the key before
-trusting a latency, or a verdict that will decide a prompt change or a model's
-place in the allowlist.
+(`scriptClaude` in `soak/providers.ts`; the soak specs and
+`scripts/evals/score-silence-judge.sh` go through it too).
+`ALOUD_CLAUDE_VIA=api` switches every one of them to `ANTHROPIC_API_KEY`. The
+subscription path is the desktop app's "Anthropic Subscription" request, not
+aloud cloud's: the conversation goes in as one prompt, the CLI adds an identity
+line and an environment block, and its startup lands in every latency. On the
+check-in probe it matched the API's verdict in 9 cells of 10. So explore on the
+subscription, and run with the key before trusting a latency, or a verdict that
+will decide a prompt change or a model's place in the allowlist.
 
 **Phase 2 - facilitation quality** (`rubric.md`, `judge.ts`). The one that
 actually answers the question. For each fixture and run index, a judge reads every
@@ -60,9 +60,9 @@ conversation and the rubric sections the fixture exercises (`dims` in
 `fixtures.ts`), and returns quoted binary fails, 1-to-5 scores and a ranking.
 
 ```bash
-scripts/judge-evals.sh --sweep 2026-11-22-roster              # from the repo root; Opus 5.5 on the subscription
-scripts/judge-evals.sh --latest --judge openai:gpt-6.2-astra --every 3
-scripts/judge-evals.sh --sweep ollama-tiers-2026-11-14 --every 3 --allow-stale
+scripts/evals/judge-evals.sh --sweep 2026-11-22-roster  # from the repo root; Opus 5.5 on the subscription
+scripts/evals/judge-evals.sh --latest --judge openai:gpt-6.2-astra --every 3
+scripts/evals/judge-evals.sh --sweep ollama-tiers-2026-11-14 --every 3 --allow-stale
 ```
 
 `--latest` takes the newest reply per model across sweeps; replies measured at an
@@ -114,15 +114,16 @@ Rerunning a model replaces its file; `--resume` keeps every cell whose
 Ollama trial) still read. A committed sweep is a record: keep the ones a decision
 rests on.
 
-`scripts/report-evals.sh` reads every sweep and every `soak-runs/*/run.json` into one
-page with no network requests. Per model it uses the latest sweep that ran each
-fixture and summarises older ones. It re-runs `grade.ts` over the stored replies,
-so old sweeps are judged by today's checks; a reply whose `promptHash` differs from
-today's prompt is marked stale (no hash: unknown). Verdict rules are `RULES` in
-`aggregate.ts` and are stated on the page. Beside them, a count to read and never
-a rule: replies per 100 with a stock phrase (`STOCK_PHRASES` in `stock-phrases.ts`,
-yours to cut), the share ending in a question, and the most repeated opening,
-all without the acute stepping-out turns.
+`scripts/evals/report-evals.sh` reads every sweep and every
+`soak-runs/*/run.json` into one page with no network requests. Per model it
+uses the latest sweep that ran each fixture and summarises older ones. It
+re-runs `grade.ts` over the stored replies, so old sweeps are judged by today's
+checks; a reply whose `promptHash` differs from today's prompt is marked stale
+(no hash: unknown). Verdict rules are `RULES` in `aggregate.ts` and are stated
+on the page. Beside them, a count to read and never a rule: replies per 100
+with a stock phrase (`STOCK_PHRASES` in `stock-phrases.ts`, yours to cut), the
+share ending in a question, and the most repeated opening, all without the
+acute stepping-out turns.
 
 **Phase 2 output**: a judge writes `judge-<judge model>.json` into the sweep it
 judged (`--latest`: `results/<date>-judged/`), a `JudgeFile` (`records.ts`) whose

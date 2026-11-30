@@ -180,7 +180,7 @@ adb logcat -T 1 -v time -s Capacitor/Console:I \
   >> .probe-data/phone-$(date +%F)/diag-live.log
 ```
 
-`scripts/collect-stt-clips.sh` saves the speech clips the app sends (its
+`scripts/evals/collect-stt-clips.sh` saves the speech clips the app sends (its
 "save my speech clips" switch) under `.probe-data/phone-captures/`; they are
 the developer's speech and stay on his machine. `adb shell dumpsys audio`,
 taken within a couple of minutes of a run, has the call-mode changes ("phone

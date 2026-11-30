@@ -13,11 +13,14 @@ All `npm` commands run from `ts/`. The root `package.json` delegates the common
 ones, so `npm test`, `npm run typecheck`, `npm run ui:dev`, `npm run web:dev`,
 `npm run tauri:dev`, and `npm run test:server` also work from the repo root.
 
-The top of `scripts/` holds what you run by hand, each runnable from any
-directory, and [scripts/README.md](../scripts/README.md) says in a line what
-each script does. Most are thin entries over an npm script (`entry_npm` in
-`scripts/lib/entry.sh`); a new one is a header comment and two lines, plus its
-line in that README, which `ts/tests/scripts-folder.test.ts` checks.
+Every script lives in a folder of `scripts/` named for what it does, runnable
+from any directory, and [scripts/README.md](../scripts/README.md) says in a
+line what each does. The top level holds only shortcuts to the ones Alex runs
+most, each a three-line file that execs the real script. A new tool goes in
+its folder, usually as a thin entry over an npm script (`entry_npm` in
+`scripts/lib/entry.sh`: a header comment and two lines), with its line in that
+README, which `ts/tests/scripts-folder.test.ts` checks. It gets a top-level
+shortcut only when Alex asks for one.
 
 ### Desktop app (Tauri) - the primary dev target
 
@@ -42,8 +45,8 @@ than `node_modules`, and starts the shell alone when there is no
 ### Web UI in a browser (Vite)
 
 ```bash
-scripts/web-dev.sh               # UI (:4649) + Hono server (:8787) together
-cd ts && npm run ui:dev          # UI only (:4649) - needs the Hono server too
+scripts/dev/web-dev.sh   # UI (:4649) + Hono server (:8787) together
+cd ts && npm run ui:dev  # UI only (:4649) - needs the Hono server too
 ```
 
 Use `web:dev` for browser preview so STT/voices/providers/billing resolve. The
@@ -54,7 +57,7 @@ alone, start Hono separately (`scripts/server-dev.sh`).
 ### Phone dev over USB (chrome://inspect port forwarding)
 
 To run the browser preview on a real phone (the mobile *web* path, not the
-Capacitor app): `scripts/web-dev.sh` on the laptop, plug the phone in, open
+Capacitor app): `scripts/dev/web-dev.sh` on the laptop, plug the phone in, open
 `chrome://inspect#devices` in desktop Chrome, and add a port-forward rule
 `4649 → localhost:4649`. Then load **`http://localhost:4649`** on the phone.
 
@@ -104,7 +107,7 @@ off the URL on its first `replaceState`, so a param read later never sees it.
 | `?age=<tier>` | Boot as that store-age tier: `child`, `pendingConsent` or `deniedConsent` shows the blocking screen, `teen` changes nothing yet. This load only: it never writes the stored tier and comes off the URL, so a reload is the real app. See [age-tier.md](age-tier.md). | `adoptAgeParam` in `age-tier.ts` |
 | `?nomic=<status>` | Simulate a broken mic - `denied`, `no-device`, `no-api`, or `error`. Sticky for the tab; `?nomic=off` clears it. Same switch as Settings → Developer → **Simulate failures → Microphone**. | `mic-check.ts` |
 | `?sim=<fault>` | The rest of the simulated failures: a cloud error code (`insufficient_credits`, `unauthenticated`, `email_unverified`, `quota_exceeded`), a recognizer fault (`service-not-allowed`, `network`, `not-allowed`, `whisper-503`), or `no-voices`. `?sim=off` clears all four (mic included). Also the update screen of a build too old for aloud cloud, for this load only: `?sim=outdated` (this platform's, desktop in a browser), `?sim=outdated-desktop`, `?sim=outdated-android`, `?sim=outdated-ios`. | `dev-sim.ts` |
-| `?soak=1` | Arm the tier-2 soak tap: the session view publishes structured turn/event/LLM records for the Playwright driver to read (holds, classifier routes, echo drops, timer events - none of which the DOM shows). Set by `scripts/soak-web.sh`, not usually by hand. See [soak-harness.md](soak-harness.md). | `soak-tap.ts` |
+| `?soak=1` | Arm the tier-2 soak tap: the session view publishes structured turn/event/LLM records for the Playwright driver to read (holds, classifier routes, echo drops, timer events - none of which the DOM shows). Set by `scripts/test/soak-web.sh`, not usually by hand. See [soak-harness.md](soak-harness.md). | `soak-tap.ts` |
 
 The mode build-default keys off the *environment*, **not** whether a cloud URL
 was baked in - aloud cloud ships in every build, so its presence can't signal
@@ -125,7 +128,7 @@ the releases link in a browser. A bare flag pretends one patch above the running
 build; `?previewUpdate=2.0.0` sets the version (anything not shaped like a
 version is ignored and gets the same one-patch bump, since a link can set this). Unlike the params above
 this one is **not** DEV-gated - deliberately, so you can preview inside a bundled
-desktop debug build (`scripts/tools/dev-bundle.sh`), which is the only place the
+desktop debug build (`scripts/dev/dev-bundle.sh`), which is the only place the
 real updater button runs.
 
 The URL param persists in **sessionStorage** (a plain reload keeps it; close
@@ -225,7 +228,7 @@ Five switches also live there with no URL twin:
   session ends. A webview can't download a blob, so the desktop app writes each
   clip as it is transcribed to `<app-data>/stt-clips/<capture>/` (a `.wav` and
   a `.json` per clip, through the shell's `/app/v1/stt-clips/...`). A phone
-  posts each clip the same way over USB to `scripts/collect-stt-clips.sh`
+  posts each clip the same way over USB to `scripts/evals/collect-stt-clips.sh`
   (`ts/scripts/stt-clip-sink.ts`, which runs `adb reverse` and writes the same
   folder layout); debug builds only, since
   `ts/android/app/src/debug/AndroidManifest.xml` is what allows plain http.
@@ -235,7 +238,7 @@ Five switches also live there with no URL twin:
   (`incremental` in `whisper-pcm-stt.ts`) records only its piece, with `from`
   (seconds of the turn's audio before it) and the turn's joined text;
   `loadCapture` in the replay script chains the pieces back into each pass's
-  whole audio. `scripts/replay-stt.sh`
+  whole audio. `scripts/evals/replay-stt.sh`
   (`ts/scripts/stt-replay.ts`) plays a capture against hosted models: a
   no-speech gate, word error against a reference, latency, real cost, and
   the end-of-turn check on each model's own punctuation. Its `--set noise`
@@ -294,8 +297,8 @@ relaunch; a phone variant's button opens that store's listing in the browser.
 ### Hosted server (Hono)
 
 ```bash
-scripts/server-dev.sh            # :8787, watch mode
-scripts/audition-voices.sh       # the voice audition page (paid synthesis; --rebuild is free)
+scripts/server-dev.sh             # :8787, watch mode
+scripts/voice/audition-voices.sh  # the voice audition page (paid synthesis; --rebuild is free)
 ```
 
 Boots with in-memory stores + stubs in dev (no secrets required). Config comes
@@ -359,26 +362,26 @@ cd ts && npx tsx evals/protocol-eval.ts
 
 # Jev scoring (by hand, NOT in CI - real TypeSafe calls, a few cents). Rerun
 # after touching a judge question, example or threshold.
-scripts/score-silence-judge.sh   # silence classifiers vs the Haiku prompts
-scripts/score-command-judge.sh   # every spoken-command ask, through the gate
-scripts/score-setup-judge.sh     # the setup screen's judge tier (voice-commands.md)
+scripts/evals/score-silence-judge.sh  # silence classifiers vs the Haiku prompts
+scripts/evals/score-command-judge.sh  # every spoken-command ask, through the gate
+scripts/evals/score-setup-judge.sh    # the setup screen's judge tier (voice-commands.md)
 
 # Setup screen by voice (local, free): rescore the synthetic-speech corpus
 # against the parser after touching setup-command.ts (it rewrites
 # results/summary.txt and misheard.ts, so commit them), and check the clips
-scripts/score-setup-voice.sh --summary-only
-scripts/check-clips.sh       # every setup line and voice preview has a current clip per house voice
-scripts/hear-clips.sh        # play the voice previews nobody has marked heard (--zh, --list)
+scripts/evals/score-setup-voice.sh --summary-only
+scripts/voice/check-clips.sh  # every setup line and voice preview has a current clip per house voice
+scripts/voice/hear-clips.sh   # play the voice previews nobody has marked heard (--zh, --list)
 
 # STT replay (by hand, NOT in CI - real provider calls, cents; sends a saved
 # "Save my speech clips" capture to each model named, see Developer mode above)
-scripts/replay-stt.sh <dir> --set noise --models openai,azure   # the no-speech gate: generated noise only
-scripts/replay-stt.sh <capture-dir> --models openai,azure       # then the recorded turns
+scripts/evals/replay-stt.sh <dir> --set noise --models openai,azure   # the no-speech gate: generated noise only
+scripts/evals/replay-stt.sh <capture-dir> --models openai,azure       # then the recorded turns
 
 # A sitting by voice (by hand, NOT in CI - the real web UI with a scripted
-# recognizer and a mocked model, no mic or keys; needs `scripts/web-dev.sh` up).
+# recognizer and a mocked model, no mic or keys; needs `scripts/dev/web-dev.sh` up).
 # Rerun after touching the session listen loop or the judge-free commands.
-scripts/check-voice-loop.sh  # = npm run voice:check, node ts/scripts/voice-loop-check.mjs
+scripts/test/check-voice-loop.sh  # = npm run voice:check, node ts/scripts/voice-loop-check.mjs
 
 # Smoke suite (about 10 s): a signed-out first visit against a local build of
 # this tree, on its own spare ports (deploy.md "Smoke checks"). Run before a release.
@@ -386,10 +389,10 @@ scripts/smoke-test.sh        # node ts/smoke/smoke.mjs alone checks production
 
 # Soak harness (by hand, NOT in CI - an LLM plays the meditator through whole
 # sessions; see dev-docs/soak-harness.md). Run before a release.
-scripts/soak.sh --battery=pre-release             # the release check; report in ts/soak-runs/
-scripts/soak.sh --battery=smoke --baseline=last   # quick, vs the previous run
-scripts/soak-web.sh                               # tier 2: real UI, real audio (needs
-                                                  # `scripts/web-dev.sh` + BlackHole + Chrome)
+scripts/test/soak.sh --battery=pre-release            # the release check; report in ts/soak-runs/
+scripts/test/soak.sh --battery=smoke --baseline=last  # quick, vs the previous run
+scripts/test/soak-web.sh                              # tier 2: real UI, real audio (needs
+                                                      # `scripts/dev/web-dev.sh` + BlackHole + Chrome)
 ```
 
 Then the by-hand pass: **[manual-smoke.md](manual-smoke.md)** - the desktop
@@ -416,7 +419,7 @@ locally and launch it through LaunchServices, which gives the app the same
 minimal environment as double-clicking the installed app:
 
 ```bash
-scripts/tools/dev-bundle.sh           # debug .app build + `open` (reads ~/.tauri key, prompts once)
+scripts/dev/dev-bundle.sh  # debug .app build + `open` (reads ~/.tauri key, prompts once)
 ```
 
 Everything else iterates in `tauri:dev`; GitHub RCs are only the final "does
@@ -427,9 +430,9 @@ screen (`aloud-screen-{light,dark}.webp`) and an exploration session
 (`aloud-session-{light,dark}.webp`), shown as a carousel by `docs/js/shots.js`.
 
 ```bash
-scripts/web-dev.sh                             # must be up: the shot needs /app/v1
-node scripts/site-screenshots.mjs              # all four; --width 1000 by default
-node scripts/site-screenshots.mjs --only session
+scripts/dev/web-dev.sh       # must be up: the shot needs /app/v1
+scripts/site-screenshots.sh  # all four; --width 1000 by default
+scripts/site-screenshots.sh --only session
 ```
 
 It drives headless Chrome over CDP (no npm deps), tells the web UI to dress as
@@ -451,10 +454,10 @@ shot, framed like the landing page's screenshot. A full run first deletes
 the device's old `raw-*`/`cap-*`, so the folder is exactly the set to upload.
 
 ```bash
-scripts/web-dev.sh                                # must be up, as above
-node scripts/store-screenshots.mjs                # every device (~1 min)
-node scripts/store-screenshots.mjs --device iphone-medium --only noting
-node scripts/store-screenshots.mjs --only session --theme dark   # one-off look in the other theme
+scripts/dev/web-dev.sh        # must be up, as above
+scripts/store-screenshots.sh  # every device (~1 min)
+scripts/store-screenshots.sh --device iphone-medium --only noting
+scripts/store-screenshots.sh --only session --theme dark  # one-off look in the other theme
 ```
 
 It's the web UI dressed as the native shell (`?mode=web`, `data-platform`,
@@ -532,8 +535,8 @@ reasoning and the change, asks (Enter is yes), and writes and commits
 for a prerelease. What the minimum does: [ts-server.md](ts-server.md#minimum-client-version).
 
 The checklist's Part E lists the prompts changed since the last release
-(`scripts/check-prompts.sh`) for Alex to read; the ledger is restamped on his
-word (`scripts/stamp-prompts.sh`).
+(`scripts/prompts/check-prompts.sh`) for Alex to read; the ledger is restamped
+on his word (`scripts/prompts/stamp-prompts.sh`).
 
 **CI**: publishing the release runs `tauri-release.yml` (desktop bundles for all
 three platforms, signed updater artifacts) and `deploy-release.yml` (server,
@@ -541,10 +544,10 @@ then web app). Build/signing detail: [desktop.md](desktop.md); the deploy side:
 [deploy.md](deploy.md).
 
 **Mobile** is not built by CI. Once the release is out, one question picks the
-stores (default both): Play runs `scripts/android-aab.sh --no-bump --no-notes`,
-App Store runs `scripts/ios-archive.sh` and its upload (below). With App Store
-picked, a second asks for iOS's version: the new one, or keep the one iOS is
-on so the build usually skips beta review
+stores (default both): Play runs `scripts/release/android-aab.sh --no-bump
+--no-notes`, App Store runs `scripts/release/ios-archive.sh` and its upload
+(below). With App Store picked, a second asks for iOS's version: the new one,
+or keep the one iOS is on so the build usually skips beta review
 ([mobile-signing.md](mobile-signing.md)). A failed build leaves the release as
 it is, and each script reruns on its own. It closes on a reminder that the
 `.aab` still has to go into the Play Console by hand, with the release notes
@@ -570,8 +573,8 @@ changes only reach the device through the `cap:*` scripts above.
 uploads need the signed `.aab`):
 
 ```bash
-scripts/android-aab.sh   # bump versionCode + sync versionName from package.json,
-                         # ui:build + cap sync + gradlew bundleRelease
+scripts/release/android-aab.sh  # bump versionCode + sync versionName from package.json,
+                                # ui:build + cap sync + gradlew bundleRelease
 # → ts/android/app/build/outputs/bundle/release/app-release.aab
 ```
 
@@ -584,13 +587,13 @@ stable release's notes, Play's block, for the "What's new" box last (`print_what
 **TestFlight archive**:
 
 ```bash
-scripts/ios-archive.sh            # sync MARKETING_VERSION from package.json,
-                                  # ui:build + cap sync ios + archive, signed
-                                  # with App.entitlements and checked
-                                  # (--version X.Y.Z stamps an older one)
+scripts/release/ios-archive.sh           # sync MARKETING_VERSION from package.json,
+                                         # ui:build + cap sync ios + archive, signed
+                                         # with App.entitlements and checked
+                                         # (--version X.Y.Z stamps an older one)
 # → ts/ios/App/archive/App.xcarchive
-scripts/ios-archive.sh --upload   # distribution signing + upload to App Store
-                                  # Connect, from the archive that's there
+scripts/release/ios-archive.sh --upload  # distribution signing + upload to App Store
+                                         # Connect, from the archive that's there
 ```
 
 Keystore, Play App Signing and why the iOS archive is built unsigned:

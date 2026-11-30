@@ -5,7 +5,7 @@
  * the situation or a threshold: the asks share one request, so an edit to one
  * can move the others.
  *
- *   scripts/score-setup-judge.sh [--cache <dir>] [--budget 0.40] [--dry] [--misheard-limit 150] [--out <file.json>]
+ *   scripts/evals/score-setup-judge.sh [--cache <dir>] [--budget 0.40] [--dry] [--misheard-limit 150] [--out <file.json>]
  *   (npm run jev:setup -- <args> in ts/)
  *
  * Needs TYPESAFE_API_KEY, from ts/server/.env or the environment. Answers are

@@ -2,9 +2,9 @@
  * Receives a phone's speech clips over USB (Settings > Developer > "Save my
  * speech clips", ui/src/stt-clip-recorder.ts) and writes them in the desktop
  * app's layout, <out>/<capture>/NNNN-tNNN-<label>.wav + .json, which
- * `scripts/replay-stt.sh` reads.
+ * `scripts/evals/replay-stt.sh` reads.
  *
- *   scripts/collect-stt-clips.sh [<out-dir>]      (npm --prefix ts run stt:clip-sink [-- <out-dir>])
+ *   scripts/evals/collect-stt-clips.sh [<out-dir>]      (npm --prefix ts run stt:clip-sink [-- <out-dir>])
  *
  * Start it before the session and leave the phone plugged in. Android only,
  * and a debug build only. The clips are the dev's own speech: the default

@@ -2509,7 +2509,7 @@ function renderDeveloperSection(): string {
             )}
             ${devRow(
                 devParamOnly('Soak session log'),
-                `${devParam('?soak=1')} Logs a session's turns, events and model calls to ${devCode('window.__aloudSoak')}, where ${devCode('scripts/soak-web.sh')} reads them. The harness adds this itself. This load only.`
+                `${devParam('?soak=1')} Logs a session's turns, events and model calls to ${devCode('window.__aloudSoak')}, where ${devCode('scripts/test/soak-web.sh')} reads them. The harness adds this itself. This load only.`
             )}`
         : '';
     const simulations = import.meta.env.DEV

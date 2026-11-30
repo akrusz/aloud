@@ -176,12 +176,13 @@ Every prompt:
 
 Then, by reach:
 
-- **session**: do not change the shipped text. Run the new wording as a
-  variant (`npx tsx evals/protocol-eval.ts --variant name=file --sweep <name>
+- **session**: do not change the shipped text. Run the new wording as a variant
+  (`npx tsx evals/protocol-eval.ts --variant name=file --sweep <name>
   --fixtures <the turn it is for>,<a neighbour it should leave alone> --runs
   2`, every shipped model), judge it twice with baseline in the same panels
-  (`scripts/judge-evals.sh --sweep <name> --models a,a+name,... --tag <tag>`),
-  and give Alex the wording, the counts and the replies. It ships on his word.
+  (`scripts/evals/judge-evals.sh --sweep <name> --models a,a+name,... --tag
+  <tag>`), and give Alex the wording, the counts and the replies. It ships on
+  his word.
 - **support**: commit as a draft if the tests pass, and replay it on stored
   cases that include the hard ones for that prompt (for a classifier, its
   look-alikes) on the model that runs it in production. Tell Alex what changed.
@@ -192,5 +193,5 @@ Then, by reach:
 Nothing to record as you go, except that a new prompt goes into
 `ts/scripts/prompt-ledger/registry.ts`: at each release, Part E of
 [pre-release-checklist.md](pre-release-checklist.md) lists the prompts changed
-since the last one for Alex to read (`scripts/check-prompts.sh`), and
+since the last one for Alex to read (`scripts/prompts/check-prompts.sh`), and
 it sees only the prompts that file lists.

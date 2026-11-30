@@ -53,7 +53,7 @@ check each of these still reflects reality:
   exploration session"), so a renamed or restructured screen means updating this too.
 - **`docs/assets/aloud-screen-{light,dark}.webp`** + `aloud-session-{light,dark}.webp` -
   the four landing screenshots. **Generated**, not hand-made: re-run
-  `node scripts/site-screenshots.mjs` (with `scripts/web-dev.sh` up)
+  `scripts/site-screenshots.sh` (with `scripts/dev/web-dev.sh` up)
   whenever the setup or session UI changes, or the site shows a version of the
   app that no longer exists.
 - **`docs/assets/aloud-share.png`** + `assets/share-card.svg` - the share-card
@@ -73,7 +73,7 @@ check each of these still reflects reality:
   both - the file is the source, the console is the deploy. The same file holds
   the **TestFlight** texts (What to Test, Beta App Review notes), which name
   the sign-in methods, the modes and the Begin button.
-- **Store screenshots** - **generated** by `node scripts/store-screenshots.mjs`
+- **Store screenshots** - **generated** by `scripts/store-screenshots.sh`
   (with `web:dev` up) into the gitignored `assets/store/screenshots/`, each
   with a captioned copy whose headline and line are `SHOTS[].caption` in that
   script. A setup, session or noting UI change, or a caption that no longer holds,
@@ -194,43 +194,45 @@ check each of these still reflects reality:
   and their zh, the known issue on `docs/mobile-beta/`, "Known and accepted"
   in `store-submission-checklist.md`, and `voice-barge-in.md`.
 - **Added/removed/reworded a spoken command** → its ask in
-  `voice-command-specs.ts` and a rerun of `scripts/score-command-judge.sh` (the
-  asks share one request, so any edit rescores all of them), `COMMAND_LINES`
-  (English *and* the inline zh), the `help` sample, the session info panel's
-  list, the `voice-command-hints.ts` nudge if it has a by-hand twin, and the
-  command examples quoted in README, the site FAQ and the store description.
+  `voice-command-specs.ts` and a rerun of
+  `scripts/evals/score-command-judge.sh` (the asks share one request, so any
+  edit rescores all of them), `COMMAND_LINES` (English *and* the inline zh),
+  the `help` sample, the session info panel's list, the
+  `voice-command-hints.ts` nudge if it has a by-hand twin, and the command
+  examples quoted in README, the site FAQ and the store description.
 - **Added/changed a judge-free command** (`mute-command.ts`, `end-command.ts`,
   `begin-command.ts`, `return-command.ts`: matched on the device, no judge) → its zh pattern in the
   same file, the info panel's no-judge Voice commands row (`views/session.ts`)
   and its zh, the noting circle's listen loop (`views/noting-session.ts`, which
   takes only these), README's "work everywhere" tip, `voice-commands.md`, and a
-  rerun of `scripts/check-voice-loop.sh`.
+  rerun of `scripts/test/check-voice-loop.sh`.
 - **Added/changed something sayable on the setup screen** (`setup-command.ts`:
   a `SetupAction`, a phrase, a `HEARD_AS` entry; or the tour's words in
   `tour-command.ts`) → its zh pattern in the same file, `setupVocabulary` (what
   the recognizers are told to expect; never "begin"), the action in
   `ui/src/setup-actions.ts` and its outcome's line in `setup-lines.ts`, the Jev
   asks in `setup-command-specs.ts` and a rerun of
-  `scripts/score-setup-judge.sh`, `scripts/score-setup-voice.sh --summary-only`
-  (local and free; commit the `misheard.ts` and `results/summary.txt` it
-  rewrites, which the judge scoring reads), the read-aloud sheet in
-  `manual-smoke.md`, and a rerun of `scripts/check-voice-loop.sh`.
+  `scripts/evals/score-setup-judge.sh`, `scripts/evals/score-setup-voice.sh
+  --summary-only` (local and free; commit the `misheard.ts` and
+  `results/summary.txt` it rewrites, which the judge scoring reads), the
+  read-aloud sheet in `manual-smoke.md`, and a rerun of
+  `scripts/test/check-voice-loop.sh`.
 - **Edited a spoken setup line** (`SETUP_LINES` in `setup-lines.ts`, en or zh)
-  → `scripts/render-clips.sh` (it renders only what changed and prices the run
-  first; a line edited without it is silently not played on hosted voices),
-  listen to anything it lists as suspect, commit the new clips with the
-  manifest, and `scripts/check-clips.sh` before a release. The same
+  → `scripts/voice/render-clips.sh` (it renders only what changed and prices
+  the run first; a line edited without it is silently not played on hosted
+  voices), listen to anything it lists as suspect, commit the new clips with
+  the manifest, and `scripts/voice/check-clips.sh` before a release. The same
   after changing which voices are flagged `house` in `voice-catalog.ts`, or a
   house voice's `gainDb` (the render re-levels its clips from their files,
-  free; until it runs and the server deploys, the setup screen and the
-  session play that voice at different levels). The same run renders the
-  house voices' voice-picker previews into `server/preview-clips/`
-  ([ts-server.md](ts-server.md#hosted-voices--auditioning-new-ones)): a
-  changed preview phrase or house voice (id, style, lead, pace, levels)
-  leaves its preview stale, played live until it is rendered, heard and
-  deployed with the server. A new take starts unheard: `scripts/hear-clips.sh`
-  plays the unheard English ones and marks the good ones heard
-  (`--zh` for Chinese); `scripts/release.sh` notes any English left.
+  free; until it runs and the server deploys, the setup screen and the session
+  play that voice at different levels). The same run renders the house voices'
+  voice-picker previews into `server/preview-clips/`
+  ([ts-server.md](ts-server.md#hosted-voices--auditioning-new-ones)): a changed
+  preview phrase or house voice (id, style, lead, pace, levels) leaves its
+  preview stale, played live until it is rendered, heard and deployed with the
+  server. A new take starts unheard: `scripts/voice/hear-clips.sh` plays the
+  unheard English ones and marks the good ones heard (`--zh` for Chinese);
+  `scripts/release.sh` notes any English left.
 - **Changed when the mic listens** (e.g. voice control opening it on setup,
   before a session) → the iOS mic purpose string in `ios/App/App/Info.plist`
   (`NSMicrophoneUsageDescription`, today "to hear what you say", with no
@@ -302,7 +304,7 @@ check each of these still reflects reality:
   (`closing-word.ts`, `session-timer.ts`, `smart-checkin.ts`) → a new event's
   prefix in `isSyntheticEventTurn`, its text in the prompt ledger's registry,
   `TurnKind` and `FACILITATOR_CALL_KINDS` in `ts/soak/`, `pacing.md` and
-  `voice-commands.md`, and a rerun of `scripts/check-voice-loop.sh`.
+  `voice-commands.md`, and a rerun of `scripts/test/check-voice-loop.sh`.
 - **Changed what a signed-out first visit meets** (the welcome card's "Try
   right now", the sign-in modal, the Settings heading, the session's Listening
   status, the catalog routes) → `ts/smoke/smoke.mjs`, which finds each by its
@@ -377,20 +379,21 @@ the file: the script shows the reasoning and the change, asks (Enter is yes),
 then writes and commits it ahead of the version bump
 (`scripts/lib/min-version.sh`).
 
-**By hand.** `scripts/min-version.sh desktop=2.21.0 android=2.17.0` raises and
-commits a minimum whatever the check said (no arguments shows the current
-ones). It keeps the same rules: never lower, nothing newer than the version
-being released. Use it when the check recommended nothing but you want a
-cutoff, when the check was skipped, and before `scripts/release.sh retry`,
+**By hand.** `scripts/release/min-version.sh desktop=2.21.0 android=2.17.0`
+raises and commits a minimum whatever the check said (no arguments shows the
+current ones). It keeps the same rules: never lower, nothing newer than the
+version being released. Use it when the check recommended nothing but you want
+a cutoff, when the check was skipped, and before `scripts/release.sh retry`,
 which skips the check. The rule for phones above is yours to keep here.
 
 ## Part E - prompts since the last release
 
-`scripts/check-prompts.sh` lists each prompt whose text changed since
-`ts/prompt-ledger.json` was stamped, by reach with session first, the diff,
-and the pieces still `draft` (changed by an agent, not read by Alex). It is a
+`scripts/prompts/check-prompts.sh` lists each prompt whose text changed since
+`ts/prompt-ledger.json` was stamped, by reach with session first, the diff, and
+the pieces still `draft` (changed by an agent, not read by Alex). It is a
 report and never fails. A prompt added since then shows only if
 `ts/scripts/prompt-ledger/registry.ts` lists it, so add any it misses first.
 Show Alex the session and support changes. On his word, restamp with what he
-read and what he wrote (`scripts/stamp-prompts.sh --read <id,...> --edited
+read and what he wrote (`scripts/prompts/stamp-prompts.sh --read <id,...>
+--edited
 <id,...>`; every other change becomes draft) and commit the ledger.

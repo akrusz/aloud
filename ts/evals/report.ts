@@ -3,8 +3,8 @@
  * soak run (soak-runs/<dir>/run.json): which models are usable, how each one
  * did by situation, the replies themselves, and whole-session results.
  *
- *   scripts/report-evals.sh                    # -> evals/out/report.html (= npm run evals:report)
- *   scripts/report-evals.sh --out /tmp/r.html
+ *   scripts/evals/report-evals.sh                    # -> evals/out/report.html (= npm run evals:report)
+ *   scripts/evals/report-evals.sh --out /tmp/r.html
  *
  * The page carries its data as JSON and renders it with report-client.ts,
  * transpiled and inlined here: no network, no framework.

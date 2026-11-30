@@ -4,12 +4,12 @@
  * fixture's context and the rubric sections it exercises (judge-core.ts). The
  * verdicts land in judge-<judge model>.json in the sweep (records.ts).
  *
- *   scripts/judge-evals.sh --sweep 2026-11-22-roster
- *   scripts/judge-evals.sh --latest --judge anthropic:claude-opus-5-5 --judge openai:gpt-6.2-astra --every 3
- *   scripts/judge-evals.sh --sweep ollama-tiers-2026-11-14 --every 3 --allow-stale
- *   scripts/judge-evals.sh --sweep <name> --models a,a+note,b,b+note --tag 2
+ *   scripts/evals/judge-evals.sh --sweep 2026-11-22-roster
+ *   scripts/evals/judge-evals.sh --latest --judge anthropic:claude-opus-5-5 --judge openai:gpt-6.2-astra --every 3
+ *   scripts/evals/judge-evals.sh --sweep ollama-tiers-2026-11-14 --every 3 --allow-stale
+ *   scripts/evals/judge-evals.sh --sweep <name> --models a,a+note,b,b+note --tag 2
  *
- * scripts/judge-evals.sh is `npm run evals:judge -- <args>` in ts/.
+ * scripts/evals/judge-evals.sh is `npm run evals:judge -- <args>` in ts/.
  *
  * --tag <name> makes a separate judging: the blind order is reshuffled, the
  * verdicts go to judge-<judge model>_<name>.json, and the report shows it as
@@ -346,7 +346,7 @@ async function main() {
     if (opts.dryRun) return;
     await pool(tasks, opts.concurrency);
     for (const save of writers) save();
-    console.log(`\nMeasured judge spend: $${spent.toFixed(4)} at list prices (the subscription costs nothing here). Page: scripts/report-evals.sh`);
+    console.log(`\nMeasured judge spend: $${spent.toFixed(4)} at list prices (the subscription costs nothing here). Page: scripts/evals/report-evals.sh`);
 }
 
 main().catch((err) => {

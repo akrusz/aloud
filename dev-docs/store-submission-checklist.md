@@ -9,8 +9,8 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 ## Where we are (2026-11-27)
 
 - **Android**: open beta, public on Play
-  (`https://play.google.com/store/apps/details?id=app.aloud.meditation`),
-  with 2.22.0 live. Production access is granted. `scripts/android-aab.sh`
+  (`https://play.google.com/store/apps/details?id=app.aloud.meditation`), with
+  2.22.0 live. Production access is granted. `scripts/release/android-aab.sh`
   bumps `versionCode` in `ts/android/app/build.gradle`; the repo's count runs
   two ahead of Play's (two re-releases bumped it without a build), which is
   harmless.
@@ -113,13 +113,13 @@ these are exposure rather than known blocks):
       (nothing works until it is Active, the sandbox included), and the
       Small Business Program (the 15% rate starts 15 days after the end of
       the fiscal month of approval).
-- [ ] **Declared Age Range**, before 2027-01-01: enable the capability in
-      Xcode (App target → Signing & Capabilities), which writes
+- [ ] **Declared Age Range**, before 2027-01-01: enable the capability in Xcode
+      (App target → Signing & Capabilities), which writes
       `com.apple.developer.declared-age-range` into `App.entitlements` and
       registers it on the App ID. Until then the iOS age check answers
       "unavailable" and every account counts as adult
-      ([age-tier.md](age-tier.md)). `scripts/ios-archive.sh` then refuses an
-      archive without it.
+      ([age-tier.md](age-tier.md)). `scripts/release/ios-archive.sh` then
+      refuses an archive without it.
 - [ ] Reviewer note: noting works free with no account and by default never
       shows the sign-in modal; an AI companion switches it to the paid cloud
       path; give the demo account (heads off a 5.1.1 "why must I sign in").
@@ -250,19 +250,19 @@ later, not for approval.
 ## Each store update (one pass)
 
 - [ ] Builds: `scripts/release.sh` asks which stores at the end (an iOS-only
-      fix is `scripts/release.sh ios`), or run
-      `scripts/android-aab.sh` (bumps `versionCode`, syncs `versionName`) and
-      `scripts/ios-archive.sh` (refuses an archive without the Apple sign-in
-      entitlement).
+      fix is `scripts/release.sh ios`), or run `scripts/release/android-aab.sh`
+      (bumps `versionCode`, syncs `versionName`) and
+      `scripts/release/ios-archive.sh` (refuses an archive without the Apple
+      sign-in entitlement).
 - [ ] Uploads: the `.aab` to the Play track by hand; TestFlight gets the
-      archive from `release.sh` (or `scripts/ios-archive.sh --upload`), then
-      add the build to the external group once it's processed.
+      archive from `release.sh` (or `scripts/release/ios-archive.sh --upload`),
+      then add the build to the external group once it's processed.
 - [ ] Release notes ("What's new"), and What to Test per TestFlight build.
 - [ ] Store copy changed? `store-descriptions.md` is the source; paste into
       both consoles.
 - [ ] Data handling changed? Data Safety + App Privacy change with the privacy
       policy, same pass.
-- [ ] Setup, session or noting screen changed? `node scripts/store-screenshots.mjs`.
+- [ ] Setup, session or noting screen changed? `scripts/store-screenshots.sh`.
 - [ ] Promo video rebuilt? A new YouTube id. Play takes the full `watch?v=`
       URL (no `youtu.be`, playlist or timestamp params, age restriction or
       ads). The site carries the same id (`#film` in `docs/index.html`).
@@ -281,7 +281,7 @@ later, not for approval.
   Exploration or Felt Sense. `APPLE_CLIENT_IDS` on Fly takes the bundle id;
   `PrivacyInfo.xcprivacy` and the export-compliance flag are in.
 - 2.15.0 lacked `com.apple.developer.applesignin` (error 1000 on every
-  device); `scripts/ios-archive.sh` now runs the fixed recipe
+  device); `scripts/release/ios-archive.sh` now runs the fixed recipe
   ([mobile-signing.md](mobile-signing.md) → "CLI path").
 - On a Mac the build is good for sign-in, credits and layout only: no
   `getUserMedia`, so setup reads "aloud can't reach a microphone on this

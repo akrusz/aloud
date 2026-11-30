@@ -2,8 +2,8 @@
  * A whole sitting by voice, driven through the real web UI with no microphone,
  * no speaker and no network model: begin, speak, end, begin again.
  *
- *   scripts/web-dev.sh                       # must be up (Vite :4649 + Hono :8787)
- *   scripts/check-voice-loop.sh              # = npm run voice:check = node ts/scripts/voice-loop-check.mjs
+ *   scripts/dev/web-dev.sh                       # must be up (Vite :4649 + Hono :8787)
+ *   scripts/test/check-voice-loop.sh              # = npm run voice:check = node ts/scripts/voice-loop-check.mjs
  *   CHROME_PATH=/path/to/chrome node ts/scripts/voice-loop-check.mjs   # no system Chrome
  *
  * What stands in for what:

@@ -9,7 +9,7 @@ sessions/
 # Generated icon set (scripts/assets/generate-icon.sh)
 *.iconset
 
-# Store screenshots (scripts/store-screenshots.mjs): regenerated on demand,
+# Store screenshots (scripts/store-screenshots.sh): regenerated on demand,
 # and the consoles hold the uploaded copies.
 assets/store/screenshots/
 

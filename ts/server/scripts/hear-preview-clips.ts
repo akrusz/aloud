@@ -1,13 +1,13 @@
 /**
  * Listen to the stored voice-picker previews nobody has heard yet, one at a
  * time, and mark the good ones `heard` in server/preview-clips/manifest.json.
- * A new take (`scripts/render-clips.sh`) starts unheard. From anywhere in the
+ * A new take (`scripts/voice/render-clips.sh`) starts unheard. From anywhere in the
  * repo (`npm run clips:hear` in ts/ works too):
  *
- *   scripts/hear-clips.sh           # the unheard English takes
- *   scripts/hear-clips.sh --zh      # the unheard Chinese takes
- *   scripts/hear-clips.sh --all     # heard ones too
- *   scripts/hear-clips.sh --list    # no audio: what is unheard, both languages
+ *   scripts/voice/hear-clips.sh           # the unheard English takes
+ *   scripts/voice/hear-clips.sh --zh      # the unheard Chinese takes
+ *   scripts/voice/hear-clips.sh --all     # heard ones too
+ *   scripts/voice/hear-clips.sh --list    # no audio: what is unheard, both languages
  *
  * Keys: Enter good (marks it heard today), r replay, s skip, x bad (prints
  * the command for a new take), q quit. Plays with afplay or ffplay; with

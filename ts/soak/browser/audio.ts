@@ -20,7 +20,7 @@
  * candidate default input that CoreAudio falls back to whenever the real mic
  * goes away - so between runs it drifts into being the machine's microphone. A
  * run therefore loads the driver on the way in and parks it again on the way
- * out (scripts/tools/blackhole-driver.sh), and only ever puts back what it
+ * out (scripts/test/blackhole-driver.sh), and only ever puts back what it
  * moved: a driver that was already loaded when the run started is left loaded.
  */
 
@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 
 const exec = promisify(execFile);
 
-const DRIVER_SCRIPT = fileURLToPath(new URL('../../../scripts/tools/blackhole-driver.sh', import.meta.url));
+const DRIVER_SCRIPT = fileURLToPath(new URL('../../../scripts/test/blackhole-driver.sh', import.meta.url));
 
 export const LOOPBACK_DEVICE = 'BlackHole 2ch';
 
@@ -149,7 +149,7 @@ export async function routeThroughLoopback(
             if (!(await waitForDevice(deviceName, true))) {
                 throw new Error(
                     `Loaded the BlackHole driver but "${deviceName}" never appeared. ` +
-                        'Check `scripts/tools/blackhole-driver.sh status` and the Sound pane.'
+                        'Check `scripts/test/blackhole-driver.sh status` and the Sound pane.'
                 );
             }
             parkOnRestore = options.park !== false;

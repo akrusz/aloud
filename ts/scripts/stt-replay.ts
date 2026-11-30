@@ -6,19 +6,19 @@
  * writes NNNN-tNNN-<label>.wav + .json per transcription pass on desktop, and
  * a .tar with one clips.json manifest in a browser (untar it and pass the dir).
  *
- *   scripts/replay-stt.sh <capture-dir>                      (gpt-transcribe: battery + finals)
- *   scripts/replay-stt.sh <capture-dir> --models openai,azure,groq,or:qwen/qwen3-asr-1.7b
- *   scripts/replay-stt.sh <any-dir> --set noise --models ... (synthetic noise only: no capture needed, nobody's voice sent)
- *   scripts/replay-stt.sh <capture-dir> --set battery        (the full no-speech gate: noise + the capture's wordless clips)
- *   scripts/replay-stt.sh <capture-dir> --set passes         (every pass: the end-of-turn table)
- *   scripts/replay-stt.sh <capture-dir> --set incremental    (each pass sends only its new audio: gpt-transcribe)
- *   scripts/replay-stt.sh <capture-dir> --set incremental --models or:moondream/parakeet-ultra   (the same, unprompted)
- *   scripts/replay-stt.sh <capture-dir> --set incremental --models local   (the same on the desktop's whisper.cpp: nothing sent)
- *   scripts/replay-stt.sh <capture-dir> --set latency --models or:moondream/parakeet-ultra,openai --runs 2   (each turn's final request, interleaved)
- *   scripts/replay-stt.sh <capture-dir> [<capture-dir>...] --set pauses   (an incremental gpt-transcribe pass at every pause; see the section)
- *   scripts/replay-stt.sh <capture-dir> --report --show      (no calls; print where models differ)
+ *   scripts/evals/replay-stt.sh <capture-dir>                      (gpt-transcribe: battery + finals)
+ *   scripts/evals/replay-stt.sh <capture-dir> --models openai,azure,groq,or:qwen/qwen3-asr-1.7b
+ *   scripts/evals/replay-stt.sh <any-dir> --set noise --models ... (synthetic noise only: no capture needed, nobody's voice sent)
+ *   scripts/evals/replay-stt.sh <capture-dir> --set battery        (the full no-speech gate: noise + the capture's wordless clips)
+ *   scripts/evals/replay-stt.sh <capture-dir> --set passes         (every pass: the end-of-turn table)
+ *   scripts/evals/replay-stt.sh <capture-dir> --set incremental    (each pass sends only its new audio: gpt-transcribe)
+ *   scripts/evals/replay-stt.sh <capture-dir> --set incremental --models or:moondream/parakeet-ultra   (the same, unprompted)
+ *   scripts/evals/replay-stt.sh <capture-dir> --set incremental --models local   (the same on the desktop's whisper.cpp: nothing sent)
+ *   scripts/evals/replay-stt.sh <capture-dir> --set latency --models or:moondream/parakeet-ultra,openai --runs 2   (each turn's final request, interleaved)
+ *   scripts/evals/replay-stt.sh <capture-dir> [<capture-dir>...] --set pauses   (an incremental gpt-transcribe pass at every pause; see the section)
+ *   scripts/evals/replay-stt.sh <capture-dir> --report --show      (no calls; print where models differ)
  *
- * scripts/replay-stt.sh is `npm run stt:replay -- <args>` in ts/; a relative
+ * scripts/evals/replay-stt.sh is `npm run stt:replay -- <args>` in ts/; a relative
  * capture dir with a / in it is read from where you run it.
  *
  * `--set incremental` (meditation-pal-12q9) asks whether a pass can send only
@@ -2581,7 +2581,7 @@ async function main(): Promise<void> {
     const earlyWindow = Number(take('--early-window') ?? 4);
     const dir = args[0];
     if (!dir) {
-        console.error('Usage: scripts/replay-stt.sh <capture-dir> [--models a,b] [--set noise|battery,finals,passes|incremental|latency|pauses] [--runs 3] [--ref openai|capture] [--report] [--show] [--max-usd 0.2]');
+        console.error('Usage: scripts/evals/replay-stt.sh <capture-dir> [--models a,b] [--set noise|battery,finals,passes|incremental|latency|pauses] [--runs 3] [--ref openai|capture] [--report] [--show] [--max-usd 0.2]');
         process.exit(2);
     }
     if (sets.has('incremental')) {

@@ -1204,7 +1204,7 @@ function judging(): HTMLElement {
                 'A judge reads every model\'s reply to one turn at once, shuffled and lettered, against the rubric sections that turn exercises (rubric.md). Results never pool across judges.'
             )
         ),
-        judges.length ? judges : h('p', { class: 'hint' }, 'No rubric judging yet: scripts/judge-evals.sh --sweep <name> (evals/README.md).'),
+        judges.length ? judges : h('p', { class: 'hint' }, 'No rubric judging yet: scripts/evals/judge-evals.sh --sweep <name> (evals/README.md).'),
         agreement(),
         handMade.length ? [h('h3', null, 'Made by hand'), ...handMade] : null
     );

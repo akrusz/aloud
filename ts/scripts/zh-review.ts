@@ -3,7 +3,7 @@
  * app paired with its English source, plus the constraints a reviewer (or
  * their AI) must respect. Generated on demand; the output is gitignored.
  *
- *   scripts/build-zh-review.sh      (npm run zh:review-doc; writes dev-docs/zh-translation-review.md)
+ *   scripts/tools/build-zh-review.sh      (npm run zh:review-doc; writes dev-docs/zh-translation-review.md)
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -95,7 +95,7 @@ pool('Noting check-ins 标记模式问候', NOTING_CHECK_IN_PROMPTS, ZH_NOTING_C
 pool('Noting opener 标记模式开场', NOTING_STATIC_OPENERS, ZH_NOTING_STATIC_OPENERS);
 pool('Claude subscription not answering 订阅版 Claude 无法回应', CLAUDE_STALLED_APOLOGIES, ZH_CLAUDE_STALLED_APOLOGIES);
 // Rendered once as clips in the house voices, so a change here also needs
-// `scripts/render-clips.sh`.
+// `scripts/voice/render-clips.sh`.
 pool(
     'Setup screen answers and the tour 设置页面的回应与导览',
     SETUP_LINE_IDS.map((id) => SETUP_LINES[id].en),

@@ -6,8 +6,8 @@
  * as they are at run time. Plus a false-trigger set: noise alone and ordinary
  * prose under noise, cut the way the lobby listener cuts an utterance.
  *
- *   scripts/score-setup-voice.sh --audio <scratch dir>   (synthesize + transcribe what is new, then score)
- *   scripts/score-setup-voice.sh --summary-only          (score the saved transcripts again, nothing else)
+ *   scripts/evals/score-setup-voice.sh --audio <scratch dir>   (synthesize + transcribe what is new, then score)
+ *   scripts/evals/score-setup-voice.sh --summary-only          (score the saved transcripts again, nothing else)
  *   (the entry runs `npx tsx scripts/setup-voice/run.ts <args>` in ts/)
  *   options: --full (every voice in every room), --size base (Settings model size), --model-dir <dir> (repeatable),
  *            --results <dir> (somewhere other than results/)

@@ -124,7 +124,7 @@ describe('preview takes and their heard marks', () => {
 
     it('x leaves the take unheard and prints the command for a new take', async () => {
         const { out, saved } = await run([], ['x']);
-        expect(out).toContain('scripts/render-clips.sh --voice Ethan --only preview-en --force --yes');
+        expect(out).toContain('scripts/voice/render-clips.sh --voice Ethan --only preview-en --force --yes');
         expect(saved.voices['Ethan']!.clips['preview-en']!.heard).toBeUndefined();
     });
 
@@ -148,7 +148,7 @@ describe('preview takes and their heard marks', () => {
         const { code, out, played } = await run([], []);
         expect(code).toBe(0);
         expect(played).toEqual([]);
-        expect(out).toBe('No unheard English preview takes (3 Chinese: scripts/hear-clips.sh --zh).\n');
+        expect(out).toBe('No unheard English preview takes (3 Chinese: scripts/voice/hear-clips.sh --zh).\n');
     });
 
     it('refuses an unknown flag', async () => {

@@ -85,7 +85,7 @@ node assets/promo/play-video/tools/render-film.mjs --range 50,58   # or render o
    per video frame, holding every CSS animation at that frame's time
    (`tools/lib/stage.js`). The app, its layout and its motion are the live UI,
    and the setup controls are worked by real clicks. The words in a session
-   transcript are written in from the script, as `scripts/site-screenshots.mjs`
+   transcript are written in from the script, as `scripts/site-screenshots.sh`
    does for the site, and the voice label is set to Harper. The model call is
    blocked, the recognizer stubbed and the session's own voice the browser's:
    nothing is billed, no account is needed, and Ollama isn't woken.

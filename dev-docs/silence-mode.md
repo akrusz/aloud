@@ -86,6 +86,6 @@ trouble check that runs beside `resume` in a hold, [stepping-out.md](stepping-ou
   `RemoteJudge` (`ui/src/adapters/cloud-judge.ts`, the base of `CloudJudge`
   and `OwnKeyJudge`) backs off (30s doubling to 5m) after two failures in a
   row, so an outage is not one wasted round trip per utterance.
-- **Scoring.** `scripts/score-silence-judge.sh` scores Jev against the LLM
+- **Scoring.** `scripts/evals/score-silence-judge.sh` scores Jev against the LLM
   classifiers on a labelled corpus (real TypeSafe calls, a few cents). Rerun it
   after touching a question or threshold.

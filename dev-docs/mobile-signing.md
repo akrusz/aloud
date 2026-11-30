@@ -30,13 +30,13 @@ new build of a version that has passed it usually skips it.
 **CLI path** (proven 2026-08-03; works with ZERO registered iOS devices):
 
 ```bash
-scripts/ios-archive.sh            # sync MARKETING_VERSION from ts/package.json,
-                                  # ui:build + cap sync ios, archive, sign with
-                                  # App.entitlements, check, commit the version
-scripts/ios-archive.sh --version 2.18.0   # the same, stamped 2.18.0 instead
+scripts/release/ios-archive.sh                   # sync MARKETING_VERSION from ts/package.json,
+                                                 # ui:build + cap sync ios, archive, sign with
+                                                 # App.entitlements, check, commit the version
+scripts/release/ios-archive.sh --version 2.18.0  # the same, stamped 2.18.0 instead
 # → ts/ios/App/archive/App.xcarchive
-scripts/ios-archive.sh --upload   # sign that archive for distribution and send
-                                  # it to App Store Connect
+scripts/release/ios-archive.sh --upload  # sign that archive for distribution and send
+                                         # it to App Store Connect
 ```
 
 `scripts/release.sh` asks at the end of a release which stores to build for
@@ -169,9 +169,9 @@ Android OAuth client per fingerprint. The registered ones are recorded in
 **Build a release bundle & upload**
 
 ```bash
-scripts/android-aab.sh   # bumps versionCode, syncs versionName from
-                         # ts/package.json, ui:build + cap sync + bundleRelease,
-                         # commits the build.gradle bump, prints release notes
+scripts/release/android-aab.sh  # bumps versionCode, syncs versionName from
+                                # ts/package.json, ui:build + cap sync + bundleRelease,
+                                # commits the build.gradle bump, prints release notes
 # → android/app/build/outputs/bundle/release/app-release.aab
 ```
 

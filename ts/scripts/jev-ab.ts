@@ -4,10 +4,10 @@
  * examples (v36y). Sends the exact production request (server askNouls + core
  * JUDGE_SPECS), so a threshold tuned here is the threshold the app runs.
  *
- *   scripts/score-silence-judge.sh            (every classifier, the trouble check included)
- *   scripts/score-silence-judge.sh resume     (one)
- *   scripts/score-silence-judge.sh --runs 3   (repeat each call; shows verdict flips)
- *   scripts/score-silence-judge.sh --local tev1:0.8b,d3:2b --no-haiku
+ *   scripts/evals/score-silence-judge.sh            (every classifier, the trouble check included)
+ *   scripts/evals/score-silence-judge.sh resume     (one)
+ *   scripts/evals/score-silence-judge.sh --runs 3   (repeat each call; shows verdict flips)
+ *   scripts/evals/score-silence-judge.sh --local tev1:0.8b,d3:2b --no-haiku
  *                                  (also ask local Ollama decision models, which
  *                                   must already be pulled; repeatable flag)
  *

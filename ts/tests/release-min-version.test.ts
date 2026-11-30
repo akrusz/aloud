@@ -62,7 +62,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 describe('min-version.sh', () => {
     it('passes bash -n, as release.sh does', () => {
         expect(() => execFileSync('bash', ['-n', LIB])).not.toThrow();
-        expect(() => execFileSync('bash', ['-n', join(here, '../../scripts/release.sh')])).not.toThrow();
+        expect(() => execFileSync('bash', ['-n', join(here, '../../scripts/release/release.sh')])).not.toThrow();
     });
 
     it('reads every minimum from the real file', () => {

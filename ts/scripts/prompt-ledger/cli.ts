@@ -3,8 +3,8 @@
  * (dev-docs/pre-release-checklist.md, Part E). `check` is a report and always
  * exits 0; nothing here runs in tests or CI.
  *
- *   scripts/check-prompts.sh
- *   scripts/stamp-prompts.sh [--read <id,...>] [--edited <id,...>]
+ *   scripts/prompts/check-prompts.sh
+ *   scripts/prompts/stamp-prompts.sh [--read <id,...>] [--edited <id,...>]
  *   npm --prefix ts run prompts:mark -- <id> read|edited|draft
  *
  * The two scripts/ entries are `npm --prefix ts run prompts:check` and

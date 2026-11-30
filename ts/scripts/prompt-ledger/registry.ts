@@ -2,7 +2,7 @@
  * Every piece of prompt text that reaches a model, as it is sent: the real
  * constants, and the real builders called with stand-in arguments ({like
  * this}). Reach is defined in dev-docs/prompt-writing.md, "When you touch a
- * prompt". cli.ts (scripts/check-prompts.sh) hashes these against
+ * prompt". cli.ts (scripts/prompts/check-prompts.sh) hashes these against
  * ts/prompt-ledger.json.
  *
  * A piece that embeds or assembles others holds them as {their id}

@@ -2,17 +2,17 @@
  * Soak CLI (tier 1): run the scenario matrix with an LLM meditator against the
  * real engine, then score every session (checks + judge) and write a report.
  *
- *   scripts/soak.sh --battery=pre-release          # the walk-away check
- *   scripts/soak.sh --battery=smoke --baseline=last
- *   scripts/soak.sh --battery=models               # facilitator comparison
- *   scripts/soak.sh                                # all scenarios, defaults
- *   scripts/soak.sh --scenarios=silence,timer-hold --sessions=2
- *   scripts/soak.sh --facilitator=ollama:qwen3 --no-judge
- *   scripts/soak.sh --facilitator=opus-5.5,gpt-6-sol   # eval roster ids
- *   scripts/soak.sh --judge=openai:gpt-6-sol,anthropic:claude-opus-5-5 --judge-repeats=3
- *   scripts/soak.sh --list | --list-batteries
+ *   scripts/test/soak.sh --battery=pre-release          # the walk-away check
+ *   scripts/test/soak.sh --battery=smoke --baseline=last
+ *   scripts/test/soak.sh --battery=models               # facilitator comparison
+ *   scripts/test/soak.sh                                # all scenarios, defaults
+ *   scripts/test/soak.sh --scenarios=silence,timer-hold --sessions=2
+ *   scripts/test/soak.sh --facilitator=ollama:qwen3 --no-judge
+ *   scripts/test/soak.sh --facilitator=opus-5.5,gpt-6-sol   # eval roster ids
+ *   scripts/test/soak.sh --judge=openai:gpt-6-sol,anthropic:claude-opus-5-5 --judge-repeats=3
+ *   scripts/test/soak.sh --list | --list-batteries
  *
- * scripts/soak.sh is `npm run soak -- <args>` in ts/.
+ * scripts/test/soak.sh is `npm run soak -- <args>` in ts/.
  *
  * Keys come from the environment or ts/server/.env. Exit code 1 when any
  * deterministic check fails, so it can gate a release script.
@@ -108,7 +108,7 @@ async function main(): Promise<void> {
     });
 
     if (values.help) {
-        console.log(`Usage: scripts/soak.sh [options]
+        console.log(`Usage: scripts/test/soak.sh [options]
 
 Batteries are pre-set casts + scenario lists, so a release check is one word.
 Individual flags override whatever the battery set.

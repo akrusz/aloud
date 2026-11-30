@@ -11,7 +11,7 @@
 # commits it ahead of the version bump. A minimum never goes down, and only a
 # plain X.Y.Z no newer than the release being cut is written.
 #
-# scripts/min-version.sh raises one by hand (force_min_versions).
+# scripts/release/min-version.sh raises one by hand (force_min_versions).
 #
 # Sourced by both from the repo root; ts/tests/release-min-version.test.ts
 # exercises it. bash 3.2 (macOS): no associative arrays.
