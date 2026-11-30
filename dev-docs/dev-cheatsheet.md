@@ -472,11 +472,12 @@ scripts/release.sh --help             # every mode and prompt
 ```
 
 `retry` is for a run that died after you approved the name and notes (push
-rejected, `gh` error, dirty tree after the check): fix the cause, then retry. It
-reuses the saved version, title and notes (kept in `.git/aloud-release-pending/`
-until the GitHub release exists) and skips drafting, prompts and the pre-release
-check. The script also fetches up front and stops if the branch is behind its
-upstream, so a missed pull fails before any prompts.
+rejected, `gh` error, `q` at the wait for a clean tree): fix the cause, then
+retry. It reuses the saved version, title and notes (kept in
+`.git/aloud-release-pending/` until the GitHub release exists) and skips
+drafting, prompts and the pre-release check. The script also fetches up front
+and stops if the branch is behind its upstream, so a missed pull fails before
+any prompts.
 
 `rc` builds are **prereleases**, so they stay off `/releases/latest` - the
 updater endpoint - and never auto-update existing installs. Promote to a real
@@ -488,8 +489,8 @@ the iOS `MARKETING_VERSION` and, for a stable release, the README download
 links, lints TS (`typecheck`) + Rust
 (`cargo check`), runs both advisory gates (`audit-gate.mjs`, `cargo deny`), and
 offers the pre-release doc check
-([pre-release-checklist.md](pre-release-checklist.md)). **Prerequisites:** clean
-tree, `gh` authenticated.
+([pre-release-checklist.md](pre-release-checklist.md)). **Prerequisite:** `gh`
+authenticated.
 
 Before the name prompt it drafts release notes from the commits since the last
 tag (Claude reads the log + diffstat, not the whole tree). The suggested name is
@@ -510,8 +511,12 @@ The pre-release check fixes conservative drift itself and commits it as
 perfunctory legal pages. Anything user-facing (app UI copy, marketing site
 pages, LLM prompts) it only reports; at the gate, `f` opens an interactive
 claude session in the same terminal with the punch list preloaded - fix and
-commit together, then exit to resume the release. The script refuses to
-proceed over an unclean tree, so a bailed-out fix can't ship half-done.
+commit together, then exit to resume the release. The script won't go on over
+uncommitted changes, there or at the start, so a bailed-out fix can't ship
+half-done: it lists them and waits while you commit or stash them in another
+terminal, checks again on Enter, and quits on `q` (`wait_for_clean_tree` in
+`scripts/lib/clean-tree.sh`; with no terminal it just stops). Commits made
+during the wait after the check go through the lint and advisory checks again.
 
 On a stable release the check also recommends whether to raise the oldest app
 version aloud cloud serves (Part D of the checklist). The script shows its

@@ -22,9 +22,9 @@ Modes:
   replace    re-release the current version with its published title and
              notes (quick fix cycle); warns if it's been out over 5 minutes
   retry      finish a release that failed after you approved it (push
-             rejected, gh error, dirty tree after the check): fix the cause
-             (pull, commit), then retry. Reuses the approved version, title and
-             notes; skips the drafting, prompts and pre-release check
+             rejected, gh error, q at the wait for a clean tree): fix the
+             cause (pull, commit), then retry. Reuses the approved version,
+             title and notes; skips the drafting, prompts and pre-release check
   ios        iOS-only fix: archive HEAD under the version iOS is on and
              upload it to TestFlight. A new build of an already-reviewed
              version usually skips beta review. No bump, tag or GitHub
@@ -32,9 +32,14 @@ Modes:
              release. Ends on reminders and a drafted What to Test
   -h, --help show this help
 
-Before anything else: the tree must be clean and not behind its upstream
-(pull first), and TS typecheck + the Tauri npm/crate version check + npm
-audit + cargo check + cargo deny must pass.
+Before anything else: the branch must not be behind its upstream (pull
+first), and TS typecheck + the Tauri npm/crate version check + npm audit +
+cargo check + cargo deny must pass.
+
+Uncommitted changes, at the start and again after the pre-release check,
+make it wait: it lists them, you commit or stash them in another terminal
+and press Enter, q quits. Commits made during the second wait go through
+the checks above again.
 
 Prompts (new versions): Claude drafts a name and notes from the commits since
 the last tag. Name: Enter takes the suggestion, - for none. Notes: Y use,
@@ -70,6 +75,7 @@ IOS_ONLY=false
 # Run from project root so relative paths (ts/, README.md) resolve
 # regardless of the caller's cwd.
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+. scripts/lib/clean-tree.sh
 
 # The version/title/notes approved for a release in progress, so a run that
 # fails after approval can be finished by 'retry'. Lives in .git/, so it's
@@ -81,11 +87,8 @@ STATE_DIR="$(git rev-parse --git-dir)/aloud-release-pending"
 # 'opus' is an alias that tracks the latest Opus. Override: ALOUD_RELEASE_MODEL=…
 RELEASE_MODEL="${ALOUD_RELEASE_MODEL:-opus}"
 
-# Check for uncommitted changes before prompting for anything
-if ! git diff --quiet || ! git diff --cached --quiet; then
-    echo "Error: uncommitted changes — commit or stash first" >&2
-    exit 1
-fi
+# Uncommitted changes before prompting for anything
+wait_for_clean_tree "Error: uncommitted changes — commit or stash first"
 
 # Release notes draft, if one gets written below. When set, it's handed to
 # `gh release create --notes-file` instead of dropping into gh's editor.
@@ -132,48 +135,52 @@ fi
 
 # TS + Rust lint (the Tauri/web stack), the only release gate
 # (meditation-pal-sk8). Guarded so a missing toolchain warns rather than blocks.
-if [ -f ts/package.json ]; then
-    if command -v npm >/dev/null 2>&1; then
-        if ! (cd ts && npm run --silent typecheck); then
-            echo "Error: TS typecheck failed — fix before releasing" >&2
-            exit 1
-        fi
-        # tauri build rejects npm/crate plugin version drift - after the tag is out.
-        if [ "$IOS_ONLY" = false ] && ! node ts/scripts/check-tauri-versions.mjs; then
-            exit 1
-        fi
-        # The npm half of the supply-chain gate (cargo deny, below, is the Rust
-        # half). CI enforces it too, but only once the tag is out.
-        if ! node ts/scripts/audit-gate.mjs; then
-            echo "Error: npm audit found issues — fix before releasing" >&2
-            exit 1
-        fi
-    else
-        echo "  Warning: npm not found, skipping TS typecheck."
-    fi
-    if [ "$IOS_ONLY" = true ]; then
-        : # an iOS build carries none of the Rust
-    elif command -v cargo >/dev/null 2>&1; then
-        if ! cargo check --manifest-path ts/src-tauri/Cargo.toml --quiet; then
-            echo "Error: cargo check failed — fix before releasing" >&2
-            exit 1
-        fi
-        # Supply-chain gate (advisories/bans/licenses/sources); enforced in CI.
-        if cargo deny --version >/dev/null 2>&1; then
-            # Quiet on purpose: duplicate versions are expected (deny.toml
-            # only warns on them) and each one prints its whole inclusion
-            # tree, thousands of lines. CI runs the check in full.
-            if ! (cd ts/src-tauri && cargo deny check --hide-inclusion-graph -A duplicate); then
-                echo "Error: cargo deny found issues — fix before releasing" >&2
+# Run again after commits made during the wait for a clean tree.
+run_checks() {
+    if [ -f ts/package.json ]; then
+        if command -v npm >/dev/null 2>&1; then
+            if ! (cd ts && npm run --silent typecheck); then
+                echo "Error: TS typecheck failed — fix before releasing" >&2
+                exit 1
+            fi
+            # tauri build rejects npm/crate plugin version drift - after the tag is out.
+            if [ "$IOS_ONLY" = false ] && ! node ts/scripts/check-tauri-versions.mjs; then
+                exit 1
+            fi
+            # The npm half of the supply-chain gate (cargo deny, below, is the Rust
+            # half). CI enforces it too, but only once the tag is out.
+            if ! node ts/scripts/audit-gate.mjs; then
+                echo "Error: npm audit found issues — fix before releasing" >&2
                 exit 1
             fi
         else
-            echo "  Warning: cargo-deny not installed, skipping supply-chain check."
+            echo "  Warning: npm not found, skipping TS typecheck."
         fi
-    else
-        echo "  Warning: cargo not found, skipping Rust checks."
+        if [ "$IOS_ONLY" = true ]; then
+            : # an iOS build carries none of the Rust
+        elif command -v cargo >/dev/null 2>&1; then
+            if ! cargo check --manifest-path ts/src-tauri/Cargo.toml --quiet; then
+                echo "Error: cargo check failed — fix before releasing" >&2
+                exit 1
+            fi
+            # Supply-chain gate (advisories/bans/licenses/sources); enforced in CI.
+            if cargo deny --version >/dev/null 2>&1; then
+                # Quiet on purpose: duplicate versions are expected (deny.toml
+                # only warns on them) and each one prints its whole inclusion
+                # tree, thousands of lines. CI runs the check in full.
+                if ! (cd ts/src-tauri && cargo deny check --hide-inclusion-graph -A duplicate); then
+                    echo "Error: cargo deny found issues — fix before releasing" >&2
+                    exit 1
+                fi
+            else
+                echo "  Warning: cargo-deny not installed, skipping supply-chain check."
+            fi
+        else
+            echo "  Warning: cargo not found, skipping Rust checks."
+        fi
     fi
-fi
+}
+run_checks
 
 # Read current version from tauri.conf.json (the source of truth)
 CURRENT=$(grep -m1 '"version"' ts/src-tauri/tauri.conf.json | sed -E 's/.*"version": *"([0-9][0-9.]*)".*/\1/')
@@ -181,7 +188,10 @@ IFS='.' read -r MAJ MIN PAT <<< "$CURRENT"
 # The version iOS is on: the Xcode project's MARKETING_VERSION. The bump sets
 # it along with everything else, but the keep answer at the mobile prompt puts
 # it back, so it can trail CURRENT.
-IOS_CURRENT=$(grep -m1 'MARKETING_VERSION = ' ts/ios/App/App.xcodeproj/project.pbxproj | sed -E 's/.*MARKETING_VERSION = ([0-9.]+);.*/\1/')
+ios_version() {
+    grep -m1 'MARKETING_VERSION = ' ts/ios/App/App.xcodeproj/project.pbxproj | sed -E 's/.*MARKETING_VERSION = ([0-9.]+);.*/\1/'
+}
+IOS_CURRENT=$(ios_version)
 
 # iOS-only fix. Same CFBundleShortVersionString, and export assigns the next
 # build number. Everything else stays on the tag, so this never touches it.
@@ -546,10 +556,14 @@ ${CHECK_OUT}"
     # The check or fix session may have left edits uncommitted (or you bailed
     # out of one mid-fix). The bump commit must not sweep those up, and nothing
     # half-fixed should ship under the tag.
-    if ! git diff --quiet || ! git diff --cached --quiet; then
-        echo ""
-        echo "Error: uncommitted changes after the pre-release check - commit or stash, then rerun." >&2
-        exit 1
+    WAIT_FROM=$(git rev-parse HEAD)
+    wait_for_clean_tree "Error: uncommitted changes after the pre-release check - commit or stash, then rerun."
+    # The checks at the top never saw what was committed during the wait, and
+    # the project's iOS version may have moved with it.
+    if [ "$(git rev-parse HEAD)" != "$WAIT_FROM" ]; then
+        echo "  New commits: running the checks again."
+        run_checks
+        IOS_CURRENT=$(ios_version)
     fi
 fi
 
