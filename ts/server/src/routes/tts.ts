@@ -294,9 +294,10 @@ function synthFailure(c: Context<any>, err: unknown) {
  *  (a session at 0.8 should audition at 0.8: Google paces slow speech
  *  differently, it doesn't stretch it) without letting a caller mint unbounded
  *  distinct free syntheses. Takes the client's WPM (>5, ≈160 neutral, the same
- *  convention as the app backend's GET preview) or a multiplier, clamps to the
- *  providers' shared range and snaps to PREVIEW_RATE_STEP: at most 25 clips
- *  per voice. Absent or unparseable means neutral.
+ *  convention as the app backend's GET preview) or a multiplier, clamps to
+ *  the providers' floor and the slider's top (240 wpm, voice-picker.ts) and
+ *  snaps to PREVIEW_RATE_STEP: at most 17 clips per voice. Absent or
+ *  unparseable means neutral.
  *
  *  The step is the speed slider's own (10 wpm), so every stop auditions at
  *  the speed a session will use. A quarter was too coarse: it rounded the
@@ -307,7 +308,7 @@ export function previewRate(raw: string | undefined): number {
     const n = Number(raw);
     if (!raw || !Number.isFinite(n) || n <= 0) return 1;
     const multiplier = n > 5 ? n / 160 : n;
-    const clamped = Math.min(2, Math.max(0.5, multiplier));
+    const clamped = Math.min(1.5, Math.max(0.5, multiplier));
     return Math.round(clamped / PREVIEW_RATE_STEP) * PREVIEW_RATE_STEP;
 }
 

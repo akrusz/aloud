@@ -354,7 +354,8 @@ describe('GET /cloud/v1/tts/preview', () => {
         expect(googleCalls).toHaveLength(before);
         // Out of range clamps rather than 400s: a bad number is still a preview.
         await a.request('/cloud/v1/tts/preview?voice=Leda&rate=400');
-        expect(rateSent()).toBe(2);
+        expect(rateSent()).toBe(1.5);
+        expect(previewRate('240')).toBe(1.5);
         expect(previewRate(undefined)).toBe(1);
         expect(previewRate('abc')).toBe(1);
         expect(previewRate('0.1')).toBe(0.5);
