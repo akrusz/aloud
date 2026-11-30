@@ -1,12 +1,12 @@
 {
-  "stampedAt": "31dac2c8fa49d14c4972b9ef3ae2e9553edf9973",
-  "stampedOn": "2026-11-27",
+  "stampedAt": "4797e3203fae37d1eadc173a8b87d16da9c6f095",
+  "stampedOn": "2026-11-30",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
-      "hash": "5a6b5534f8b5ef5a",
+      "hash": "54aa1559e09cf2da",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "baseline"
+      "status": "edited"
     },
     "prompts/HOLD_SIGNAL_FRAGMENT": {
       "hash": "2af68e9b3b35efa1",
@@ -45,10 +45,10 @@
       "status": "edited"
     },
     "prompts/BASE_SYSTEM_PROMPT": {
-      "hash": "ccf0434d33a971a7",
+      "hash": "60866ff1ea9712af",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "baseline"
+      "status": "edited"
     },
     "prompts/appControlsFragment/voice": {
       "hash": "e76177c0cb1654aa",
@@ -231,10 +231,10 @@
       "status": "baseline"
     },
     "felt-sense/phase/sensing": {
-      "hash": "15d2233c9e74f163",
+      "hash": "67e51dea878eaf44",
       "reach": "session",
       "file": "ts/src/facilitation/felt-sense.ts",
-      "status": "baseline"
+      "status": "read"
     },
     "felt-sense/phase/handle": {
       "hash": "54a004ccc5618626",
