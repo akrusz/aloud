@@ -8,7 +8,7 @@ html { font-size: 16px; }
    first in --font, so every ☁ in page text - badges, copy, a <select> and its
    base-select menu - is the same filled cloud on every platform. Its colors
    are in the font, the same in both themes: `color` doesn't reach it. Built
-   by scripts/cloud-glyph-font.py (which says why it's a bitmap font first,
+   by scripts/assets/cloud-glyph-font.py (which says why it's a bitmap font first,
    with vector layers only for Firefox). vite.config.ts inlines it, so block costs no
    visible wait. */
 /* The wordmark's face, shipped with the app: no request leaves the device

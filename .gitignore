@@ -6,7 +6,7 @@ sessions/
 /node_modules/
 /package-lock.json
 
-# Generated icon set (scripts/generate-icon.sh)
+# Generated icon set (scripts/assets/generate-icon.sh)
 *.iconset
 
 # Store screenshots (scripts/store-screenshots.mjs): regenerated on demand,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Assemble the Play listing promo video from a phone screen recording.
 #
-#   ./scripts/build-promo-video.sh ~/Downloads/aloud-recording.mp4 [out.mp4]
+#   ./scripts/promo/build-promo-video.sh ~/Downloads/aloud-recording.mp4 [out.mp4]
 #
 # Prepends assets/store/video-title-card.png and appends video-end-card.png,
 # with a short crossfade into and out of the recording. Cards are scaled and
@@ -16,7 +16,7 @@ set -euo pipefail
 IN="${1:?usage: build-promo-video.sh <screen-recording.mp4> [output.mp4]}"
 OUT="${2:-aloud-promo.mp4}"
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TITLE="$HERE/assets/store/video-title-card.png"
 END="$HERE/assets/store/video-end-card.png"
 BG="0x110d08"

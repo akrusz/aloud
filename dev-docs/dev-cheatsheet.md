@@ -13,6 +13,11 @@ All `npm` commands run from `ts/`. The root `package.json` delegates the common
 ones, so `npm test`, `npm run typecheck`, `npm run ui:dev`, `npm run web:dev`,
 `npm run tauri:dev`, and `npm run test:server` also work from the repo root.
 
+The top of `scripts/` holds what you run by hand, each runnable from any
+directory; the rest lives in `scripts/assets/` (icons, share cards, the cloud
+glyph), `scripts/promo/`, `scripts/tools/` and, for what they source,
+`scripts/lib/`.
+
 ### Desktop app (Tauri) - the primary dev target
 
 ```bash
@@ -119,8 +124,8 @@ the releases link in a browser. A bare flag pretends one patch above the running
 build; `?previewUpdate=2.0.0` sets the version (anything not shaped like a
 version is ignored and gets the same one-patch bump, since a link can set this). Unlike the params above
 this one is **not** DEV-gated - deliberately, so you can preview inside a bundled
-desktop debug build (`scripts/dev-bundle.sh`), which is the only place the real
-updater button runs.
+desktop debug build (`scripts/tools/dev-bundle.sh`), which is the only place the
+real updater button runs.
 
 The URL param persists in **sessionStorage** (a plain reload keeps it; close
 the tab to clear it), the settings field in **localStorage**
@@ -410,7 +415,7 @@ locally and launch it through LaunchServices, which gives the app the same
 minimal environment as double-clicking the installed app:
 
 ```bash
-scripts/dev-bundle.sh                 # debug .app build + `open` (reads ~/.tauri key, prompts once)
+scripts/tools/dev-bundle.sh           # debug .app build + `open` (reads ~/.tauri key, prompts once)
 ```
 
 Everything else iterates in `tauri:dev`; GitHub RCs are only the final "does

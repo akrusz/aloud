@@ -58,9 +58,9 @@ check each of these still reflects reality:
   app that no longer exists.
 - **`docs/assets/aloud-share.png`** + `assets/share-card.svg` - the share-card
   tagline if the positioning/tagline changed. The PNGs are **generated**:
-  `scripts/generate-share-cards.sh` re-renders the share card, the Play feature
-  graphic, both video cards and the video thumbnail from their SVGs (needs
-  Knewave installed). A changed thumbnail is set on YouTube by hand.
+  `scripts/assets/generate-share-cards.sh` re-renders the share card, the Play
+  feature graphic, both video cards and the video thumbnail from their SVGs
+  (needs Knewave installed). A changed thumbnail is set on YouTube by hand.
 - **`README.md`** - product description, modes, provider list, platform notes,
   tips, install instructions, screenshot reference. The **download links are
   expected to name the last published release**, not the one being cut:
@@ -79,8 +79,8 @@ check each of these still reflects reality:
   script. A setup, session or noting UI change, or a caption that no longer holds,
   means a re-run and a fresh upload to both consoles.
 - **Promo video** - `assets/store/video-title-card.*` / `video-end-card.*`
-  (tagline + card copy) and `scripts/build-promo-video.sh`; rebuilt output must
-  match current branding and claims. The Play Store video's script lives in
+  (tagline + card copy) and `scripts/promo/build-promo-video.sh`; rebuilt output
+  must match current branding and claims. The Play Store video's script lives in
   `assets/promo/play-video/script.md` (its lines are app voice and features on
   screen, so a renamed mode or changed flow means a script edit as well). The
   voices video has its own, `assets/promo/voice-video/script.md`, which names
@@ -138,8 +138,8 @@ check each of these still reflects reality:
 - **Icons / assets** - `assets/app-icon*.svg` (each has a `-small` sibling; keep
   the pair in sync) and every raster off them. The rasters are **generated**:
   `cd ts && npx tauri icon ../assets/app-icon.svg`, then
-  `scripts/generate-app-icons.sh` (`.icns`/`.ico`/`.png`, the Play + iOS store
-  icons, the Android launcher set, and the sub-512px Tauri renders).
+  `scripts/assets/generate-app-icons.sh` (`.icns`/`.ico`/`.png`, the Play + iOS
+  store icons, the Android launcher set, and the sub-512px Tauri renders).
   **Four favicon copies are NOT covered by that script and are hand-copied**:
   `ts/ui/public/aloud.png` + `ts/ui/public/favicon.ico` (the app's favicon /
   apple-touch icon) and `docs/assets/aloud.png` + `docs/favicon.ico` (the
@@ -256,7 +256,7 @@ check each of these still reflects reality:
   the site CSS + app CSS (kept in sync), all icon/share-image sources, regenerate
   rasters. The ☁ credit glyph carries the logo's colors baked into its font
   (`ts/ui/src/assets/aloud-cloud.woff2`): change them in
-  `scripts/cloud-glyph-font.py` and rerun it.
+  `scripts/assets/cloud-glyph-font.py` and rerun it.
 - **Changed a default or config option** → the relevant defaults in `ts/src`
   (or `ts/server/.env.example` for server config), the settings UI, and any doc
   that quotes the value. The smart check-in waits (`defaultWaitSeconds`) are

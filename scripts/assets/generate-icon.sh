@@ -9,7 +9,7 @@ set -euo pipefail
 # ─────────────────────────────────────────────────
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 SVG="$PROJECT_DIR/assets/app-icon.svg"
 ICONSET="$PROJECT_DIR/aloud.iconset"

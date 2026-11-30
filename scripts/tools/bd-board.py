@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render bd tickets as a self-contained, filterable HTML board.
 
-    python3 scripts/bd-board.py [output.html]
+    python3 scripts/tools/bd-board.py [output.html]
 
 Runs `bd list` itself (open + in_progress + closed) and writes a single
 self-contained HTML file (default: bd-board.html) you can open in any browser.

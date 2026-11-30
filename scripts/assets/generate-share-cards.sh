@@ -10,7 +10,7 @@ set -euo pipefail
 # ─────────────────────────────────────────────────
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 command -v rsvg-convert &>/dev/null || { echo "Error: rsvg-convert not found (brew install librsvg)"; exit 1; }
 

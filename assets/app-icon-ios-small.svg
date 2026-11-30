@@ -2,7 +2,7 @@
   <!-- SMALL-SIZE SIBLING of app-icon-ios.svg: identical geometry and
        opacity, ring strokes +22%. Below ~256px a hairline ring stops being a
        ring and becomes a smudge, so renders under 512px come from this file
-       instead (see scripts/generate-app-icons.sh). Keep the two in sync. -->
+       instead (see scripts/assets/generate-app-icons.sh). Keep the two in sync. -->
   <defs>
     <radialGradient id="orb" cx="45%" cy="45%" r="78%">
       <stop offset="0" stop-color="#fff4c0"/>

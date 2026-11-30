@@ -300,7 +300,7 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
     });
 
     // Per-provider, per-UTC-day computed spend: our side of reconciling against
-    // the provider cost reports (scripts/reconcile-cloud-spend.mjs,
+    // the provider cost reports (scripts/tools/reconcile-cloud-spend.mjs,
     // meditation-pal-xejm). Buckets by event time, not session start, so rows
     // line up with the providers' own daily billing buckets. No excludeAdmin
     // here on purpose: the provider bills admin usage too, so filtering it

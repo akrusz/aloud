@@ -10,7 +10,7 @@
 # double-clicking the installed app. (Plain `npm run tauri:dev` inherits your
 # terminal PATH, so it can't surface PATH bugs.)
 #
-# Usage: scripts/dev-bundle.sh
+# Usage: scripts/tools/dev-bundle.sh
 #
 # Signing: tauri.conf.json has createUpdaterArtifacts=true, so `tauri build`
 # signs the bundle and needs the updater key. We read it from ~/.tauri/aloud.key
@@ -20,7 +20,7 @@
 set -e
 
 # Run from project root regardless of caller cwd.
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 KEY="$HOME/.tauri/aloud.key"
 if [ -f "$KEY" ]; then

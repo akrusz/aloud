@@ -53,7 +53,7 @@ from the same paths the layers and the picture use, so all three coincide.
 Deps (not in the repo's toolchain; only needed to regenerate):
     pip install fonttools skia-pathops brotli pillow
 Usage:
-    python3 scripts/cloud-glyph-font.py [--svg outline.svg] [--png strike.png]
+    python3 scripts/assets/cloud-glyph-font.py [--svg outline.svg] [--png strike.png]
 """
 
 import argparse
@@ -74,7 +74,7 @@ from fontTools.ttLib import newTable
 from fontTools.ttLib.tables.sbixGlyph import Glyph as SbixGlyph
 from fontTools.ttLib.tables.sbixStrike import Strike
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 OUT = os.path.join(ROOT, 'ts/ui/src/assets/aloud-cloud.woff2')
 
 UPM = 1000

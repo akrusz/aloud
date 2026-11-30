@@ -10,7 +10,7 @@
 # driver out of the plug-in directory so CoreAudio stops enumerating it; the
 # install stays put and unparking is instant.
 #
-#   scripts/blackhole-driver.sh status | park | unpark
+#   scripts/tools/blackhole-driver.sh status | park | unpark
 #
 # Needs root (it writes to /Library and restarts coreaudiod) and re-execs itself
 # under sudo when it doesn't have it. `soak:web` calls it automatically. Don't

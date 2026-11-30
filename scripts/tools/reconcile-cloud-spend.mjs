@@ -12,7 +12,7 @@
  *
  * Usage:
  *   ALOUD_ADMIN_TOKEN=... ANTHROPIC_ADMIN_KEY=sk-ant-admin... OPENAI_ADMIN_KEY=... \
- *     node scripts/reconcile-cloud-spend.mjs [--days 14] [--threshold 10]
+ *     node scripts/tools/reconcile-cloud-spend.mjs [--days 14] [--threshold 10]
  *
  * Env:
  *   ALOUD_CLOUD_URL     hosted origin (default https://aloud-cloud.fly.dev)

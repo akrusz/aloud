@@ -62,4 +62,4 @@ params, gotchas. It's the one to keep open.
 | [design-push.md](design-push.md) | A one-day design push planned with Claude before the Android production release: three open ideas, small fixes, and where the design system artifact lives. |
 
 Issue tracking is Beads (`bd list`, `bd show <id>`). For a readable backlog:
-`python3 scripts/bd-board.py`.
+`python3 scripts/tools/bd-board.py`.
