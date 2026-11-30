@@ -76,7 +76,6 @@ Move on with [NEXT] once one thing has been chosen, or clearly chooses itself. I
         summary: 'sense how the whole of the chosen thing sits in the body, letting a vague felt sense form',
         prompt: `Current stage: Letting a felt sense form
 One thing is chosen. Help the meditator sense how the WHOLE of it sits in their body: not the story, not the familiar emotion word, but the single overall body-sense of all of it.
-- "As you hold the whole of that... what comes in your body?"
 - Welcome murkiness. Vague, fuzzy, hard-to-word is exactly right; if it were already clear, there'd be nothing new here. "I can't describe it" is a good answer.
 - The usual neighborhoods: throat, chest, stomach, belly. But anywhere counts.
 - It takes time to form. Twenty quiet seconds is normal; don't fill the space.
