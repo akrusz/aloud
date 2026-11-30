@@ -1,0 +1,67 @@
+{
+    "voices": {
+        "Dahai": {
+            "clips": {
+                "preview-en": {
+                    "file": "dahai-en.24288c66.mp3",
+                    "levelled": true,
+                    "text": "Welcome to aloud. I'll be your facilitator."
+                },
+                "preview-zh": {
+                    "file": "dahai-zh.23d11d09.mp3",
+                    "levelled": true,
+                    "text": "欢迎来到 aloud。我是你的引导者。"
+                }
+            },
+            "fixedPace": false,
+            "gender": "male",
+            "language": "zh"
+        },
+        "Ethan": {
+            "clips": {
+                "preview-en": {
+                    "file": "ethan-en.2ed4fc56.mp3",
+                    "levelled": true,
+                    "text": "Welcome to aloud. I'll be your facilitator."
+                },
+                "preview-zh": {
+                    "file": "ethan-zh.6790a2ef.mp3",
+                    "levelled": true,
+                    "text": "欢迎来到 aloud。我是你的引导者。"
+                }
+            },
+            "fixedPace": true,
+            "gender": "male",
+            "language": "en"
+        },
+        "Harper": {
+            "clips": {
+                "preview-en": {
+                    "file": "harper-en.810d2f91.mp3",
+                    "levelled": true,
+                    "text": "Welcome to aloud. I'll be your facilitator."
+                },
+                "preview-zh": {
+                    "file": "harper-zh.e38f2a77.mp3",
+                    "levelled": true,
+                    "text": "欢迎来到 aloud。我是你的引导者。"
+                }
+            },
+            "fixedPace": true,
+            "gender": "female",
+            "language": "en"
+        },
+        "Xiaoyue": {
+            "clips": {
+                "preview-zh": {
+                    "file": "xiaoyue-zh.e795308f.mp3",
+                    "levelled": true,
+                    "text": "欢迎来到 aloud。我是你的引导者。"
+                }
+            },
+            "fixedPace": false,
+            "gender": "female",
+            "language": "zh"
+        }
+    }
+}
