@@ -180,7 +180,7 @@ Then, by reach:
   variant (`npx tsx evals/protocol-eval.ts --variant name=file --sweep <name>
   --fixtures <the turn it is for>,<a neighbour it should leave alone> --runs
   2`, every shipped model), judge it twice with baseline in the same panels
-  (`npm run evals:judge -- --sweep <name> --models a,a+name,... --tag <tag>`),
+  (`scripts/judge-evals.sh --sweep <name> --models a,a+name,... --tag <tag>`),
   and give Alex the wording, the counts and the replies. It ships on his word.
 - **support**: commit as a draft if the tests pass, and replay it on stored
   cases that include the hard ones for that prompt (for a classifier, its

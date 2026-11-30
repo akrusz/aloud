@@ -4,12 +4,14 @@
  * examples (v36y). Sends the exact production request (server askNouls + core
  * JUDGE_SPECS), so a threshold tuned here is the threshold the app runs.
  *
- *   npm run jev:ab                 (every classifier, the trouble check included)
- *   npm run jev:ab -- resume       (one)
- *   npm run jev:ab -- --runs 3     (repeat each call; shows verdict flips)
- *   npm run jev:ab -- --local tev1:0.8b,d3:2b --no-haiku
+ *   scripts/score-silence-judge.sh            (every classifier, the trouble check included)
+ *   scripts/score-silence-judge.sh resume     (one)
+ *   scripts/score-silence-judge.sh --runs 3   (repeat each call; shows verdict flips)
+ *   scripts/score-silence-judge.sh --local tev1:0.8b,d3:2b --no-haiku
  *                                  (also ask local Ollama decision models, which
  *                                   must already be pulled; repeatable flag)
+ *
+ * The entry is `npm run jev:ab -- <args>` in ts/.
  *
  * Jev needs TYPESAFE_API_KEY, from ts/server/.env or the environment; without it
  * the Jev column is skipped (it is the reference, so keep it when you can).

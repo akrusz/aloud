@@ -71,7 +71,7 @@ leaves what shipped in place; rolling back is a separate decision.
   never signs in and calls no provider, so a real turn is not covered. The
   suite comes from the app's ref; a release older than the suite skips it.
 
-Before a release, `npm run smoke` runs the same suite against this tree
+Before a release, `scripts/smoke-test.sh` runs the same suite against this tree
 (`ts/smoke/local.mjs`, about 10 seconds): it builds the hosted UI with aloud
 cloud baked in as a Hono server it starts from `ts/server/.env` (in-memory
 ledger, no command-judge warm-up), serves the build at `/app/`, both on spare

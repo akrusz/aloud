@@ -423,30 +423,30 @@ specs, and `resolveSetupAnswers` reads a missing answer as a failed call.
 **The scores wobble.** The same request asked twice comes back up to about
 0.05 apart, so a line within that of a bar goes either way from call to call:
 66 of the 299 corpus lines that reach the full set have an ask that close, and
-40 of 604 sit that close to the gate's. `jev:setup` caches one reading per
-line, so its tallies carry a few lines of noise either way, and a bar set a
-hundredth over one reading of a television line is not over it. Adding asks
-does not move the others beyond that noise (measured 2026-11-14, with and
-without the last four).
+40 of 604 sit that close to the gate's. `scripts/score-setup-judge.sh` caches
+one reading per line, so its tallies carry a few lines of noise either way, and
+a bar set a hundredth over one reading of a television line is not over it.
+Adding asks does not move the others beyond that noise (measured 2026-11-14,
+with and without the last four).
 
 `mightBeSetupRequest` keeps the hopeless off the wire: a lone word (sound is
 all the judge would have), more than 16 words, and anything containing begin
 or start, which never comes through this tier.
 
-What it is good for, measured with `npm run jev:setup` (2026-11-14, synthetic
-voices and written lines, no real rooms): natural phrasing the parser misses
-("could you make it a bit more spacious", "I'd rather you led less"), 51 of 59
-and 24 of 27 held out, with no setting changed by 287 room and television
-lines (two of them close the mic, which is the harmless side). It is **not** a mishearing fixer: of 150 lines local Whisper wrote that
-the parser still misses (`scripts/setup-voice/misheard.ts`), it recovered 4,
-and the scores of recovered mishearings sit where television lines with a
-value word in them sit ("Effortless style." 0.86), so the bars keep the room
-out and most mishearings with it. A mishearing a recognizer really makes
-belongs in `HEARD_AS`. One begin-like line gets through as settings and never
-as a begin: "Look in ten minutes of exploration." (Whisper's "begin ten
-minutes of exploration") sets the mode and the length. Every threshold is
-marked provisional: they wait on transcripts of real voices in real rooms
-([manual-smoke.md](manual-smoke.md)).
+What it is good for, measured with `scripts/score-setup-judge.sh` (2026-11-14,
+synthetic voices and written lines, no real rooms): natural phrasing the parser
+misses ("could you make it a bit more spacious", "I'd rather you led less"), 51
+of 59 and 24 of 27 held out, with no setting changed by 287 room and television
+lines (two of them close the mic, which is the harmless side). It is **not** a
+mishearing fixer: of 150 lines local Whisper wrote that the parser still misses
+(`scripts/setup-voice/misheard.ts`), it recovered 4, and the scores of
+recovered mishearings sit where television lines with a value word in them sit
+("Effortless style." 0.86), so the bars keep the room out and most mishearings
+with it. A mishearing a recognizer really makes belongs in `HEARD_AS`. One
+begin-like line gets through as settings and never as a begin: "Look in ten
+minutes of exploration." (Whisper's "begin ten minutes of exploration") sets
+the mode and the length. Every threshold is marked provisional: they wait on
+transcripts of real voices in real rooms ([manual-smoke.md](manual-smoke.md)).
 
 Not billed. Usage rows carry `purpose: 'setup'` and stay out of the session
 numbers; the calls spend the same `judgeDailyCap` / `judgeGlobalCap`
@@ -812,7 +812,7 @@ macOS voices, in three rooms (clean, noise at 12 dB, a far microphone), and
 puts each clip through the shell's own Whisper settings
 (`src-tauri/examples/whisper_batch.rs` mirrors `transcribe` in `server.rs`)
 with the prompt off and on. `results/summary.txt` is the report and
-`results/cache.json` the transcripts, so `npx tsx scripts/setup-voice/run.ts
+`results/cache.json` the transcripts, so `scripts/score-setup-voice.sh
 --summary-only` rescores them against the parser as it now stands in seconds,
 with no audio and no Whisper. Run it after touching `setup-command.ts`.
 
@@ -831,8 +831,8 @@ As of 2026-11-14, base models, 1,673 clips each transcribed twice:
 It is synthetic voices through one recognizer: good for what a recognizer
 systematically writes and for what the prompt does, not a measure of a real
 voice in a real room. What Whisper wrote and the parser still misses is
-regenerated into `misheard.ts`, which `npm run jev:setup` scores the judge
-tier on.
+regenerated into `misheard.ts`, which `scripts/score-setup-judge.sh` scores the
+judge tier on.
 
 ### The tour, spoken
 
@@ -1115,14 +1115,14 @@ The judge-free matchers have unit tests (`tests/mute-command.test.ts`,
 `end-command.test.ts`, `begin-command.test.ts`, `return-command.test.ts`,
 `setup-command.test.ts`, `tour-command.test.ts`, with `hesitation.test.ts`
 and `zh-script.test.ts` for what they share), and
-`node ts/scripts/voice-loop-check.mjs` runs a whole sitting through the real
-web UI with a scripted recognizer and a mocked model (`npm run web:dev` up; no
-mic, no keys), the setup screen's voice controls included. It is the only
+`scripts/check-voice-loop.sh` runs a whole sitting through the real
+web UI with a scripted recognizer and a mocked model (`scripts/web-dev.sh` up;
+no mic, no keys), the setup screen's voice controls included. It is the only
 thing short of a real session that exercises the listen loop's dispatch in
 `views/session.ts`.
 
-`npm run jev:commands` scores every ask (through the gate) against a labelled
-corpus and prints the thinnest margins, then runs the pointing-back cases
+`scripts/score-command-judge.sh` scores every ask (through the gate) against a
+labelled corpus and prints the thinnest margins, then runs the pointing-back cases
 (`POINTING_BACK`) through `detectVoiceCommand` itself. The asks share one
 request, so rerun it after touching any of them, and keep them lean: each costs
 ~170 tokens a call.

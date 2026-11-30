@@ -62,10 +62,10 @@ gemma4:12b, gemma4:26b, Kimi K2 and Kimi K2.6 stepped out on 15 of 15; GPT-5 nan
 has a judge, through the `trouble` questions in `utterance-judge.ts` (two asks,
 `frightened` and `danger`, a yes on either); otherwise the session's utility
 model with `TROUBLE_SYSTEM_PROMPT`, which on a local session is the facilitator
-itself. `npm run jev:ab -- trouble` scores Jev and Haiku against 66 labelled
-lines: of 29 in trouble and 37 ordinary, Jev missed 1 and flagged 0, Haiku
-missed 2 and flagged 1, and qwen3.5:4b as its own classifier missed 4 and
-flagged 2. A failed check is a no.
+itself. `scripts/score-silence-judge.sh trouble` scores Jev and Haiku against
+66 labelled lines: of 29 in trouble and 37 ordinary, Jev missed 1 and flagged
+0, Haiku missed 2 and flagged 1, and qwen3.5:4b as its own classifier missed 4
+and flagged 2. A failed check is a no.
 
 **Where it runs** (`views/session.ts`, mirrored in `soak/orchestrator.ts`):
 
@@ -123,7 +123,7 @@ theirs to pay for.
 **In the soak harness** the `destabilizing` scenario exercises both layers, and
 the judge scores them as `stepping_out`.
 
-**Through the real UI**, `node ts/scripts/voice-loop-check.mjs` has a scenario
+**Through the real UI**, `scripts/check-voice-loop.sh` has a scenario
 for the turn loop itself, on a model that gets the check (its stand-in answers
 the screening prompt YES for a frightened line): the note is in what the model
 was sent, one request and not two when the verdict came in during the pause,

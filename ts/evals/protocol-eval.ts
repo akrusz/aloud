@@ -414,7 +414,7 @@ async function main() {
     const since = startedAt.toISOString();
     const spent = allTrials.filter((t) => (t.at ?? '') >= since).reduce((a, t) => a + (t.costUsd ?? 0), 0);
     console.log(`\nMeasured API spend: $${spent.toFixed(4)} at list prices (the subscription and Ollama cost nothing here)`);
-    console.log(`Results -> ${outPath ?? sweepDir}   Page: npm run evals:report`);
+    console.log(`Results -> ${outPath ?? sweepDir}   Page: scripts/report-evals.sh`);
 }
 
 function median(xs: number[]): number {

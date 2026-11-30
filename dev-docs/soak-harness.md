@@ -3,10 +3,10 @@
 An LLM plays the meditator against the real engine, whole sits run unattended,
 and every run leaves a scorecard. Start it, then read `report.md` when it finishes.
 
-**Two tiers.** Tier 1 (`npm run soak`) is text-level on a fake clock: fast,
-parallel, cheap enough to run often. Tier 2 (`npm run soak:web`) speaks out loud
-into a virtual mic so the real UI answers through its actual audio path - STT,
-TTS, VAD, echo guard, barge-in, mute.
+**Two tiers.** Tier 1 (`scripts/soak.sh`) is text-level on a fake clock: fast,
+parallel, cheap enough to run often. Tier 2 (`scripts/soak-web.sh`) speaks out
+loud into a virtual mic so the real UI answers through its actual audio path -
+STT, TTS, VAD, echo guard, barge-in, mute.
 
 Not in CI - real API calls, real money. Run it before a release, or after
 touching anything in `ts/src/facilitation/`.
@@ -14,21 +14,21 @@ touching anything in `ts/src/facilitation/`.
 ## Run it
 
 ```bash
-npm run soak -- --battery=pre-release            # the release check
-npm run soak -- --battery=smoke --baseline=last  # quick, vs the last run
-npm run soak -- --battery=models                 # facilitator comparison
-npm run soak -- --list-batteries                 # what the presets do
-npm run soak -- --list                           # what's in the matrix
-npm run soak -- --scenarios=silence,timer-hold   # a slice
-npm run soak -- --scenarios=hour                 # an hour-long sit, opt-in
-npm run soak -- --facilitator=ollama:qwen3 --no-judge
-npm run soak -- --facilitator=opus-5.5,gpt-6-sol # eval roster ids work too
-npm run soak -- --judge=openai:gpt-6-sol,anthropic:claude-opus-5-5 --judge-repeats=3
+scripts/soak.sh --battery=pre-release            # the release check
+scripts/soak.sh --battery=smoke --baseline=last  # quick, vs the last run
+scripts/soak.sh --battery=models                 # facilitator comparison
+scripts/soak.sh --list-batteries                 # what the presets do
+scripts/soak.sh --list                           # what's in the matrix
+scripts/soak.sh --scenarios=silence,timer-hold   # a slice
+scripts/soak.sh --scenarios=hour                 # an hour-long sit, opt-in
+scripts/soak.sh --facilitator=ollama:qwen3 --no-judge
+scripts/soak.sh --facilitator=opus-5.5,gpt-6-sol # eval roster ids work too
+scripts/soak.sh --judge=openai:gpt-6-sol,anthropic:claude-opus-5-5 --judge-repeats=3
 
-npm run web:dev                                  # tier 2 needs this first,
-npm run soak:web                                 #   in another terminal
-npm run soak:web -- --scenarios=silence,mute
-npm run soak:web -- --voice=openai:sage          # realer prosody, costs money
+scripts/web-dev.sh                               # tier 2 needs this first,
+scripts/soak-web.sh                              #   in another terminal
+scripts/soak-web.sh --scenarios=silence,mute
+scripts/soak-web.sh --voice=openai:sage          # realer prosody, costs money
 ```
 
 Keys come from the environment or `ts/server/.env` (`soak/env.ts`). The
@@ -141,7 +141,7 @@ anything a battery sets.
 | `models` | Every facilitator aloud ships (`SHIPPED_FACILITATORS`: the eval roster's `shipped` models the hosted price table puts on the picker, read at load), scored by GPT-6 Sol and Opus 5.5 so each contestant has a judge outside its family. Ten models × the matrix × two sessions: a long, few-dollar run. GPT-6.2 Astra, at about four times GPT-6 Sol a turn, is most of what it spends on keys (the Claudes run on the subscription). |
 
 Tier 2 is deliberately not in a battery: it runs in real time and owns the
-machine's audio, so it stays an explicit `npm run soak:web`.
+machine's audio, so it stays an explicit `scripts/soak-web.sh`.
 
 ## Casting: who plays which role
 

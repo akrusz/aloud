@@ -67,7 +67,7 @@ async function assertReachable(baseUrl: string): Promise<void> {
     } catch (err) {
         throw new Error(
             `The UI is not reachable at ${baseUrl} (${err instanceof Error ? err.message : String(err)}).\n` +
-                'Start the dev servers first: npm run web:dev'
+                'Start the dev servers first: scripts/web-dev.sh'
         );
     }
 }

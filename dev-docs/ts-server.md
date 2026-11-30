@@ -68,7 +68,7 @@ load logic is `loadConfig` in `config.ts`.
 | `GOOGLE_TTS_API_KEY` | server TTS | Google Cloud TTS key (Cloud TTS API enabled); distinct from `GEMINI_API_KEY`. Unset → `/cloud/v1/tts` reports not-configured, client falls back to browser TTS |
 | `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` | server TTS | Azure AI Speech key + region (region defaults to `eastus`). Unset → the Azure voices drop out of `GET /cloud/v1/voices`, including the flagged default Harper, and `defaultVoice()` falls down `DEFAULT_VOICE_CHAIN` to Leda, then Luna. Azure bills SSML markup and counts each CJK char twice; `providers/tts.ts azureBilledChars` is what the meter charges on |
 | `INWORLD_API_KEY` | server TTS | Inworld key; a read-only one synthesizes. Unset → the Inworld voices (Luna, Wren, Silas, Clive) drop out of `GET /cloud/v1/voices`. Wren and Silas are custom voices in the key's own workspace, so a key from another account 404s them. Billed per character of spoken text: TTS-2 $25/1M, TTS-2 Flash $15/1M (`pricing/providers.inworldTtsRateFor`, the model is the part of the catalog id after the colon) |
-| `TYPESAFE_API_KEY` | server judge | TypeSafe (Jev) key for `/cloud/v1/judge`, the typed-judgment path for the silence classifiers and the spoken commands. Unset → the route reports not-configured, clients keep the Haiku classifier, and there are no spoken commands (they have no LLM twin). Also read by `npm run jev:ab` (classifiers) and `npm run jev:commands` (every command ask, through the gate) |
+| `TYPESAFE_API_KEY` | server judge | TypeSafe (Jev) key for `/cloud/v1/judge`, the typed-judgment path for the silence classifiers and the spoken commands. Unset → the route reports not-configured, clients keep the Haiku classifier, and there are no spoken commands (they have no LLM twin). Also read by `scripts/score-silence-judge.sh` (classifiers) and `scripts/score-command-judge.sh` (every command ask, through the gate) |
 | `ALOUD_FREE_SIGNUP_CREDITS` | free tier | default 20 (≈ $1 provider cost). Granted on CONNECTING a trusted, verified identity (Google/Apple), not on signup - once per account, once per identity (meditation-pal-116, `quota/freetier.ts` `decideConnectGrant`) |
 | `ALOUD_FREE_GRANT_BUDGET_PER_HOUR` | abuse brake | default 2000 (≈ 100 signups/hr) |
 | `ALOUD_JUDGE_CALLS_PER_DAY` | abuse brake | default 500000 (≈ $50/day at worst). Judge calls across ALL accounts per UTC day; past it, accounts with no credits are refused until the day turns (`deps.judgeGlobalCap`). The per-account cap can't do this alone, since an email signup is free to repeat |
@@ -82,7 +82,7 @@ load logic is `loadConfig` in `config.ts`.
 ## Running the full loop locally (UI ↔ server)
 
 Put one real provider key in `.env` (e.g. `ANTHROPIC_API_KEY`; `/health` then
-lists it under `providers`), and run `npm run web:dev` from the repo root. In
+lists it under `providers`), and run `scripts/web-dev.sh` from the repo root. In
 the UI pick provider **aloud cloud**, choose a model (populated live from
 `GET /cloud/v1/me/models`), and start a session; the first LLM turn signs in
 via the dev route below and caches the token.

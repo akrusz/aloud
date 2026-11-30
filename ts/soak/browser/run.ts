@@ -2,13 +2,15 @@
  * Tier-2 soak CLI: whole sessions through the real web UI, with the simulated
  * meditator speaking out loud into a virtual microphone.
  *
- *   npm run soak:web                                  # the whole matrix
- *   npm run soak:web -- --list
- *   npm run soak:web -- --scenarios=silence,mute
- *   npm run soak:web -- --voice=openai:sage --facilitator=anthropic
- *   npm run soak:web -- --scenarios=baseline --no-judge --keep-open
+ *   scripts/soak-web.sh                               # the whole matrix
+ *   scripts/soak-web.sh --list
+ *   scripts/soak-web.sh --scenarios=silence,mute
+ *   scripts/soak-web.sh --voice=openai:sage --facilitator=anthropic
+ *   scripts/soak-web.sh --scenarios=baseline --no-judge --keep-open
  *
- * Prerequisites (dev-docs/soak-harness.md): `npm run web:dev` running, BlackHole
+ * scripts/soak-web.sh is `npm run soak:web -- <args>` in ts/.
+ *
+ * Prerequisites (dev-docs/soak-harness.md): `scripts/web-dev.sh` running, BlackHole
  * installed (and the Mac restarted since), Google Chrome installed. Sessions run
  * ONE at a time and in real time - there is one pair of default audio devices,
  * and the run owns them for its duration.
@@ -134,10 +136,10 @@ async function main(): Promise<void> {
     });
 
     if (values.help) {
-        console.log(`Usage: npm run soak:web -- [options]
+        console.log(`Usage: scripts/soak-web.sh [options]
 
 Tier 2: the simulated meditator speaks aloud into a virtual mic and the real web
-UI answers. Requires \`npm run web:dev\`, BlackHole, and Google Chrome.
+UI answers. Requires \`scripts/web-dev.sh\`, BlackHole, and Google Chrome.
 
 Options:
   --scenarios=<a,b|all>   which scenarios to run (default: all; see --list)

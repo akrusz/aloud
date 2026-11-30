@@ -6,7 +6,7 @@
  *
  *   node ts/smoke/smoke.mjs                       # production, https://aloud.rest/app/
  *   node ts/smoke/smoke.mjs --url <app> --cloud <aloud cloud origin>
- *   npm run smoke                                 # this tree, built and served locally (local.mjs)
+ *   scripts/smoke-test.sh                         # this tree, built and served locally (local.mjs)
  *   CHROME_PATH=/path/to/chrome node ts/smoke/smoke.mjs   # no system Chrome
  *
  * deploy-web.yml runs it after every Pages deploy (dev-docs/deploy.md, "Smoke

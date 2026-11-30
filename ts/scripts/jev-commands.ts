@@ -4,7 +4,7 @@
  * resolveCommands). Rerun after touching an ask, an example or a threshold:
  * every ask shares one request, so an edit to one can move the others.
  *
- *   npm run jev:commands
+ *   scripts/score-command-judge.sh      (npm run jev:commands in ts/)
  *
  * Needs TYPESAFE_API_KEY, from ts/server/.env or the environment. Prints each
  * miss, then the five thinnest margins on each side of the bar, then the

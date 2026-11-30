@@ -43,7 +43,7 @@ missing are skipped, not failed. Models run four at a time (`--concurrency`),
 except Ollama models, which share the GPU and run one after another.
 
 **Claude runs on your subscription by default**, through the `claude` CLI
-(`scriptClaude` in `soak/providers.ts`; the soak specs and `npm run jev:ab` go
+(`scriptClaude` in `soak/providers.ts`; the soak specs and `scripts/score-silence-judge.sh` go
 through it too). `ALOUD_CLAUDE_VIA=api` switches every one of them to
 `ANTHROPIC_API_KEY`. The subscription path is the desktop app's "Anthropic
 Subscription" request, not aloud cloud's: the conversation goes in as one
@@ -60,9 +60,9 @@ conversation and the rubric sections the fixture exercises (`dims` in
 `fixtures.ts`), and returns quoted binary fails, 1-to-5 scores and a ranking.
 
 ```bash
-npm run evals:judge -- --sweep 2026-11-22-roster              # Opus 5.5 on the subscription
-npm run evals:judge -- --latest --judge openai:gpt-6.2-astra --every 3
-npm run evals:judge -- --sweep ollama-tiers-2026-11-14 --every 3 --allow-stale
+scripts/judge-evals.sh --sweep 2026-11-22-roster              # from the repo root; Opus 5.5 on the subscription
+scripts/judge-evals.sh --latest --judge openai:gpt-6.2-astra --every 3
+scripts/judge-evals.sh --sweep ollama-tiers-2026-11-14 --every 3 --allow-stale
 ```
 
 `--latest` takes the newest reply per model across sweeps; replies measured at an
@@ -114,7 +114,7 @@ Rerunning a model replaces its file; `--resume` keeps every cell whose
 Ollama trial) still read. A committed sweep is a record: keep the ones a decision
 rests on.
 
-`npm run evals:report` reads every sweep and every `soak-runs/*/run.json` into one
+`scripts/report-evals.sh` reads every sweep and every `soak-runs/*/run.json` into one
 page with no network requests. Per model it uses the latest sweep that ran each
 fixture and summarises older ones. It re-runs `grade.ts` over the stored replies,
 so old sweeps are judged by today's checks; a reply whose `promptHash` differs from

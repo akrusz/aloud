@@ -10,8 +10,8 @@ Part D is a decision rather than drift: whether this release raises the oldest
 app version aloud cloud serves. Part E is a read: the prompts changed since the
 last release, for Alex.
 
-Also before a release, by hand: `npm run smoke`, the suite the web deploy runs
-afterwards, against a local build of this tree
+Also before a release, by hand: `scripts/smoke-test.sh`, the suite the web
+deploy runs afterwards, against a local build of this tree
 ([deploy.md](deploy.md#smoke-checks)).
 
 ## Part A - surface inventory (everywhere the product is described)
@@ -53,7 +53,7 @@ check each of these still reflects reality:
   exploration session"), so a renamed or restructured screen means updating this too.
 - **`docs/assets/aloud-screen-{light,dark}.webp`** + `aloud-session-{light,dark}.webp` -
   the four landing screenshots. **Generated**, not hand-made: re-run
-  `node scripts/site-screenshots.mjs` (with `cd ts && npm run web:dev` up)
+  `node scripts/site-screenshots.mjs` (with `scripts/web-dev.sh` up)
   whenever the setup or session UI changes, or the site shows a version of the
   app that no longer exists.
 - **`docs/assets/aloud-share.png`** + `assets/share-card.svg` - the share-card
@@ -194,27 +194,27 @@ check each of these still reflects reality:
   and their zh, the known issue on `docs/mobile-beta/`, "Known and accepted"
   in `store-submission-checklist.md`, and `voice-barge-in.md`.
 - **Added/removed/reworded a spoken command** → its ask in
-  `voice-command-specs.ts` and a rerun of `npm run jev:commands` (the asks share
-  one request, so any edit rescores all of them), `COMMAND_LINES` (English *and*
-  the inline zh), the `help` sample, the session info panel's list, the
-  `voice-command-hints.ts` nudge if it has a by-hand twin, and the command
-  examples quoted in README, the site FAQ and the store description.
+  `voice-command-specs.ts` and a rerun of `scripts/score-command-judge.sh` (the
+  asks share one request, so any edit rescores all of them), `COMMAND_LINES`
+  (English *and* the inline zh), the `help` sample, the session info panel's
+  list, the `voice-command-hints.ts` nudge if it has a by-hand twin, and the
+  command examples quoted in README, the site FAQ and the store description.
 - **Added/changed a judge-free command** (`mute-command.ts`, `end-command.ts`,
   `begin-command.ts`, `return-command.ts`: matched on the device, no judge) → its zh pattern in the
   same file, the info panel's no-judge Voice commands row (`views/session.ts`)
   and its zh, the noting circle's listen loop (`views/noting-session.ts`, which
   takes only these), README's "work everywhere" tip, `voice-commands.md`, and a
-  rerun of `node ts/scripts/voice-loop-check.mjs`.
+  rerun of `scripts/check-voice-loop.sh`.
 - **Added/changed something sayable on the setup screen** (`setup-command.ts`:
   a `SetupAction`, a phrase, a `HEARD_AS` entry; or the tour's words in
-  `tour-command.ts`) → its zh pattern in the same file, `setupVocabulary`
-  (what the recognizers are told to expect; never "begin"), the action in
-  `ui/src/setup-actions.ts` and its outcome's line in `setup-lines.ts`, the
-  Jev asks in `setup-command-specs.ts` and a rerun of `npm run jev:setup`,
-  `npx tsx scripts/setup-voice/run.ts --summary-only` from `ts/` (local and
-  free; commit the `misheard.ts` and `results/summary.txt` it rewrites, which
-  `jev:setup` scores against), the read-aloud sheet in `manual-smoke.md`,
-  and a rerun of `node ts/scripts/voice-loop-check.mjs`.
+  `tour-command.ts`) → its zh pattern in the same file, `setupVocabulary` (what
+  the recognizers are told to expect; never "begin"), the action in
+  `ui/src/setup-actions.ts` and its outcome's line in `setup-lines.ts`, the Jev
+  asks in `setup-command-specs.ts` and a rerun of
+  `scripts/score-setup-judge.sh`, `scripts/score-setup-voice.sh --summary-only`
+  (local and free; commit the `misheard.ts` and `results/summary.txt` it
+  rewrites, which the judge scoring reads), the read-aloud sheet in
+  `manual-smoke.md`, and a rerun of `scripts/check-voice-loop.sh`.
 - **Edited a spoken setup line** (`SETUP_LINES` in `setup-lines.ts`, en or zh)
   → `scripts/render-clips.sh` (it renders only what changed and prices the run
   first; a line edited without it is silently not played on hosted voices),
@@ -302,7 +302,7 @@ check each of these still reflects reality:
   (`closing-word.ts`, `session-timer.ts`, `smart-checkin.ts`) → a new event's
   prefix in `isSyntheticEventTurn`, its text in the prompt ledger's registry,
   `TurnKind` and `FACILITATOR_CALL_KINDS` in `ts/soak/`, `pacing.md` and
-  `voice-commands.md`, and a rerun of `node ts/scripts/voice-loop-check.mjs`.
+  `voice-commands.md`, and a rerun of `scripts/check-voice-loop.sh`.
 - **Changed what a signed-out first visit meets** (the welcome card's "Try
   right now", the sign-in modal, the Settings heading, the session's Listening
   status, the catalog routes) → `ts/smoke/smoke.mjs`, which finds each by its

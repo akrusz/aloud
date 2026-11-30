@@ -1,12 +1,13 @@
 /**
- * `npm run smoke`: the smoke suite (smoke.mjs) against this tree, before a
- * release. Builds the hosted UI the way deploy-web.yml does, but with aloud
- * cloud baked in as a Hono server started here, serves the build at /app/,
- * runs the suite, and stops everything it started.
+ * `scripts/smoke-test.sh` (`npm run smoke`): the smoke suite (smoke.mjs)
+ * against this tree, before a release. Builds the hosted UI the way
+ * deploy-web.yml does, but with aloud cloud baked in as a Hono server started
+ * here, serves the build at /app/, runs the suite, and stops everything it
+ * started.
  *
  * Its own ports, never the dev servers on 4649 and 8787: a dev server reloads
  * the page under the suite whenever a file is saved. The server reads
- * ts/server/.env like `npm run server:dev`, so the catalogs list what the
+ * ts/server/.env like `scripts/server-dev.sh`, so the catalogs list what the
  * developer's keys unlock; the overrides below keep it off the dev ledger and
  * spend nothing.
  */

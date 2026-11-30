@@ -3,7 +3,7 @@
  * app paired with its English source, plus the constraints a reviewer (or
  * their AI) must respect. Generated on demand; the output is gitignored.
  *
- *   npm run zh:review-doc      (writes dev-docs/zh-translation-review.md)
+ *   scripts/build-zh-review.sh      (npm run zh:review-doc; writes dev-docs/zh-translation-review.md)
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

@@ -5,11 +5,12 @@ priority order. Nothing here is automated, and that's the point: every walk-back
 in the mic path so far passed typecheck, the full vitest run, and `ui:build`,
 and was caught by a human talking into a laptop.
 
-`npm run soak` drives the engine on a fake clock, and `npm run soak:web` drives
-real Chrome over a virtual audio device (see [soak-harness.md](soak-harness.md)).
-Run those first - they're cheaper than you are. What's left below is what they
-structurally cannot reach: the desktop Tauri shell, permission refusals, real
-speakers and real microphones, and phones.
+`scripts/soak.sh` drives the engine on a fake clock, and `scripts/soak-web.sh`
+drives real Chrome over a virtual audio device (see
+[soak-harness.md](soak-harness.md)). Run those first - they're cheaper than you
+are. What's left below is what they structurally cannot reach: the desktop
+Tauri shell, permission refusals, real speakers and real microphones, and
+phones.
 
 Related: [pre-release-checklist.md](pre-release-checklist.md) is docs/copy drift,
 not behaviour. [mobile-device-validation.md](mobile-device-validation.md) is the
@@ -21,7 +22,7 @@ per-device STT/TTS quality matrix.
 
 ```bash
 npm run typecheck && npm test && npm run ui:build && npm run test:server
-npm run soak:web          # needs the BlackHole device; see soak-harness.md
+scripts/soak-web.sh          # needs the BlackHole device; see soak-harness.md
 ```
 
 If any of those fail, stop and fix those first.
@@ -87,7 +88,7 @@ Failure states, in a dev build, via `?nomic=` (see `ui/src/mic-check.ts`):
 
 ## 2. Browser
 
-`npm run web:dev`, then <http://localhost:4649>.
+`scripts/web-dev.sh`, then <http://localhost:4649>.
 
 - [ ] **Chrome**: a session runs on Web Speech. Interim results should refine in
       place, not concatenate into stutter.
@@ -112,7 +113,7 @@ Failure states, in a dev build, via `?nomic=` (see `ui/src/mic-check.ts`):
 
 ### Voice on the setup screen
 
-Scripted through the real UI (`node ts/scripts/voice-loop-check.mjs`) and
+Scripted through the real UI (`scripts/check-voice-loop.sh`) and
 never run with a microphone and a speaker in a room. That is what these are
 for. `dev-docs/voice-commands.md` ("Voice on the setup screen") says how it is
 meant to work.
@@ -129,8 +130,8 @@ meant to work.
 - [ ] **The sheet below, read aloud**, once per recognizer you care about
       (local Whisper, aloud cloud, the phone's own). Note what was misheard:
       what you said and what showed above Begin, or that nothing happened.
-      Those notes are the corpus `npm run jev:setup` and `HEARD_AS` in
-      `setup-command.ts` are waiting for.
+      Those notes are the corpus `scripts/score-setup-judge.sh` and `HEARD_AS`
+      in `setup-command.ts` are waiting for.
 - [ ] **A television or a conversation in the room, five minutes.** Count
       settings changed and sessions begun. Sessions begun should be zero. On
       hosted recognition the mic should be closed by itself at two minutes if
