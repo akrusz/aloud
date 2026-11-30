@@ -9,11 +9,24 @@
  *   npm run clips:check                  # exit 1 if any clip is missing, stale or ends in long silence (pre-release)
  *   npm run clips:render -- --trim       # cut the silence after each clip's voice, from the files; no provider calls
  *   npm run clips:render -- --voice Harper --only mode-noting,timer-off --force --yes
+ *   npm run clips:render -- --voice Harper --only preview-en --force --yes   # a new take of her voice-picker preview
  *
  * Flags: --voice <name>[,<name>], --only <line-id>[,<line-id>], --force
  * (re-render current clips too), --yes (without it a run prints the estimate
- * and stops before spending), --no-gate (skip the quality gate; no ffmpeg),
- * --trim (a run of its own, like --check and --dry-run).
+ * and stops before spending), --no-gate (skip the quality gate; no ffmpeg;
+ * setup lines only), --trim (a run of its own, like --check and --dry-run).
+ *
+ * PREVIEWS. The same run renders each house voice's voice-picker preview
+ * (PREVIEW_PHRASE, providers/preview-clips.ts) in every language the picker
+ * offers it in, as line ids `preview-en` and `preview-zh` (`--only preview`
+ * is both), into server/preview-clips/ with its own manifest there. The
+ * server's preview route serves them, so they ship with the server, not the
+ * UI. A preview is synthesized at the app's default speed
+ * (STORED_PREVIEW_RATE), kept at the provider's bitrate, and named by a hash
+ * of the phrase and everything about the voice that shapes it
+ * (previewClipFile), which is also how the route finds it: a stale preview
+ * is never served. Its length is checked against the voice's setup clips
+ * only in the voice's own language.
  *
  * Cheap to re-run: a clip whose manifest entry has the line's current text,
  * whose file name carries the current (text, voice id, style, gain) hash and
@@ -57,7 +70,14 @@ import { loadConfig } from '../src/config.js';
 import { ttsRateFor } from '../src/pricing/providers.js';
 import { withGain } from '../src/providers/mp3-gain.js';
 import { TtsUpstreamError, isProviderAccountFailure } from '../src/providers/tts.js';
-import { CURATED_VOICES, resolveVoice, type ResolvedVoice } from '../src/providers/voice-catalog.js';
+import { CURATED_VOICES, resolveVoice, type CuratedVoice, type ResolvedVoice } from '../src/providers/voice-catalog.js';
+import {
+    PREVIEW_CLIPS_DIR,
+    STORED_PREVIEW_RATE,
+    previewClipFile,
+    previewPhrase,
+    type PreviewLang,
+} from '../src/providers/preview-clips.js';
 import { billedCharsFor, synthFor } from '../src/routes/tts.js';
 import { GATE, analyzePcm, clipFaults, secondsPerCharNorm, wordCount, type ClipAnalysis } from './voice-clips/analysis.js';
 import { capPauses, findPauses } from './voice-clips/cadence.js';
@@ -79,6 +99,26 @@ import {
 const UI_DIR = resolve(import.meta.dirname, '..', '..', 'ui');
 const CLIPS_DIR = resolve(UI_DIR, 'public', 'voice-clips');
 const MANIFEST_PATH = resolve(UI_DIR, 'src', 'voice-clips.json');
+const PREVIEW_MANIFEST_PATH = resolve(PREVIEW_CLIPS_DIR, 'manifest.json');
+
+const PREVIEW_LINE_IDS = ['preview-en', 'preview-zh'] as const;
+const previewLang = (lineId: string): PreviewLang => (lineId === 'preview-zh' ? 'zh' : 'en');
+
+/** A set of clips a run renders: the setup lines, which the UI ships, or the
+ *  voice-picker previews, which the server serves. */
+interface ClipSet {
+    name: string;
+    dir: string;
+    manifestPath: string;
+    manifest: ClipManifest;
+    /** Entries the run drops from the manifest, and why. */
+    removed: string[];
+    /** The speed its clips are synthesized at. */
+    rate: number;
+    bitrate: string;
+}
+
+type Target = ClipTarget & { set: ClipSet };
 
 const MAX_ATTEMPTS = 4;
 /** On these voices a long line's pauses vary more from take to take than
@@ -161,40 +201,47 @@ function fail(message: string): never {
 // Manifest and files
 // ---------------------------------------------------------------------------
 
-function readManifest(): ClipManifest {
-    if (!existsSync(MANIFEST_PATH)) {
-        // The UI imports the manifest, so it must exist even before a render.
-        writeFileSync(MANIFEST_PATH, serializeManifest(emptyManifest()));
-        console.log(`Created an empty ${rel(MANIFEST_PATH)}.`);
+/** `create`: write an empty one when there is none (the UI imports the setup
+ *  manifest, so it must exist even before a render). */
+function readManifest(path: string, create: boolean): ClipManifest {
+    if (!existsSync(path)) {
+        if (!create) return emptyManifest();
+        writeFileSync(path, serializeManifest(emptyManifest()));
+        console.log(`Created an empty ${rel(path)}.`);
         return emptyManifest();
     }
     let parsed: unknown;
     try {
-        parsed = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'));
+        parsed = JSON.parse(readFileSync(path, 'utf8'));
     } catch (err) {
-        fail(`${rel(MANIFEST_PATH)} is not valid JSON (${String(err)}); fix it or delete it to start over`);
+        fail(`${rel(path)} is not valid JSON (${String(err)}); fix it or delete it to start over`);
     }
     const voices = (parsed as { voices?: unknown } | null)?.voices;
-    if (!voices || typeof voices !== 'object') fail(`${rel(MANIFEST_PATH)} has no "voices" object`);
+    if (!voices || typeof voices !== 'object') fail(`${rel(path)} has no "voices" object`);
     return parsed as ClipManifest;
 }
 
-function clipPath(file: string): string {
-    return resolve(CLIPS_DIR, file);
+function saveManifest(set: ClipSet): void {
+    mkdirSync(dirname(set.manifestPath), { recursive: true });
+    writeFileSync(set.manifestPath, serializeManifest(set.manifest));
 }
 
-function clipsOnDisk(): string[] {
-    if (!existsSync(CLIPS_DIR)) return [];
-    return readdirSync(CLIPS_DIR, { recursive: true, encoding: 'utf8' })
+function clipPath(set: ClipSet, file: string): string {
+    return resolve(set.dir, file);
+}
+
+function clipsOnDisk(set: ClipSet): string[] {
+    if (!existsSync(set.dir)) return [];
+    return readdirSync(set.dir, { recursive: true, encoding: 'utf8' })
         .filter((f) => f.endsWith('.mp3'))
         .map((f) => f.split(sep).join('/'))
         .sort();
 }
 
-function deleteClip(file: string): void {
-    rmSync(clipPath(file), { force: true });
-    // Drop directories the delete emptied, up to (not including) CLIPS_DIR.
-    for (let dir = dirname(clipPath(file)); dir.startsWith(CLIPS_DIR + sep); dir = dirname(dir)) {
+function deleteClip(set: ClipSet, file: string): void {
+    rmSync(clipPath(set, file), { force: true });
+    // Drop directories the delete emptied, up to (not including) the set's own.
+    for (let dir = dirname(clipPath(set, file)); dir.startsWith(set.dir + sep); dir = dirname(dir)) {
         try {
             rmdirSync(dir);
         } catch {
@@ -279,19 +326,23 @@ function levelGain(ffmpeg: string, pcm: Float32Array, target: number): number | 
     return Math.round(Math.min(CLIP_GAIN_DB[1], Math.max(CLIP_GAIN_DB[0], target - lufs)) * 10) / 10;
 }
 
-function encodeClip(ffmpeg: string, pcm: Float32Array, gainDb = 0): Uint8Array {
+/** A preview is one clip per voice and language on the server, and the voice's
+ *  first impression, so it keeps the provider's bitrate. */
+const PREVIEW_BITRATE = '96k';
+
+function encodeClip(ffmpeg: string, pcm: Float32Array, gainDb = 0, bitrate = CLIP_BITRATE): Uint8Array {
     const level = gainDb ? ['-af', `volume=${gainDb}dB,alimiter=limit=${CLIP_PEAK}:level=false:latency=true`] : [];
     return execFileSync(
         ffmpeg,
-        ['-v', 'error', ...PCM_IN, ...level, '-codec:a', 'libmp3lame', '-b:a', CLIP_BITRATE, '-f', 'mp3', 'pipe:1'],
+        ['-v', 'error', ...PCM_IN, ...level, '-codec:a', 'libmp3lame', '-b:a', bitrate, '-f', 'mp3', 'pipe:1'],
         { input: Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength), maxBuffer: 64 * 1024 * 1024 }
     );
 }
 
 /** The clip at `from` moved by its gain change, or null when withGain can't
  *  walk it (the line is synthesized again instead). */
-function relevelled(from: { file: string; deltaDb: number }): Uint8Array | null {
-    const bytes = new Uint8Array(readFileSync(clipPath(from.file)));
+function relevelled(set: ClipSet, from: { file: string; deltaDb: number }): Uint8Array | null {
+    const bytes = new Uint8Array(readFileSync(clipPath(set, from.file)));
     // A levelled clip is already where it belongs: only its name changes.
     if (from.deltaDb === 0) return bytes;
     const moved = withGain(bytes, from.deltaDb);
@@ -299,26 +350,30 @@ function relevelled(from: { file: string; deltaDb: number }): Uint8Array | null 
 }
 
 /** The clips on disk with more silence after the voice than TAIL.maxS. */
-function longTails(ffmpeg: string, targets: readonly ClipTarget[]): { target: ClipTarget; silenceS: number }[] {
+function longTails(ffmpeg: string, targets: readonly Target[]): { target: Target; silenceS: number }[] {
     return targets
-        .map((target) => ({ target, silenceS: trailingSilenceS(decodeMp3(ffmpeg, readFileSync(clipPath(target.file))), DECODE_RATE) }))
+        .map((target) => ({
+            target,
+            silenceS: trailingSilenceS(decodeMp3(ffmpeg, readFileSync(clipPath(target.set, target.file))), DECODE_RATE),
+        }))
         .filter((t) => t.silenceS > TAIL.maxS);
 }
 
 /** Each clip on disk cut to TAIL.keepS after its voice, on whole frames, or
  *  re-encoded where the stream can't be walked and runs long. The file keeps
  *  its name, which hashes what was rendered, not the bytes. */
-function trimOnDisk(ffmpeg: string, targets: readonly ClipTarget[]): void {
+function trimOnDisk(ffmpeg: string, targets: readonly Target[]): void {
     let trimmed = 0;
     for (const target of targets) {
-        const bytes = withoutHeader(new Uint8Array(readFileSync(clipPath(target.file))));
+        const path = clipPath(target.set, target.file);
+        const bytes = withoutHeader(new Uint8Array(readFileSync(path)));
         const pcm = decodeMp3(ffmpeg, bytes);
         const end = soundEndS(pcm, DECODE_RATE);
         const before = pcm.length / DECODE_RATE - end;
         const cut = cutMp3Tail(bytes, end);
-        const out = cut ?? (before > TAIL.maxS ? encodeClip(ffmpeg, trimTail(pcm, DECODE_RATE)) : bytes);
+        const out = cut ?? (before > TAIL.maxS ? encodeClip(ffmpeg, trimTail(pcm, DECODE_RATE), 0, target.set.bitrate) : bytes);
         if (out === bytes) continue;
-        writeFileSync(clipPath(target.file), out);
+        writeFileSync(path, out);
         const after = trailingSilenceS(decodeMp3(ffmpeg, out), DECODE_RATE);
         console.log(`  ${label(target).padEnd(32)} ${before.toFixed(2)}s -> ${after.toFixed(2)}s${cut ? '' : ' (re-encoded)'}`);
         trimmed++;
@@ -333,10 +388,10 @@ function isTransient(err: unknown): boolean {
     return err.status === null || err.status === 429 || err.status >= 500;
 }
 
-async function synthWithRetry(synth: SynthFn, text: string): Promise<Uint8Array> {
+async function synthWithRetry(synth: SynthFn, text: string, rate: number): Promise<Uint8Array> {
     for (let attempt = 0; ; attempt++) {
         try {
-            return await synth(text, 1);
+            return await synth(text, rate);
         } catch (err) {
             if (attempt >= 2 || !isTransient(err)) throw err;
             await new Promise((r) => setTimeout(r, 1500 * 2 ** attempt));
@@ -354,7 +409,7 @@ interface Attempt {
 }
 
 interface Job {
-    target: ClipTarget;
+    target: Target;
     resolved: ResolvedVoice;
     synth: SynthFn;
     billedChars: number;
@@ -400,12 +455,12 @@ function money(n: number): string {
 }
 
 /** Billed characters and dollars per voice, one attempt per clip. */
-function printEstimate(jobs: readonly { target: ClipTarget; resolved: ResolvedVoice }[]): void {
+function printEstimate(jobs: readonly { target: Target; resolved: ResolvedVoice }[]): void {
     const byVoice = new Map<string, { count: number; chars: number; usd: number }>();
     let worst = 0;
     for (const { target, resolved } of jobs) {
         const row = byVoice.get(target.voice.name) ?? { count: 0, chars: 0, usd: 0 };
-        const once = billedCharsFor(resolved, target.text, 1);
+        const once = billedCharsFor(resolved, target.text, target.set.rate);
         const chars = once * (isLongLine(target.text) ? LONG_LINE_TAKES : 1);
         row.count++;
         row.chars += chars;
@@ -453,48 +508,86 @@ async function main(): Promise<void> {
         if (!v) fail(`"${name}" is not a house voice; house voices: ${allVoices.map((h) => h.name).join(', ')}`);
         return v.name;
     });
-    for (const id of args.only ?? []) {
-        if (!(SETUP_LINE_IDS as readonly string[]).includes(id)) fail(`"${id}" is not a line id in setup-lines.ts`);
+    const only = args.only?.flatMap((id) => (id === 'preview' ? [...PREVIEW_LINE_IDS] : [id]));
+    for (const id of only ?? []) {
+        if (!(SETUP_LINE_IDS as readonly string[]).includes(id) && !(PREVIEW_LINE_IDS as readonly string[]).includes(id))
+            fail(`"${id}" is not a line id in setup-lines.ts, nor ${PREVIEW_LINE_IDS.join(', ')} or preview`);
     }
     const voices = wanted ? allVoices.filter((v) => wanted.includes(v.name)) : allVoices;
-    const lineIds = args.only ? SETUP_LINE_IDS.filter((id) => args.only!.includes(id)) : SETUP_LINE_IDS;
+    const lineIds = only ? SETUP_LINE_IDS.filter((id) => only.includes(id)) : SETUP_LINE_IDS;
+    const previewIds = only ? PREVIEW_LINE_IDS.filter((id) => only.includes(id)) : PREVIEW_LINE_IDS;
     const textFor = (voice: HouseVoice, id: string) => setupLineText(id as SetupLineId, voice.language, { name: voice.name });
+    const curatedVoice = (name: string): CuratedVoice => CURATED_VOICES.find((v) => v.name === name)!;
+    const previewFile = (voice: HouseVoice, id: string) => previewClipFile(curatedVoice(voice.name), previewLang(id));
 
-    const pruned = pruneManifest(readManifest(), allVoices, SETUP_LINE_IDS);
-    const manifest = pruned.manifest;
-    for (const v of voices) manifest.voices[v.name] ??= { ...voiceDetails(v), clips: {} };
-    const targets = planClips(voices, lineIds, textFor, manifest, (f) => existsSync(clipPath(f)));
+    const setOf = (name: string, dir: string, manifestPath: string, ids: readonly string[], rate: number, bitrate: string, create: boolean): ClipSet => {
+        const pruned = pruneManifest(readManifest(manifestPath, create), allVoices, ids);
+        return { name, dir, manifestPath, manifest: pruned.manifest, removed: pruned.removed, rate, bitrate };
+    };
+    const setup = setOf('Setup clips', CLIPS_DIR, MANIFEST_PATH, SETUP_LINE_IDS, 1, CLIP_BITRATE, true);
+    const previews = setOf('Preview clips', PREVIEW_CLIPS_DIR, PREVIEW_MANIFEST_PATH, PREVIEW_LINE_IDS, STORED_PREVIEW_RATE, PREVIEW_BITRATE, false);
+    // A language the picker no longer offers a voice in leaves its entry behind.
+    for (const [name, entry] of Object.entries(previews.manifest.voices)) {
+        for (const id of Object.keys(entry.clips)) {
+            const voice = allVoices.find((v) => v.name === name);
+            if (voice && previewFile(voice, id)) continue;
+            delete entry.clips[id];
+            previews.removed.push(`${name}/${id} (not offered in that language)`);
+        }
+    }
+    const sets = [setup, previews];
+    for (const v of voices) for (const set of sets) set.manifest.voices[v.name] ??= { ...voiceDetails(v), clips: {} };
+
+    const plan = (): Target[] => [
+        ...planClips(voices, lineIds, textFor, setup.manifest, (f) => existsSync(clipPath(setup, f))).map((t) => ({ ...t, set: setup })),
+        ...planClips(voices, previewIds, (v, id) => previewPhrase(previewLang(id)), previews.manifest, (f) => existsSync(clipPath(previews, f)), previewFile).map(
+            (t) => ({ ...t, set: previews })
+        ),
+    ];
+    const isSuspect = (t: Target) => Boolean(t.set.manifest.voices[t.voice.name]?.clips[t.lineId]?.suspect);
+    const targets = plan();
     const pending = targets.filter((t) => t.status !== 'current');
-    const suspects = targets.filter((t) => manifest.voices[t.voice.name]?.clips[t.lineId]?.suspect);
+    const suspects = targets.filter(isSuspect);
+    const languageOf = (t: Target) => (t.set === previews ? previewLang(t.lineId) : t.voice.language);
 
-    const scope = `${voices.length} voice${voices.length === 1 ? '' : 's'} x ${lineIds.length} line${lineIds.length === 1 ? '' : 's'}`;
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const scopeOf = (set: ClipSet) =>
+        set === setup ? `${plural(voices.length, 'voice')} x ${plural(lineIds.length, 'line')}` : plural(targets.filter((t) => t.set === set).length, 'clip');
+    const scope = sets.map((set) => `${set.name.toLowerCase()}: ${scopeOf(set)}`).join('; ');
 
     if (args.check) {
-        const orphans = orphanFiles(manifest, clipsOnDisk());
         const ffmpeg = findFfmpeg();
-        const tails = ffmpeg ? longTails(ffmpeg, targets.filter((t) => t.status === 'current')) : [];
-        const problems = pending.length + pruned.removed.length + orphans.length;
-        const status = [
-            pending.length ? `${pending.length} missing or stale` : 'all current',
-            ...(tails.length ? [`${tails.length} with over ${TAIL.maxS}s of silence after the voice`] : []),
-        ];
-        console.log(`Setup clips (${scope}): ${status.join(', ')}.`);
-        for (const t of pending) console.log(`  ${t.status.padEnd(7)} ${label(t).padEnd(32)} ${t.why}`);
-        for (const r of pruned.removed) console.log(`  extra   ${r}`);
-        for (const f of orphans) console.log(`  orphan  ${f}`);
-        for (const { target, silenceS } of tails) console.log(`  tail    ${label(target).padEnd(32)} ${silenceS.toFixed(2)}s`);
+        let problems = 0;
+        let tailCount = 0;
+        for (const set of sets) {
+            const mine = targets.filter((t) => t.set === set);
+            const stale = mine.filter((t) => t.status !== 'current');
+            const orphans = orphanFiles(set.manifest, clipsOnDisk(set));
+            const tails = ffmpeg ? longTails(ffmpeg, mine.filter((t) => t.status === 'current')) : [];
+            problems += stale.length + set.removed.length + orphans.length;
+            tailCount += tails.length;
+            const status = [
+                stale.length ? `${stale.length} missing or stale` : 'all current',
+                ...(tails.length ? [`${tails.length} with over ${TAIL.maxS}s of silence after the voice`] : []),
+            ];
+            console.log(`${set.name} (${scopeOf(set)}): ${status.join(', ')}.`);
+            for (const t of stale) console.log(`  ${t.status.padEnd(7)} ${label(t).padEnd(32)} ${t.why}`);
+            for (const r of set.removed) console.log(`  extra   ${r}`);
+            for (const f of orphans) console.log(`  orphan  ${rel(clipPath(set, f))}`);
+            for (const { target, silenceS } of tails) console.log(`  tail    ${label(target).padEnd(32)} ${silenceS.toFixed(2)}s`);
+        }
         if (!ffmpeg) console.log('  (no ffmpeg: the silence after each voice was not checked)');
-        printSuspects(suspects, manifest);
+        printSuspects(suspects);
         if (problems) console.log('\nFix with: npm run clips:render:yes');
-        if (tails.length) console.log('\nTrim with: npm run clips:render -- --trim (from the files, no cost)');
-        if (problems || tails.length) process.exit(1);
+        if (tailCount) console.log('\nTrim with: npm run clips:render -- --trim (from the files, no cost)');
+        if (problems || tailCount) process.exit(1);
         return;
     }
 
     if (args.trim) {
         const ffmpeg = findFfmpeg();
         if (!ffmpeg) fail('ffmpeg not found (brew install ffmpeg); --trim decodes each clip to find where its voice ends.');
-        console.log(`Setup clips (${scope}): the silence after each voice cut to ${TAIL.keepS}s, from the files.`);
+        console.log(`Clips (${scope}): the silence after each voice cut to ${TAIL.keepS}s, from the files.`);
         trimOnDisk(ffmpeg, targets.filter((t) => t.status === 'current'));
         return;
     }
@@ -502,13 +595,15 @@ async function main(): Promise<void> {
     const toRender = args.force ? targets : pending;
     // A clip whose only change is the voice's gain is moved from its own file:
     // the same take, no synthesis. --force asks for new takes instead.
-    const relevels: { target: ClipTarget; bytes: Uint8Array }[] = [];
-    const toSynth: ClipTarget[] = [];
+    const relevels: { target: Target; bytes: Uint8Array }[] = [];
+    const toSynth: Target[] = [];
     for (const target of toRender) {
-        const bytes = !args.force && target.from ? relevelled(target.from) : null;
+        const bytes = !args.force && target.from ? relevelled(target.set, target.from) : null;
         if (bytes) relevels.push({ target, bytes });
         else toSynth.push(target);
     }
+    if (!args.gate && toSynth.some((t) => t.set === previews))
+        fail('--no-gate is for setup lines: a preview is always gated and levelled. Leave it out, or --only setup line ids.');
     loadServerEnv();
     const config = loadConfig();
     const jobs: Job[] = [];
@@ -520,13 +615,13 @@ async function main(): Promise<void> {
             target,
             resolved,
             synth: synth ?? (() => Promise.reject(new Error('dry run'))),
-            billedChars: billedCharsFor(resolved, target.text, 1),
+            billedChars: billedCharsFor(resolved, target.text, target.set.rate),
             attempts: [],
         });
     }
 
     console.log(
-        `Setup clips (${scope}): ${jobs.length} to render, ${relevels.length} to re-level, ${targets.length - pending.length} current` +
+        `Clips (${scope}): ${jobs.length} to render, ${relevels.length} to re-level, ${targets.length - pending.length} current` +
             (args.force ? ' (forced)' : '') +
             '.'
     );
@@ -535,10 +630,12 @@ async function main(): Promise<void> {
         for (const j of jobs)
             console.log(`  ${label(j.target).padEnd(32)} ${(args.force && j.target.status === 'current' ? 'forced' : `${j.target.status}: ${j.target.why}`).padEnd(36)} ${String(j.billedChars).padStart(4)}c  ${JSON.stringify(j.target.text)}`);
         for (const { target } of relevels) console.log(`  ${label(target).padEnd(32)} relevel: ${target.why} (from its file, free)`);
-        for (const r of pruned.removed) console.log(`  would drop ${r}`);
-        for (const f of orphanFiles(manifest, clipsOnDisk())) console.log(`  would delete ${f}`);
+        for (const set of sets) {
+            for (const r of set.removed) console.log(`  would drop ${r}`);
+            for (const f of orphanFiles(set.manifest, clipsOnDisk(set))) console.log(`  would delete ${rel(clipPath(set, f))}`);
+        }
         if (jobs.length) printEstimate(jobs);
-        printSuspects(suspects, manifest);
+        printSuspects(suspects);
         return;
     }
 
@@ -554,7 +651,7 @@ async function main(): Promise<void> {
     const ffmpeg = jobs.length && args.gate ? findFfmpeg() : null;
     if (jobs.length && args.gate && !ffmpeg)
         fail('ffmpeg not found (brew install ffmpeg); the quality gate decodes every clip. --no-gate renders without it.');
-    const hearable = (t: ClipTarget) => t.voice.language === 'en' && words(t.text).length >= MIN_HEARD_WORDS;
+    const hearable = (t: Target) => languageOf(t) === 'en' && words(t.text).length >= MIN_HEARD_WORDS;
     const whisper = ffmpeg && jobs.some((j) => hearable(j.target)) ? findWhisper() : null;
     if (ffmpeg && !whisper && jobs.some((j) => hearable(j.target)))
         console.log(
@@ -563,20 +660,20 @@ async function main(): Promise<void> {
         );
 
     const billed = new Map<string, { chars: number; usd: number }>();
-    const save = () => writeFileSync(MANIFEST_PATH, serializeManifest(manifest));
 
     if (relevels.length) {
         console.log('\nRe-levelling:');
         for (const { target, bytes } of relevels) {
-            mkdirSync(dirname(clipPath(target.file)), { recursive: true });
-            writeFileSync(clipPath(target.file), bytes);
+            const { manifest } = target.set;
+            mkdirSync(dirname(clipPath(target.set, target.file)), { recursive: true });
+            writeFileSync(clipPath(target.set, target.file), bytes);
             const entry: ClipEntry = { ...manifest.voices[target.voice.name]!.clips[target.lineId]!, file: target.file };
             delete entry.gainDb;
             if (target.voice.gainDb) entry.gainDb = target.voice.gainDb;
             manifest.voices[target.voice.name]!.clips[target.lineId] = entry;
             console.log(`  ${label(target).padEnd(32)} ${target.why}`);
         }
-        save();
+        for (const set of new Set(relevels.map((r) => r.target.set))) saveManifest(set);
     }
 
     const run = async (job: Job, norm: number | null) => {
@@ -587,7 +684,7 @@ async function main(): Promise<void> {
             if (job.attempts.length >= MAX_ATTEMPTS) return;
             let bytes: Uint8Array;
             try {
-                bytes = await synthWithRetry(job.synth, target.text);
+                bytes = await synthWithRetry(job.synth, target.text, target.set.rate);
             } catch (err) {
                 job.error = String(err).slice(0, 200);
                 console.log(`  ${label(target).padEnd(32)} FAILED: ${job.error}`);
@@ -627,22 +724,24 @@ async function main(): Promise<void> {
         const best = bestAttempt(job, norm);
         if (!best) return;
         const { target } = job;
-        mkdirSync(dirname(clipPath(target.file)), { recursive: true });
+        const { set } = target;
+        mkdirSync(dirname(clipPath(set, target.file)), { recursive: true });
         const pcm = ffmpeg ? capPauses(decodeMp3(ffmpeg, best.bytes), DECODE_RATE, target.text) : null;
         const gain = ffmpeg && pcm ? levelGain(ffmpeg, pcm, target.voice.sessionLufs ?? CLIP_LUFS) : null;
         writeFileSync(
-            clipPath(target.file),
-            ffmpeg && pcm ? encodeClip(ffmpeg, trimTail(pcm, DECODE_RATE, gain ?? 0), gain ?? 0) : best.bytes
+            clipPath(set, target.file),
+            ffmpeg && pcm ? encodeClip(ffmpeg, trimTail(pcm, DECODE_RATE, gain ?? 0), gain ?? 0, set.bitrate) : best.bytes
         );
         const faults = faultsOf(best, target.text, norm);
-        manifest.voices[target.voice.name]!.clips[target.lineId] = {
+        set.manifest.voices[target.voice.name]!.clips[target.lineId] = {
             file: target.file,
             text: target.text,
-            ...(target.voice.gainDb ? { gainDb: target.voice.gainDb } : {}),
+            // A preview's name leaves the gain out (previewClipFile), so it would go stale here.
+            ...(target.voice.gainDb && set === setup ? { gainDb: target.voice.gainDb } : {}),
             ...(gain !== null ? { levelled: true as const } : {}),
             ...(faults.length ? { suspect: true as const, suspectReason: faults.join('; ') } : {}),
         };
-        save();
+        saveManifest(set);
     };
 
     if (jobs.length) {
@@ -653,18 +752,28 @@ async function main(): Promise<void> {
         });
     }
 
+    // A preview's length is judged by its voice's setup clips only in their
+    // language, scaled from the rate 1 they are synthesized at (a voice with
+    // a style ignores the rate).
+    const normFor = (job: Job, norm: number): number | null => {
+        const { target } = job;
+        if (target.set === setup) return norm;
+        if (previewLang(target.lineId) !== target.voice.language) return null;
+        return curatedVoice(target.voice.name).style ? norm : norm / previews.rate;
+    };
+
     // Second pass: each voice's length norm from its whole set on disk, then
     // re-roll the new clips that run long against it.
     if (ffmpeg) {
         for (const voice of voices) {
             const mine = jobs.filter((j) => j.target.voice.name === voice.name && j.attempts.length);
             if (!mine.length) continue;
-            const clips = Object.entries(manifest.voices[voice.name]!.clips)
-                .filter(([, c]) => !c.suspect && existsSync(clipPath(c.file)))
+            const clips = Object.entries(setup.manifest.voices[voice.name]!.clips)
+                .filter(([, c]) => !c.suspect && existsSync(clipPath(setup, c.file)))
                 .map(([lineId, c]) => {
-                    const job = mine.find((j) => j.target.lineId === lineId);
+                    const job = mine.find((j) => j.target.set === setup && j.target.lineId === lineId);
                     const analysis = job ? bestAttempt(job, null)?.analysis : undefined;
-                    const voicedS = (analysis ?? analyzePcm(decodeMp3(ffmpeg, readFileSync(clipPath(c.file))), DECODE_RATE)).voicedS;
+                    const voicedS = (analysis ?? analyzePcm(decodeMp3(ffmpeg, readFileSync(clipPath(setup, c.file))), DECODE_RATE)).voicedS;
                     return { voicedS, text: c.text };
                 });
             const norm = secondsPerCharNorm(clips);
@@ -676,24 +785,29 @@ async function main(): Promise<void> {
                 continue;
             }
             console.log(`\n${voice.name}: ${(norm * 1000).toFixed(0)}ms of voice per spoken character across ${clips.length} clips.`);
-            await pool(mine, CONCURRENCY, async (job) => {
-                await run(job, norm);
-                finalize(job, norm);
-            });
+            await pool(
+                mine.filter((job) => normFor(job, norm) !== null),
+                CONCURRENCY,
+                async (job) => {
+                    await run(job, normFor(job, norm));
+                    finalize(job, normFor(job, norm));
+                }
+            );
         }
     }
 
-    const finalManifest = pruneManifest(manifest, allVoices, SETUP_LINE_IDS).manifest;
-    writeFileSync(MANIFEST_PATH, serializeManifest(finalManifest));
-    for (const r of pruned.removed) console.log(`Dropped ${r}.`);
-    for (const f of orphanFiles(finalManifest, clipsOnDisk())) {
-        deleteClip(f);
-        console.log(`Deleted ${f}.`);
+    for (const set of sets) {
+        set.manifest = pruneManifest(set.manifest, allVoices, set === setup ? SETUP_LINE_IDS : PREVIEW_LINE_IDS).manifest;
+        saveManifest(set);
+        for (const r of set.removed) console.log(`Dropped ${r}.`);
+        for (const f of orphanFiles(set.manifest, clipsOnDisk(set))) {
+            deleteClip(set, f);
+            console.log(`Deleted ${rel(clipPath(set, f))}.`);
+        }
     }
 
     const failed = jobs.filter((j) => j.error && !j.attempts.length);
-    const finalTargets = planClips(voices, lineIds, textFor, finalManifest, (f) => existsSync(clipPath(f)));
-    printSuspects(finalTargets.filter((t) => finalManifest.voices[t.voice.name]?.clips[t.lineId]?.suspect), finalManifest);
+    printSuspects(plan().filter(isSuspect));
     console.log('\nBilled:');
     let total = { chars: 0, usd: 0 };
     for (const [name, row] of billed) {
@@ -707,13 +821,13 @@ async function main(): Promise<void> {
     }
 }
 
-function printSuspects(suspects: readonly ClipTarget[], manifest: ClipManifest): void {
+function printSuspects(suspects: readonly Target[]): void {
     if (!suspects.length) return;
     console.log(`\nSuspect clips, listen to these (${suspects.length}):`);
     const byVoice = new Map<string, string[]>();
     for (const t of suspects) {
-        const clip = manifest.voices[t.voice.name]?.clips[t.lineId];
-        console.log(`  ${label(t).padEnd(32)} ui/public/voice-clips/${clip?.file}  ${clip?.suspectReason ?? ''}`);
+        const clip = t.set.manifest.voices[t.voice.name]?.clips[t.lineId];
+        console.log(`  ${label(t).padEnd(32)} ${clip ? rel(clipPath(t.set, clip.file)) : ''}  ${clip?.suspectReason ?? ''}`);
         byVoice.set(t.voice.name, [...(byVoice.get(t.voice.name) ?? []), t.lineId]);
     }
     console.log('Re-roll them with:');

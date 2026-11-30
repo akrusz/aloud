@@ -223,7 +223,12 @@ check each of these still reflects reality:
   after changing which voices are flagged `house` in `voice-catalog.ts`, or a
   house voice's `gainDb` (the render re-levels its clips from their files,
   free; until it runs and the server deploys, the setup screen and the
-  session play that voice at different levels).
+  session play that voice at different levels). The same run renders the
+  house voices' voice-picker previews into `server/preview-clips/`
+  ([ts-server.md](ts-server.md#hosted-voices--auditioning-new-ones)): a
+  changed preview phrase or house voice (id, style, lead, pace, levels)
+  leaves its preview stale, played live until it is rendered, heard and
+  deployed with the server.
 - **Changed when the mic listens** (e.g. voice control opening it on setup,
   before a session) → the iOS mic purpose string in `ios/App/App/Info.plist`
   (`NSMicrophoneUsageDescription`, today "to hear what you say", with no

@@ -72,6 +72,10 @@ export interface Deps {
      *  live until index.ts's hourly sweep proves otherwise; tests never sweep,
      *  so they see the full allowlist unless they stub this. */
     liveness: ModelLiveness;
+    /** Where the voice preview's stored takes are read from; absent is
+     *  PREVIEW_CLIPS_DIR (providers/preview-clips.ts). Tests point it
+     *  elsewhere. */
+    previewClipsDir?: string;
 }
 
 export interface BuildDepsOptions {

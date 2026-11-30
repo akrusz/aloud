@@ -1,4 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { loadConfig } from '../src/config.js';
 import { buildDeps } from '../src/deps.js';
 import { createApp } from '../src/app.js';
@@ -8,7 +11,8 @@ import { priceTtsChars } from '../src/pricing/meter.js';
 import { previewRate } from '../src/routes/tts.js';
 import { AZURE_LEAD_SILENCE_MP3 } from '../src/providers/mp3-lead-silence.js';
 import { SENTENCE_MARKS, sentenceMarkTimes } from '../src/providers/mp3-marks.js';
-import { resolveVoice } from '../src/providers/voice-catalog.js';
+import { CURATED_VOICES, resolveVoice } from '../src/providers/voice-catalog.js';
+import { STORED_PREVIEW_RATE, previewClipFile } from '../src/providers/preview-clips.js';
 import { concat, run } from './fake-mp3.js';
 
 // MP3 bytes Google would return, base64-encoded as audioContent.
@@ -374,6 +378,10 @@ describe('GET /cloud/v1/tts/preview', () => {
         expect(sent.input.text).toContain('Welcome to aloud');
     });
 
+    it('stores takes at the speed the app defaults to', () => {
+        expect(previewRate('140')).toBe(STORED_PREVIEW_RATE);
+    });
+
     it('400s on a non-curated voice (no free arbitrary synthesis)', async () => {
         const res = await app().request('/cloud/v1/tts/preview?voice=en-US-Chirp3-HD-Achernar');
         expect(res.status).toBe(400);
@@ -384,6 +392,86 @@ describe('GET /cloud/v1/tts/preview', () => {
         const config = loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', ALOUD_FREE_SIGNUP_CREDITS: '20' });
         const a = createApp(buildDeps(config));
         const res = await a.request('/cloud/v1/tts/preview?voice=Leda');
+        expect(res.status).toBe(502);
+    });
+});
+
+describe('GET /cloud/v1/tts/preview: stored takes', () => {
+    const TAKE = new Uint8Array([0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x01]);
+    const ZH_TAKE = new Uint8Array([0xff, 0xf3, 0x84, 0xc4, 0x00, 0x00, 0x02]);
+    const fileOf = (name: string, lang: 'en' | 'zh') => previewClipFile(CURATED_VOICES.find((v) => v.name === name)!, lang)!;
+
+    /** An app reading stored takes from a fresh directory holding `files`. */
+    function storedApp(files: Record<string, Uint8Array | string>) {
+        const dir = mkdtempSync(join(tmpdir(), 'aloud-preview-'));
+        for (const [name, data] of Object.entries(files)) writeFileSync(join(dir, name), data);
+        const deps = buildDeps(loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', GOOGLE_TTS_API_KEY: 'k', AZURE_SPEECH_KEY: 'az-key' }));
+        deps.previewClipsDir = dir;
+        return createApp(deps);
+    }
+
+    it("serves a house voice's stored take at the default speed, with no synthesis", async () => {
+        const a = storedApp({ [fileOf('Harper', 'en')]: TAKE, [fileOf('Xiaoyue', 'zh')]: ZH_TAKE });
+        const res = await a.request('/cloud/v1/tts/preview?voice=Harper&rate=140&lang=en');
+        expect(res.status).toBe(200);
+        expect(res.headers.get('content-type')).toBe('audio/mpeg');
+        expect(res.headers.get('cache-control')).toBe('public, max-age=300');
+        expect(res.headers.get('x-preview-take')).toBe('stored');
+        expect(Array.from(new Uint8Array(await res.arrayBuffer()))).toEqual(Array.from(TAKE));
+        // The same speed sent as a multiplier, and a step that snaps to it.
+        for (const rate of ['0.875', '139']) {
+            const again = await a.request(`/cloud/v1/tts/preview?voice=Harper&rate=${rate}`);
+            expect(again.headers.get('x-preview-take')).toBe('stored');
+        }
+        const zh = await a.request('/cloud/v1/tts/preview?voice=Xiaoyue&rate=140&lang=zh');
+        expect(Array.from(new Uint8Array(await zh.arrayBuffer()))).toEqual(Array.from(ZH_TAKE));
+        expect(azureCalls).toHaveLength(0);
+    });
+
+    it('synthesizes live at any other speed, in a language with no take, and for any other voice', async () => {
+        // Ethan, not Harper: her lead can't be trimmed off the fake MP3, so
+        // each of her live takes is three calls.
+        const a = storedApp({ [fileOf('Ethan', 'en')]: TAKE, [fileOf('Xiaoyue', 'zh')]: ZH_TAKE });
+        const live = async (query: string) => {
+            const res = await a.request(`/cloud/v1/tts/preview?${query}`);
+            expect(res.status).toBe(200);
+            expect(res.headers.get('x-preview-take')).toBe('live');
+        };
+        await live('voice=Ethan&rate=120');
+        // Xiaoyue is offered in Chinese only; asked for English she has no take.
+        await live('voice=Xiaoyue&rate=140');
+        // Not a house voice.
+        await live('voice=Davis&rate=140');
+        expect(azureCalls).toHaveLength(3);
+        expect(azureCalls[0]!.body).toContain('en-US-Ethan:MAI-Voice-2.1-Flash');
+        expect(azureCalls[1]!.body).toContain('Welcome to aloud');
+    });
+
+    it('falls back to live synthesis when the stored take is missing, stale or unreadable', async () => {
+        const a = storedApp({
+            // Named for a voice as it once was: never served.
+            'ethan-zh.00000000.mp3': TAKE,
+            [fileOf('Dahai', 'en')]: 'version https://git-lfs.github.com/spec/v1\n',
+            [fileOf('Dahai', 'zh')]: new Uint8Array(),
+        });
+        for (const query of ['voice=Ethan&rate=140&lang=zh', 'voice=Dahai&rate=140', 'voice=Dahai&rate=140&lang=zh']) {
+            const res = await a.request(`/cloud/v1/tts/preview?${query}`);
+            expect(res.status).toBe(200);
+            expect(res.headers.get('x-preview-take')).toBe('live');
+        }
+        expect(azureCalls).toHaveLength(3);
+        expect(azureCalls[0]!.body).toContain('欢迎来到');
+        // The live take is cached as before.
+        await a.request('/cloud/v1/tts/preview?voice=Dahai&rate=140');
+        expect(azureCalls).toHaveLength(3);
+    });
+
+    it('still refuses a voice whose provider has no key, take or not', async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'aloud-preview-'));
+        writeFileSync(join(dir, fileOf('Harper', 'en')), TAKE);
+        const deps = buildDeps(loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', GOOGLE_TTS_API_KEY: 'k' }));
+        deps.previewClipsDir = dir;
+        const res = await createApp(deps).request('/cloud/v1/tts/preview?voice=Harper&rate=140');
         expect(res.status).toBe(502);
     });
 });

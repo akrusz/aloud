@@ -204,7 +204,7 @@ describe('clip plan', () => {
             ['a', 'current', undefined],
             ['b', 'stale', 'text changed'],
             ['c', 'missing', 'file missing'],
-            ['d', 'stale', 'voice id or style changed'],
+            ['d', 'stale', 'voice changed'],
             ['e', 'missing', 'not rendered'],
         ]);
     });

@@ -141,7 +141,7 @@ backend is the separate `/app/v1` group, also served here in browser dev).
 | `POST /cloud/v1/stt` | session | metered STT: raw mono PCM body (`?format=i16`, or Float32 from older clients) → Whisper (OpenAI by default; `?model=` picks gpt-transcribe, which current clients send for "GPT"), or OpenRouter for `moondream/parakeet-ultra` ("Parakeet", the English default in 2.21.0; later clients no longer offer it alone and send it only for the passes over `HYBRID_GPT_MAX_SEC` of "Hybrid" (listed in developer mode, run for a stored Parakeet pick, not offered in zh), re-sending a pass it refuses with `provider_error` to gpt-transcribe: `stt-picker.ts` `HOSTED_STT`; the server runs every Parakeet request with gpt-transcribe behind it, see Parakeet requests below) and `x-ai/grok-stt-2.0` ("Grok", zh only), each pinned to its host (`providers/stt.ts` `OPENROUTER_STT_MODELS`, needs `OPENROUTER_API_KEY`) → `{text, model, route?, creditsCharged, creditsRemaining}`, `model` being the one that wrote the text; debits by the seconds the provider bills (`sttBilledSeconds`: gpt-transcribe rounds each request up to a whole second; OpenRouter bills the exact second, plus its credit fee via `viaOpenRouter`). An `x-stt-prior` header (the turn's transcript so far, percent-encoded; incremental passes send it) becomes the Whisper backend's prompt (`routes/stt.ts` `sttPrior`): never logged, not sent to the OpenRouter models or to a model that bills prompt text (`sttPromptIsBilled`). `?setup=1` is the setup screen's listening: prompted with core `setupVocabulary`, free while the clip is under `SETUP_MAX_CLIP_SECONDS` and the account has `SETUP_STT_SECONDS_PER_DAY` left (`deps.ts`, with an all-accounts ceiling), else metered as usual; usage rows carry `purpose: 'setup'` ([voice-commands.md](voice-commands.md#the-mic)) |
 | `POST /cloud/v1/tts` | session | metered TTS: `{text,voice?,rate?,marks?}` → the voice's provider (Azure / Google / Inworld) → audio/mpeg; cost in headers, and with `marks` (a whole reply, see Whole replies below) where each marked sentence begins, in `X-Mark-Times`. A synthesis failure is `provider_error` (502), or `provider_unavailable` (503) when the provider refused aloud's own account (`isProviderAccountFailure`), which the app words as "this voice isn't available" rather than "try again" |
 | `POST /cloud/v1/tts/canned` | session | the fixed out-of-credits / paused apology (`{reason,voice?}`; the store apps ask for `insufficient_credits_plain`, the wording with no purchase in it) → audio/mpeg; unmetered, no balance gate, cached per voice |
-| `GET /cloud/v1/tts/preview` | public | a curated voice's fixed preview phrase (`?voice=&rate=`) → audio/mpeg; unmetered, cached per voice and speed step |
+| `GET /cloud/v1/tts/preview` | public | a curated voice's fixed preview phrase (`?voice=&rate=&lang=`) → audio/mpeg; unmetered; a house voice at the default speed plays its stored take, anything else is synthesized once per process per voice, speed step and language (Voice preview below); `X-Preview-Take: stored` or `live` says which |
 | `POST /cloud/v1/judge` | session | silence classifier or spoken-command detection (`classifier`: a core `JudgeId`) as probabilities: `{classifier,text,earlier?,before?}` → TypeSafe Jev → `{answers,model,latencyMs}`, one P(yes) per ask; the client applies thresholds (core `judgeVerdict`). `earlier` (the hold so far) is used for `resume` only, `before` (`{facilitator?,meditator?}`, what was said just before) for `command` only. The question comes from core `JUDGE_SPECS`, never the client. Free to any signed-in account, BYOK and local sessions included (their opt-in), and not charged (~$0.00007/call; usage recorded as `typesafe`), so it has its own rate budget (`deps.judgeGuard`, 90/min/account, separate from the 60/min every other metered route shares) plus a 5,000-a-day cap per account and an all-accounts daily ceiling (`ALOUD_JUDGE_CALLS_PER_DAY`), both of which only bind accounts with no credits. A command is two calls: the one-ask `command-gate`, then `command` if that says maybe; a maybe that names no command costs up to two more, `command` again with one side of `before` each (the second look, [voice-commands.md](voice-commands.md#how-an-utterance-is-checked)). The setup screen's ids (`setup-gate`, `setup-command`, core `setup-command-specs.ts`) take no session and are recorded as `purpose: 'setup'` against the same caps ([voice-commands.md](voice-commands.md#the-judge-tier)). Failures are invisible to users (clients fall back), so they are recorded in the incidents table as `judge_error`, one row a minute with a count, never with content |
 | `POST /cloud/v1/billing/checkout` | session | start Stripe Checkout for a pack |
 | `POST /cloud/v1/billing/webhook` | Stripe sig | credit the ledger after signature verify |
@@ -384,6 +384,23 @@ The curated hosted voices live in `src/providers/voice-catalog.ts` - a short-nam
 /cloud/v1/voices` publishes them; the client merges them into its picker (a
 `premium` voice under "Best", a `value` one under "Very Good") and sends the
 short name back, which `/cloud/v1/tts` resolves. To add more: audition, then append the winners to `CURATED_VOICES`.
+
+**Voice preview.** The picker's preview line (`PREVIEW_PHRASE`, or
+`PREVIEW_PHRASE_ZH` for `lang=zh`) is a stored take for each house voice, in
+every language the picker offers it in (`storedPreviewLangs`: Harper, Ethan
+and Dahai in both, Xiaoyue in zh), at the default 140 wpm
+(`STORED_PREVIEW_RATE`), heard and approved once like the setup lines. They
+live in `server/preview-clips/`, inside the deploy image (`ui/` is not), and
+`npm run clips:render` renders them as line ids `preview-en`/`preview-zh`
+through the same gate, levelled and at 96 kbps. The file name hashes the
+phrase and the voice's id, style, pace bias, lead and `sessionLufs`
+(`providers/preview-clips.ts` `previewClipFile`), and `routes/tts.ts`
+`storedPreview` looks for that name, so a changed voice falls back to live
+synthesis rather than playing an old take, and `clips:check` lists it stale.
+Any other voice, speed or language, or a file that is missing or not an MP3,
+is synthesized live once per process and cached in `PREVIEW_AUDIO`, so those
+takes still change with every deploy. A new take of one voice:
+`npm run clips:render -- --voice Harper --only preview-en --force --yes`.
 
 **Levels.** Every voice carries a `gainDb` (`CuratedVoice`, how to pick one
 is on the field) that `routes/tts.ts` `synthFor` applies to all of its audio by

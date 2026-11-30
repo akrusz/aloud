@@ -93,19 +93,23 @@ export interface ClipTarget {
     from?: { file: string; deltaDb: number };
 }
 
+/** `fileFor` names each clip (clipFile for the setup lines), or returns null
+ *  for a line the voice doesn't have, which is left out. */
 export function planClips(
     voices: readonly HouseVoice[],
     lineIds: readonly string[],
     textFor: (voice: HouseVoice, lineId: string) => string,
     manifest: ClipManifest,
-    exists: (file: string) => boolean
+    exists: (file: string) => boolean,
+    fileFor: (voice: HouseVoice, lineId: string, text: string) => string | null = clipFile
 ): ClipTarget[] {
     const targets: ClipTarget[] = [];
     for (const voice of voices) {
         const clips = manifest.voices[voice.name]?.clips ?? {};
         for (const lineId of lineIds) {
             const text = textFor(voice, lineId);
-            const file = clipFile(voice, lineId, text);
+            const file = fileFor(voice, lineId, text);
+            if (file === null) continue;
             const entry = clips[lineId];
             const target = { voice, lineId, text, file };
             if (!entry) targets.push({ ...target, status: 'missing', why: 'not rendered' });
@@ -113,8 +117,8 @@ export function planClips(
             else if (entry.file !== file) {
                 const was = entry.gainDb ?? 0;
                 const now = voice.gainDb ?? 0;
-                const gainOnly = entry.file === clipFile({ ...voice, gainDb: was }, lineId, text);
-                if (!gainOnly) targets.push({ ...target, status: 'stale', why: 'voice id or style changed' });
+                const gainOnly = entry.file === fileFor({ ...voice, gainDb: was }, lineId, text);
+                if (!gainOnly) targets.push({ ...target, status: 'stale', why: 'voice changed' });
                 else if (!exists(entry.file)) targets.push({ ...target, status: 'missing', why: 'file missing' });
                 else
                     targets.push({

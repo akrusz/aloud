@@ -11,6 +11,8 @@
  * (logger.ts privacy invariant).
  */
 
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { Hono } from 'hono';
 import { MARK_TIMES_HEADER, MAX_TTS_CHARS, type SpeakRequest } from '../contract.js';
 import type { Deps } from '../deps.js';
@@ -33,12 +35,18 @@ import { trimLead, type LeadExpect } from '../providers/mp3-lead-trim.js';
 import { sentenceMarkTimes } from '../providers/mp3-marks.js';
 import {
     CURATED_VOICES,
-    PREVIEW_PHRASE,
-    PREVIEW_PHRASE_ZH,
     resolveVoice,
+    type CuratedVoice,
     type ResolvedVoice,
     type TtsProvider,
 } from '../providers/voice-catalog.js';
+import {
+    PREVIEW_CLIPS_DIR,
+    STORED_PREVIEW_RATE,
+    previewClipFile,
+    previewPhrase,
+    type PreviewLang,
+} from '../providers/preview-clips.js';
 import { CANNED_MESSAGES, type CannedReason } from '../admin/runtime-config.js';
 import { log } from '../logger.js';
 import { errorJson, sessionIdOf, tooManyRequests } from '../http.js';
@@ -213,6 +221,44 @@ const CANNED_AUDIO = new Map<string, Uint8Array>();
  *  handful of short clips per voice per deploy. */
 const PREVIEW_AUDIO = new Map<string, Uint8Array>();
 
+/** Stored preview takes read so far, by path: the bytes, or null for one
+ *  missing or not an MP3, which the route then synthesizes live. Read once
+ *  per process, like PREVIEW_AUDIO. */
+const STORED_PREVIEWS = new Map<string, Promise<Uint8Array | null>>();
+
+const looksLikeMp3 = (b: Uint8Array) =>
+    b.length > 4 && ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xff && (b[1]! & 0xe0) === 0xe0));
+
+/** The stored take for this preview (providers/preview-clips.ts), or null
+ *  when there is none: not a house voice, a language or speed step it has no
+ *  take for, or a file missing or unreadable. Never throws. */
+export function storedPreview(
+    dir: string,
+    voice: CuratedVoice,
+    lang: PreviewLang,
+    rate: number
+): Promise<Uint8Array | null> {
+    const file = rate === STORED_PREVIEW_RATE ? previewClipFile(voice, lang) : null;
+    if (!file) return Promise.resolve(null);
+    const path = resolve(dir, file);
+    let read = STORED_PREVIEWS.get(path);
+    if (!read) {
+        read = readFile(path).then(
+            (buf) => {
+                if (looksLikeMp3(buf)) return new Uint8Array(buf);
+                log.warn('stored voice preview is not an MP3, synthesizing live', { file });
+                return null;
+            },
+            (err: unknown) => {
+                log.warn('stored voice preview unreadable, synthesizing live', { file, err: String(err) });
+                return null;
+            }
+        );
+        STORED_PREVIEWS.set(path, read);
+    }
+    return read;
+}
+
 /** The cached clip for `key`, synthesized on first use. Throws what the
  *  synthesis threw. */
 async function cachedClip(
@@ -304,10 +350,11 @@ export function ttsRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
     // and no balance gate by design: the spoken text is the server-owned
     // PREVIEW_PHRASE and the voice must be curated, so a caller can't turn this
     // into free synthesis of arbitrary input, and `rate` is snapped to a few
-    // steps (previewRate). Cached in PREVIEW_AUDIO, so signed-out visitors
-    // audition voices for a few short clips per deploy. Real metered synthesis
-    // stays on the authed POST / below. GET so the result is cacheable
-    // downstream.
+    // steps (previewRate). A house voice at the default speed plays its stored
+    // take (storedPreview); anything else is synthesized and cached in
+    // PREVIEW_AUDIO, so signed-out visitors audition voices for a few short
+    // clips per deploy. Real metered synthesis stays on the authed POST /
+    // below. GET so the result is cacheable downstream.
     app.get('/preview', async (c) => {
         const curated = CURATED_VOICES.find((v) => v.name === (c.req.query('voice') ?? ''));
         if (!curated) return errorJson(c, 'bad_request', 'unknown preview voice');
@@ -321,12 +368,26 @@ export function ttsRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         // Chinese only from a voice flagged as able to speak it: the rest
         // glitch on it (voice-catalog `multilingual`), and English is what
         // they'd be picked for anyway.
-        const zh = c.req.query('lang') === 'zh' && curated.multilingual === true;
-        const phrase = zh ? PREVIEW_PHRASE_ZH : PREVIEW_PHRASE;
-        const cacheKey = `${resolved.provider}:${resolved.voiceId}:${resolved.style ?? ''}:${rate}:${zh ? 'zh' : 'en'}`;
+        const lang: PreviewLang = c.req.query('lang') === 'zh' && curated.multilingual === true ? 'zh' : 'en';
+        const audioResponse = (audio: Uint8Array, take: 'stored' | 'live') => {
+            c.header('content-type', 'audio/mpeg');
+            // Short-lived: the phrase is fixed but a voice's server-side treatment
+            // (style, pace) can change under the same URL, and a day-long max-age
+            // held pre-fix clips in webview caches long past a deploy. PREVIEW_AUDIO
+            // absorbs the refetches; the client also versions the URL (cloud-tts
+            // PREVIEW_CACHE_REV) to evict entries cached under the old policy.
+            c.header('cache-control', 'public, max-age=300');
+            c.header('x-preview-take', take);
+            return c.body(audio.buffer as ArrayBuffer);
+        };
+
+        const stored = await storedPreview(deps.previewClipsDir ?? PREVIEW_CLIPS_DIR, curated, lang, rate);
+        if (stored) return audioResponse(stored, 'stored');
+
+        const cacheKey = `${resolved.provider}:${resolved.voiceId}:${resolved.style ?? ''}:${rate}:${lang}`;
         let audio: Uint8Array;
         try {
-            audio = await cachedClip(PREVIEW_AUDIO, cacheKey, () => synth(phrase, rate));
+            audio = await cachedClip(PREVIEW_AUDIO, cacheKey, () => synth(previewPhrase(lang), rate));
         } catch (err) {
             log.error('preview tts synth failed', { err: String(err) });
             // No account: the route is public.
@@ -340,14 +401,7 @@ export function ttsRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
             });
             return synthFailure(c, err);
         }
-        c.header('content-type', 'audio/mpeg');
-        // Short-lived: the phrase is fixed but a voice's server-side treatment
-        // (style, pace) can change under the same URL, and a day-long max-age
-        // held pre-fix clips in webview caches long past a deploy. PREVIEW_AUDIO
-        // absorbs the refetches; the client also versions the URL (cloud-tts
-        // PREVIEW_CACHE_REV) to evict entries cached under the old policy.
-        c.header('cache-control', 'public, max-age=300');
-        return c.body(audio.buffer as ArrayBuffer);
+        return audioResponse(audio, 'live');
     });
 
     app.post('/', requireAuth(deps), async (c) => {
