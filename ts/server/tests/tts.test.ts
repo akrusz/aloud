@@ -418,8 +418,9 @@ describe('GET /cloud/v1/tts/preview: stored takes', () => {
         expect(res.headers.get('cache-control')).toBe('public, max-age=300');
         expect(res.headers.get('x-preview-take')).toBe('stored');
         expect(Array.from(new Uint8Array(await res.arrayBuffer()))).toEqual(Array.from(TAKE));
-        // The same speed sent as a multiplier, and a step that snaps to it.
-        for (const rate of ['0.875', '139']) {
+        // The same speed sent as a multiplier, a step that snaps to it, and
+        // any other: Harper's style makes every speed the same request.
+        for (const rate of ['0.875', '139', '120']) {
             const again = await a.request(`/cloud/v1/tts/preview?voice=Harper&rate=${rate}`);
             expect(again.headers.get('x-preview-take')).toBe('stored');
         }
@@ -428,22 +429,21 @@ describe('GET /cloud/v1/tts/preview: stored takes', () => {
         expect(azureCalls).toHaveLength(0);
     });
 
-    it('synthesizes live at any other speed, in a language with no take, and for any other voice', async () => {
-        // Ethan, not Harper: her lead can't be trimmed off the fake MP3, so
-        // each of her live takes is three calls.
-        const a = storedApp({ [fileOf('Ethan', 'en')]: TAKE, [fileOf('Xiaoyue', 'zh')]: ZH_TAKE });
+    it('synthesizes live at another speed for a voice that takes one, in a language with no take, and for any other voice', async () => {
+        const a = storedApp({ [fileOf('Dahai', 'en')]: TAKE, [fileOf('Xiaoyue', 'zh')]: ZH_TAKE });
         const live = async (query: string) => {
             const res = await a.request(`/cloud/v1/tts/preview?${query}`);
             expect(res.status).toBe(200);
             expect(res.headers.get('x-preview-take')).toBe('live');
         };
-        await live('voice=Ethan&rate=120');
+        // Dahai has no style, so his speed reaches the synthesis.
+        await live('voice=Dahai&rate=120');
         // Xiaoyue is offered in Chinese only; asked for English she has no take.
         await live('voice=Xiaoyue&rate=140');
         // Not a house voice.
         await live('voice=Davis&rate=140');
         expect(azureCalls).toHaveLength(3);
-        expect(azureCalls[0]!.body).toContain('en-US-Ethan:MAI-Voice-2.1-Flash');
+        expect(azureCalls[0]!.body).toContain('zh-CN-Yunfan:DragonHDLatestNeural');
         expect(azureCalls[1]!.body).toContain('Welcome to aloud');
     });
 
@@ -787,7 +787,8 @@ describe('TTS provider failures', () => {
         expect(res.status).toBe(503);
         expect(((await res.json()) as { error: { code: string } }).error.code).toBe('provider_unavailable');
         // A second failure inside the window folds into the next row's count.
-        await a.request('/cloud/v1/tts/preview?voice=Ethan');
+        // (Not a house voice: Ethan's preview is a stored take at any speed.)
+        expect((await a.request('/cloud/v1/tts/preview?voice=Ada (GB)')).status).toBe(503);
         const rows = await deps.store.incidentsSince(0);
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({ kind: 'tts_error', accountId: '', provider: 'azure', model: 'en-US-DavisMultilingualNeural' });

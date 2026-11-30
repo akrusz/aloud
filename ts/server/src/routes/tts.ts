@@ -107,8 +107,13 @@ export function leadExpect(text: string): LeadExpect {
  *  pacing, and its natural pace (~1.5x slower) is the sound these voices were
  *  curated for. The speed slider therefore no-ops on styled voices. */
 function effectiveRate(resolved: ResolvedVoice, rate: number): number {
-    if (resolved.style) return 1;
+    if (ignoresRate(resolved)) return 1;
     return rate * (resolved.paceBias ?? 1);
+}
+
+/** A voice synthesized at rate 1 whatever is asked (effectiveRate). */
+function ignoresRate(voice: Pick<ResolvedVoice, 'style'>): boolean {
+    return Boolean(voice.style);
 }
 
 /** Providers with a key configured here, so a no-voice request's default can
@@ -231,14 +236,16 @@ const looksLikeMp3 = (b: Uint8Array) =>
 
 /** The stored take for this preview (providers/preview-clips.ts), or null
  *  when there is none: not a house voice, a language or speed step it has no
- *  take for, or a file missing or unreadable. Never throws. */
+ *  take for, or a file missing or unreadable. A voice that ignores the rate
+ *  plays its take at every speed, the same request as a live one. Never
+ *  throws. */
 export function storedPreview(
     dir: string,
     voice: CuratedVoice,
     lang: PreviewLang,
     rate: number
 ): Promise<Uint8Array | null> {
-    const file = rate === STORED_PREVIEW_RATE ? previewClipFile(voice, lang) : null;
+    const file = rate === STORED_PREVIEW_RATE || ignoresRate(voice) ? previewClipFile(voice, lang) : null;
     if (!file) return Promise.resolve(null);
     const path = resolve(dir, file);
     let read = STORED_PREVIEWS.get(path);
