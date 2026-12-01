@@ -30,6 +30,9 @@ export interface SoakSession {
     runIndex: number;
     facilitator: string;
     endedBy: string;
+    /** What was said, in order: the meditator's turns and the facilitator's
+     *  spoken replies. Empty for a run that did not record one. */
+    transcript: Array<{ at: number | null; role: string; text: string }>;
     error?: string;
     findings: CheckFinding[];
     judgements: SoakJudgement[];
@@ -130,6 +133,14 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+function transcriptOf(v: unknown): SoakSession['transcript'] {
+    if (!Array.isArray(v)) return [];
+    return v.filter(isObj).flatMap((t) => {
+        const text = str(t['text']);
+        return text ? [{ at: num(t['at']), role: str(t['role']) ?? '?', text }] : [];
+    });
+}
 
 /** "anthropic (claude-sonnet-5)" / "anthropic:claude-haiku-4-5" / "anthropic". */
 export function modelFromSpec(spec: string): string {
@@ -280,6 +291,7 @@ export function parseSoakRun(
             runIndex: num(result['runIndex']) ?? 0,
             facilitator,
             endedBy: str(result['endedBy']) ?? '',
+            transcript: transcriptOf(result['transcript']),
             ...(error !== null && { error }),
             findings,
             judgements: judgementsOf(report, judges[0] ?? null),

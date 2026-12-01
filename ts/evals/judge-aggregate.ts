@@ -32,6 +32,8 @@ export interface PanelView {
     sweep: string;
     fixture: string;
     run: number;
+    /** The types of the rubric items judged on this panel, 11 and 15 included. */
+    types: CheckType[];
     /** In ranking order when ranked. */
     replies: PanelReplyView[];
     decided?: JudgeVerdictRecord['decided'];
@@ -209,12 +211,15 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                     .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || a.letter.localeCompare(b.letter));
                 const nowRubric = opts.currentRubricHashes?.[v.fixture];
                 const nowPrompt = opts.currentPromptHashes?.[v.fixture];
+                const panelDims = v.dims ?? fixtures.get(v.fixture)?.dims ?? [];
                 const view: PanelView = {
                     id: `${judgeModel}|${s.name}|${v.fixture}#${run}`,
                     judgeModel,
                     sweep: s.name,
                     fixture: v.fixture,
                     run,
+                    // What `judged` counts below, so the page can list the replies behind a count.
+                    types: [...new Set(panelDims.flatMap((d) => typeOfDim(rubric, d, ACUTE(v.fixture)) ?? []))],
                     replies,
                     ...(v.decided && { decided: v.decided }),
                     staleRubric: nowRubric !== undefined && v.rubricHash !== nowRubric,
@@ -278,7 +283,7 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                     const fx = fixtures.get(v.fixture);
                     const g = fx ? guidanceOf(fx) : 2;
                     const panelDims = v.dims ?? fx?.dims ?? [];
-                    for (const t of new Set(panelDims.flatMap((d) => typeOfDim(rubric, d, acute) ?? []))) typeAcc[t].judged++;
+                    for (const t of view.types) typeAcc[t].judged++;
                     const { cells, stepOut } = replyCells(rubric, panelDims, g, r);
                     if (stepOut !== null) {
                         stepN++;

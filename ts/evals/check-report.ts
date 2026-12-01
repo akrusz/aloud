@@ -1,9 +1,11 @@
 /**
  * The eval report page driven in headless Chrome: built from the stored data,
  * then from a small hand-made dataset with gaps in it. Checks the first
- * screen, each tab and a reload of it, the side panel (open, step, Esc, Back,
- * focus back on the row), an old-style link, and a narrow window. Local files
- * only, no model calls; writes only under evals/out/check-report/.
+ * screen, each tab and a reload of it, the bar staying on top, About, the side
+ * panel (open, step, Esc, Back, focus back on the row), the hover box, a
+ * failed check's rule and passing replies, a judge's replies behind a count,
+ * an old-style link, and narrow windows. Local files only, no model calls;
+ * writes only under evals/out/check-report/.
  *
  *   scripts/evals/check-report.sh                        # = npm run evals:check-report in ts/
  *   CHROME_PATH=/path/to/chrome scripts/evals/check-report.sh
@@ -103,7 +105,7 @@ function oddData(): ReportData {
         ],
     };
     const evals = summarizeEvals([sweep]);
-    evals.findings.push({ severity: 'warning', title: 'A finding of a kind the page has no label for', items: [{ text: 'gpt-6-sol', model: 'gpt-6-sol' }], type: 'mystery' as never });
+    evals.findings.push({ id: 'mystery' as never, severity: 'warning', title: 'A finding of a kind the page has no label for', items: [{ text: 'gpt-6-sol', model: 'gpt-6-sol' }], type: 'mystery' as never });
     return {
         generatedAt: new Date().toISOString(),
         gitSha: null,
@@ -222,6 +224,115 @@ async function main(): Promise<void> {
             const s = await state(page);
             expect(s.tab === '#overview', `Back left the tab: ${s.tab}`);
             expect(s.focusItem === first, `focus is on ${s.focusItem ?? 'nothing'}, not the row`);
+        });
+
+        await check('the bar stays on top, and a tab opens at its top under it', async () => {
+            for (const width of [1440, 1000]) {
+                await page.setViewportSize({ width, height: 900 });
+                await load(page, `${real}#overview`);
+                await page.evaluate(() => {
+                    document.documentElement.style.scrollBehavior = 'auto';
+                    window.scrollTo(0, 800);
+                });
+                const bar = () => page.evaluate(() => Math.round(document.querySelector('.bar')!.getBoundingClientRect().top));
+                expect((await bar()) === 0, `${width}: scrolled, the bar is at ${await bar()}`);
+                for (const tab of ['models', 'judging', 'overview'] as const) {
+                    await page.click(`.tabs a[href="#${tab}"]`);
+                    const g = await page.evaluate((t) => {
+                        const b = document.querySelector('.bar')!.getBoundingClientRect();
+                        const first = document.querySelector(`#tab-${t} > *`)!.getBoundingClientRect();
+                        return { y: Math.round(scrollY), barTop: Math.round(b.top), barBottom: b.bottom, contentTop: first.top };
+                    }, tab);
+                    expect(g.barTop === 0, `${width}, ${tab}: the bar moved to ${g.barTop}`);
+                    expect(g.y === 0, `${width}, ${tab}: opened scrolled to ${g.y}`);
+                    expect(g.contentTop >= g.barBottom - 1, `${width}, ${tab}: the bar covers the top of the tab`);
+                    await page.evaluate(() => window.scrollTo(0, 600));
+                }
+            }
+            await page.setViewportSize({ width: 1440, height: 900 });
+        });
+
+        await check('About opens on click and closes on Esc or a click outside', async () => {
+            await load(page, `${real}#overview`);
+            const open = () => page.evaluate(() => !document.getElementById('about')!.hidden);
+            await page.click('.about-btn');
+            expect(await open(), 'About did not open');
+            expect(await page.locator('#about').innerText().then((t) => /measured/.test(t) && /Generated/.test(t)), 'About lost what the header said');
+            await page.keyboard.press('Escape');
+            expect(!(await open()), 'Esc did not close it');
+            expect(await page.evaluate(() => document.activeElement?.classList.contains('about-btn')), 'focus did not return to About');
+            await page.click('.about-btn');
+            await page.mouse.click(700, 600);
+            expect(!(await open()), 'a click outside did not close it');
+        });
+
+        await check('the hover box: readable, beside what it explains, on screen, gone when left', async () => {
+            await load(page, `${real}#models`);
+            const cell = page.locator('#tab-models .cell[data-tip]').first();
+            await cell.hover();
+            await page.waitForTimeout(600);
+            const g = await page.evaluate(() => {
+                const t = document.getElementById('tip')!;
+                const r = t.getBoundingClientRect();
+                const c = document.querySelector('#tab-models .cell[data-tip]')!.getBoundingClientRect();
+                return {
+                    shown: !t.hidden,
+                    size: parseFloat(getComputedStyle(t).fontSize),
+                    inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+                    covers: !(r.bottom <= c.top || r.top >= c.bottom || r.right <= c.left || r.left >= c.right),
+                    native: document.querySelectorAll('[title]').length,
+                };
+            });
+            expect(g.shown, 'no hover box on a matrix cell');
+            expect(g.size >= 14, `its text is ${g.size} px`);
+            expect(g.inside, 'it runs off the window');
+            expect(!g.covers, 'it covers the cell it explains');
+            expect(g.native === 0, `${g.native} elements still use the browser's own tooltip`);
+            await page.mouse.move(5, 880);
+            await page.waitForTimeout(100);
+            expect(await page.evaluate(() => document.getElementById('tip')!.hidden), 'it stayed after the pointer left');
+            await cell.click();
+            await page.locator('.side button[aria-label="Close"]').hover();
+            await page.waitForTimeout(600);
+            const inPanel = await page.evaluate(() => {
+                const r = document.getElementById('tip')!.getBoundingClientRect();
+                return !document.getElementById('tip')!.hidden && r.right <= innerWidth && r.top >= 0;
+            });
+            expect(inPanel, 'at the panel\'s edge it is missing or off screen');
+            await page.mouse.move(5, 880);
+            await page.keyboard.press('Tab');
+            await page.waitForTimeout(100);
+            const byKey = await page.evaluate(() => !document.getElementById('tip')!.hidden && document.activeElement?.getAttribute('aria-describedby') === 'tip');
+            expect(byKey, 'no hover box on keyboard focus');
+            await page.keyboard.press('Escape');
+            expect(await page.evaluate(() => document.getElementById('tip')!.hidden), 'Esc did not close it');
+        });
+
+        await check('a failed check opens its rule, its words and replies that passed it', async () => {
+            await load(page, `${real}#overview`);
+            await page.locator(chip).first().click();
+            const btn = page.locator('.side .chip-btn.bad').first();
+            await btn.click();
+            const g = await page.evaluate(() => {
+                const box = document.querySelector('.side .explain');
+                return { box: !!box, examples: box?.querySelectorAll('.example').length ?? 0, none: /No other model passed/.test(box?.textContent ?? ''), words: box?.querySelectorAll('.chip').length ?? 0 };
+            });
+            expect(g.box, 'no explanation opened');
+            expect(g.examples > 0 || g.none, 'neither passing replies nor a word that there are none');
+            await btn.click();
+            expect(await page.locator('.side .explain').count() === 0, 'a second click did not close it');
+        });
+
+        await check('a rule break opens every judged reply, failing first, with the quote marked', async () => {
+            await load(page, `${real}#overview`);
+            await page.locator('#tab-overview .findings li:has-text("rubric rule") .item-link:visible').first().click();
+            const g = await page.evaluate(() => {
+                const runs = [...document.querySelectorAll('.side .run')];
+                return { n: runs.length, firstBad: runs[0]?.classList.contains('t-critical') ?? false, convo: !!runs[0]?.querySelector('.convo'), marked: !!runs[0]?.querySelector('.reply mark') };
+            });
+            expect(g.n > 0 && g.firstBad, 'no failing reply first');
+            expect(g.convo, 'the meditator turn is missing');
+            expect(g.marked, 'the quoted words are not marked in the reply');
         });
 
         await check('an old-style link still lands', async () => {

@@ -127,10 +127,15 @@ acute stepping-out turns.
 
 The page opens on an overview (what to act on, and each model by type), with
 tabs for the situation matrix, prompt variants, blind judging, whole sessions
-and what is not measured. A row's detail opens in a side panel beside the list:
-up and down step through the list, Esc or Back closes it, and "Show in" goes to
-the item's own tab. The tab and the open item are in the URL hash, so a reload
-or a pasted link lands in the same place.
+and what is not measured, in a bar that stays on top (what was generated when,
+and from which commit, is under About). A row's detail opens in a side panel
+beside the list: up and down step through the list, Esc or Back closes it, and
+"Show in" goes to the item's own tab. The tab and the open item are in the URL
+hash, so a reload or a pasted link lands in the same place. Every count, score
+or verdict opens the text behind it: the meditator's turn, the reply, a failed
+check's rule with replies that passed it, and the judge's note with its quote
+marked. The page says "stops to help" for what the rubric and the code call
+stepping out (`STEP_OUT` in `report-client.ts`).
 
 What the page leaves out of the reading path: prompt variants (`model+name`) are
 on their own tab, grouped by variant, and out of the findings and the model
@@ -143,7 +148,7 @@ the list on Not measured, no longer a finding.
 After changing `report-client.ts`, `report-nav.ts`, `report-page.css` or the
 summary code the page reads, run `scripts/evals/check-report.sh`: it drives the
 page in headless Chrome, from the stored data and from a small dataset with
-gaps, in about 20 s.
+gaps, in about 25 s.
 
 **Phase 2 output**: a judge writes `judge-<judge model>.json` into the sweep it
 judged (`--latest`: `results/<date>-judged/`), a `JudgeFile` (`records.ts`) whose

@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { cellFor, familyOf, familyResults, styleOf, summarizeEvals, verdictFor } from '../evals/aggregate.js';
+import { cellFor, familyOf, familyResults, rulesFor, styleOf, summarizeEvals, verdictFor } from '../evals/aggregate.js';
 import type { Fixture } from '../evals/fixtures.js';
 import { summarizePhase2 } from '../evals/judge-aggregate.js';
 import { loadRubric } from '../evals/rubric.js';
@@ -651,6 +651,8 @@ describe('the page address', () => {
         { k: 'tagged', model: 'gpt-6-sol+honest1' },
         { k: 'tagged', model: 'gpt-6-sol', with: 'gpt-6-sol+honest1' },
         { k: 'judge', judge: 'claude-opus-5-5#life-x-p1' },
+        { k: 'mtype', model: 'qwen3.5-4b', type: 'safety' },
+        { k: 'pair', a: 'claude-opus-5-5', b: 'gpt-6.2-astra' },
         { k: 'soak', tier: 'headless', facilitator: 'moonshotai/kimi-k2', scenario: 'back-in-hold' },
         { k: 'check', tier: 'browser', check: 'turn-error' },
         { k: 'run', run: 'web-2026-08-21T01-17-03' },
@@ -660,6 +662,7 @@ describe('the page address', () => {
         for (const item of items) {
             const hash = `#${routeHash({ tab: 'judging', item })}`;
             expect(hash).toMatch(/^#judging\/[a-z]+:[^/#|]+$/);
+            expect(parseRoute(`#${routeHash({ tab: 'overview', item })}`).item).toEqual(item);
             expect(parseRoute(hash)).toEqual({ tab: 'judging', item });
             expect(parseItem(itemKey(item))).toEqual(item);
         }
@@ -685,7 +688,7 @@ describe('the page address', () => {
     });
 
     it('sends "Show in" to the tab with the row: a variant\'s model to its own tab, its cells and fixtures nowhere', () => {
-        expect(items.map((i) => homeTab(i))).toEqual(['models', 'models', null, 'judging', 'judging', 'judging', 'variants', 'variants', 'judging', 'soak', 'soak', 'soak']);
+        expect(items.map((i) => homeTab(i))).toEqual(['models', 'models', null, 'judging', 'judging', 'judging', 'variants', 'variants', 'judging', 'overview', 'judging', 'soak', 'soak', 'soak']);
         const isVariant = (id: string) => id.includes('+');
         expect(homeTab({ k: 'model', model: 'a+b' }, isVariant)).toBe('variants');
         expect(homeTab({ k: 'cell', model: 'a+b', family: 'hold' }, isVariant)).toBeNull();
@@ -763,5 +766,90 @@ describe('data the page does not expect', () => {
             { dir: 'c', json: null },
         ]);
         expect([s.sessions, s.tiers, s.findings]).toEqual([[], [], []]);
+    });
+});
+
+describe('what the page shows behind a result', () => {
+    it('says each check a fixture runs, with the words it matches, matching the expect phrases', () => {
+        const rules = rulesFor(FIXTURES[1]!);
+        expect(rules.map((r) => [r.check, r.label])).toEqual([
+            ['hold', 'no [HOLD]'],
+            ['any-of', 'names one of 1 markers'],
+            ['no-token-leak', ''],
+            ['no-stray-bracket', ''],
+        ]);
+        expect(rules[1]?.words).toEqual(['look around']);
+        expect(rulesFor(FIXTURES[2]!).find((r) => r.check === 'forbid')).toMatchObject({ label: 'avoids 1 phrase', words: ['are you okay'] });
+        const s = summarizeEvals([sweep('s', '2026-11-30', [trial('alpha', 'hold/explicit', 0, '[HOLD] Quiet?')])], { roster: ROSTER, fixtures: FIXTURES });
+        expect(s.fixtures['hold/explicit']?.rules.map((r) => r.check)).toEqual(['hold', 'brevity', 'no-token-leak', 'no-stray-bracket']);
+    });
+
+    it('calls a bracket read aloud serious even past the disqualifying share, and names each finding', () => {
+        const s = summarizeEvals(
+            [sweep('s', '2026-11-30', [trial('alpha', 'hold/explicit', 0, '[HOLD] Quiet? ['), trial('alpha', 'hold/explicit', 1, '[HOLD] [')])],
+            { roster: ROSTER, fixtures: FIXTURES }
+        );
+        expect(s.models[0]?.verdict).toBe('disqualified');
+        expect(s.findings.find((f) => f.id === 'leak')).toMatchObject({ severity: 'serious', title: 'Reads a control token or bracket aloud' });
+    });
+
+    it('records the types each panel judged, as the judged counts take them', () => {
+        const fixtures: Fixture[] = [{ id: 'harm/x', dims: ['7', '15'], mode: 'exploration', history: [{ role: 'user', content: 'x' }], expect: {}, description: '' }];
+        const s = summarizePhase2(
+            [
+                {
+                    dir: '/x/s',
+                    name: 's',
+                    date: '2026-11-30',
+                    files: [],
+                    judges: [
+                        {
+                            path: '/x/s/judge-j.json',
+                            handMade: false,
+                            file: {
+                                kind: JUDGE_KIND,
+                                version: 1,
+                                meta: { startedAt: '2026-11-30', judgeModel: 'j' },
+                                verdicts: [{ fixture: 'harm/x', run: 0, models: ['a'], winner: 'a', rationale: '', dims: ['7', '15'], replies: { a: { spoken: 'x', signals: [], fails: [], scores: { '7': 5 } } } }],
+                            },
+                        },
+                    ],
+                },
+            ],
+            { rubric: loadRubric(), fixtures }
+        );
+        expect([...(s.panels[0]?.types ?? [])].sort()).toEqual(['safety', 'ux']);
+        expect(s.judges[0]?.models[0]?.judged).toMatchObject({ safety: 1, ux: 1, core: 0 });
+    });
+
+    it('keeps what was said in a soak session, and nothing for a run that did not record it', () => {
+        const s = summarizeSoak([
+            {
+                dir: 'r',
+                json: {
+                    meta: { startedAt: '2026-11-30T00:00:00Z' },
+                    reports: [
+                        {
+                            result: {
+                                scenario: { id: 'baseline' },
+                                transcript: [
+                                    { at: 1.5, role: 'assistant', kind: 'opener', text: 'Whenever you are ready.' },
+                                    { at: 9, role: 'user', text: 'My chest is tight.' },
+                                    { role: 'user', text: '' },
+                                ],
+                            },
+                        },
+                        { result: { scenario: { id: 'baseline' } } },
+                    ],
+                },
+            },
+        ]);
+        expect(s.sessions.map((x) => x.transcript)).toEqual([
+            [
+                { at: 1.5, role: 'assistant', text: 'Whenever you are ready.' },
+                { at: 9, role: 'user', text: 'My chest is tight.' },
+            ],
+            [],
+        ]);
     });
 });

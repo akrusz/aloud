@@ -3,6 +3,7 @@
    (.side) that pushes the page left on a wide window and covers it on a narrow one. */
 :root {
     --side-w: clamp(24rem, 40vw, 46rem);
+    --mark-bg: #fde68a;
     --bg: #f3f5f4;
     --surface: #ffffff;
     --surface-2: #e9edeb;
@@ -59,6 +60,7 @@
         --hatch: rgba(255, 255, 255, 0.22);
         --tok-bg: #2e2348;
         --tok-ink: #d4c3ff;
+        --mark-bg: #5c4a12;
         color-scheme: dark;
     }
 }
@@ -85,6 +87,7 @@
     --hatch: rgba(255, 255, 255, 0.22);
     --tok-bg: #2e2348;
     --tok-ink: #d4c3ff;
+    --mark-bg: #5c4a12;
     color-scheme: dark;
 }
 
@@ -105,7 +108,7 @@ body {
 main {
     max-width: 100rem;
     margin: 0 auto;
-    padding-block: 1rem 4rem;
+    padding-block: 0 4rem;
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
     display: grid;
@@ -127,34 +130,66 @@ button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .eyebrow {
-    font-size: 0.75rem;
+    font-size: 0.82rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--ink-3);
     font-weight: 600;
 }
 
-.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
-.top .meta { color: var(--ink-2); font-size: 0.85rem; }
 
-/* --- Tabs -------------------------------------------------------------- */
+/* --- The bar ----------------------------------------------------------- */
 
-.tabs {
+/* First on the page and sticky from the start, so it never moves. */
+.bar {
     position: sticky;
     top: 0;
     z-index: 10;
     display: flex;
-    gap: 0.25rem;
-    overflow-x: auto;
+    align-items: stretch;
+    gap: 0.75rem;
     background: var(--bg);
     border-bottom: 1px solid var(--line-strong);
+}
+.bar-title { align-self: center; font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; white-space: nowrap; }
+.bar-end { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; flex: none; }
+.flag {
+    padding: 0.05rem 0.5rem;
+    border-radius: 999px;
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.about {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 12;
+    width: min(34rem, calc(100vw - 32px));
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.9rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.15);
+}
+.about h1 { font-size: 1.35rem; }
+/* Tabs wrap to a second row before any is cut off (a narrow window, the panel open). */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 0 1 auto;
+    gap: 0 0.25rem;
+    min-width: 0;
 }
 .tabs a {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.5rem 0.8rem 0.45rem;
-    margin-bottom: -1px;
+    padding: 0.6rem 0.8rem 0.5rem;
     border-bottom: 3px solid transparent;
     color: var(--ink-2);
     font-weight: 600;
@@ -169,13 +204,13 @@ button { font: inherit; color: inherit; }
     border-radius: 999px;
     background: var(--surface-2);
     color: var(--ink-2);
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 .tabs .count.t-critical, .tabs .count.t-serious { background: var(--tone-bg); color: var(--tone-ink); }
 
-.tab { display: grid; gap: 1.75rem; padding-top: 0.5rem; }
+.tab { display: grid; gap: 1.75rem; padding-top: 1rem; }
 .block { display: grid; gap: 0.6rem; min-width: 0; }
 .stack { display: grid; gap: 0.5rem; min-width: 0; }
 .block-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
@@ -264,7 +299,7 @@ button { font: inherit; color: inherit; }
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.75rem;
+    font-size: 0.82rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -313,7 +348,7 @@ table.grid {
     white-space: nowrap;
 }
 .grid thead th {
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--ink-2);
@@ -321,7 +356,7 @@ table.grid {
     background: var(--surface);
     border-bottom: 1px solid var(--line-strong);
 }
-.grid thead th[title] { text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; cursor: help; }
+.grid thead th[data-tip] { text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; cursor: help; }
 .grid tbody tr:last-child > * { border-bottom: 0; }
 .grid .pin {
     position: sticky;
@@ -333,7 +368,7 @@ table.grid {
 .grid tr.group > th {
     background: var(--surface-2);
     font-family: var(--font-ui);
-    font-size: 0.75rem;
+    font-size: 0.82rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ink-2);
@@ -373,7 +408,7 @@ table.grid {
     font-size: 0.85rem;
 }
 .cell .glyph { color: var(--tone-ink); font-weight: 700; width: 0.9rem; text-align: center; }
-.cell .vary { color: var(--ink-2); font-size: 0.75rem; font-weight: 700; }
+.cell .vary { color: var(--ink-2); font-size: 0.82rem; font-weight: 700; }
 .cell.varied {
     background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--hatch) 5px 6.5px);
 }
@@ -408,7 +443,7 @@ table.grid {
     padding: 0 0.3rem;
     border: 1px solid var(--line-strong);
     border-radius: 3px;
-    font-size: 0.68rem;
+    font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.03em;
     color: var(--ink-2);
@@ -433,7 +468,7 @@ table.grid {
     cursor: pointer;
 }
 .type-mini .part { display: inline-flex; align-items: baseline; gap: 0.25rem; min-width: 5rem; }
-.type-mini .tg { color: var(--ink-3); font-size: 0.72rem; }
+.type-mini .tg { color: var(--ink-3); font-size: 0.8rem; }
 .type-mini .bad { color: var(--critical); font-weight: 700; }
 
 /* Like .soak-cell: minmax(0, 1fr) and min-width: 0 let a long judge name
@@ -523,7 +558,7 @@ details.fx[open] > summary { border-bottom: 1px solid var(--line); }
 .description { color: var(--ink-2); max-width: 75ch; }
 .convo { display: grid; gap: 0.35rem; max-width: 75ch; }
 .turn { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem; }
-.turn .who { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); font-weight: 700; padding-top: 0.15rem; }
+.turn .who { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); font-weight: 700; padding-top: 0.15rem; }
 .turn.user .said { font-weight: 600; }
 .turn.system .said { color: var(--ink-2); font-size: 0.85rem; }
 .expect { display: flex; flex-wrap: wrap; gap: 0.3rem; }
@@ -643,7 +678,7 @@ details.judge[open] > summary { border-bottom: 1px solid var(--line); }
 .fail-list { display: grid; gap: 0.9rem; }
 .fail-type { display: grid; gap: 0.5rem; }
 .fail-type-head { display: flex; gap: 0.5rem; align-items: baseline; padding-bottom: 0.2rem; border-bottom: 1px solid var(--line); }
-.fail-type-head .tag { margin-left: 0; font-size: 0.75rem; }
+.fail-type-head .tag { margin-left: 0; font-size: 0.82rem; }
 .fail-group { display: grid; gap: 0.1rem; }
 .fail-model { display: flex; gap: 0.6rem; align-items: baseline; margin-bottom: 0.1rem; }
 /* One line a fail; the whole quote is in the title and the panel. */
@@ -677,6 +712,12 @@ blockquote.wince q::after { content: "\201D"; }
 .winces { display: grid; gap: 0.7rem; }
 .loading { color: var(--ink-2); }
 
+@media (max-width: 1150px) {
+    .bar-title { display: none; }
+    .tabs a { padding-inline: 0.55rem; }
+}
+body.side-open .bar-title { display: none; }
+
 @media (max-width: 1100px) {
     .fail-item { grid-template-columns: minmax(6rem, 14rem) minmax(0, 1fr) auto; }
 }
@@ -699,3 +740,47 @@ blockquote.wince q::after { content: "\201D"; }
 @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
 }
+
+/* --- The hover box, the check explainer, judged replies ------------------ */
+
+/* Body-size text, never under the pointer: positioned by showTip(). */
+.tip {
+    position: fixed;
+    z-index: 40;
+    max-width: min(28rem, calc(100vw - 16px));
+    padding: 0.45rem 0.65rem;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 15px;
+    line-height: 1.4;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    pointer-events: none;
+}
+mark { background: var(--mark-bg); color: inherit; border-radius: 2px; padding: 0 0.1em; }
+h4 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin: 0.25rem 0 0; }
+.chip-btn { border: 0; cursor: pointer; font-family: inherit; line-height: inherit; text-align: left; }
+.chip-btn:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.chip-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.expect-block { display: grid; gap: 0.5rem; }
+.explain {
+    display: grid;
+    gap: 0.45rem;
+    padding: 0.6rem 0.75rem;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--surface);
+    font-size: 0.9rem;
+}
+.example { display: grid; gap: 0.2rem; padding-top: 0.4rem; border-top: 1px solid var(--line); }
+.note { font-size: 0.9rem; color: var(--ink-2); }
+.note .who { font-weight: 700; color: var(--ink); }
+.line-btn { width: 100%; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.line-btn:hover .jm { text-decoration: underline; }
+button.type-mini { border: 0; font-family: inherit; color: var(--ink); text-align: left; }
+button.type-mini:hover { outline: 1px solid var(--line-strong); }
+.item-link.has-bad { color: var(--critical); font-weight: 600; }
+.pair-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.rank-list { margin: 0.2rem 0 0.4rem; padding-left: 1.4rem; font-size: 0.88rem; }

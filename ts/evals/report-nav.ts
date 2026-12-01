@@ -14,6 +14,8 @@ export type TabId = (typeof TAB_IDS)[number];
 export type Item =
     | { k: 'cell'; model: string; family: string }
     | { k: 'model'; model: string }
+    /** One model on one type: its failed checks and every judged reply of the type. */
+    | { k: 'mtype'; model: string; type: string }
     | { k: 'fixture'; fixture: string }
     /** A judge panel; `model` marks one reply in it. */
     | { k: 'panel'; id: string; model?: string }
@@ -23,6 +25,8 @@ export type Item =
     | { k: 'tagged'; model: string; with?: string }
     /** One judge's whole judging. */
     | { k: 'judge'; judge: string }
+    /** The panels two judges both ranked, side by side. */
+    | { k: 'pair'; a: string; b: string }
     | { k: 'soak'; tier: string; facilitator: string; scenario: string }
     | { k: 'check'; tier: string; check: string }
     | { k: 'run'; run: string };
@@ -41,6 +45,8 @@ export function itemKey(item: Item): string {
             return `cell:${enc(item.model)}:${enc(item.family)}`;
         case 'model':
             return `model:${enc(item.model)}`;
+        case 'mtype':
+            return `mtype:${enc(item.model)}:${enc(item.type)}`;
         case 'fixture':
             return `fixture:${enc(item.fixture)}`;
         case 'panel':
@@ -51,6 +57,8 @@ export function itemKey(item: Item): string {
             return `tagged:${enc(item.model)}${item.with ? `:${enc(item.with)}` : ''}`;
         case 'judge':
             return `judge:${enc(item.judge)}`;
+        case 'pair':
+            return `pair:${enc(item.a)}:${enc(item.b)}`;
         case 'soak':
             return `soak:${enc(item.tier)}:${enc(item.facilitator)}:${enc(item.scenario)}`;
         case 'check':
@@ -72,6 +80,7 @@ export function parseItem(s: string): Item | null {
     if (!a) return null;
     if (k === 'cell' && n === 3 && b) return { k, model: a, family: b };
     if (k === 'model' && n === 2) return { k, model: a };
+    if (k === 'mtype' && n === 3 && b) return { k, model: a, type: b };
     if (k === 'fixture' && n === 2) return { k, fixture: a };
     if (k === 'panel' && n === 2) return { k, id: a };
     if (k === 'panel' && n === 3 && b) return { k, id: a, model: b };
@@ -79,6 +88,7 @@ export function parseItem(s: string): Item | null {
     if (k === 'tagged' && n === 2) return { k, model: a };
     if (k === 'tagged' && n === 3 && b) return { k, model: a, with: b };
     if (k === 'judge' && n === 2) return { k, judge: a };
+    if (k === 'pair' && n === 3 && b) return { k, a, b };
     if (k === 'soak' && n === 4 && b && c) return { k, tier: a, facilitator: b, scenario: c };
     if (k === 'check' && n === 3 && b) return { k, tier: a, check: b };
     if (k === 'run' && n === 2) return { k, run: a };
@@ -116,9 +126,12 @@ export function homeTab(item: Item, isVariant: (model: string) => boolean = () =
             return isVariant(item.model) ? 'variants' : 'models';
         case 'tagged':
             return 'variants';
+        case 'mtype':
+            return isVariant(item.model) ? null : 'overview';
         case 'panel':
         case 'fails':
         case 'judge':
+        case 'pair':
             return 'judging';
         case 'soak':
         case 'check':
