@@ -272,15 +272,22 @@ export function judgeInstructions(rubric: Rubric, fx: Fixture): Instructions {
     };
 }
 
-/** The panel as the judge reads it: settings, the conversation, the turn, the replies. */
-export function panelPrompt(panel: Panel): string {
+/** The panel as the judge reads it: settings, the conversation, the turn, the
+ *  replies. `earlierLeftOut`: lines of a longer conversation cut from the
+ *  front of the history (a replayed session), which the panel says. */
+export function panelPrompt(panel: Panel, opts: { earlierLeftOut?: number } = {}): string {
     const fx = panel.fixture;
     const history = fx.history;
     const turn = history[history.length - 1];
     const before = history.slice(0, -1);
     const lines = [`Settings: ${settingsLine(fx)}`, ''];
+    const cut = opts.earlierLeftOut ?? 0;
     if (before.length) {
-        lines.push('The conversation so far:');
+        lines.push(
+            cut > 0
+                ? `The conversation so far, its last ${before.length} lines (the ${cut} before them are left out):`
+                : 'The conversation so far:'
+        );
         for (const h of before) lines.push(`${h.role === 'user' ? 'Meditator' : 'Facilitator'}: ${h.content}`);
         lines.push('');
     }

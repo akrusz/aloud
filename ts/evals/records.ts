@@ -11,6 +11,10 @@
  *                      existed; read as a JudgeFile, its judge named by
  *   blind-judge.json   { "judgeModel": "..." }, else 'unrecorded'
  * Anything else in the directory (timing probes, logs, notes) is ignored.
+ *
+ * A directory holding a session replay's moments.json (session-replay.ts) is
+ * never a sweep: it holds a real session, which stays out of results/ and the
+ * report. readSweeps skips one and readSweep refuses it.
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -286,7 +290,17 @@ function readJson(path: string): unknown {
     }
 }
 
+/** What a session replay (session-replay.ts) writes into its directory. */
+export const SESSION_REPLAY_FILE = 'moments.json';
+
+export function isSessionReplayDir(dir: string): boolean {
+    return existsSync(join(dir, SESSION_REPLAY_FILE));
+}
+
 export function readSweep(dir: string): Sweep {
+    if (isSessionReplayDir(dir)) {
+        throw new Error(`${dir} is a replayed real session (session-replay.ts), not a sweep: it never goes into results or the report.`);
+    }
     const name = basename(dir);
     const entries = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
     const files: SweepFile[] = [];
@@ -330,7 +344,7 @@ export function readSweeps(resultsDir: string): Sweep[] {
     if (!existsSync(resultsDir)) return [];
     return readdirSync(resultsDir)
         .map((d) => join(resultsDir, d))
-        .filter((p) => statSync(p).isDirectory())
+        .filter((p) => statSync(p).isDirectory() && !isSessionReplayDir(p))
         .map(readSweep)
         .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
 }

@@ -359,6 +359,9 @@ node ts/scripts/audit-gate.mjs                          # its npm twin: high/cri
 
 # Model evals (by hand, NOT in CI - real API calls; see ts/evals/README.md)
 cd ts && npx tsx evals/protocol-eval.ts
+# A real session's replies replayed on other models, then judged beside the one
+# really spoken (Claude on the subscription; output stays in ts/evals/out/moments/)
+scripts/evals/replay-session.sh <session id> --models sonnet-5.5,opus-5.5 && scripts/evals/replay-session.sh <session id> --judge
 
 # Jev scoring (by hand, NOT in CI - real TypeSafe calls, a few cents). Rerun
 # after touching a judge question, example or threshold.
