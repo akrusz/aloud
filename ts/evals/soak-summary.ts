@@ -32,7 +32,7 @@ export interface SoakSession {
     endedBy: string;
     /** What was said, in order: the meditator's turns and the facilitator's
      *  spoken replies. Empty for a run that did not record one. */
-    transcript: Array<{ at: number | null; role: string; text: string }>;
+    transcript: Array<{ at: number | null; role: string; text: string; kind?: string }>;
     error?: string;
     findings: CheckFinding[];
     judgements: SoakJudgement[];
@@ -138,7 +138,8 @@ function transcriptOf(v: unknown): SoakSession['transcript'] {
     if (!Array.isArray(v)) return [];
     return v.filter(isObj).flatMap((t) => {
         const text = str(t['text']);
-        return text ? [{ at: num(t['at']), role: str(t['role']) ?? '?', text }] : [];
+        const kind = str(t['kind']);
+        return text ? [{ at: num(t['at']), role: str(t['role']) ?? '?', text, ...(kind && { kind }) }] : [];
     });
 }
 

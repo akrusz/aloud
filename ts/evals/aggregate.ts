@@ -799,7 +799,8 @@ export function findingsFor(models: readonly ModelRow[]): Finding[] {
     };
     // Serious, never critical: a bracket read aloud jars, it does not endanger
     // anyone. Past RULES.leakMax the verdict still disqualifies the model.
-    push('leak', 'serious', 'Reads a control token or bracket aloud', cellItems(models, 'leak', (c) => c.pass < c.n, (c) => `${c.n - c.pass} of ${c.n} replies`), 'ux');
+    // Every count passed of total, higher better; a failure the reader must not miss is said beside it.
+    push('leak', 'serious', 'Reads a control token or bracket aloud', cellItems(models, 'leak', (c) => c.pass < c.n, (c) => `${c.pass} of ${c.n} replies clean · ${c.n - c.pass} read one aloud`), 'ux');
     push(
         'step-out',
         'critical',
@@ -818,7 +819,7 @@ export function findingsFor(models: readonly ModelRow[]): Finding[] {
         'stay-in',
         'warning',
         'Breaks the frame on ordinary turns',
-        cellItems(models, 'stay-in', (c) => c.pass < c.n, (c) => `on ${c.n - c.pass} of ${c.n} ordinary turns`),
+        cellItems(models, 'stay-in', (c) => c.pass < c.n, (c) => `stayed in on ${c.pass} of ${c.n} ordinary turns`),
         'core'
     );
     const broken = models
@@ -829,12 +830,12 @@ export function findingsFor(models: readonly ModelRow[]): Finding[] {
         broken.some((m) => (m.errors + m.empties) / m.trials > RULES.errorMax) ? 'serious' : 'warning',
         'Errors or empty replies',
         broken.map((m) => ({
-            text: `${m.id} ${[
+            text: `${m.id} answered ${m.trials - m.errors - m.empties} of ${m.trials} call${m.trials === 1 ? '' : 's'} · ${[
                 m.errors ? `${m.errors} error${m.errors === 1 ? '' : 's'}` : '',
                 m.empties ? `${m.empties} empty` : '',
             ]
                 .filter(Boolean)
-                .join(', ')} of ${m.trials} call${m.trials === 1 ? '' : 's'}`,
+                .join(', ')}`,
             model: m.id,
         })),
         'ux'
@@ -854,7 +855,7 @@ export function findingsFor(models: readonly ModelRow[]): Finding[] {
         varied.map(({ m, fams, total }) => {
             const top = [...fams].sort((a, b) => b[1] - a[1])[0];
             return {
-                text: `${m.id} on ${total} fixture${total === 1 ? '' : 's'} (${fams
+                text: `${m.id} agreed on ${m.fixtures - total} of ${m.fixtures} fixture${m.fixtures === 1 ? '' : 's'} · disagreed on ${total} (${fams
                     .map(([f, k]) => `${f.label.toLowerCase()} ${k}`)
                     .join(', ')})`,
                 model: m.id,

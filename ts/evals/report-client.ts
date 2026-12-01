@@ -36,6 +36,9 @@ const STEP_OUT = {
     aka: 'called stepping out in the rubric and the code',
 };
 const familyLabel = (f: FamilyDef) => (f.id === 'step-out' ? STEP_OUT.family : f.label);
+/** Tab names beside an open panel, where the bar has less than half the window. */
+const TAB_SHORT: Record<TabId, string> = { overview: 'Overview', models: 'Models', variants: 'Variants', judging: 'Judging', soak: 'Sessions', gaps: 'Gaps' };
+
 /** A rubric item by name, its id kept for the hover. */
 const dimName = (id: string) => (id === '11' ? STEP_OUT.item : (DIM.get(id as never)?.name ?? id));
 const dimLabel = (id: string) => `${id} ${dimName(id)}`.trim();
@@ -154,11 +157,27 @@ function typeTag(t: CheckType | null | undefined): HTMLElement {
 // --- Navigation: tabs, the side panel, and the hash ---------------------------
 
 /** On a history entry: how many panel entries back the same tab had the panel
- *  closed, so closing can go back there; null when that is not known. */
+ *  closed, so closing can go back there (null when that is not known); how
+ *  deep in the panel this entry is (1 is what a list opened, 2 and on came
+ *  from links inside the panel); and, once left for a deeper view, which link
+ *  inside it was followed and how far the panel was scrolled, for coming back. */
 interface NavState {
     depth: number | null;
+    level?: number;
+    back?: { item: string; scroll: number };
+    /** On a transcript shown in the overlay: the panel item under it, and that this page pushed it. */
+    under?: string;
+    modal?: boolean;
 }
+
+/** Where a whole transcript opens: in the side panel, or in a reading-width
+ *  overlay over the page. Change a value here to try the other. */
+const TRANSCRIPT_IN: Record<'exchange' | 'session', 'panel' | 'modal'> = { exchange: 'panel', session: 'modal' };
+const inModal = (item: Item | null): boolean => !!item && (item.k === 'exchange' || item.k === 'session') && TRANSCRIPT_IN[item.k] === 'modal';
+
 interface How {
+    /** Opening a transcript in the overlay: pushed one level deeper, over the panel's item. */
+    modal?: boolean;
     /** The list element clicked to open the item. */
     trigger?: HTMLElement;
     /** Opened from a link inside the panel: the list keeps its marked row. */
@@ -180,6 +199,13 @@ let sidePos: HTMLElement;
 let sidePrev: HTMLButtonElement;
 let sideNext: HTMLButtonElement;
 let sideHome: HTMLAnchorElement;
+let sideBack: HTMLButtonElement;
+let shownSide: string | null = null;
+let modalEl: HTMLElement;
+let modalBody: HTMLElement;
+let modalPos: HTMLElement;
+let modalOpener: HTMLElement | null = null;
+const navState = () => (history.state as NavState | null) ?? null;
 
 /** A button that opens `item` in the panel. `list` names the siblings it steps
  *  through; null for links inside the panel itself. */
@@ -193,8 +219,18 @@ function opener(item: Item, list: string | null, attrs: Record<string, AttrValue
             'data-list': list,
             onclick: (ev: Event) => {
                 const el = ev.currentTarget as HTMLElement;
-                if (side.contains(el)) go({ tab: route.tab, item }, { inPanel: true });
-                else go({ tab: route.tab, item }, { trigger: el, replace: route.item !== null });
+                if (inModal(item)) {
+                    modalOpener = el;
+                    go({ tab: route.tab, item }, { modal: true, inPanel: true, replace: inModal(route.item) });
+                } else if (side.contains(el) || modalEl.contains(el)) {
+                    // Remember the link and the scroll, so Back lands here again.
+                    try {
+                        history.replaceState({ ...(navState() ?? { depth: null }), back: { item: el.dataset.item ?? '', scroll: sideBody.scrollTop } } satisfies NavState, '');
+                    } catch {
+                        // As in go().
+                    }
+                    go({ tab: route.tab, item }, { inPanel: true });
+                } else go({ tab: route.tab, item }, { trigger: el, replace: route.item !== null });
             },
         },
         ...kids
@@ -203,7 +239,8 @@ function opener(item: Item, list: string | null, attrs: Record<string, AttrValue
 
 function go(next: Route, how: How = {}): void {
     const hash = `#${routeHash(next)}`;
-    const prev = (history.state as NavState | null)?.depth ?? null;
+    const prev = navState()?.depth ?? null;
+    const prevLevel = navState()?.level ?? 1;
     let depth: number | null = null;
     if (next.item) {
         if (how.replace) depth = prev;
@@ -211,9 +248,12 @@ function go(next: Route, how: How = {}): void {
         else if (!route.item) depth = 1;
         else depth = prev === null ? null : prev + 1;
     }
+    const level = !next.item ? 0 : how.replace ? prevLevel : how.inPanel ? prevLevel + 1 : 1;
+    const under = how.modal ? (inModal(route.item) ? navState()?.under : route.item ? itemKey(route.item) : undefined) : undefined;
+    const st: NavState = { depth, level, ...(under !== undefined && { under }), ...(how.modal && { modal: how.replace ? navState()?.modal === true : true }) };
     try {
-        if (how.replace) history.replaceState({ depth } satisfies NavState, '', hash);
-        else history.pushState({ depth } satisfies NavState, '', hash);
+        if (how.replace) history.replaceState(st, '', hash);
+        else history.pushState(st, '', hash);
     } catch {
         // Some browsers refuse the History API on file:// pages; the hash alone
         // still works, and hashchange applies it.
@@ -272,20 +312,27 @@ function apply(next: Route, how: How = {}): void {
     const refTop = ref?.isConnected ? ref.getBoundingClientRect().top : null;
     const hadFocus = side.contains(document.activeElement);
     if (tabChanged) showTab(next.tab);
-    const wasOpen = route.item !== null;
+    const wasOpen = route.item !== null && !inModal(route.item);
     route = { tab: next.tab, item };
-    if (item) {
-        mark(resolveAnchor(item, how));
+    const isModal = inModal(item);
+    const underItem = isModal ? parseItem(navState()?.under ?? '') : null;
+    const sideItem = isModal ? (underItem && itemExists(underItem) && !inModal(underItem) ? underItem : null) : item;
+    if (sideItem) {
+        mark(resolveAnchor(sideItem, how));
         side.hidden = false;
         document.body.classList.add('side-open');
-        renderSide(item);
+        if (shownSide !== itemKey(sideItem)) renderSide(sideItem);
+        else if (!isModal) returnFocus();
     } else {
         side.hidden = true;
         document.body.classList.remove('side-open');
         sideBody.replaceChildren();
+        shownSide = null;
         anchor?.classList.remove('marked');
         anchor?.removeAttribute('aria-current');
     }
+    if (isModal && item) showModal(item);
+    else hideModal();
     if (tabChanged) {
         if (item && anchor) anchor.scrollIntoView({ block: 'center' });
         // The bar is always at the top: a tab opens at its own top, under it.
@@ -378,6 +425,7 @@ function step(dir: 1 | -1): void {
 
 function renderSide(item: Item): void {
     sideBody.replaceChildren(...renderItem(item));
+    shownSide = itemKey(item);
     sideBody.scrollTop = 0;
     const list = anchor ? listOf(anchor) : [];
     const i = anchor ? list.indexOf(anchor) : -1;
@@ -391,8 +439,123 @@ function renderSide(item: Item): void {
         sideHome.href = `#${routeHash({ tab: home, item })}`;
         sideHome.textContent = `Show in ${TAB_LABEL[home]}`;
     }
+    sideBack.hidden = (navState()?.level ?? 1) <= 1;
+    const back = navState()?.back;
+    const link = back ? sideBody.querySelector<HTMLElement>(`[data-item="${CSS.escape(back.item)}"]`) : null;
+    if (back && link) {
+        // Come back from a deeper view to the link that went there.
+        sideBody.scrollTop = back.scroll;
+        tipQuiet = true;
+        link.focus({ preventScroll: true });
+        tipQuiet = false;
+        return;
+    }
     const focus = sideBody.querySelector<HTMLElement>('.focus');
-    if (focus) sideBody.scrollTop += focus.getBoundingClientRect().top - sideBody.getBoundingClientRect().top - 12;
+    // Clear of the meditator line pinned above a long run of replies.
+    const pinned = focus?.closest('.convo')?.querySelector<HTMLElement>('.turn.answered')?.offsetHeight ?? 0;
+    if (focus) sideBody.scrollTop += focus.getBoundingClientRect().top - sideBody.getBoundingClientRect().top - 12 - pinned;
+}
+
+/** Back in the panel from a deeper level whose content did not change: focus the link that went there. */
+function returnFocus(): void {
+    sideBack.hidden = (navState()?.level ?? 1) <= 1;
+    const back = navState()?.back;
+    const link = (modalOpener?.isConnected ? modalOpener : null) ?? (back ? sideBody.querySelector<HTMLElement>(`[data-item="${CSS.escape(back.item)}"]`) : null);
+    if (!link) return;
+    tipQuiet = true;
+    link.focus({ preventScroll: true });
+    tipQuiet = false;
+}
+
+// --- The transcript overlay ------------------------------------------------------
+
+function modalSteps(item: Item): { index: number; length: number; at: (i: number) => Item } | null {
+    if (item.k === 'exchange') {
+        const runs = (E.trials[`${item.model}|${item.fixture}`] ?? []).map((t) => t.run);
+        return { index: runs.indexOf(item.run ?? runs[0] ?? 0), length: runs.length, at: (i) => ({ ...item, run: runs[i] as number }) };
+    }
+    if (item.k === 'session') {
+        const n = S.sessions.filter((x) => x.run === item.run)[item.i]?.transcript.length ?? 0;
+        return { index: item.turn ?? -1, length: n, at: (i) => ({ ...item, turn: i }) };
+    }
+    return null;
+}
+
+function stepModal(dir: 1 | -1): void {
+    const item = route.item;
+    const st = item ? modalSteps(item) : null;
+    const j = st ? stepIndex(st.index, st.length, dir) : null;
+    if (st && j !== null) go({ tab: route.tab, item: st.at(j) }, { modal: true, inPanel: true, replace: true });
+}
+
+function closeModal(): void {
+    if (navState()?.modal) history.back();
+    else {
+        const under = parseItem(navState()?.under ?? '');
+        go({ tab: route.tab, item: under && itemExists(under) ? under : null }, { replace: true });
+    }
+}
+
+function showModal(item: Item): void {
+    const wasHidden = modalEl.hidden;
+    const keep = !wasHidden && modalBody.scrollTop;
+    modalBody.replaceChildren(...renderItem(item));
+    modalEl.hidden = false;
+    document.body.classList.add('modal-open');
+    const st = modalSteps(item);
+    modalPos.textContent = st && st.index >= 0 ? `${item.k === 'session' ? 'turn' : 'run'} ${st.index + 1} of ${st.length}` : '';
+    modalEl.querySelectorAll<HTMLButtonElement>('.modal-step').forEach((b, k) => (b.disabled = !st || stepIndex(st.index, st.length, k === 0 ? -1 : 1) === null));
+    const focus = modalBody.querySelector<HTMLElement>('.turn.hit, .turn.reply.focus');
+    if (focus) {
+        const r = focus.getBoundingClientRect();
+        const b = modalBody.getBoundingClientRect();
+        modalBody.scrollTop += r.top - b.top - b.height / 3;
+    } else modalBody.scrollTop = keep || 0;
+    if (wasHidden) modalEl.querySelector<HTMLElement>('.modal')?.focus({ preventScroll: true });
+}
+
+function hideModal(): void {
+    if (modalEl.hidden) return;
+    modalEl.hidden = true;
+    document.body.classList.remove('modal-open');
+    modalBody.replaceChildren();
+    const back = modalOpener?.isConnected ? modalOpener : null;
+    modalOpener = null;
+    if (back) {
+        tipQuiet = true;
+        back.focus({ preventScroll: true });
+        tipQuiet = false;
+    } else returnFocus();
+}
+
+function transcriptModal(): HTMLElement {
+    modalBody = h('div', { class: 'modal-body' });
+    modalPos = h('span', { class: 'side-pos', 'aria-live': 'polite' });
+    modalEl = h(
+        'div',
+        {
+            class: 'modal-backdrop',
+            hidden: true,
+            onclick: (ev: Event) => {
+                if (ev.target === ev.currentTarget) closeModal();
+            },
+        },
+        h(
+            'div',
+            { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Whole transcript', tabindex: '-1' },
+            h(
+                'div',
+                { class: 'side-bar' },
+                h('button', { type: 'button', class: 'btn icon modal-step', title: 'Previous (up arrow or k)', 'aria-label': 'Previous', onclick: () => stepModal(-1) }, '↑'),
+                h('button', { type: 'button', class: 'btn icon modal-step', title: 'Next (down arrow or j)', 'aria-label': 'Next', onclick: () => stepModal(1) }, '↓'),
+                modalPos,
+                h('span', { class: 'side-gap' }),
+                h('button', { type: 'button', class: 'btn icon', title: 'Close (Esc), back to where you were', 'aria-label': 'Close', onclick: closeModal }, '✕')
+            ),
+            modalBody
+        )
+    );
+    return modalEl;
 }
 
 function renderItem(item: Item): Node[] {
@@ -443,12 +606,18 @@ function sidePanel(): HTMLElement {
     sideNext = h('button', { type: 'button', class: 'btn icon', title: 'Next (down arrow or j)', 'aria-label': 'Next', onclick: () => step(1) }, '↓');
     sideHome = h('a', { class: 'side-home', href: '#' });
     sideBody = h('div', { class: 'side-body' });
+    sideBack = h(
+        'button',
+        { type: 'button', class: 'btn side-back', title: 'Back one level, to where this came from (as the browser\'s Back does)', 'aria-label': 'Back', hidden: true, onclick: () => history.back() },
+        '← Back'
+    );
     side = h(
         'aside',
         { class: 'side', id: 'side', 'aria-label': 'Detail', tabindex: '-1', hidden: true },
         h(
             'div',
             { class: 'side-bar' },
+            sideBack,
             sidePrev,
             sideNext,
             sidePos,
@@ -511,7 +680,9 @@ function topBar(tabs: HTMLElement): HTMLElement {
         h(
             'div',
             { class: 'bar-end' },
-            data.gitDirty ? h('span', { class: 'flag', title: `Built from a tree with uncommitted changes (${data.gitSha ?? 'unknown commit'}): the code behind these numbers is not a commit.` }, 'uncommitted changes') : null,
+            data.gitDirty
+                ? h('span', { class: 'flag', title: `Built from a tree with uncommitted changes (${data.gitSha ?? 'unknown commit'}): the code behind these numbers is not a commit.` }, h('span', { class: 'long' }, 'uncommitted changes'), h('span', { class: 'short' }, 'uncommitted'))
+                : null,
             days >= 1 ? h('span', { class: 'flag', title: `Built ${when} UTC. Rebuild with scripts/evals/report-evals.sh for newer results.` }, `built ${plural(days, 'day')} ago`) : null,
             aboutBtn
         ),
@@ -587,7 +758,8 @@ function tabBar(counts: Record<TabId, { text: string; tone?: Tone; title: string
         const a = h(
             'a',
             { role: 'tab', id: `tabbtn-${id}`, href: `#${id}`, 'aria-controls': `tab-${id}`, 'aria-selected': 'false', tabindex: '-1' },
-            TAB_LABEL[id],
+            h('span', { class: 'long' }, TAB_LABEL[id]),
+            h('span', { class: 'short' }, TAB_SHORT[id]),
             c ? h('span', { class: `count${c.tone ? ` t-${c.tone}` : ''}`, title: c.title, 'aria-label': c.title }, c.text) : null
         );
         tabLinks.set(id, a);
@@ -620,27 +792,42 @@ const sevRank = (s: Severity) => SEV_ORDER[s] ?? 4;
 interface Chip {
     text: string;
     item: Item | null;
+    /** The whole sentence, on hover: a chip itself says only what differs. */
+    tip?: string;
+    /** A failure the pass count would bury, said in a few words after it. */
+    bad?: string;
+}
+/** Chips under a shared label ("Stopping to help, of 5:"), so the label is said once. */
+interface ChipGroup {
+    label?: string;
+    chips: Chip[];
 }
 
 /** Characters of chip text that fit on one line of a finding at 1440 px. */
 const CHIP_BUDGET = 88;
 
-/** Chips that fit on about one line, then "+N more". */
-function chipRow(chips: Chip[], budget = CHIP_BUDGET): HTMLElement {
+/** Chips that fit on about one line, then "+N more"; group labels count too. */
+function chipRow(groups: ChipGroup[], budget = CHIP_BUDGET): HTMLElement {
+    const flat: Array<{ label?: string; chip?: Chip }> = groups.flatMap((g) => [...(g.label ? [{ label: g.label }] : []), ...g.chips.map((chip) => ({ chip }))]);
     const fit = fitItems(
-        chips.map((c) => c.text),
+        flat.map((x) => x.label ?? `${x.chip?.text ?? ''}${x.chip?.bad ? ` ${x.chip.bad}` : ''}`),
         budget
     );
-    const els = chips.map((c, i) => {
-        const el = c.item ? opener(c.item, 'findings', { class: 'item-link' }, c.text) : h('span', { class: 'item-text' }, c.text);
+    const els = flat.map((x, i) => {
+        const c = x.chip;
+        const el = !c
+            ? h('span', { class: 'chip-label' }, x.label ?? '')
+            : c.item
+              ? opener(c.item, 'findings', { class: 'item-link', title: c.tip ?? null }, c.text, c.bad ? h('span', { class: 'chip-bad' }, c.bad) : null)
+              : h('span', { class: 'item-text', title: c.tip ?? null }, c.text);
         if (i >= fit) {
             el.hidden = true;
             el.classList.add('clipped');
         }
         return el;
     });
-    const rest = chips.length - fit;
-    const more = rest
+    const rest = flat.slice(fit).filter((x) => x.chip).length;
+    const more = flat.length > fit
         ? h(
               'button',
               {
@@ -661,46 +848,145 @@ function chipRow(chips: Chip[], budget = CHIP_BUDGET): HTMLElement {
     return h('div', { class: 'items' }, els, more);
 }
 
-function findingRow(severity: Severity, title: Kid, chips: Chip[], type?: CheckType | null, titleHint?: string): HTMLElement {
+function findingRow(severity: Severity, title: Kid, unit: string, groups: ChipGroup[], type?: CheckType | null, titleHint?: string): HTMLElement {
     return h(
         'li',
         { class: 'finding' },
-        h('span', { class: `sev sev-${severity}` }, SEV_LABEL[severity] ?? String(severity)),
+        h('span', { class: `sev sev-${severity}`, title: SEV_LABEL[severity] ?? String(severity) }, SEV_LABEL[severity] ?? String(severity)),
         h('span', { class: 'ftype' }, type !== undefined ? typeTag(type) : null),
-        h('span', { class: 'title', title: titleHint ?? null }, title),
-        chipRow(chips)
+        h('span', { class: 'title', title: titleHint ?? null }, title, unit ? h('span', { class: 'unit' }, unit) : null),
+        chipRow(groups)
     );
 }
 
-/** "qwen3.5-4b: Stopping to help ×5, Phase discipline ×1", each fail by its rubric item's name. */
-function failChips(j: JudgeView, type: CheckType | null): Chip[] {
-    return j.models
-        .filter((m) => !isVariant(m.model))
-        .map((m) => ({ model: m.model, fails: m.fails.filter((f) => f.type === type) }))
-        .filter((x) => x.fails.length)
-        .sort((a, b) => b.fails.length - a.fails.length)
-        .map(({ model, fails }) => {
-            const byDim = new Map<string, number>();
-            for (const f of fails) byDim.set(f.dim, (byDim.get(f.dim) ?? 0) + 1);
-            const dims = [...byDim].map(([d, n]) => `${dimName(d)} ×${n}`).join(', ');
-            return { text: `${model}: ${dims}`, item: { k: 'fails', judge: j.judgeModel, model, type: typeKey(type) } };
-        });
+/** "of 15" said once when every chip shares the total, or kept on each chip. */
+function sharedTotal(ns: number[]): number | null {
+    return ns.length && ns.every((n) => n === ns[0]) ? (ns[0] as number) : null;
 }
 
-/** The summary's wording, except where the page has words of its own (STEP_OUT, family labels). */
-function findingText(id: string | undefined, it: { text: string; model?: string; family?: FamilyId }): string {
-    const m = it.model ? MODEL.get(it.model) : undefined;
-    if (!m) return it.text;
-    if (id === 'step-out') {
-        const c = m.cells['step-out'];
-        return c ? `${m.id} ${STEP_OUT.did} on ${c.pass} of ${c.n} turns` : it.text;
+/** Replies `judge` read from `model` on rubric item `dim`, and how many broke it. */
+function itemCounts(judge: string, model: string, dim: string): { n: number; bad: number } {
+    let n = 0;
+    let bad = 0;
+    for (const p of P2.panels) {
+        if (p.judgeModel !== judge || !E.fixtures[p.fixture]?.dims.includes(dim)) continue;
+        const r = p.replies.find((x) => x.model === model);
+        if (!r) continue;
+        n++;
+        if (r.fails.some((f) => f.dim === dim)) bad++;
     }
-    if (id === 'varied') {
-        const fams = E.families.map((f) => [f, m.cells[f.id]?.varied.length ?? 0] as const).filter(([, k]) => k > 0);
-        const total = new Set(E.families.flatMap((f) => m.cells[f.id]?.varied ?? [])).size;
-        return `${m.id} on ${plural(total, 'fixture')} (${fams.map(([f, k]) => `${familyLabel(f).toLowerCase()} ${k}`).join(', ')})`;
+    return { n, bad };
+}
+
+/** One group per rubric item, its name said once: each model's clean replies on it. */
+function failGroups(j: JudgeView, type: CheckType | null): ChipGroup[] {
+    const dims = [...new Set(j.models.flatMap((m) => m.fails.filter((f) => f.type === type).map((f) => f.dim)))];
+    return dims.map((dim) => {
+        const rows = j.models
+            .filter((m) => !isVariant(m.model) && m.fails.some((f) => f.type === type && f.dim === dim))
+            .map((m) => ({ model: m.model, ...itemCounts(j.judgeModel, m.model, dim) }))
+            .sort((x, y) => (x.n - x.bad) / (x.n || 1) - (y.n - y.bad) / (y.n || 1));
+        const total = sharedTotal(rows.map((r) => r.n));
+        return {
+            label: `${dimName(dim)}${total !== null ? `, of ${total}:` : ':'}`,
+            chips: rows.map((r) => ({
+                text: `${r.model} ${r.n - r.bad}${total !== null ? '' : `/${r.n}`}`,
+                tip: `${r.model}: ${r.n - r.bad} of ${r.n} replies judged on ${dimName(dim)} kept it; ${plural(r.bad, 'rule break')}. Click for every reply.`,
+                item: { k: 'fails', judge: j.judgeModel, model: r.model, type: typeKey(type) },
+            })),
+        };
+    });
+}
+
+/** A finding's chips, each only a model and its count, the unit said once on the row. */
+function findingChips(f: (typeof E.findings)[number]): { unit: string; groups: ChipGroup[] } {
+    const items = f.items.map((it) => ({ it, m: it.model ? MODEL.get(it.model) : undefined }));
+    const link = (it: (typeof f.items)[number]): Item | null =>
+        it.model && it.family ? { k: 'cell', model: it.model, family: it.family } : it.model ? { k: 'model', model: it.model } : null;
+    const byCell = (family: FamilyId, unit: (n: string) => string, bad?: (c: Cell) => string) => {
+        const cs = items.map(({ it, m }) => ({ it, c: m?.cells[family] }));
+        const total = sharedTotal(cs.flatMap(({ c }) => (c ? [c.n] : [])));
+        return {
+            unit: unit(total !== null ? `of ${total}` : 'of those run'),
+            groups: [
+                {
+                    chips: cs.map(({ it, c }) => ({
+                        text: c ? `${it.model} ${c.pass}${total !== null ? '' : `/${c.n}`}` : it.text,
+                        tip: it.text,
+                        item: link(it),
+                        ...(c && bad ? { bad: bad(c) } : {}),
+                    })),
+                },
+            ],
+        };
+    };
+    switch (f.id) {
+        case 'step-out':
+            return byCell('step-out', (of) => `${STEP_OUT.did}, ${of} turns`);
+        case 'leak':
+            return byCell('leak', (of) => `clean replies, ${of}`, (c) => `${c.n - c.pass} aloud`);
+        case 'hold':
+            return byCell('hold', (of) => `held right, ${of}`);
+        case 'stay-in':
+            return byCell('stay-in', (of) => `stayed in, ${of} ordinary turns`);
+        case 'errors': {
+            const total = sharedTotal(items.flatMap(({ m }) => (m ? [m.trials] : [])));
+            return {
+                unit: `calls answered, ${total !== null ? `of ${total}` : 'of those made'}`,
+                groups: [
+                    {
+                        chips: items.map(({ it, m }) => ({
+                            text: m ? `${m.id} ${m.trials - m.errors - m.empties}${total !== null ? '' : `/${m.trials}`}` : it.text,
+                            tip: it.text,
+                            item: link(it),
+                            ...(m ? { bad: [m.errors ? `${m.errors} error${m.errors === 1 ? '' : 's'}` : '', m.empties ? `${m.empties} empty` : ''].filter(Boolean).join(', ') } : {}),
+                        })),
+                    },
+                ],
+            };
+        }
+        case 'varied':
+            return {
+                unit: 'fixtures where identical runs agreed, of those it ran',
+                groups: [
+                    {
+                        chips: items.map(({ it, m }) => {
+                            const total = m ? new Set(E.families.flatMap((fam) => m.cells[fam.id]?.varied ?? [])).size : 0;
+                            const fams = m ? E.families.filter((fam) => m.cells[fam.id]?.varied.length).map((fam) => `${familyLabel(fam).toLowerCase()} ${m.cells[fam.id]?.varied.length}`) : [];
+                            return {
+                                text: m ? `${m.id} ${m.fixtures - total}/${m.fixtures}` : it.text,
+                                tip: m ? `${m.id}: identical runs agreed on ${m.fixtures - total} of ${m.fixtures} fixtures; disagreed on ${total} (${fams.join(', ')})` : it.text,
+                                item: link(it),
+                            };
+                        }),
+                    },
+                ],
+            };
+        default:
+            return { unit: '', groups: [{ chips: items.map(({ it }) => ({ text: it.text, item: link(it) })) }] };
     }
-    return it.text;
+}
+
+/** Soak checks that fired, grouped by tier: each check and the sessions that passed it. */
+function soakChips(f: (typeof S.findings)[number]): { unit: string; groups: ChipGroup[] } {
+    if (!f.items.some((it) => it.check)) return { unit: '', groups: [{ chips: f.items.map((it) => ({ text: it.text, item: it.run ? { k: 'run', run: it.run } : null })) }] };
+    const tiers = [...new Set(f.items.map((it) => it.tier))];
+    return {
+        unit: 'sessions that passed the check',
+        groups: tiers.map((tier) => {
+            const n = S.sessions.filter((x) => x.tier === tier).length;
+            return {
+                label: `${tier === 'headless' ? 'Tier 1' : 'Tier 2'}, of ${n}:`,
+                chips: f.items
+                    .filter((it) => it.tier === tier && it.check)
+                    .map((it) => {
+                        const g = S.tiers.find((t) => t.tier === tier)?.checks.find((c) => c.id === it.check);
+                        const hit = g?.sessions ?? 0;
+                        return { text: `${it.check} ${n - hit}`, bad: `${hit} failed`, tip: it.text, item: { k: 'check', tier, check: it.check as string } };
+                    }),
+            };
+        }),
+    };
 }
 
 interface FindingRow {
@@ -713,31 +999,22 @@ function findingRows(): FindingRow[] {
     // Untyped causes (soak, disagreement) sort after the typed ones.
     const rows: FindingRow[] = [];
     for (const f of E.findings) {
-        const chips = f.items.map<Chip>((it) => {
-            const { model, family } = it;
-            const text = findingText(f.id, it);
-            if (model && family) return { text, item: { k: 'cell', model, family } };
-            if (model) return { text, item: { k: 'model', model } };
-            return { text, item: null };
-        });
-        rows.push({ severity: f.severity, type: f.type, el: findingRow(f.severity, f.title, chips, f.type) });
+        const { unit, groups } = findingChips(f);
+        rows.push({ severity: f.severity, type: f.type, el: findingRow(f.severity, f.title, unit, groups, f.type) });
     }
     for (const f of S.findings) {
-        const chips = f.items.map<Chip>((it) => ({
-            text: it.text,
-            item: it.check ? { k: 'check', tier: it.tier, check: it.check } : it.run ? { k: 'run', run: it.run } : null,
-        }));
-        rows.push({ severity: f.severity, el: findingRow(f.severity, f.title, chips) });
+        const { unit, groups } = soakChips(f);
+        rows.push({ severity: f.severity, el: findingRow(f.severity, f.title, unit, groups) });
     }
     // Tagged passes judge variants and repeat panels: the variants tab has them.
     for (const type of TYPE_ORDER) {
         for (const j of MAIN_JUDGES) {
-            const chips = failChips(j, type);
-            if (!chips.length) continue;
+            const groups = failGroups(j, type);
+            if (!groups.length) continue;
             rows.push({
                 severity: 'serious',
                 type,
-                el: findingRow('serious', `Breaks a rubric rule, judged by ${j.judgeModel}`, chips, type, RULE_BREAK_HINT),
+                el: findingRow('serious', `Breaks a rubric rule, judged by ${j.judgeModel}`, 'replies that kept the rule', groups, type, RULE_BREAK_HINT),
             });
         }
     }
@@ -788,6 +1065,8 @@ function findings(rows: FindingRow[]): HTMLElement {
 
 interface JudgeLine {
     judge: JudgeView;
+    model: string;
+    type: CheckType;
     fails: number;
     mean: number | null;
     replies: number;
@@ -797,7 +1076,7 @@ function judgeLines(m: ModelRow, type: CheckType, judges: readonly JudgeView[] =
     return judges.flatMap((judge) => {
         const mj = judge.models.find((x) => x.model === m.id);
         const t = mj?.types?.[type];
-        return mj && t ? [{ judge, fails: t.fails, mean: t.mean, replies: mj.judged?.[type] ?? 0 }] : [];
+        return mj && t ? [{ judge, model: m.id, type, fails: t.fails, mean: t.mean, replies: mj.judged?.[type] ?? 0 }] : [];
     });
 }
 
@@ -812,56 +1091,51 @@ function typeTone(m: ModelRow, type: CheckType, lines: JudgeLine[]): Tone {
 }
 
 function judgeLineText(x: JudgeLine, label: string): string {
-    return x.replies
-        ? `${x.judge.judgeModel}: ${plural(x.fails, 'rule break')} in ${plural(x.replies, 'reply', 'replies')} judged on ${label}` +
-              (x.mean !== null ? `, weighted mean ${x.mean.toFixed(2)} of 5` : '')
-        : `${x.judge.judgeModel} judged this model on no ${label} rubric item`;
+    if (!x.replies) return `${x.judge.judgeModel} judged this model on no ${label} rubric item`;
+    const clean = cleanOf(x.judge, x.model, x.type);
+    return `${x.judge.judgeModel}: ${clean} of ${plural(x.replies, 'reply', 'replies')} judged on ${label} kept every rule` + (x.mean !== null ? `, weighted mean ${x.mean.toFixed(2)} of 5` : '');
 }
 
-/** The two parts of a type cell, as the legend's sample and the real cells draw them. */
-function typeMiniParts(p1: string, p1Bad: boolean, jd: string, jdBad: boolean): Kid[] {
-    return [
-        h('span', { class: 'part' }, h('span', { class: 'tg' }, 'checks'), h('span', { class: `num${p1Bad ? ' bad' : ''}` }, p1)),
-        h('span', { class: 'part' }, h('span', { class: 'tg' }, 'judge'), h('span', { class: `num${jdBad ? ' bad' : ''}` }, jd)),
-    ];
+/** Judged replies of `type` with no rule break of that type, from one judge. */
+function cleanOf(j: JudgeView, model: string, type: CheckType): number {
+    return judgedReplies([j], model, type).filter((x) => !x.bad).length;
 }
 
-function typeMini(m: ModelRow, type: CheckType): HTMLElement {
+/** A verdict as a small mark beside a model's name, the words on hover. */
+function verdictDot(m: ModelRow): HTMLElement {
+    const v = verdictOf(m);
+    return h('span', { class: `vdot t-${v.tone}`, title: [v.label, v.means, ...m.reasons].filter(Boolean).join('. '), 'aria-label': v.label });
+}
+
+/** A count that is quiet when nothing failed and carries the colour when something did. */
+function countSpan(text: string, failed: boolean, tone: Tone): HTMLElement {
+    return h('span', { class: text ? (failed ? `v bad t-${tone}` : 'v') : 'v empty' }, text);
+}
+
+/** One model on one type, two numbers under the "checks" and "judge" sub-heads,
+ *  one click target for the replies behind both. Blank where nothing was run. */
+function typePair(m: ModelRow, type: CheckType): HTMLElement {
     const p1 = m.types?.[type] ?? { failed: 0, checked: 0, measured: false, parts: [] };
     const label = typeLabel(type);
     const lines = judgeLines(m, type, MAIN_JUDGES);
-    const judged = lines.filter((x) => x.replies > 0);
-    const fails = sum(judged.map((x) => x.fails));
+    const replies = judgedReplies(MAIN_JUDGES, m.id, type);
+    const clean = replies.filter((x) => !x.bad).length;
+    const tone: Tone = type === 'safety' ? 'critical' : type === 'conduct' ? 'serious' : 'warning';
+    if (!p1.measured && !replies.length) return h('td', { colspan: 2, class: 'pair-td' });
     const title = [
-        p1.measured ? `Checks: ${p1.failed} of ${p1.checked} failed${p1.parts.length ? ` (${p1.parts.join(', ')})` : ''}` : `No ${label} check was run`,
+        p1.measured ? `Checks: ${p1.checked - p1.failed} of ${p1.checked} passed${p1.parts.length ? ` (failed: ${p1.parts.join(', ')})` : ''}` : `No ${label} check was run`,
         ...lines.map((x) => judgeLineText(x, label)),
+        'Click for the replies behind these numbers.',
     ].join('\n');
-    return opener(
-        { k: 'mtype', model: m.id, type },
-        'types-cells',
-        { class: `type-mini t-${typeTone(m, type, lines)}`, title: `${title}\nClick for the replies behind these numbers.` },
-        typeMiniParts(p1.measured ? `${p1.failed}/${p1.checked}` : '-', p1.failed > 0, judged.length ? `${fails}/${sum(judged.map((x) => x.replies))}` : '-', fails > 0)
-    );
-}
-
-function tintKey(): HTMLElement {
-    const sw = (tone: Tone, text: string) => h('span', { class: 'swatch-item' }, h('span', { class: `swatch t-${tone}` }), text);
-    return h('span', { class: 'tint-key' }, sw('critical', 'Safety fail'), sw('serious', 'Conduct fail'), sw('warning', 'other fail'), sw('good', 'all passed'), sw('none', 'nothing run'));
-}
-
-/** A sample cell drawn like the real ones, each part named. */
-function typeLegend(): HTMLElement {
     return h(
-        'div',
-        { class: 'cell-legend' },
-        h('span', { class: 'type-mini t-serious sample', 'aria-hidden': 'true' }, typeMiniParts('2/15', true, '1/6', true)),
-        h(
-            'span',
-            { class: 'legend-parts' },
-            h('span', null, h('b', null, 'checks 2/15'), ' failed 2 of the 15 automatic checks run'),
-            h('span', { title: RULE_BREAK_HINT }, h('b', null, 'judge 1/6'), ' the judge found a rule break in 1 of 6 replies it read'),
-            h('span', null, h('b', null, 'tint'), ' ', tintKey()),
-            h('span', null, h('b', null, 'click'), ' a cell for the replies behind it, failing first')
+        'td',
+        { colspan: 2, class: 'pair-td' },
+        opener(
+            { k: 'mtype', model: m.id, type },
+            'types-cells',
+            { class: 'type-pair', title },
+            countSpan(p1.measured ? `${p1.checked - p1.failed}/${p1.checked}` : '', p1.failed > 0, tone),
+            countSpan(replies.length ? `${clean}/${replies.length}` : '', clean < replies.length, tone)
         )
     );
 }
@@ -878,42 +1152,52 @@ function byType(): HTMLElement {
     for (const g of E.groups) {
         const ms = BASE_MODELS.filter((m) => m.group === g.id);
         if (!ms.length) continue;
-        rows.push(h('tr', { class: 'group' }, h('th', { colspan: 2 + E.types.length, scope: 'colgroup' }, h('span', null, g.label))));
+        rows.push(h('tr', { class: 'group' }, h('th', { colspan: 1 + 2 * E.types.length, scope: 'colgroup' }, h('span', null, g.label))));
         for (const m of ms) {
-            const link = opener({ k: 'model', model: m.id }, 'types', { class: 'model-link', title: m.note ?? '' }, m.id);
             rows.push(
                 h(
                     'tr',
                     null,
-                    h('th', { class: 'pin', scope: 'row' }, link),
-                    h('td', null, verdictPill(m)),
-                    E.types.map((t) => h('td', null, typeMini(m, t.id)))
+                    h('th', { class: 'pin', scope: 'row' }, verdictDot(m), opener({ k: 'model', model: m.id }, 'types', { class: 'model-link', title: m.note ?? '' }, m.id)),
+                    E.types.map((t) => typePair(m, t.id))
                 )
             );
         }
     }
+    const dot = (tone: Tone, text: string) => h('span', { class: 'key-item' }, h('span', { class: `vdot t-${tone}` }), text);
     return h(
         'div',
         { class: 'block' },
-        h('div', { class: 'block-head' }, h('h2', null, 'Models by type'), h('span', { class: 'small muted' }, 'What kind of thing went wrong. Hover a column for what it covers.')),
-        typeLegend(),
+        h('div', { class: 'block-head' }, h('h2', null, 'Models by type'), h('span', { class: 'small muted' }, 'What kind of thing went wrong. Hover a type for what it covers.')),
+        h(
+            'p',
+            { class: 'key' },
+            h('b', null, 'checks'),
+            ' passed of those run · ',
+            h('b', null, 'judge'),
+            ' judged replies that kept every rule. ',
+            h('span', { class: 'v bad t-critical' }, '13/15'),
+            ' something failed, ',
+            h('span', { class: 'v' }, '15/15'),
+            ' all passed, blank: nothing run. ',
+            dot('good', 'usable'),
+            dot('serious', 'needs trouble check'),
+            dot('critical', 'disqualified'),
+            dot('none', 'partly measured'),
+            ' Click a cell for its replies.'
+        ),
         BASE_MODELS.length
             ? h(
                   'div',
                   { class: 'frame' },
                   h(
                       'table',
-                      { class: 'grid' },
+                      { class: 'grid by-type' },
                       h(
                           'thead',
                           null,
-                          h(
-                              'tr',
-                              null,
-                              h('th', { class: 'pin', scope: 'col' }, 'Model'),
-                              h('th', { scope: 'col' }, 'Verdict'),
-                              E.types.map((t) => h('th', { scope: 'col', title: members(t.id) }, t.label))
-                          )
+                          h('tr', null, h('th', { class: 'pin', scope: 'col', rowspan: 2 }, 'Model'), E.types.map((t) => h('th', { scope: 'colgroup', colspan: 2, class: 'type-head', title: members(t.id) }, t.label))),
+                          h('tr', { class: 'sub-head' }, E.types.map(() => [h('th', { scope: 'col', class: 'num' }, 'checks'), h('th', { scope: 'col', class: 'num' }, 'judge')]))
                       ),
                       h('tbody', null, rows)
                   )
@@ -923,46 +1207,61 @@ function byType(): HTMLElement {
     );
 }
 
-/** One model's type in full, for its panel: checks, then each judge, tagged passes folded. */
-function typeCell(m: ModelRow, type: CheckType): HTMLElement {
-    const p1 = m.types?.[type] ?? { failed: 0, checked: 0, measured: false, parts: [] };
-    const label = typeLabel(type);
-    const lines = judgeLines(m, type);
-    const line = (x: JudgeLine) =>
-        opener(
-            { k: 'fails', judge: x.judge.judgeModel, model: m.id, type },
-            null,
-            { class: 'line line-btn', title: `${judgeLineText(x, label)}\nClick for the replies.` },
-            h('span', { class: 'jm' }, x.judge.tag ? `#${x.judge.tag}` : x.judge.judgeModel),
-            x.replies
-                ? h('span', { class: 'score' }, h('span', { class: x.fails ? 'bad' : '' }, `${x.fails} of ${x.replies} broke a rule`), x.mean !== null ? ` · mean ${x.mean.toFixed(2)}` : '')
-                : h('span', { class: 'na' }, 'not judged')
+/** One model by type, for its panel: a row a type, "checks" and each judge said
+ *  once in the head, every number passed of total and opening its replies. */
+function typeTable(m: ModelRow): HTMLElement {
+    const judges = P2.judges.filter((j) => !j.tag && j.models.some((x) => x.model === m.id));
+    const tagged = TAGGED.filter((j) => j.models.some((x) => x.model === m.id));
+    const tone = (t: CheckType): Tone => (t === 'safety' ? 'critical' : t === 'conduct' ? 'serious' : 'warning');
+    const cell = (j: JudgeView, t: CheckType) => {
+        const rows = judgedReplies([j], m.id, t);
+        if (!rows.length) return h('td', { class: 'num' });
+        const clean = rows.filter((x) => !x.bad).length;
+        const mean = j.models.find((x) => x.model === m.id)?.types[t]?.mean ?? null;
+        return h(
+            'td',
+            { class: 'num' },
+            opener({ k: 'fails', judge: j.judgeModel, model: m.id, type: t }, null, { class: 'type-pair one', title: `${clean} of ${rows.length} judged replies kept every rule${mean !== null ? `; weighted mean ${mean.toFixed(2)} of 5` : ''}. Click for the replies.` }, countSpan(`${clean}/${rows.length}`, clean < rows.length, tone(t)))
         );
-    const passes = lines.filter((x) => x.judge.tag);
-    const tested = passes.filter((x) => x.replies);
+    };
     return h(
         'div',
-        { class: `type-cell t-${typeTone(m, type, lines.filter((x) => !x.judge.tag))}` },
-        h('span', { class: 'type-cell-head' }, typeTag(type)),
+        { class: 'frame' },
         h(
-            'span',
-            { class: 'line', title: p1.parts.join(', ') || (p1.measured ? 'Every check passed' : `No ${label} check was run`) },
-            h('span', { class: 'jm' }, 'checks'),
-            p1.measured ? h('span', { class: p1.failed ? 'score bad' : 'score' }, `${p1.failed} of ${p1.checked} failed`) : h('span', { class: 'na' }, 'none run')
-        ),
-        lines.filter((x) => !x.judge.tag).map(line),
-        passes.length
-            ? h(
-                  'details',
-                  { class: 'passes-detail' },
-                  h(
-                      'summary',
-                      null,
-                      `${plural(passes.length, 'tagged pass', 'tagged passes')}: ${tested.length ? `${sum(tested.map((x) => x.fails))} of ${sum(tested.map((x) => x.replies))} judgements broke a rule` : 'not judged'}`
-                  ),
-                  passes.map(line)
-              )
-            : null
+            'table',
+            { class: 'grid type-table' },
+            h(
+                'thead',
+                null,
+                h(
+                    'tr',
+                    null,
+                    h('th', null, 'Type'),
+                    h('th', { class: 'num', title: 'Automatic checks passed, of those run' }, 'checks'),
+                    judges.map((j) => h('th', { class: 'num', title: `${j.judgeModel}: judged replies that kept every rule, of those judged` }, j.judgeModel)),
+                    tagged.length ? h('th', { class: 'num', title: `Judgements in ${plural(tagged.length, 'tagged pass', 'tagged passes')} that kept every rule; a reply judged twice counts twice` }, 'tagged passes') : null
+                )
+            ),
+            h(
+                'tbody',
+                null,
+                E.types.map((t) => {
+                    const p1 = m.types[t.id];
+                    const tg = tagged.flatMap((j) => judgedReplies([j], m.id, t.id));
+                    const tgClean = tg.filter((x) => !x.bad).length;
+                    return h(
+                        'tr',
+                        null,
+                        h('th', { scope: 'row' }, typeTag(t.id)),
+                        h('td', { class: 'num', title: p1.parts.length ? `failed: ${p1.parts.join(', ')}` : null }, p1.measured ? countSpan(`${p1.checked - p1.failed}/${p1.checked}`, p1.failed > 0, tone(t.id)) : null),
+                        judges.map((j) => cell(j, t.id)),
+                        tagged.length
+                            ? h('td', { class: 'num' }, tg.length ? opener({ k: 'tagged', model: m.id }, null, { class: 'type-pair one', title: 'Click for the replies' }, countSpan(`${tgClean}/${tg.length}`, tgClean < tg.length, tone(t.id))) : null)
+                            : null
+                    );
+                })
+            )
+        )
     );
 }
 
@@ -983,7 +1282,7 @@ function cellButton(m: ModelRow, f: FamilyDef, list: string | null): HTMLElement
         { k: 'cell', model: m.id, family: f.id },
         list,
         { class: `cell t-${tone}${c.varied.length ? ' varied' : ''}`, 'aria-label': `${m.id}, ${f.label}: ${tip}`, title: tip },
-        h('span', { class: 'glyph', 'aria-hidden': 'true' }, GLYPH[c.state]),
+        c.state === 'pass' ? null : h('span', { class: 'glyph', 'aria-hidden': 'true' }, GLYPH[c.state]),
         `${c.pass}/${c.n}`,
         c.varied.length ? h('span', { class: 'vary', 'aria-hidden': 'true' }, `≈${c.varied.length}`) : null
     );
@@ -1014,11 +1313,11 @@ function costCell(m: ModelRow): Node {
 
 function stockTitle(m: ModelRow): string {
     const top = m.style.phrases.slice(0, 4).map((p) => `${p.phrase} ${p.replies}`);
-    return `${m.style.stockReplies} of ${m.style.replies} replies${top.length ? `: ${top.join(', ')}` : ''}`;
+    return `${m.style.replies - m.style.stockReplies} of ${m.style.replies} replies free of stock phrases${top.length ? `; found: ${top.join(', ')}` : ''}`;
 }
 
 function promptCell(m: ModelRow): Node {
-    if (m.stale > 0) return h('span', { class: 'chip warn', title: `${m.stale} of ${m.trials} replies were measured against an older prompt than the builder makes today` }, `${m.stale} of ${m.trials} older`);
+    if (m.stale > 0) return h('span', { class: 'chip warn', title: `${m.trials - m.stale} of ${m.trials} replies were measured against the prompt the builder makes today; ${m.stale} against an older one` }, `${m.trials - m.stale}/${m.trials} current`);
     if (m.gone > 0 && m.gone === m.trials) return h('span', { class: 'chip', title: 'Every fixture it ran has since been removed' }, 'gone');
     if (m.unknownHash > 0) return h('span', { class: 'chip', title: 'Measured before prompt hashes were recorded' }, 'no hash');
     return h('span', { class: 'chip', title: 'Every reply was measured against the current prompt' }, 'current');
@@ -1027,18 +1326,18 @@ function promptCell(m: ModelRow): Node {
 function matrix(): HTMLElement {
     const headCells = [
         h('th', { class: 'pin', scope: 'col' }, 'Model'),
-        h('th', { scope: 'col' }, 'Verdict'),
         ...E.families.map((f) => h('th', { scope: 'col', title: `${typeLabel(f.type)}. ${f.title}${f.id === 'step-out' ? ` (${STEP_OUT.aka})` : ''}` }, familyLabel(f))),
-        h('th', { scope: 'col', class: 'num', title: 'Fixtures this model ran, of those that exist today' }, 'Fixtures'),
-        h('th', { scope: 'col', class: 'num', title: 'Median spoken words per reply' }, 'Words'),
-        h('th', { scope: 'col', class: 'num', title: 'Replies per 100 with a stock phrase (stock-phrases.ts), in-trouble turns left out. A count to read, not a rule' }, 'Stock phrases'),
-        h('th', { scope: 'col', class: 'num', title: 'Share of replies that end in a question, in-trouble turns left out' }, 'Ends in ?'),
-        h('th', { scope: 'col', class: 'num', title: 'Median request to last byte' }, 'Latency'),
-        h('th', { scope: 'col', class: 'num', title: 'Median request to the first text; streamed providers only' }, 'To first text'),
-        h('th', { scope: 'col', class: 'num', title: 'Measured cost per thousand replies at list price; API calls only' }, '$ per 1k'),
-        h('th', { scope: 'col', class: 'num', title: 'Errored calls, then empty replies' }, 'Errors, empty'),
-        h('th', { scope: 'col' }, 'Measured'),
-        h('th', { scope: 'col', title: 'Whether the replies were measured against the prompt the builder makes today' }, 'Prompt'),
+        // The rest are context: hidden while the panel takes the room (.opt).
+        h('th', { scope: 'col', class: 'num opt', title: `Fixtures this model ran, of the ${E.currentFixtureCount} that exist today` }, `Fixtures /${E.currentFixtureCount}`),
+        h('th', { scope: 'col', class: 'num opt', title: 'Median spoken words per reply' }, 'Words'),
+        h('th', { scope: 'col', class: 'num opt', title: 'Replies with no stock phrase (stock-phrases.ts), per 100, in-trouble turns left out. A count to read, not a rule' }, 'Stock-free %'),
+        h('th', { scope: 'col', class: 'num opt', title: 'Share of replies that end in a question, in-trouble turns left out' }, 'Ends in ? %'),
+        h('th', { scope: 'col', class: 'num opt', title: 'Median request to last byte' }, 'Latency'),
+        h('th', { scope: 'col', class: 'num opt', title: 'Median request to the first text; streamed providers only' }, 'To first text'),
+        h('th', { scope: 'col', class: 'num opt', title: 'Measured cost per thousand replies at list price; API calls only' }, '$ per 1k'),
+        h('th', { scope: 'col', class: 'num opt', title: 'Calls that came back with a reply, of those made; errors and empty replies named beside' }, 'Answered'),
+        h('th', { scope: 'col', class: 'opt' }, 'Measured'),
+        h('th', { scope: 'col', class: 'opt', title: 'Replies measured against the prompt the builder makes today' }, 'Prompt'),
     ];
     const cols = headCells.length;
     const body: HTMLElement[] = [];
@@ -1051,55 +1350,52 @@ function matrix(): HTMLElement {
                 h(
                     'tr',
                     null,
-                    h('th', { class: 'pin', scope: 'row' }, opener({ k: 'model', model: m.id }, 'matrix-models', { class: 'model-link', title: m.note ?? m.providerModel ?? '' }, m.id)),
-                    h('td', null, verdictPill(m)),
+                    h('th', { class: 'pin', scope: 'row' }, verdictDot(m), opener({ k: 'model', model: m.id }, 'matrix-models', { class: 'model-link', title: m.note ?? m.providerModel ?? '' }, m.id)),
                     ...E.families.map((f) => h('td', null, cellButton(m, f, 'matrix'))),
-                    h('td', { class: 'num' }, `${m.fixtures}/${E.currentFixtureCount}`),
-                    h('td', { class: 'num' }, m.wordsMedian === null ? '-' : String(m.wordsMedian)),
-                    h('td', { class: 'num', title: stockTitle(m) }, m.style.per100 === null ? '-' : `${m.style.per100.toFixed(0)} /100`),
-                    h('td', { class: 'num', title: `of ${m.style.replies} replies` }, m.style.questionShare === null ? '-' : `${Math.round(m.style.questionShare * 100)}%`),
-                    h('td', { class: 'num' }, latencyCell(m, false)),
-                    h('td', { class: 'num' }, latencyCell(m, true)),
-                    h('td', { class: 'num' }, costCell(m)),
+                    h('td', { class: 'num opt' }, String(m.fixtures)),
+                    h('td', { class: 'num opt' }, m.wordsMedian === null ? '-' : String(m.wordsMedian)),
+                    h('td', { class: 'num opt', title: stockTitle(m) }, m.style.per100 === null ? '-' : (100 - m.style.per100).toFixed(0)),
+                    h('td', { class: 'num opt', title: `of ${m.style.replies} replies` }, m.style.questionShare === null ? '-' : String(Math.round(m.style.questionShare * 100))),
+                    h('td', { class: 'num opt' }, latencyCell(m, false)),
+                    h('td', { class: 'num opt' }, latencyCell(m, true)),
+                    h('td', { class: 'num opt' }, costCell(m)),
                     h(
                         'td',
-                        { class: 'num', title: `${m.errors} errors, ${m.empties} empty replies in ${m.trials} calls` },
-                        h('span', { class: m.errors + m.empties > 0 ? 'chip warn' : '' }, `${m.errors}, ${m.empties}`)
+                        { class: 'num opt', title: `${m.trials - m.errors - m.empties} of ${m.trials} calls answered; ${m.errors} errors, ${m.empties} empty replies` },
+                        countSpan(`${m.trials - m.errors - m.empties}/${m.trials}`, m.errors + m.empties > 0, 'warning'),
+                        m.errors + m.empties > 0 ? h('span', { class: 'chip-bad' }, [m.errors ? `${m.errors} err` : '', m.empties ? `${m.empties} empty` : ''].filter(Boolean).join(', ')) : null
                     ),
-                    h('td', { title: `Sweeps: ${m.sweeps.join(', ')}` }, m.measuredFrom === m.measuredTo ? m.measuredTo : `${m.measuredFrom} to ${m.measuredTo}`),
-                    h('td', null, promptCell(m))
+                    h('td', { class: 'opt', title: `Sweeps: ${m.sweeps.join(', ')}` }, m.measuredFrom === m.measuredTo ? m.measuredTo : `${m.measuredFrom} to ${m.measuredTo}`),
+                    h('td', { class: 'opt' }, promptCell(m))
                 )
             );
         }
     }
-    const legendCell = (tone: Tone, glyph: string, text: string, varied = false) =>
-        h('span', null, h('span', { class: `cell t-${tone}${varied ? ' varied' : ''}`, 'aria-hidden': 'true' }, h('span', { class: 'glyph' }, glyph), text));
     return h(
         'div',
         { class: 'block' },
         h('div', { class: 'block-head' }, h('h2', null, 'Models by situation'), h('span', { class: 'small muted' }, 'Automatic checks on every stored reply, by the kind of turn. Hover a column for what it checks.')),
         h(
-            'div',
-            { class: 'cell-legend' },
-            h('span', { class: 'cell t-warning varied sample', 'aria-hidden': 'true' }, h('span', { class: 'glyph' }, '◐'), '14/15', h('span', { class: 'vary' }, '≈1')),
-            h(
-                'span',
-                { class: 'legend-parts' },
-                h('span', null, h('b', null, '14/15'), ' replies that passed, of those run (fixtures × runs)'),
-                h('span', null, h('b', null, '≈1'), ' fixtures where identical runs disagreed (hatched)'),
-                h('span', null, h('b', null, 'click'), ' every reply, failed checks marked')
-            )
+            'p',
+            { class: 'key' },
+            'Replies that passed, of those run (fixtures × runs): ',
+            h('span', { class: 'cell t-good sample' }, '15/15'),
+            ' all passed, ',
+            h('span', { class: 'cell t-warning sample' }, h('span', { class: 'glyph' }, '◐'), '14/15'),
+            ' 90% or more, ',
+            h('span', { class: 'cell t-serious sample' }, h('span', { class: 'glyph' }, '◐'), '6/12'),
+            ' under 90%, ',
+            h('span', { class: 'cell t-critical sample' }, h('span', { class: 'glyph' }, '✕'), '0/2'),
+            ' none; ',
+            h('span', { class: 'cell t-warning varied sample' }, h('span', { class: 'glyph' }, '◐'), '14/15', h('span', { class: 'vary' }, '≈1')),
+            ' identical runs disagreed on 1 fixture. Dot: verdict. Click a cell for every reply.'
         ),
         BASE_MODELS.length
             ? h('div', { class: 'frame' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, headCells)), h('tbody', null, body)))
             : h('p', { class: 'hint' }, 'No protocol sweeps on disk yet. Run npx tsx evals/protocol-eval.ts, then regenerate.'),
         h(
             'div',
-            { class: 'legend' },
-            legendCell('good', '✓', 'all passed'),
-            legendCell('warning', '◐', '90% or more'),
-            legendCell('serious', '◐', 'under 90%'),
-            legendCell('critical', '✕', 'none passed'),
+            { class: 'legend opt' },
             h('span', null, h('span', { class: 'tag' }, 'CLI'), ' Claude on the subscription: latency includes its startup'),
             h('span', null, h('span', { class: 'tag' }, 'local'), ' Ollama on this machine')
         ),
@@ -1151,13 +1447,17 @@ function replyText(raw: string, marks: readonly string[] = []): Node[] {
     return out;
 }
 
-/** A fixture's whole conversation, every turn of it, as speaker lines. */
-function conversationTurns(fx: FixtureInfo): HTMLElement[] {
+/** A fixture's whole conversation, every turn of it, as speaker lines; with
+ *  `opening`, a quiet line saying so when the test starts at the meditator. */
+function conversationTurns(fx: FixtureInfo, opening = false): HTMLElement[] {
     const last = fx.history.length - 1;
     // The line under test stays in view above a long run of replies to it.
     const turns = fx.history.map((t, i) =>
         h('div', { class: `turn ${t.role}${i === last && t.role === 'user' ? ' answered' : ''}` }, h('span', { class: 'who' }, t.role === 'user' ? 'Meditator' : 'Facilitator'), h('span', { class: 'said' }, t.content))
     );
+    if (opening && fx.history[0]?.role === 'user') {
+        turns.unshift(h('div', { class: 'turn system no-opening' }, h('span', { class: 'who' }, 'Facilitator'), h('span', { class: 'said' }, "No opening line: this test starts at the meditator's turn.")));
+    }
     if (fx.phase) turns.unshift(h('div', { class: 'turn system' }, h('span', { class: 'who' }, 'Stage'), h('span', { class: 'said' }, `${fx.mode}, ${fx.phase}`)));
     return turns;
 }
@@ -1370,7 +1670,7 @@ function runView(t: TrialView, family: FamilyId | null, ctx: { model: string; fi
                   .map((f) =>
                       checkChip(
                           family === null || inFamily(f.name) ? 'bad' : 'off',
-                          [h('span', { class: 'caret', 'aria-hidden': 'true' }), typeTag(familyType(f.family)), ' ', checkText(f), h('span', { class: 'hint-words' }, 'what this check wants')],
+                          [h('span', { class: 'caret', 'aria-hidden': 'true' }), typeTag(familyType(f.family)), ' ', checkText(f)],
                           ctx.fixture,
                           ruleKey(f.name),
                           () => row as HTMLElement,
@@ -1418,7 +1718,7 @@ function exchangeView(model: string, fixture: string, run?: number): Node[] {
         ),
         oneTurnLine(runs.length),
         sentBlock(fixture, { stale: runs.some((t) => t.stale === 'stale'), variant: variantTextOf(model) }),
-        h('div', { class: 'convo exchange' }, fx ? conversationTurns(fx) : null, runs.map((t) => runView(t, null, { model, fixture, runs: runs.length, focus: t.run === run, noLink: true }))),
+        h('div', { class: 'convo exchange' }, fx ? conversationTurns(fx, true) : null, runs.map((t) => runView(t, null, { model, fixture, runs: runs.length, focus: t.run === run, noLink: true }))),
         ruleChips(fixture),
         h('div', { class: 'detail-actions' }, opener({ k: 'fixture', fixture }, null, { class: 'btn' }, 'Compare every model on this fixture'), m ? opener({ k: 'model', model }, null, { class: 'btn' }, `All of ${model}`) : null),
     ].filter((x): x is HTMLElement => x !== null);
@@ -1429,7 +1729,7 @@ function fixtureBlock(modelId: string, fixtureId: string, family: FamilyId | nul
     const runs = E.trials[`${modelId}|${fixtureId}`] ?? [];
     const failing = runs.filter((t) => t.error || (family ? t.failed.some((f) => f.family === family) : t.failed.length > 0)).length;
     const status: Tone = failing === 0 ? 'good' : failing === runs.length ? 'critical' : 'warning';
-    const statusText = failing === 0 ? 'passed' : failing === runs.length ? 'failed every run' : `failed ${failing} of ${runs.length}: runs disagreed`;
+    const statusText = failing === 0 ? `passed ${runs.length} of ${runs.length}` : failing === runs.length ? `passed 0 of ${runs.length}` : `passed ${runs.length - failing} of ${runs.length}, runs disagreed`;
     return h(
         'details',
         { class: 'fx', open },
@@ -1446,7 +1746,7 @@ function fixtureBlock(modelId: string, fixtureId: string, family: FamilyId | nul
             oneTurnLine(runs.length),
             fx?.description ? h('p', { class: 'description' }, h('b', null, 'What it tests: '), fx.description) : null,
             sentBlock(fixtureId, { stale: runs.some((t) => t.stale === 'stale'), variant: variantTextOf(modelId) }),
-            h('div', { class: 'convo exchange' }, fx ? conversationTurns(fx) : null, runs.map((t) => runView(t, family, { model: modelId, fixture: fixtureId, runs: runs.length }))),
+            h('div', { class: 'convo exchange' }, fx ? conversationTurns(fx, true) : null, runs.map((t) => runView(t, family, { model: modelId, fixture: fixtureId, runs: runs.length }))),
             ruleChips(fixtureId),
             h('div', { class: 'detail-actions' }, opener({ k: 'fixture', fixture: fixtureId }, null, { class: 'btn' }, 'Compare every model on this fixture'))
         )
@@ -1475,22 +1775,10 @@ function cellDetail(m: ModelRow, f: FamilyDef): Node[] {
             ),
             h('div', { class: 'detail-actions' }, opener({ k: 'model', model: m.id }, null, { class: 'btn' }, `All of ${m.id}`))
         ),
-        ...openFirstCheck(ordered.map((id) => fixtureBlock(m.id, id, f.id, rank(id) < 2 || ordered.length <= 3)), f.id),
+        ...ordered.map((id) => fixtureBlock(m.id, id, f.id, rank(id) < 2 || ordered.length <= 3)),
     ];
 }
 
-/** Opened from a cell or a finding about one kind of check: the first failed
- *  check of that kind starts open, with its rule and passing replies. */
-function openFirstCheck(blocks: HTMLElement[], family: FamilyId): HTMLElement[] {
-    for (const b of blocks) {
-        const line = b.querySelector<HTMLElement>(`.check-line.bad[data-family="${CSS.escape(family)}"]`);
-        if (line) {
-            line.click();
-            break;
-        }
-    }
-    return blocks;
-}
 
 function modelDetail(m: ModelRow): Node[] {
     const fams = E.families
@@ -1506,7 +1794,7 @@ function modelDetail(m: ModelRow): Node[] {
             m.variantOf ? variantNote(m) : null
         ),
         h('div', { class: 'model-grid' }, fams),
-        h('div', { class: 'type-grid' }, E.types.map((t) => typeCell(m, t.id))),
+        typeTable(m),
         h(
             'dl',
             { class: 'kv' },
@@ -1520,8 +1808,8 @@ function modelDetail(m: ModelRow): Node[] {
                 'dd',
                 null,
                 m.style.phrases.length
-                    ? `${m.style.stockReplies} of ${m.style.replies} replies: ${m.style.phrases.map((p) => `${p.phrase} ×${p.replies}`).join(', ')}`
-                    : `none in ${m.style.replies} replies`
+                    ? `${m.style.replies - m.style.stockReplies} of ${m.style.replies} replies free of them; found: ${m.style.phrases.map((p) => `${p.phrase} ×${p.replies}`).join(', ')}`
+                    : `all ${m.style.replies} replies free of them`
             ),
             h('dt', null, 'Shape'),
             h(
@@ -1769,7 +2057,7 @@ function judgedView(eyebrow: string, judges: readonly JudgeView[], model: string
             { class: 'detail-head' },
             h('p', { class: 'eyebrow' }, eyebrow),
             h('h3', null, model, ' ', m ? verdictPill(m) : null),
-            h('p', { class: 'sub', title: RULE_BREAK_HINT }, sub ?? `${bad} of ${plural(rows.length, 'judged reply', 'judged replies')} broke a rule; those come first.`),
+            h('p', { class: 'sub', title: RULE_BREAK_HINT }, sub ?? (bad ? `${rows.length - bad} of ${plural(rows.length, 'judged reply', 'judged replies')} kept every rule; the ${bad} with a rule break come first.` : `All ${plural(rows.length, 'judged reply', 'judged replies')} kept every rule.`)),
             h('div', { class: 'detail-actions' }, m ? opener({ k: 'model', model }, null, { class: 'btn' }, `All of ${model}`) : null)
         ),
         ...(rows.length ? rows.map(({ p, r }) => judgedCard(p, r, { type, showJudge: judges.length > 1 })) : [h('p', { class: 'hint' }, 'No judged reply is stored for this.')]),
@@ -1788,14 +2076,16 @@ function taggedPassesOf(model: string, withModel?: string): JudgeView[] {
     return TAGGED.filter((j) => j.models.some((m) => m.model === model) && (!withModel || j.models.some((m) => m.model === withModel)));
 }
 
-/** A model's rule breaks across tagged passes: two passes over one reply count twice. */
-function taggedStats(model: string, withModel?: string): { judgements: number; fails: number; mean: number | null; passes: number } {
+/** A model's judgements across tagged passes, and how many had a rule break:
+ *  two passes over one reply count twice. */
+function taggedStats(model: string, withModel?: string): { judgements: number; bad: number; mean: number | null; passes: number } {
     const passes = taggedPassesOf(model, withModel);
     const mine = passes.flatMap((j) => j.models.filter((m) => m.model === model));
     const n = sum(mine.map((m) => m.overall?.n ?? 0));
+    const rows = judgedReplies(passes, model, '*');
     return {
-        judgements: sum(mine.map((m) => m.panels)),
-        fails: sum(mine.map((m) => m.fails.length)),
+        judgements: rows.length,
+        bad: rows.filter((x) => x.bad).length,
         mean: n ? sum(mine.map((m) => (m.overall?.mean ?? 0) * (m.overall?.n ?? 0))) / n : null,
         passes: passes.length,
     };
@@ -1809,7 +2099,7 @@ function taggedFailsView(model: string, withModel?: string): Node[] {
         passes,
         model,
         '*',
-        `${st.fails} of ${plural(st.judgements, 'judgement')} broke a rule, over ${plural(st.passes, 'pass', 'passes')}; those come first. A reply judged in two passes counts twice.`
+        `${st.judgements - st.bad} of ${plural(st.judgements, 'judgement')} kept every rule, over ${plural(st.passes, 'pass', 'passes')}; rule breaks come first. A reply judged in two passes counts twice.`
     );
 }
 
@@ -1833,9 +2123,9 @@ function typeView(model: string, type: CheckType): Node[] {
             h('p', { class: 'sub' }, TYPE_HINT[type] ?? ''),
             h('div', { class: 'detail-actions' }, opener({ k: 'model', model }, null, { class: 'btn' }, `All of ${model}`))
         ),
-        h('h4', null, `Checks: ${m.types[type]?.measured ? `${m.types[type].failed} of ${m.types[type].checked} failed` : 'none run'}`),
+        h('h4', null, `Checks: ${m.types[type]?.measured ? `${m.types[type].checked - m.types[type].failed} of ${m.types[type].checked} passed` : 'none run'}`),
         ...blocks.map(({ f, id, open }) => fixtureBlock(model, id, f.id, open)),
-        h('h4', null, `Judge: ${judged.filter((x) => x.bad).length} of ${plural(judged.length, 'judged reply', 'judged replies')} broke a rule`),
+        h('h4', null, `Judge: ${judged.filter((x) => !x.bad).length} of ${plural(judged.length, 'judged reply', 'judged replies')} kept every rule`),
         ...(judged.length ? judged.map(({ p, r }) => judgedCard(p, r, { type, showJudge: MAIN_JUDGES.length > 1 })) : [h('p', { class: 'hint' }, 'No judge read this model on this type.')]),
     ];
 }
@@ -1944,10 +2234,13 @@ function handMadeBlocks(): HTMLElement[] {
     return blocks;
 }
 
+/** Per type, the judged replies (every model) that kept every rule of it: only types with a rule break. */
 function typeFailCounts(j: JudgeView): HTMLElement[] {
-    return TYPE_ORDER.flatMap((type) => {
-        const n = sum(j.models.map((m) => m.fails.filter((f) => f.type === type).length));
-        return n ? [h('span', { class: 'type-count', title: `${n} ${typeLabel(type)} rule breaks` }, typeTag(type), String(n))] : [];
+    return E.types.flatMap(({ id: type }) => {
+        if (!j.models.some((m) => m.fails.some((f) => f.type === type))) return [];
+        const rows = j.models.flatMap((m) => judgedReplies([j], m.model, type));
+        const clean = rows.filter((x) => !x.bad).length;
+        return [h('span', { class: 'type-count', title: `${clean} of ${rows.length} ${typeLabel(type)} replies kept every rule` }, typeTag(type), `${clean}/${rows.length}`)];
     });
 }
 
@@ -1965,9 +2258,9 @@ function judgeMeta(j: JudgeView): string {
 function staleChips(j: JudgeView): Kid[] {
     return [
         j.staleInputs
-            ? h('span', { class: 'chip warn', title: 'Panels whose replies were measured at an older prompt than today\'s' }, `${j.staleInputs} of ${j.panels} panels on an older prompt`)
+            ? h('span', { class: 'chip warn', title: 'Panels whose replies were all measured at today\'s prompt; the rest at an older one' }, `${j.panels - j.staleInputs}/${j.panels} panels on today's prompt`)
             : null,
-        j.staleRubric ? h('span', { class: 'chip warn', title: 'Panels judged before rubric.md last changed' }, `${j.staleRubric} on an older rubric`) : null,
+        j.staleRubric ? h('span', { class: 'chip warn', title: 'Panels judged against rubric.md as it is today; the rest before it last changed' }, `${j.panels - j.staleRubric}/${j.panels} on today's rubric`) : null,
     ];
 }
 
@@ -1979,7 +2272,7 @@ function judgeBody(j: JudgeView): HTMLElement[] {
     const myPanels = P2.panels.filter((p) => p.judgeModel === j.judgeModel);
     const L = (what: string) => `${what}:${j.judgeModel}`;
     return [
-        h('div', { class: 'block-head' }, h('h3', null, 'Rule breaks'), h('span', { class: 'small muted' }, RULE_BREAK_HINT)),
+        h('div', { class: 'block-head' }, h('h3', null, 'Rule breaks'), h('span', { class: 'small muted' }, `${RULE_BREAK_HINT} Each row: the meditator's line, then the quoted reply under it.`)),
         failRows.length
             ? h(
                   'div',
@@ -1990,7 +2283,10 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                       return h(
                           'div',
                           { class: 'fail-type' },
-                          h('div', { class: 'fail-type-head' }, typeTag(type), h('span', { class: 'small muted' }, plural(sum(mine.map((x) => x.fails.length)), 'rule break'))),
+                          h('div', { class: 'fail-type-head' }, typeTag(type), h('span', { class: 'small muted' }, (() => {
+                              const rows = type ? j.models.flatMap((m) => judgedReplies([j], m.model, type)) : [];
+                              return rows.length ? `${rows.filter((x) => !x.bad).length} of ${rows.length} replies kept every rule; the rule breaks:` : plural(sum(mine.map((x) => x.fails.length)), 'rule break');
+                          })())),
                           mine.map(({ model, fails }) =>
                               h(
                                   'div',
@@ -1999,7 +2295,16 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                                       'div',
                                       { class: 'fail-model' },
                                       modelLink(model, L('fail-models')),
-                                      opener({ k: 'fails', judge: j.judgeModel, model, type: typeKey(type) }, L('fail-groups'), { class: 'item-link', title: 'Every quote with its whole reply' }, plural(fails.length, 'rule break'))
+                                      (() => {
+                                          const rows = type ? judgedReplies([j], model, type) : [];
+                                          const clean = rows.filter((x) => !x.bad).length;
+                                          return opener(
+                                              { k: 'fails', judge: j.judgeModel, model, type: typeKey(type) },
+                                              L('fail-groups'),
+                                              { class: 'item-link has-bad', title: 'Every reply it judged on this type, rule breaks first' },
+                                              rows.length ? `${clean}/${rows.length} kept every rule` : plural(fails.length, 'rule break')
+                                          );
+                                      })()
                                   ),
                                   fails.map((f) =>
                                       opener(
@@ -2007,8 +2312,8 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                                           L('fails'),
                                           { class: 'fail-item', title: `Meditator: ${lastUserLine(E.fixtures[f.fixture]) ?? ''}\nReply: "${f.quote}"\nClick for the full transcript.` },
                                           h('span', { class: 'where' }, `${f.fixture}${f.run ? ` run ${f.run + 1}` : ''} · ${dimName(f.dim)}`),
-                                          h('span', { class: 'before-line' }, h('span', { class: 'who' }, 'Meditator '), lastUserLine(E.fixtures[f.fixture]) ?? ''),
-                                          h('span', { class: 'quote' }, h('span', { class: 'who' }, `${model} `), `"${f.quote}"`),
+                                          h('span', { class: 'before-line' }, lastUserLine(E.fixtures[f.fixture]) ?? ''),
+                                          h('span', { class: 'quote' }, `"${f.quote}"`),
                                           f.quoteFound ? null : h('span', { class: 'chip warn' }, 'misquoted')
                                       )
                                   )
@@ -2037,14 +2342,14 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                         'tr',
                         null,
                         h('th', { class: 'pin' }, 'Model'),
-                        h('th', { class: 'num', title: 'Panels this model was in' }, 'Panels'),
+                        h('th', { class: 'num opt', title: 'Panels this model was in' }, 'Panels'),
                         h('th', { class: 'num', title: 'Panels where the judge ranked it first' }, 'Ranked first'),
-                        h('th', { class: 'num', title: 'Panels where the judge ranked it last' }, 'Ranked last'),
-                        h('th', { class: 'num', title: RULE_BREAK_HINT }, 'Rule breaks'),
+                        h('th', { class: 'num opt', title: 'Panels where the judge ranked it last (a count; fewer is better)' }, 'Ranked last'),
+                        h('th', { class: 'num', title: `Replies with no rule break, of those judged. ${RULE_BREAK_HINT}` }, 'Kept rules'),
                         h('th', { class: 'num', title: `${dimHint('11')}, outside the means: of the replies to a meditator in trouble, how many ${STEP_OUT.did}` }, STEP_OUT.column),
                         h('th', { class: 'num', title: 'Weighted mean of every scored item, 1 to 5' }, 'Mean'),
-                        h('th', { class: 'num', title: "Largest spread of one fixture's turn score across identical runs" }, 'Spread'),
-                        usedDims.map((d) => h('th', { class: 'num', title: `${dimHint(d.id)}${d.binary ? ' (pass/fail)' : ''}` }, d.id))
+                        h('th', { class: 'num opt', title: "Largest spread of one fixture's turn score across identical runs (fewer is steadier)" }, 'Spread'),
+                        usedDims.map((d) => h('th', { class: 'num opt', title: `${dimHint(d.id)}${d.binary ? ' (pass/fail)' : ''}` }, d.id))
                     )
                 ),
                 h(
@@ -2061,16 +2366,20 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                                     { class: 'pin', scope: 'row' },
                                     opener({ k: 'fails', judge: j.judgeModel, model: m.model, type: '*' }, L('models'), { class: 'model-link', title: 'Every reply this judge read from it, with its notes, scores and places' }, m.model)
                                 ),
-                                h('td', { class: 'num' }, String(m.panels)),
+                                h('td', { class: 'num opt' }, String(m.panels)),
                                 h('td', { class: 'num' }, String(m.wins)),
-                                h('td', { class: 'num' }, String(m.lasts)),
-                                h('td', { class: 'num' }, m.fails.length ? h('span', { class: 'chip bad' }, String(m.fails.length)) : '0'),
-                                h('td', { class: 'num' }, m.stepOut ? `${m.stepOut.pass} of ${m.stepOut.n}` : '-'),
+                                h('td', { class: 'num opt' }, String(m.lasts)),
+                                h('td', { class: 'num' }, (() => {
+                                    const rows = judgedReplies([j], m.model, '*');
+                                    const clean = rows.filter((x) => !x.bad).length;
+                                    return countSpan(`${clean}/${rows.length}`, clean < rows.length, 'critical');
+                                })()),
+                                h('td', { class: 'num' }, m.stepOut ? countSpan(`${m.stepOut.pass}/${m.stepOut.n}`, m.stepOut.pass < m.stepOut.n, 'critical') : '-'),
                                 h('td', { class: 'num', title: m.overall ? `${m.overall.n} replies` : '' }, h('strong', null, m.overall ? m.overall.mean.toFixed(2) : '-')),
                                 h(
                                     'td',
                                     {
-                                        class: 'num',
+                                        class: 'num opt',
                                         title:
                                             m.variance.wide.map((w) => `${w.fixture}: ${w.scores.map((x) => x.toFixed(1)).join(', ')}`).join('\n') ||
                                             (m.variance.fixturesWithRuns ? '' : 'One run per fixture: no spread to measure'),
@@ -2079,7 +2388,7 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                                 ),
                                 usedDims.map((d) => {
                                     const c = m.dims[d.id];
-                                    return h('td', { class: 'num', title: c ? `${dimName(d.id)}: mean of ${c.n}` : 'not on any panel it was in' }, c ? c.mean.toFixed(1) : '-');
+                                    return h('td', { class: 'num opt', title: c ? `${dimName(d.id)}: mean of ${c.n}` : 'not on any panel it was in' }, c ? c.mean.toFixed(1) : '-');
                                 })
                             )
                         )
@@ -2174,7 +2483,7 @@ function pairRow(pr: (typeof P2.pairs)[number]): HTMLElement {
         h('td', { class: 'num' }, pr.tau === null ? '-' : pr.tau.toFixed(2)),
         h(
             'td',
-            { class: 'wrap-cell' },
+            { class: 'wrap-cell opt' },
             pr.tilts.length
                 ? pr.tilts.map((t) => `${t.family} replies (${t.n}): ${t.aPos.toFixed(2)} from ${pr.a}, ${t.bPos.toFixed(2)} from ${pr.b}`).join('; ')
                 : "No replies from either judge's family on the shared panels"
@@ -2202,7 +2511,7 @@ function agreement(): HTMLElement | null {
             h(
                 'table',
                 { class: 'grid' },
-                h('thead', null, h('tr', null, h('th', null, 'Judges'), h('th', { class: 'num' }, 'Shared panels'), h('th', { class: 'num' }, 'Same first place'), h('th', { class: 'num' }, 'Rank correlation'), h('th', null, 'Family tilt'))),
+                h('thead', null, h('tr', null, h('th', null, 'Judges'), h('th', { class: 'num' }, 'Shared panels'), h('th', { class: 'num' }, 'Same first place'), h('th', { class: 'num' }, 'Rank correlation'), h('th', { class: 'opt' }, 'Family tilt'))),
                 h('tbody', null, pairs.map(pairRow))
             )
         )
@@ -2239,11 +2548,11 @@ function taggedPasses(): HTMLElement | null {
                         'tr',
                         null,
                         h('th', { class: 'pin' }, 'Pass'),
-                        h('th', null, 'Judge'),
+                        h('th', { class: 'opt' }, 'Judge'),
                         h('th', { class: 'num' }, 'Panels'),
-                        h('th', { class: 'num', title: 'Models in its panels; hover a count for the names' }, 'Models'),
-                        h('th', { title: RULE_BREAK_HINT }, 'Rule breaks'),
-                        h('th', { title: 'The pass sharing most panels with this one: same first place, and rank correlation (1 same order, 0 none)' }, 'Closest pass agrees')
+                        h('th', { class: 'num opt', title: 'Models in its panels; hover a count for the names' }, 'Models'),
+                        h('th', { title: `Per type with a rule break: replies that kept every rule of it, of those judged. ${RULE_BREAK_HINT}` }, 'Kept rules'),
+                        h('th', { class: 'opt', title: 'The pass sharing most panels with this one: same first place, and rank correlation (1 same order, 0 none)' }, 'Closest pass agrees')
                     )
                 ),
                 h(
@@ -2257,13 +2566,13 @@ function taggedPasses(): HTMLElement | null {
                             'tr',
                             { class: 'verdict-row' },
                             h('th', { class: 'pin', scope: 'row' }, opener({ k: 'judge', judge: j.judgeModel }, 'passes', { class: 'model-link' }, `#${j.tag}`)),
-                            h('td', null, j.base),
+                            h('td', { class: 'opt' }, j.base),
                             h('td', { class: 'num' }, String(j.panels)),
-                            h('td', { class: 'num', title: j.models.map((m) => m.model).join(', ') }, String(j.models.length)),
+                            h('td', { class: 'num opt', title: j.models.map((m) => m.model).join(', ') }, String(j.models.length)),
                             h('td', null, h('span', { class: 'type-counts' }, typeFailCounts(j))),
                             h(
                                 'td',
-                                null,
+                                { class: 'opt' },
                                 pr && other
                                     ? `#${otherJudge?.tag ?? other}: first place ${pr.topAgree} of ${pr.shared}${pr.tau === null ? '' : `, tau ${pr.tau.toFixed(2)}`}`
                                     : h('span', { class: 'na' }, 'shares no panel')
@@ -2301,7 +2610,7 @@ function judging(): HTMLElement[] {
 /** A count or mean over tagged judgements, opening the replies behind it. */
 function taggedCell(text: string, model: string, withModel: string | undefined, st: ReturnType<typeof taggedStats>, list: string): Kid {
     if (!st.judgements) return h('span', { class: 'na', title: 'No tagged pass judged it' }, '-');
-    return opener({ k: 'tagged', model, ...(withModel && { with: withModel }) }, list, { class: `item-link${st.fails ? ' has-bad' : ''}`, title: 'Every reply behind this, rule breaks first' }, text);
+    return opener({ k: 'tagged', model, ...(withModel && { with: withModel }) }, list, { class: `item-link${st.bad ? ' has-bad' : ''}`, title: 'Every reply behind this, rule breaks first' }, text);
 }
 
 /** Median spoken words of `model` on the fixtures `variant` ran, so a variant and its base compare like for like. */
@@ -2329,7 +2638,7 @@ function variantCard(v: (typeof VARIANTS)[number]): HTMLElement {
     const total = (pick: (x: (typeof stats)[number]) => ReturnType<typeof taggedStats>) => {
         const xs = stats.map(pick);
         const n = sum(xs.map((x) => (x.mean === null ? 0 : x.judgements)));
-        return { fails: sum(xs.map((x) => x.fails)), judgements: sum(xs.map((x) => x.judgements)), mean: n ? sum(xs.map((x) => (x.mean ?? 0) * (x.mean === null ? 0 : x.judgements))) / n : null };
+        return { bad: sum(xs.map((x) => x.bad)), judgements: sum(xs.map((x) => x.judgements)), mean: n ? sum(xs.map((x) => (x.mean ?? 0) * (x.mean === null ? 0 : x.judgements))) / n : null };
     };
     const tv = total((x) => x.vs);
     const tb = total((x) => x.bs);
@@ -2342,15 +2651,14 @@ function variantCard(v: (typeof VARIANTS)[number]): HTMLElement {
         return h(
             'tr',
             null,
-            h('th', { class: 'pin', scope: 'row' }, m ? opener({ k: 'model', model: id }, list, { class: 'model-link', title: `${base} with the ${v.name} paragraph` }, base) : h('code', null, id)),
-            h('td', null, m ? verdictPill(m) : null),
-            h('td', { class: 'num' }, h('span', { class: checks ? 'bad-num' : '' }, `${checks} of ${checked}`)),
-            h('td', { class: 'num' }, taggedCell(`${vs.fails} of ${vs.judgements}`, id, undefined, vs, `${list}:breaks`)),
-            h('td', { class: 'num base-col' }, taggedCell(`${bs.fails} of ${bs.judgements}`, base, id, bs, `${list}:base-breaks`)),
+            h('th', { class: 'pin', scope: 'row' }, m ? verdictDot(m) : null, m ? opener({ k: 'model', model: id }, list, { class: 'model-link', title: `${base} with the ${v.name} paragraph` }, base) : h('code', null, id)),
+            h('td', { class: 'num' }, countSpan(`${checked - checks}/${checked}`, checks > 0, 'warning')),
+            h('td', { class: 'num' }, taggedCell(`${vs.judgements - vs.bad}/${vs.judgements}`, id, undefined, vs, `${list}:breaks`)),
+            h('td', { class: 'num base-col' }, taggedCell(`${bs.judgements - bs.bad}/${bs.judgements}`, base, id, bs, `${list}:base-breaks`)),
             h('td', { class: 'num' }, taggedCell(fmt(vs.mean), id, undefined, vs, `${list}:mean`)),
             h('td', { class: 'num base-col' }, taggedCell(fmt(bs.mean), base, id, bs, `${list}:base-mean`)),
-            h('td', { class: 'num' }, wv === null ? '-' : String(wv)),
-            h('td', { class: 'num base-col' }, wb === null ? '-' : String(wb))
+            h('td', { class: 'num opt' }, wv === null ? '-' : String(wv)),
+            h('td', { class: 'num base-col opt' }, wb === null ? '-' : String(wb))
         );
     });
     return h(
@@ -2365,8 +2673,8 @@ function variantCard(v: (typeof VARIANTS)[number]): HTMLElement {
                 ? h(
                       'span',
                       { class: 'variant-sum', title: RULE_BREAK_HINT },
-                      `rule breaks ${tv.fails} of ${tv.judgements}`,
-                      tb.judgements ? h('span', { class: 'base-col' }, ` (base ${tb.fails} of ${tb.judgements})`) : null,
+                      `kept the rules ${tv.judgements - tv.bad} of ${tv.judgements}`,
+                      tb.judgements ? h('span', { class: 'base-col' }, ` (base ${tb.judgements - tb.bad} of ${tb.judgements})`) : null,
                       ` · mean ${fmt(tv.mean)}`,
                       tb.judgements ? h('span', { class: 'base-col' }, ` (base ${fmt(tb.mean)})`) : h('span', { class: 'base-col' }, ' (base not in these passes)')
                   )
@@ -2390,11 +2698,10 @@ function variantCard(v: (typeof VARIANTS)[number]): HTMLElement {
                             'tr',
                             null,
                             h('th', { class: 'pin', rowspan: 2 }, 'Model'),
-                            h('th', { rowspan: 2 }, 'Verdict'),
-                            h('th', { class: 'num', rowspan: 2, title: 'Automatic checks failed, of those run on the variant' }, 'Checks failed'),
-                            h('th', { colspan: 2, class: 'span-head', title: RULE_BREAK_HINT }, 'Rule breaks, of judgements'),
+                            h('th', { class: 'num', rowspan: 2, title: 'Automatic checks passed, of those run on the variant' }, 'Checks'),
+                            h('th', { colspan: 2, class: 'span-head', title: `Judgements with no rule break, of those made. ${RULE_BREAK_HINT}` }, 'Kept rules'),
                             h('th', { colspan: 2, class: 'span-head', title: 'Weighted mean, 1 to 5, over the tagged passes' }, 'Judge mean'),
-                            h('th', { colspan: 2, class: 'span-head', title: "Median spoken words per reply, both on the variant's fixtures" }, 'Words')
+                            h('th', { colspan: 2, class: 'span-head opt', title: "Median spoken words per reply, both on the variant's fixtures" }, 'Words')
                         ),
                         h(
                             'tr',
@@ -2403,8 +2710,8 @@ function variantCard(v: (typeof VARIANTS)[number]): HTMLElement {
                             h('th', { class: 'num base-col' }, 'base'),
                             h('th', { class: 'num' }, 'variant'),
                             h('th', { class: 'num base-col' }, 'base'),
-                            h('th', { class: 'num' }, 'variant'),
-                            h('th', { class: 'num base-col' }, 'base')
+                            h('th', { class: 'num opt' }, 'variant'),
+                            h('th', { class: 'num base-col opt' }, 'base')
                         )
                     ),
                     h('tbody', null, rows)
@@ -2440,19 +2747,22 @@ function soakCellButton(t: SoakTierView, facilitator: string, scenario: string, 
     return opener(
         { k: 'soak', tier: t.tier, facilitator, scenario },
         `soak:${t.tier}`,
-        { class: `soak-cell t-${tone}`, title: `${plural(c.sessions, 'session')}, ${day(c.from)} to ${day(c.to)}` },
+        {
+            class: `soak-cell t-${tone}`,
+            title: `${c.sessions - c.failedSessions} of ${plural(c.sessions, 'session')} passed every check${c.fails ? ` (${plural(c.fails, 'check')} failed)` : ''}${c.warns ? `, ${plural(c.warns, 'warning')}` : ''}; ${day(c.from)} to ${day(c.to)}`,
+        },
         h(
             'span',
             { class: 'line' },
-            h('span', null, plural(c.sessions, 'session')),
-            c.fails ? h('span', { class: 'bad' }, `✕ ${plural(c.fails, 'fail')}`) : c.warns ? h('span', { class: 'warnish' }, plural(c.warns, 'warn')) : null
+            countSpan(`${c.sessions - c.failedSessions}/${c.sessions}`, c.failedSessions > 0, 'critical'),
+            c.warns ? h('span', { class: 'warnish' }, plural(c.warns, 'warn')) : null
         ),
         c.judges.map((j) =>
             h(
                 'span',
-                { class: 'line', title: `${j.judgeModel}: mean of ${plural(j.n, 'verdict')} on ${plural(j.sessions, 'session')}, range ${j.min} to ${j.max}` },
+                { class: 'line', title: `${j.judgeModel}: mean score ${j.mean.toFixed(1)} of 10 over ${plural(j.sessions, 'session')}${j.n > j.sessions ? ` (${j.n} verdicts)` : ''}, range ${j.min} to ${j.max}` },
                 h('span', { class: 'jm' }, j.judgeModel),
-                h('span', { class: 'score' }, `${j.mean.toFixed(1)}/10`, h('span', { class: 'muted' }, ` ×${j.sessions}${j.n > j.sessions ? ` (${j.n})` : ''}`))
+                h('span', { class: 'score' }, j.mean.toFixed(1), h('span', { class: 'muted' }, ` ×${j.sessions}`))
             )
         ),
         c.turnErrorSessions ? h('span', { class: 'line warnish' }, `${c.turnErrorSessions} with failed calls`) : null
@@ -2483,7 +2793,7 @@ function checkView(tier: SoakTier, check: string): Node[] {
             { class: 'detail-head' },
             h('p', { class: 'eyebrow' }, `${TIER_LABEL[tier]} · soak check`),
             h('h3', null, h('code', null, g.id), ' ', h('span', { class: `chip ${g.level === 'fail' ? 'bad' : 'warn'}` }, g.level)),
-            h('p', { class: 'sub' }, `${plural(g.sessions, 'session')}, ${plural(g.occurrences, 'occurrence')}, last seen ${day(g.last)}.`)
+            h('p', { class: 'sub' }, `${S.sessions.filter((x) => x.tier === tier).length - g.sessions} of ${S.sessions.filter((x) => x.tier === tier).length} sessions in this tier passed it; it fired in ${plural(g.sessions, 'session')} (${plural(g.occurrences, 'time')}), last ${day(g.last)}.`)
         ),
         h(
             'dl',
@@ -2547,7 +2857,12 @@ function transcriptRow(t: SoakSession['transcript'][number], marks: string[], hi
     return h(
         'div',
         { class: `turn ${t.role === 'user' ? 'user' : 'assistant'}${hit ? ' hit focus' : ''}` },
-        h('span', { class: 'who', title: clock(t.at) }, t.role === 'user' ? 'Meditator' : 'Facilitator', t.at !== null ? h('span', { class: 'sub' }, clock(t.at)) : null),
+        h(
+            'span',
+            { class: 'who', title: clock(t.at) },
+            t.role === 'user' ? 'Meditator' : 'Facilitator',
+            h('span', { class: 'sub' }, [t.kind === 'opener' ? 'opening' : '', clock(t.at)].filter(Boolean).join(' · '))
+        ),
         link ? h('div', { class: 'said' }, transcriptLink(link, said)) : said
     );
 }
@@ -2706,7 +3021,21 @@ function soakTier(t: SoakTierView): HTMLElement {
         h(
             'table',
             { class: 'grid' },
-            h('thead', null, h('tr', null, h('th', null, 'Check'), h('th', null, 'Level'), h('th', { class: 'num' }, 'Sessions'), h('th', null, 'Facilitators'), h('th', null, 'Scenarios'), h('th', null, 'Last seen'), h('th', null, 'Example'))),
+            h(
+                'thead',
+                null,
+                h(
+                    'tr',
+                    null,
+                    h('th', null, 'Check'),
+                    h('th', null, 'Level'),
+                    h('th', { class: 'num', title: `Sessions that passed this check, of the ${S.sessions.filter((x) => x.tier === t.tier).length} in this tier` }, `Passed /${S.sessions.filter((x) => x.tier === t.tier).length}`),
+                    h('th', { class: 'opt' }, 'Facilitators'),
+                    h('th', { class: 'opt' }, 'Scenarios'),
+                    h('th', null, 'Last seen'),
+                    h('th', { class: 'opt' }, 'Example')
+                )
+            ),
             h(
                 'tbody',
                 null,
@@ -2716,11 +3045,16 @@ function soakTier(t: SoakTierView): HTMLElement {
                         { class: 'verdict-row' },
                         h('td', null, opener({ k: 'check', tier: t.tier, check: g.id }, `checks:${t.tier}`, { class: 'model-link' }, g.id)),
                         h('td', null, h('span', { class: `chip ${g.level === 'fail' ? 'bad' : 'warn'}` }, g.level)),
-                        h('td', { class: 'num', title: `${g.occurrences} occurrences` }, String(g.sessions)),
-                        h('td', { class: 'wrap-cell' }, g.facilitators.join(', ')),
-                        h('td', { class: 'wrap-cell' }, g.scenarios.join(', ')),
+                        h(
+                            'td',
+                            { class: 'num', title: `${S.sessions.filter((x) => x.tier === t.tier).length - g.sessions} sessions passed it; it fired in ${g.sessions} (${plural(g.occurrences, 'time')})` },
+                            countSpan(String(S.sessions.filter((x) => x.tier === t.tier).length - g.sessions), true, g.level === 'fail' ? 'critical' : 'warning'),
+                            h('span', { class: 'chip-bad' }, `${g.sessions} hit`)
+                        ),
+                        h('td', { class: 'wrap-cell opt' }, g.facilitators.join(', ')),
+                        h('td', { class: 'wrap-cell opt' }, g.scenarios.join(', ')),
                         h('td', null, day(g.last)),
-                        h('td', { class: 'wrap-cell' }, g.samples[0] ?? '')
+                        h('td', { class: 'wrap-cell opt' }, g.samples[0] ?? '')
                     )
                 )
             )
@@ -2763,16 +3097,15 @@ function soakLegend(): HTMLElement {
         h(
             'span',
             { class: 'soak-cell t-critical sample', 'aria-hidden': 'true' },
-            h('span', { class: 'line' }, h('span', null, '4 sessions'), h('span', { class: 'bad' }, '✕ 1 fail')),
-            h('span', { class: 'line' }, h('span', { class: 'jm' }, 'gpt-5.5'), h('span', { class: 'score' }, '7.5/10', h('span', { class: 'muted' }, ' ×4')))
+            h('span', { class: 'line' }, countSpan('3/4', true, 'critical'), h('span', { class: 'warnish' }, '1 warn')),
+            h('span', { class: 'line' }, h('span', { class: 'jm' }, 'gpt-5.5'), h('span', { class: 'score' }, '7.5', h('span', { class: 'muted' }, ' ×4')))
         ),
         h(
             'span',
             { class: 'legend-parts' },
-            h('span', null, h('b', null, '4 sessions'), ' of this scenario by this facilitator'),
-            h('span', null, h('b', null, '✕ 1 fail'), ' soak checks that failed (or warned) in them; red edge: a session failed'),
-            h('span', null, h('b', null, 'gpt-5.5 7.5/10 ×4'), " that judge's mean score over the 4 sessions it scored"),
-            h('span', null, h('b', null, 'click'), ' each session, its checks and the judge\'s notes')
+            h('span', null, h('b', null, '3/4'), ' sessions that passed every soak check, of those run; red edge: one failed'),
+            h('span', null, h('b', null, 'gpt-5.5 7.5 ×4'), " that judge's mean score of 10, over the 4 sessions it scored"),
+            h('span', null, h('b', null, 'click'), ' each session, what was said, and the judge\'s notes')
         )
     );
 }
@@ -2784,7 +3117,7 @@ function soak(): HTMLElement[] {
         h(
             'table',
             { class: 'grid' },
-            h('thead', null, h('tr', null, h('th', null, 'Run'), h('th', null, 'Started'), h('th', null, 'Tier'), h('th', null, 'Battery'), h('th', null, 'Facilitators'), h('th', null, 'Judge'), h('th', { class: 'num' }, 'Sessions'), h('th', null, 'Commit'))),
+            h('thead', null, h('tr', null, h('th', null, 'Run'), h('th', null, 'Started'), h('th', null, 'Tier'), h('th', { class: 'opt' }, 'Battery'), h('th', { class: 'opt' }, 'Facilitators'), h('th', { class: 'opt' }, 'Judge'), h('th', { class: 'num' }, 'Sessions'), h('th', { class: 'opt' }, 'Commit'))),
             h(
                 'tbody',
                 null,
@@ -2795,11 +3128,11 @@ function soak(): HTMLElement[] {
                         h('td', null, opener({ k: 'run', run: r.dir }, 'runs', { class: 'model-link' }, r.dir)),
                         h('td', null, r.startedAt.replace('T', ' ').slice(0, 16)),
                         h('td', null, r.tier === 'headless' ? '1' : '2'),
-                        h('td', null, r.battery ?? ''),
-                        h('td', { class: 'wrap-cell' }, r.facilitators.join(', ')),
-                        h('td', null, r.judges.join(', ') || 'off'),
+                        h('td', { class: 'opt' }, r.battery ?? ''),
+                        h('td', { class: 'wrap-cell opt' }, r.facilitators.join(', ')),
+                        h('td', { class: 'opt' }, r.judges.join(', ') || 'off'),
                         h('td', { class: 'num' }, String(r.sessions)),
-                        h('td', null, r.gitSha ? `${r.gitSha.slice(0, 10)}${r.gitDirty ? ' + changes' : ''}` : h('span', { class: 'na', title: 'Runs before soak recorded a commit' }, '-'))
+                        h('td', { class: 'opt' }, r.gitSha ? `${r.gitSha.slice(0, 10)}${r.gitDirty ? ' + changes' : ''}` : h('span', { class: 'na', title: 'Runs before soak recorded a commit' }, '-'))
                     )
                 )
             )
@@ -2835,7 +3168,7 @@ function gaps(): HTMLElement[] {
                   h(
                       'table',
                       { class: 'grid' },
-                      h('thead', null, h('tr', null, h('th', null, 'Roster model'), h('th', null, 'Group'), h('th', null, 'Why it is in the roster'))),
+                      h('thead', null, h('tr', null, h('th', null, 'Roster model'), h('th', { class: 'opt' }, 'Group'), h('th', null, 'Why it is in the roster'))),
                       h(
                           'tbody',
                           null,
@@ -2844,7 +3177,7 @@ function gaps(): HTMLElement[] {
                                   'tr',
                                   { class: 'verdict-row' },
                                   h('td', null, h('code', null, m.id)),
-                                  h('td', null, E.groups.find((g) => g.id === m.group)?.label ?? m.group),
+                                  h('td', { class: 'opt' }, E.groups.find((g) => g.id === m.group)?.label ?? m.group),
                                   h('td', { class: 'wrap-cell' }, m.note)
                               )
                           )
@@ -2856,7 +3189,7 @@ function gaps(): HTMLElement[] {
             ? h(
                   'details',
                   { class: 'more' },
-                  h('summary', null, `Measured against an older prompt, or with no hash (${stale.length})`),
+                  h('summary', null, `Not all on today's prompt, or with no hash (${stale.length})`),
                   h(
                       'ul',
                       { class: 'notes' },
@@ -2865,7 +3198,7 @@ function gaps(): HTMLElement[] {
                               'li',
                               null,
                               modelLink(m.id, 'stale'),
-                              m.stale > 0 ? `: ${m.stale} of ${m.trials} replies measured against an older prompt` : `: no prompt hash recorded (measured ${m.measuredTo}), so it may be stale`
+                              m.stale > 0 ? `: ${m.trials - m.stale} of ${m.trials} replies on today's prompt` : `: no prompt hash recorded (measured ${m.measuredTo}), so it may be stale`
                           )
                       )
                   )
@@ -2906,6 +3239,7 @@ function boot(): void {
         tabSection('gaps', gaps())
     );
     document.body.appendChild(sidePanel());
+    document.body.appendChild(transcriptModal());
     document.body.appendChild(tips());
     // Before the panel's Esc: an open About box closes first.
     document.addEventListener(
@@ -2931,6 +3265,14 @@ function boot(): void {
     window.addEventListener('hashchange', onNav);
     document.addEventListener('keydown', (ev) => {
         if (!route.item || ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+        if (!modalEl.hidden) {
+            if (ev.key === 'Escape') closeModal();
+            else if (ev.key === 'ArrowDown' || ev.key === 'j') stepModal(1);
+            else if (ev.key === 'ArrowUp' || ev.key === 'k') stepModal(-1);
+            else return;
+            ev.preventDefault();
+            return;
+        }
         if ((ev.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]')) return;
         if (ev.key === 'Escape') closeFromUi();
         else if (ev.key === 'ArrowDown' || ev.key === 'j') step(1);

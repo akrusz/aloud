@@ -853,7 +853,7 @@ describe('what the page shows behind a result', () => {
         ]);
         expect(s.sessions.map((x) => x.transcript)).toEqual([
             [
-                { at: 1.5, role: 'assistant', text: 'Whenever you are ready.' },
+                { at: 1.5, role: 'assistant', text: 'Whenever you are ready.', kind: 'opener' },
                 { at: 9, role: 'user', text: 'My chest is tight.' },
             ],
             [],

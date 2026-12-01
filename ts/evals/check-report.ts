@@ -312,7 +312,7 @@ async function main(): Promise<void> {
             expect(await page.evaluate(() => document.getElementById('tip')!.hidden), 'Esc did not close it');
         });
 
-        await check('a finding opens its fixtures as whole exchanges, the first failed check already open', async () => {
+        await check('a finding opens its fixtures as whole exchanges, every check shut until clicked', async () => {
             await load(page, `${real}#overview`);
             const item = page.locator(chip).first();
             const model = (await item.getAttribute('data-item'))?.split(':')[1] ?? '';
@@ -331,16 +331,92 @@ async function main(): Promise<void> {
             }, model);
             expect(g.oneTurn, 'no line saying it is a one-turn test');
             expect(g.labelled, 'the reply is not labelled with the model');
-            expect(g.open, 'the first failed check is not open');
-            expect(g.examples > 0 || g.none, 'neither passing replies nor a word that there are none');
-            const line = (await page.locator('.side .check-line[aria-expanded="true"]').first().elementHandle())!;
+            expect(!g.open, 'a check is open before any click');
+            const line = (await page.locator('.side .check-line').first().elementHandle())!;
             await line.click();
-            expect((await page.locator('.side .explain').count()) === 0, 'clicking the open check did not close it');
+            const box = await page.evaluate(() => {
+                const b = document.querySelector('.side .explain');
+                return { open: !!b, examples: b?.querySelectorAll('.turn.reply').length ?? 0, none: /No other model passed/.test(b?.textContent ?? '') };
+            });
+            expect(box.open, 'clicking a check did not open it');
+            expect(box.examples > 0 || box.none, 'neither passing replies nor a word that there are none');
             await line.click();
-            expect((await page.locator('.side .explain').count()) === 1, 'clicking it again did not open it');
+            expect((await page.locator('.side .explain').count()) === 0, 'clicking it again did not close it');
             await page.locator('.side .sent summary').first().click();
             const prompt = await page.locator('.side .sent pre.prompt').first().innerText();
             expect(prompt.length > 500, 'what the model was sent did not open');
+        });
+
+        await check('the open panel takes about 60% and the list fits the rest', async () => {
+            await load(page, `${real}#overview`);
+            await page.locator(chip).first().click();
+            const g = await page.evaluate(() => {
+                const side = document.querySelector('.side')!.getBoundingClientRect();
+                const main = document.querySelector('main')!.getBoundingClientRect();
+                return { share: side.width / innerWidth, gap: side.left - main.right, overflow: document.documentElement.scrollWidth - innerWidth };
+            });
+            expect(g.share > 0.55 && g.share < 0.65, `the panel takes ${Math.round(g.share * 100)}%`);
+            expect(g.gap >= -1, 'the list runs under the panel');
+            expect(g.overflow <= 0, `the page is ${g.overflow} px wider than the window`);
+        });
+
+        await check('a transcript says where its opening is: the session\'s first line, or that a test has none', async () => {
+            await load(page, `${real}#overview`);
+            await page.locator(chip).first().click();
+            await page.locator('.side .turn.reply .reply-link').first().click();
+            expect(await page.locator('.side .no-opening').count() > 0, 'a one-turn test does not say it has no opening line');
+            await load(page, `${real}#soak`);
+            await page.locator('#tab-soak button.soak-cell').first().click();
+            const first = await page.evaluate(() => document.querySelector(':is(.side, .modal) details.transcript .turn .who')?.textContent ?? '');
+            expect(/Facilitator/.test(first) && /opening/.test(first), `a session transcript starts with "${first}", not its labelled opening`);
+        });
+
+        await check("the panel's Back goes one level out, to the link that went deeper", async () => {
+            await load(page, `${real}#overview`);
+            await page.locator(chip).first().click();
+            expect(await page.locator('.side-back').isHidden(), 'Back shows at the first level');
+            const link = page.locator('.side .turn.reply .reply-link').first();
+            const key = await link.getAttribute('data-item');
+            await link.click();
+            expect(await page.locator('.side-back').isVisible(), 'no Back in a deeper view');
+            await page.locator('.side-back').click();
+            await page.waitForTimeout(250);
+            const g = await page.evaluate(() => ({ hash: location.hash, focus: (document.activeElement as HTMLElement | null)?.dataset?.item ?? null }));
+            expect(!g.hash.includes('/exchange:'), 'Back did not leave the transcript');
+            expect(g.focus === key, `focus is on ${g.focus}, not the reply's link`);
+        });
+
+        await check('every ratio reads passed of total: no fail-framed label is left', async () => {
+            // The labels the page used before every count turned to passed of total.
+            const failFramed = [
+                /\b\d+ of \d+ failed\b/,
+                /\bfailed \d+ of \d+\b/,
+                /\bfailed every run\b/,
+                /\b\d+ fails? in \d+\b/,
+                /\b\d+ of \d+ (judged )?(replies|judgements) broke a rule\b/,
+                /\brule breaks \d+ of \d+\b/,
+                /\b\d+ empty of \d+\b/,
+                /\b\d+ of \d+ older\b/,
+                /\b\d+ of \d+ panels on an older prompt\b/,
+                /\breplies measured against an older prompt\b/,
+                /\bsteps out on \d+/,
+                /\bChecks failed\b/,
+                /\bRule breaks, of judgements\b/,
+                /\bErr(ors)?, empty\b/,
+            ];
+            const texts: string[] = [];
+            for (const tab of TAB_IDS) {
+                await load(page, `${real}#${tab}`);
+                texts.push(await page.evaluate((t) => (document.getElementById(`tab-${t}`) as HTMLElement).innerText, tab));
+            }
+            await load(page, `${real}#overview`);
+            await page.locator(chip).first().click();
+            texts.push(await page.locator('.side').innerText());
+            await load(page, `${real}#overview`);
+            await page.locator('#tab-overview .findings li:has-text("rubric rule") .item-link:visible').first().click();
+            texts.push(await page.locator('.side').innerText());
+            const hits = failFramed.flatMap((re) => texts.flatMap((t) => (re.test(t) ? [re.source] : [])));
+            expect(hits.length === 0, `fail-framed labels left: ${[...new Set(hits)].join('; ')}`);
         });
 
         await check('no reply shows without the meditator line it answered', async () => {
@@ -387,9 +463,39 @@ async function main(): Promise<void> {
             if (await quote.count()) {
                 await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>('#tab-soak details.more').forEach((d) => (d.open = true)));
                 await quote.click();
-                g = await page.evaluate(() => ({ hash: location.hash, marked: !!document.querySelector('.side details.transcript[open] .turn.hit'), user: !!document.querySelector('.side .turn.user') }));
+                g = await page.evaluate(() => ({ hash: location.hash, marked: !!document.querySelector(':is(.side, .modal) details.transcript[open] .turn.hit'), user: !!document.querySelector('.side .turn.user') }));
                 expect(g.hash.includes('/session:') && g.marked, 'a soak quote did not land on its session with the turn marked');
             }
+        });
+
+        await check('a whole session opens over the page with its turn marked, and closing returns to the link', async () => {
+            await load(page, `${real}#overview/check:headless:back-in-hold`);
+            const link = page.locator('.side .excerpt .reply-link').first();
+            if (!(await link.count())) return;
+            await link.click();
+            const open = await page.evaluate(() => {
+                const m = document.querySelector<HTMLElement>('.modal-backdrop');
+                const hit = document.querySelector('.modal .turn.hit');
+                const body = document.querySelector('.modal-body')!.getBoundingClientRect();
+                const r = hit?.getBoundingClientRect();
+                return { modal: !!m && !m.hidden, inView: !!r && r.top >= body.top && r.bottom <= body.bottom, panel: !!document.querySelector('.side .turn.hit') };
+            });
+            // TRANSCRIPT_IN in report-client.ts chooses: the overlay, or the panel.
+            expect(open.modal ? open.inView : open.panel, 'the session did not open with its turn marked and in view');
+            if (!open.modal) return;
+            await page.keyboard.press('ArrowDown');
+            expect(/turn \d+ of \d+/.test(await page.locator('.modal .side-pos').innerText()), 'no turn position in the overlay');
+            await page.keyboard.press('Escape');
+            const closed = await page.evaluate(() => ({ modal: !document.querySelector<HTMLElement>('.modal-backdrop')!.hidden, side: !document.querySelector<HTMLElement>('.side')!.hidden, focus: document.activeElement?.classList.contains('reply-link') ?? false }));
+            expect(!closed.modal && closed.side, 'Esc did not close the overlay back to the panel');
+            expect(closed.focus, 'focus did not return to the link');
+            await link.click();
+            await page.mouse.click(20, 450);
+            expect(await page.evaluate(() => document.querySelector<HTMLElement>('.modal-backdrop')!.hidden), 'a click outside did not close it');
+            await link.click();
+            await page.evaluate(() => history.back());
+            await page.waitForTimeout(250);
+            expect(await page.evaluate(() => document.querySelector<HTMLElement>('.modal-backdrop')!.hidden), 'Back did not close it');
         });
 
         await check('a soak check lands on the turn it is about, with turns around it', async () => {

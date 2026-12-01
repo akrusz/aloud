@@ -2,7 +2,8 @@
    scroll inside their own frame with the model column pinned. Detail opens in a side panel
    (.side) that pushes the page left on a wide window and covers it on a narrow one. */
 :root {
-    --side-w: clamp(24rem, 40vw, 46rem);
+    /* The panel takes the room when open; the list is built to work at the rest. */
+    --side-w: clamp(26rem, 60vw, 64rem);
     --mark-bg: #fde68a;
     --bg: #f3f5f4;
     --surface: #ffffff;
@@ -279,10 +280,11 @@ button { font: inherit; color: inherit; }
     .finding { grid-template-columns: 5.2rem 5.6rem minmax(0, 1fr); }
     .finding > .items { grid-column: 3 / -1; }
 }
-@container (max-width: 34rem) {
-    .finding { grid-template-columns: 1fr; }
-    .finding .ftype:empty { display: none; }
-    .finding > .items { grid-column: 1; }
+/* Beside an open panel (or in a small window): the severity as its square alone. */
+@container (max-width: 40rem) {
+    .finding { grid-template-columns: 0.7rem auto minmax(0, 1fr); gap: 0.2rem 0.5rem; }
+    .finding .sev { font-size: 0; gap: 0; }
+    .finding > .items { grid-column: 2 / -1; }
 }
 .more-btn {
     border: 0;
@@ -453,44 +455,6 @@ table.grid {
 .tag.type-safety { color: var(--critical); border-color: currentColor; }
 .tag.type-conduct { color: var(--serious); border-color: currentColor; }
 
-/* The overview's one-line type cell: "checks n/m" and "judge n/m", each tagged. */
-.type-mini {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.7rem;
-    min-width: 11.5rem;
-    padding: 0.12rem 0.5rem 0.12rem 0.6rem;
-    border-radius: 4px;
-    background: var(--tone-bg);
-    box-shadow: inset 3px 0 0 var(--tone-mark);
-    font-size: 0.8rem;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-}
-.type-mini .part { display: inline-flex; align-items: baseline; gap: 0.25rem; min-width: 5rem; }
-.type-mini .tg { color: var(--ink-3); font-size: 0.8rem; }
-.type-mini .bad { color: var(--critical); font-weight: 700; }
-
-/* Like .soak-cell: minmax(0, 1fr) and min-width: 0 let a long judge name
-   truncate instead of pushing the count out of the cell. */
-.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.4rem; }
-.type-cell-head .tag { margin-left: 0; }
-.passes-detail > summary { cursor: pointer; color: var(--accent); font-size: 0.78rem; }
-.type-cell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.1rem;
-    min-width: 0;
-    padding: 0.25rem 0.45rem 0.25rem 0.55rem;
-    border-radius: 4px;
-    background: var(--tone-bg);
-    box-shadow: inset 3px 0 0 var(--tone-mark);
-    font-size: 0.8rem;
-}
-.type-cell .line { display: flex; gap: 0.4rem; justify-content: space-between; white-space: nowrap; min-width: 0; }
-.type-cell .jm { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.type-cell .score { flex: none; font-weight: 600; }
-.type-cell .bad { color: var(--critical); font-weight: 700; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.82rem; color: var(--ink-2); align-items: center; }
 .legend .cell { cursor: default; min-width: 0; }
@@ -675,7 +639,8 @@ details.judge[open] > summary { border-bottom: 1px solid var(--line); }
 .soak-cell .bad { color: var(--critical); font-weight: 700; }
 .soak-cell .warnish { color: var(--warning); font-weight: 600; }
 
-.fail-list { display: grid; gap: 0.9rem; }
+.fail-list { display: grid; gap: 0.9rem; container-type: inline-size; }
+
 .fail-type { display: grid; gap: 0.5rem; }
 .fail-type-head { display: flex; gap: 0.5rem; align-items: baseline; padding-bottom: 0.2rem; border-bottom: 1px solid var(--line); }
 .fail-type-head .tag { margin-left: 0; font-size: 0.82rem; }
@@ -779,8 +744,6 @@ h4 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin
 .note .who { font-weight: 700; color: var(--ink); }
 .line-btn { width: 100%; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
 .line-btn:hover .jm { text-decoration: underline; }
-button.type-mini { border: 0; font-family: inherit; color: var(--ink); text-align: left; }
-button.type-mini:hover { outline: 1px solid var(--line-strong); }
 .item-link.has-bad { color: var(--critical); font-weight: 600; }
 .pair-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .rank-list { margin: 0.2rem 0 0.4rem; padding-left: 1.4rem; font-size: 0.88rem; }
@@ -837,8 +800,6 @@ pre.prompt {
 }
 .check-line.off { background: var(--serious-bg); color: var(--serious); }
 .check-line .tag { margin-left: 0; }
-.check-line .hint-words { margin-left: auto; color: var(--accent); font-weight: 500; font-size: 0.8rem; }
-.check-line:hover .hint-words { text-decoration: underline; }
 .caret::before { content: "\25B8"; color: var(--accent); }
 [aria-expanded="true"] > .caret::before { content: "\25BE"; }
 .chip-btn .caret { margin-right: 0.25rem; }
@@ -855,3 +816,122 @@ pre.prompt {
 .fail-item > .chip { grid-row: 2; grid-column: 3; }
 .fail-item .who { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.76rem; color: var(--ink-3); }
 .turn > .explain { grid-column: 1 / -1; margin-top: 0.3rem; }
+.turn.no-opening .said { color: var(--ink-3); font-size: 0.85rem; }
+
+/* --- Quiet passes, loud failures; verdict dots -------------------------- */
+
+.vdot { display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.45rem; border-radius: 50%; background: var(--tone-mark); vertical-align: 0.05rem; flex: none; }
+.vdot.t-none { background: none; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.v { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.v.bad { color: var(--tone-ink); background: var(--tone-bg); font-weight: 700; padding: 0 0.3rem; border-radius: 3px; }
+.key { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.35rem; font-size: 0.85rem; color: var(--ink-2); max-width: 90ch; }
+.key b { color: var(--ink); }
+.key-item { display: inline-flex; align-items: center; margin-right: 0.4rem; }
+.grid.by-type .type-head { text-align: center; border-bottom: 1px solid var(--line); }
+.grid.by-type .sub-head th { font-size: 0.76rem; letter-spacing: 0.02em; text-transform: none; color: var(--ink-3); font-weight: 600; width: 3.9rem; padding-block: 0.2rem; }
+.grid.by-type td.pair-td { padding: 0.15rem 0.2rem; }
+.type-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    padding: 0.15rem 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    font: inherit;
+    text-align: right;
+    cursor: pointer;
+}
+.type-pair .v { padding-right: 0.45rem; }
+.type-pair .v.bad { justify-self: end; margin-right: 0.2rem; padding: 0 0.3rem; }
+.type-pair.one { display: inline-block; width: auto; }
+.type-pair:hover { background: var(--accent-bg); }
+.type-pair.marked { outline: 2px solid var(--accent); }
+.grid .pin .model-link { vertical-align: baseline; }
+.cell.t-good { background: none; box-shadow: none; color: var(--ink-3); }
+.cell { min-width: 3.4rem; }
+.chip-label { font-size: 0.82rem; font-weight: 600; color: var(--ink-2); margin-left: 0.2rem; }
+.chip-bad { margin-left: 0.35rem; color: var(--critical); font-size: 0.78rem; font-weight: 600; }
+.finding .title .unit { display: block; font-weight: 400; font-size: 0.82rem; color: var(--ink-3); }
+.side-back { white-space: nowrap; }
+.flag .short { display: none; }
+
+/* --- The list beside an open panel: the essential columns only ---------- */
+
+body.side-open .opt { display: none !important; }
+body.side-open .tabs .count { display: none; }
+body.side-open .tabs a { padding-inline: 0.5rem; }
+body.side-open .flag .long { display: none; }
+body.side-open .flag .short { display: inline; }
+body.side-open .state-block .small { display: none; }
+@media (max-width: 1099px) {
+    :root { --side-w: 55vw; }
+}
+.grid.by-type { width: auto; }
+.grid.by-type .pin { min-width: 13rem; }
+.key { display: block; line-height: 1.8; }
+.key .v.bad, .key .cell { margin-inline: 0.15rem; }
+/* Narrow tables beside the panel: smaller type, wrapping heads, no minimum widths. */
+body.side-open .grid { font-size: 0.8rem; }
+body.side-open .grid thead th { white-space: normal; letter-spacing: 0.02em; }
+body.side-open .grid th, body.side-open .grid td { padding-inline: 0.3rem; }
+body.side-open .grid .pin .model-link { font-size: 0.78rem; }
+body.side-open .grid.by-type .pin { min-width: 0; }
+body.side-open .grid.by-type .sub-head th { width: 2.8rem; padding-inline: 0.15rem; }
+body.side-open .type-pair .v { padding-right: 0.25rem; }
+body.side-open .cell { min-width: 0; padding: 0.15rem 0.3rem; font-size: 0.78rem; gap: 0.15rem; }
+body.side-open .cell .glyph { width: auto; }
+body.side-open .vdot { margin-right: 0.3rem; }
+body.side-open .cell .vary { display: none; }
+body.side-open #tab-models .grid td { padding-inline: 0.2rem; }
+body.side-open .grid.by-type .pin .model-link { font-size: 0.74rem; }
+body.side-open .grid.by-type .sub-head th { width: 2.4rem; }
+body.side-open .grid.by-type td.pair-td { padding-inline: 0.05rem; }
+body.side-open .grid.by-type th.pin { padding-inline: 0.25rem; }
+body.side-open .type-pair { font-size: 0.75rem; }
+.frame:has(> .grid.by-type) { width: fit-content; max-width: 100%; }
+
+/* A rule-break row in a narrow column: where, then the meditator, then the reply, stacked. */
+@container (max-width: 40rem) {
+    .fail-list .fail-item { grid-template-columns: minmax(0, 1fr) auto; }
+    .fail-list .fail-item .where { grid-row: 1; grid-column: 1 / -1; }
+    .fail-list .fail-item .before-line { grid-row: 2; grid-column: 1 / -1; }
+    .fail-list .fail-item .quote { grid-row: 3; grid-column: 1; }
+    .fail-list .fail-item > .chip { grid-row: 3; grid-column: 2; }
+}
+body.side-open .grid.by-type .pin { max-width: 8.5rem; white-space: normal; }
+body.side-open .grid.by-type .pin .model-link { overflow-wrap: anywhere; }
+body.side-open .grid.by-type .sub-head th { width: auto; }
+.tabs a .short { display: none; }
+body.side-open .tabs a .long { display: none; }
+body.side-open .tabs a .short { display: inline; }
+
+/* --- The transcript overlay: a reading-width column over the dimmed page ---- */
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 3vh 16px;
+    background: rgba(10, 14, 12, 0.45);
+}
+.modal {
+    width: min(48rem, 100%);
+    max-height: 94vh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+}
+.modal:focus { outline: none; }
+.modal-body { overflow: auto; overscroll-behavior: contain; padding: 1rem 1.25rem 1.5rem; display: grid; gap: 1rem; align-content: start; }
+body.modal-open { overflow: hidden; }
+@media (max-width: 1000px) {
+    .modal-backdrop { padding: 0; }
+    .modal { width: 100%; max-height: none; height: 100vh; border-radius: 0; border: 0; }
+}

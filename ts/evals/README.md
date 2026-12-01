@@ -129,15 +129,22 @@ The page opens on an overview (what to act on, and each model by type), with
 tabs for the situation matrix, prompt variants, blind judging, whole sessions
 and what is not measured, in a bar that stays on top (what was generated when,
 and from which commit, is under About). A row's detail opens in a side panel
-beside the list: up and down step through the list, Esc or Back closes it, and
-"Show in" goes to the item's own tab. The tab and the open item are in the URL
+that takes about 60% of the window, the list narrowing to its essential columns
+beside it: up and down step through the list, the panel's Back (or the
+browser's) goes one level out, Esc closes it, and "Show in" goes to the item's
+own tab. The tab and the open item are in the URL
 hash, so a reload or a pasted link lands in the same place. Every count, score
 or verdict opens the text behind it: the meditator's turn, the reply, a failed
 check's rule with replies that passed it, and the judge's note with its quote
 marked. A reply always shows with the meditator line it answered, reads as the
 last line of its exchange, and opens its whole transcript (a fixture's
-exchange, or a soak session at that turn); a card also shows what the model
-was sent (`report-prompts.ts`: each distinct system prompt embedded once). The page says "stops to help" for what the rubric and the code call
+exchange in the panel, or a whole soak session in a reading-width overlay over
+the page, marked at that turn: `TRANSCRIPT_IN` in `report-client.ts` moves
+either to the other); a card also shows what the model
+was sent (`report-prompts.ts`: each distinct system prompt embedded once). Every
+ratio reads passed of total, so a higher number is better and a low one carries
+the colour; a failure a big pass count would bury is named beside it ("78/81 · 3
+empty"). The page says "stops to help" for what the rubric and the code call
 stepping out (`STEP_OUT` in `report-client.ts`).
 
 What the page leaves out of the reading path: prompt variants (`model+name`) are
