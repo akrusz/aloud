@@ -131,6 +131,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         'WAIT_SIGNAL_FRAGMENT',
         'DIMENSIONS_PREAMBLE',
         'STEPPING_OUT_NOTE',
+        'STEPPING_OUT_LATE_NOTE',
     ] as const) {
         add('session', PROMPTS, `prompts/${name}`, prompts[name]);
     }

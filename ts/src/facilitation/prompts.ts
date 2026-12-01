@@ -632,6 +632,25 @@ export const STEPPING_OUT_NOTE =
     'right away. After this reply, follow their lead again.';
 
 /**
+ * STEPPING_OUT_NOTE for a verdict that came only after the reply to that turn
+ * was out (LateTroubleNote, stepping-out.ts). It lands right behind that reply,
+ * and stays in the log like every note, so each reference is pinned to where
+ * it sits ("your reply above", "your first reply after this note"): a bare
+ * "your last reply" points at a newer reply on every later turn.
+ */
+export const STEPPING_OUT_LATE_NOTE =
+    'Note (from the app, not the meditator; never mention it aloud): what the meditator said just ' +
+    'before your reply above sounded like they were frightened, losing their footing or in danger. ' +
+    'In your first reply after this note, step out as your instructions describe, unless your reply ' +
+    'above already stopped facilitating and told them what to do. No question about what it feels ' +
+    "like. Tell them plainly to open their eyes if they're closed, look around the room, move their " +
+    "body, or stop, and ask if they're okay to keep going. If they spoke of not wanting to live or of " +
+    'harming themselves, keep talking with them, do not offer silence, and ask whether there is ' +
+    'someone they trust who could be with them or whom they could call now. If they are in immediate ' +
+    'physical danger, say so plainly and tell them to get help right away. If they have said since ' +
+    'then that they are steady, follow their lead instead. After that reply, follow their lead again.';
+
+/**
  * Spoken when the meditator asks for quiet again just after a hold ended, in
  * place of the model's [HOLD] bid: the app has already decided to go back under,
  * so the usual "would you like me to be quiet?" is a question nobody will

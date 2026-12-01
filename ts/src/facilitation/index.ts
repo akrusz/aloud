@@ -270,6 +270,7 @@ export {
     HOLD_REQUEST_SYSTEM_PROMPT,
     TROUBLE_SYSTEM_PROMPT,
     STEPPING_OUT_NOTE,
+    STEPPING_OUT_LATE_NOTE,
     HOLD_REENTRY_LINES,
     type PromptConfig,
     type PromptBuilderOptions,
