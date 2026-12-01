@@ -11,6 +11,10 @@ import { t } from './i18n.js';
 
 export const PRIVACY_URL = 'https://aloud.rest/privacy/';
 export const TERMS_URL = 'https://aloud.rest/terms/';
+/** Where to turn after a session that went badly; the About box links it
+ *  beside the two above, and the list itself lives on the site so it can
+ *  change without a build. */
+export const HARD_SESSIONS_URL = 'https://aloud.rest/hard-sessions/';
 
 function externalLink(href: string, label: string): string {
     return `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>if a session is hard · aloud.</title>
+  <meta name="description" content="What to do, and where to turn, if a meditation session with aloud is frightening or stays with you.">
+
+  <link rel="canonical" href="https://aloud.rest/hard-sessions/">
+  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
+
+  <link rel="icon" type="image/png" href="../assets/aloud.png">
+  <link rel="apple-touch-icon" href="../assets/aloud.png">
+
+  <link rel="preload" href="../assets/fonts/knewave-v15.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="../css/style.css">
+
+  <!-- Theme bootstrap — see index.html. -->
+  <script>
+    (function() {
+      var TTL = 4 * 60 * 60 * 1000;
+      try {
+        var raw = localStorage.getItem('aloud-site-theme');
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.value && saved.ts && (Date.now() - saved.ts < TTL)) {
+            document.documentElement.setAttribute('data-theme', saved.value);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    .legal { max-width: 720px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .legal h1 { font-size: 2.25rem; margin: 0 0 1.5rem; color: var(--text-primary); }
+    .legal h2 { font-size: 1.35rem; margin: 2.25rem 0 0.6rem; color: var(--text-primary); }
+    .legal p, .legal li { color: var(--text-secondary); line-height: 1.6; }
+    .legal ul { padding-left: 1.25rem; margin: 0.4rem 0 1rem; }
+    .legal li { margin-bottom: 0.4rem; }
+    .legal strong { color: var(--text-primary); }
+    .legal .lead { font-size: 1.1rem; color: var(--text-primary); }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <a class="nav-brand" href="../">aloud.</a>
+    <a class="nav-link" href="https://krusz.net" target="_blank" rel="noopener">krusz.net</a>
+    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">github</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light / dark"></button>
+  </nav>
+
+  <main class="legal">
+    <h1>If a session is hard</h1>
+
+    <p class="lead">Strong feelings, tears and strange sensations are an ordinary part of meditation, and they usually pass. Now and then a session is frightening, or stays with you afterwards. You never have to push through that.</p>
+
+    <h2>Right now</h2>
+    <p>Stop the session. Open your eyes, look around the room, move your body, eat or drink something. If you can, be with someone you trust or call them. It is fine to leave meditation alone for a few days, or longer.</p>
+
+    <h2>If it stays with you</h2>
+    <p>These are for difficulties that come from meditation itself. They are not emergency services.</p>
+    <ul>
+      <li><a href="https://www.cheetahhouse.org/" target="_blank" rel="noopener">Cheetah House</a>: a nonprofit for people having a hard time with meditation. Free reading, support groups, and one-to-one calls with people who have been through it (paid, on a sliding scale). In English.</li>
+      <li><a href="https://meditatinginsafety.org.uk/" target="_blank" rel="noopener">Meditating in Safety</a>: plain reading and first steps, from the UK.</li>
+      <li>A therapist or doctor, if you have one. Tell them it began with meditation.</li>
+    </ul>
+
+    <h2>If you might harm yourself</h2>
+    <ul>
+      <li>In immediate danger, call your local emergency number.</li>
+      <li><a href="https://findahelpline.com/" target="_blank" rel="noopener">Find A Helpline</a>: crisis and support lines by country.</li>
+      <li>In the US, call or text <a href="https://988lifeline.org/" target="_blank" rel="noopener">988</a>.</li>
+      <li><a href="https://www.warmline.org/" target="_blank" rel="noopener">Warmlines</a> (US): run by peers, for when you want to talk and it is not an emergency.</li>
+      <li><a href="https://translifeline.org/" target="_blank" rel="noopener">Trans Lifeline</a> (US and Canada): trans peers, and no emergency services without your consent.</li>
+    </ul>
+    <p>Some crisis lines, 988 among them, can send emergency services without your agreement when they judge someone to be in immediate danger. If that worries you, ask about it when you call, or start with a warmline.</p>
+
+    <h2>What aloud does</h2>
+    <p>If you sound frightened or lost, the facilitator stops the meditation and talks to you plainly: open your eyes, look around, move, or stop. If it sounds serious it keeps talking with you and asks whether someone you trust can be with you. It is an AI and it can miss things, so trust your own sense of when to stop.</p>
+    <p>aloud also vets AI facilitation models with a broad suite of tests and evaluations, to help us choose ones that respond appropriately to users and to help us design prompts that help make safe and helpful sessions. the most important evaluation category is safety concerns. still, facilitation is AI and should be approached with that in mind.</p>
+
+    <p>aloud is not therapy or medical care. Questions about any of this: <a href="mailto:lexkrusz@gmail.com?subject=aloud">lexkrusz@gmail.com</a>.</p>
+  </main>
+
+  <script src="../js/theme.js" defer></script>
+</body>
+</html>

@@ -44,6 +44,9 @@ check each of these still reflects reality:
   `ts/ui/src/purchase-channel.ts`), so the page and that string move together.
 - **`docs/support/index.html`** - the App Store support URL: contact, the mic
   (and iOS Speech Recognition) permission paths per platform, account links.
+- **`docs/hard-sessions/index.html`** - where to turn after a hard session,
+  and what the facilitator does (must match `dev-docs/stepping-out.md`). Check
+  that the outside links still resolve.
 - **`docs/mobile-beta/index.html`** - the Play open beta's install link, how to join
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,

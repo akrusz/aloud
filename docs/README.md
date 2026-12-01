@@ -16,6 +16,8 @@ docs/
   mobile-beta/    ← how to join the Android + iPhone betas. Not linked from
                     the site yet; shared directly.
   support/        ← contact + mic permissions; the stores' support URL.
+  hard-sessions/  ← what to do after a session that went badly, and where to turn.
+                    The app's About box links it (HARD_SESSIONS_URL, legal-links.ts).
   account/        ← redirect to the web app's Account page (/app/account). The
                     Android app names aloud.rest/account in plain text, so it
                     must keep resolving.

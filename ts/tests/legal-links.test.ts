@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { PRIVACY_URL, TERMS_URL, privacyPolicyLink, termsLink } from '../ui/src/legal-links.js';
+import { HARD_SESSIONS_URL, PRIVACY_URL, TERMS_URL, privacyPolicyLink, termsLink } from '../ui/src/legal-links.js';
 import { signInModalHtml } from '../ui/src/sign-in-modal.js';
 import { setUiLang } from '../ui/src/i18n.js';
 import { ZH } from '../ui/src/i18n/zh.js';
@@ -43,11 +43,12 @@ describe('the legal links', () => {
 });
 
 describe('the About box', () => {
-    it('links both pages, translated like the rest of the static chrome', () => {
+    it('links the pages, translated like the rest of the static chrome', () => {
         const about = aboutBox();
         for (const [url, label] of [
             [PRIVACY_URL, 'Privacy policy'],
             [TERMS_URL, 'Terms'],
+            [HARD_SESSIONS_URL, 'If a session is hard'],
         ] as const) {
             expect(about).toMatch(new RegExp(`<a href="${url}"[^>]*\\bdata-i18n>${label}</a>`));
             expect(ZH[label]).toBeTruthy();
