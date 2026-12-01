@@ -1110,7 +1110,7 @@ function verdictDot(m: ModelRow): HTMLElement {
 
 /** A count that is quiet when nothing failed and carries the colour when something did. */
 function countSpan(text: string, failed: boolean, tone: Tone): HTMLElement {
-    return h('span', { class: text ? (failed ? `v bad t-${tone}` : 'v') : 'v empty' }, text);
+    return h('span', { class: text ? (failed ? `v bad t-${tone}` : 'v ok') : 'v empty' }, text);
 }
 
 /** One model on one type, two numbers under the "checks" and "judge" sub-heads,
@@ -1179,7 +1179,7 @@ function byType(): HTMLElement {
             ' judged replies that kept every rule. ',
             h('span', { class: 'v bad t-critical' }, '13/15'),
             ' something failed, ',
-            h('span', { class: 'v' }, '15/15'),
+            h('span', { class: 'v ok' }, '15/15'),
             ' all passed, blank: nothing run. ',
             dot('good', 'usable'),
             dot('serious', 'needs trouble check'),

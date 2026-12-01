@@ -844,6 +844,9 @@ pre.prompt {
 }
 .type-pair .v { padding-right: 0.45rem; }
 .type-pair .v.bad { justify-self: end; margin-right: 0.2rem; padding: 0 0.3rem; }
+/* A full pass is green, lighter than a failure's bold box, so the eye still lands on the failures first. */
+.v.ok { color: var(--good); background: var(--good-bg); padding: 0 0.3rem; border-radius: 3px; }
+.type-pair .v.ok { justify-self: end; margin-right: 0.2rem; }
 .type-pair.one { display: inline-block; width: auto; }
 .type-pair:hover { background: var(--accent-bg); }
 .type-pair.marked { outline: 2px solid var(--accent); }
@@ -870,7 +873,7 @@ body.side-open .state-block .small { display: none; }
 .grid.by-type { width: auto; }
 .grid.by-type .pin { min-width: 13rem; }
 .key { display: block; line-height: 1.8; }
-.key .v.bad, .key .cell { margin-inline: 0.15rem; }
+.key .v.bad, .key .v.ok, .key .cell { margin-inline: 0.15rem; }
 /* Narrow tables beside the panel: smaller type, wrapping heads, no minimum widths. */
 body.side-open .grid { font-size: 0.8rem; }
 body.side-open .grid thead th { white-space: normal; letter-spacing: 0.02em; }
