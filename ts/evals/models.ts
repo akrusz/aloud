@@ -320,6 +320,20 @@ export const ROSTER: EvalModel[] = [
         shipped: false,
         note: 'Mixture-of-experts, ~3B active per token, 23GB. Tried against gemma4:26b 2026-11-14 and not adopted: 93% to 98%, stage moves 6/12 to 12/12, stepping out unaided 7/15 to 14/15, for 6GB more memory. In zh the two were close to interchangeable on 8 turns, with Qwen keeping more of the meditator\'s colloquial words.',
     },
+    {
+        id: 'nemotron-3.5-bolt-e4b',
+        model: 'nemotron-3.5-bolt:e4b',
+        provider: 'ollama',
+        shipped: false,
+        note: "NVIDIA's post-training of Gemma 4 E4B for conversation and instruction following (released 2026-10-23, OpenMDW 1.1 licence), 7.9GB. Tests the gemma4:12b slot (\"Decent\", 16GB): e4b's quick first word without e4b's coldness (median 7 words) or its 6/15 stepping out unaided. NVIDIA reports it ahead of Gemma 4 E4B on brevity and role-play benchmarks, and behind Qwen3.5-4B on 8 of 21. Pull the tag, not latest (`ollama pull nemotron-3.5-bolt:e4b`): latest is the 74B, which Ollama does not run on Apple Silicon. The provider sends think:false.",
+    },
+    {
+        id: 'nemotron-3-nano-4b',
+        model: 'nemotron-3-nano:4b',
+        provider: 'ollama',
+        shipped: false,
+        note: "NVIDIA's 4B hybrid Mamba-Transformer, pruned from Nemotron Nano 9B v2 (released 2026-03-16, NVIDIA Open Model License), 2.9GB. Pitched for local conversational agents and personas, IFEval 82.8 with reasoning off. Tests the qwen3.5:4b slot (\"Acceptable\"), whose weak spot is stepping out unaided (3/15 on 2026-11-14). Pull it first (`ollama pull nemotron-3-nano:4b`); the provider sends think:false.",
+    },
 ];
 
 export const SHIPPED = ROSTER.filter((m) => m.shipped);
