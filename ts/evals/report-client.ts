@@ -1482,9 +1482,12 @@ function replyTurn(o: { who: Kid; sub?: string; tone: Tone; text: Node[] | HTMLE
     return { row, said };
 }
 
-/** A reply that opens its whole transcript, marked at that turn, one level deeper in the panel. */
+/** A reply that opens what it came from, marked at that turn, one level deeper in the panel: a soak
+ *  session's transcript, or a fixture's one-turn test (what was sent, and every run). */
 function transcriptLink(item: Item, body: HTMLElement): HTMLElement {
-    return opener(item, null, { class: 'reply-link', title: 'The whole transcript, with this reply marked' }, body, h('span', { class: 'cue' }, 'full transcript ▸'));
+    const session = item.k === 'session';
+    const title = session ? 'The whole transcript, with this reply marked' : 'What the model was sent and every run of this test, with this reply marked';
+    return opener(item, null, { class: 'reply-link', title }, body, h('span', { class: 'cue' }, session ? 'full transcript ▸' : 'this test ▸'));
 }
 
 /** The meditator line a reply answered, shown with it. */
@@ -1704,7 +1707,7 @@ function runView(t: TrialView, family: FamilyId | null, ctx: { model: string; fi
     return turn.row;
 }
 
-/** One model's whole one-turn exchange on a fixture, a run marked: where a reply's "full transcript" goes. */
+/** One model's whole one-turn exchange on a fixture, a run marked: where a reply's "this test" link goes. */
 function exchangeView(model: string, fixture: string, run?: number): Node[] {
     const fx = E.fixtures[fixture];
     const runs = E.trials[`${model}|${fixture}`] ?? [];
