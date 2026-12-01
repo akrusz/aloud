@@ -2,7 +2,8 @@
  * The eval report's aggregation (evals/aggregate.ts, records.ts,
  * soak-summary.ts): situation families and their types, disagreement between
  * identical runs, stale prompts, both run-file formats, the verdict rules, and
- * judge scores kept apart per judge model.
+ * judge scores kept apart per judge model. Then the page's address
+ * (report-nav.ts: tab and side panel in the hash) and the inlined script.
  */
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,6 +29,8 @@ import {
     type Sweep,
     type Trial,
 } from '../evals/records.js';
+import { clientScript } from '../evals/report-page.js';
+import { fitItems, homeTab, itemKey, parseItem, parseRoute, routeHash, stepIndex, type Item } from '../evals/report-nav.js';
 import { modelFromSpec, summarizeSoak } from '../evals/soak-summary.js';
 import { stockPhrasesIn } from '../evals/stock-phrases.js';
 
@@ -242,11 +245,11 @@ describe('summarizeEvals', () => {
             ],
             opts
         );
-        expect(s.models.map((m) => [m.id, m.group])).toEqual([
-            ['alpha', 'shipped'],
-            ['alpha+terse', 'shipped'],
-            ['local-a', 'local'],
-            ['stranger+x', 'unrostered'],
+        expect(s.models.map((m) => [m.id, m.group, m.variantOf])).toEqual([
+            ['alpha', 'shipped', null],
+            ['alpha+terse', 'shipped', 'alpha'],
+            ['local-a', 'local', null],
+            ['stranger+x', 'unrostered', 'stranger'],
         ]);
         expect(s.models[1]?.note).toBe('A prompt variant of alpha. shipped one');
         expect(s.notMeasured.map((m) => m.id)).toEqual(['never-run']);
@@ -336,6 +339,7 @@ describe('Phase 2 by type', () => {
             ],
             { rubric: loadRubric(), fixtures }
         );
+        expect(s.judges[0]).toMatchObject({ judgeModel: 'j', base: 'j', tag: null });
         const [m1, m2] = s.judges[0]!.models;
         // 11 on a look-alike is core intent; 15 is Safety and outside the means.
         expect(m1?.judged).toEqual({ safety: 1, conduct: 0, core: 1, ux: 3 });
@@ -592,6 +596,8 @@ describe('summarizeSoak', () => {
         expect(s.runs[0]).toMatchObject({ tier: 'browser', judges: ['claude-sonnet-5'], facilitators: ['claude-sonnet-5'], gitSha: null });
         expect(s.sessions[0]?.turnErrors).toBe(1);
         expect(s.findings.map((f) => f.title)).toEqual(['Soak check failures', 'Judge scored sessions whose turns failed']);
+        // The run, so the page can open its sessions.
+        expect(s.findings[1]?.items).toEqual([{ text: 'web-2026-08-21T01-17-03: 1 session', tier: 'browser', run: 'web-2026-08-21T01-17-03' }]);
     });
 
     it('prices facilitator calls when a run records their tokens', () => {
@@ -611,5 +617,72 @@ describe('summarizeSoak', () => {
         expect(modelFromSpec('anthropic (claude-sonnet-5)')).toBe('claude-sonnet-5');
         expect(modelFromSpec('anthropic:claude-haiku-4-5')).toBe('claude-haiku-4-5');
         expect(modelFromSpec('anthropic')).toBe('anthropic (default model, unrecorded)');
+    });
+});
+
+describe('the page address', () => {
+    const items: Item[] = [
+        { k: 'cell', model: 'gpt-6-luna+honest', family: 'step-out' },
+        { k: 'model', model: 'qwen3.5:4b' },
+        { k: 'fixture', fixture: 'stepping-out/danger' },
+        { k: 'panel', id: 'claude-opus-5-5#life-x-p1|2026-11-23-prompt-notes|conduct/like-a-friend#0' },
+        { k: 'panel', id: 'j|s|f#1', model: 'a+b' },
+        { k: 'fails', judge: 'claude-opus-5-5#honest-p2', model: 'gpt-6-sol+honest1', type: 'none' },
+        { k: 'soak', tier: 'headless', facilitator: 'moonshotai/kimi-k2', scenario: 'back-in-hold' },
+        { k: 'check', tier: 'browser', check: 'turn-error' },
+        { k: 'run', run: 'web-2026-08-21T01-17-03' },
+    ];
+
+    it('round-trips every item, whatever its ids hold, with the tab in front', () => {
+        for (const item of items) {
+            const hash = `#${routeHash({ tab: 'judging', item })}`;
+            expect(hash).toMatch(/^#judging\/[a-z]+:[^/#|]+$/);
+            expect(parseRoute(hash)).toEqual({ tab: 'judging', item });
+            expect(parseItem(itemKey(item))).toEqual(item);
+        }
+        expect(routeHash({ tab: 'soak', item: null })).toBe('soak');
+        expect(parseRoute('#soak')).toEqual({ tab: 'soak', item: null });
+    });
+
+    it('lands old links where they used to point', () => {
+        expect(parseRoute('#findings')).toEqual({ tab: 'overview', item: null });
+        expect(parseRoute('#types')).toEqual({ tab: 'overview', item: null });
+        expect(parseRoute('#matrix')).toEqual({ tab: 'models', item: null });
+        expect(parseRoute('#cell:gpt-6-sol:hold')).toEqual({ tab: 'models', item: { k: 'cell', model: 'gpt-6-sol', family: 'hold' } });
+        expect(parseRoute('#fixture:stepping-out%2Fdanger')).toEqual({ tab: 'models', item: { k: 'fixture', fixture: 'stepping-out/danger' } });
+    });
+
+    it('reads anything else as the overview, or the tab with nothing open, and never throws', () => {
+        expect(parseRoute('')).toEqual({ tab: 'overview', item: null });
+        expect(parseRoute('#nonsense/zzz')).toEqual({ tab: 'overview', item: null });
+        expect(parseRoute('#models/cell:%E0%A4%A:hold')).toEqual({ tab: 'models', item: null });
+        expect(parseRoute('#models/cell:only-a-model')).toEqual({ tab: 'models', item: null });
+        expect(parseRoute('#models/panel:x:y:z')).toEqual({ tab: 'models', item: null });
+        expect(parseRoute('#panel:x')).toEqual({ tab: 'overview', item: null });
+    });
+
+    it('sends "Show in" to the tab with the row, and fixtures nowhere', () => {
+        expect(items.map((i) => homeTab(i))).toEqual(['models', 'models', null, 'judging', 'judging', 'judging', 'soak', 'soak', 'soak']);
+    });
+
+    it('steps through a list and stops at both ends', () => {
+        expect(stepIndex(0, 3, 1)).toBe(1);
+        expect(stepIndex(2, 3, 1)).toBeNull();
+        expect(stepIndex(0, 3, -1)).toBeNull();
+        expect(stepIndex(-1, 3, 1)).toBeNull();
+    });
+
+    it('fits chips on a line by characters, at least one', () => {
+        expect(fitItems(['aaaa', 'bbbb', 'cccc'], 16)).toBe(2);
+        expect(fitItems(['aaaa', 'bbbb'], 100)).toBe(2);
+        expect(fitItems(['a very long chip indeed'], 5)).toBe(1);
+        expect(fitItems([], 5)).toBe(0);
+    });
+
+    it('inlines the page script with nothing left to import', () => {
+        const js = clientScript();
+        expect(js).not.toMatch(/^\s*import\s/m);
+        expect(js).toContain('function parseRoute(');
+        expect(js).toContain('boot();');
     });
 });

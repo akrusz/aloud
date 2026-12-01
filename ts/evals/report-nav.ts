@@ -1,0 +1,131 @@
+/**
+ * The report page's address: which tab is showing and which item the side
+ * panel holds, kept in the URL hash so a reload, a pasted link and Back all
+ * land in the same place. Pure, so the tests can run it; report.ts inlines it
+ * ahead of report-client.ts, which is why it may import nothing at runtime.
+ *
+ *   #models                      a tab
+ *   #models/cell:gpt-6:hold      a tab with an item open beside it
+ */
+
+export const TAB_IDS = ['overview', 'models', 'judging', 'soak', 'gaps'] as const;
+export type TabId = (typeof TAB_IDS)[number];
+
+export type Item =
+    | { k: 'cell'; model: string; family: string }
+    | { k: 'model'; model: string }
+    | { k: 'fixture'; fixture: string }
+    /** A judge panel; `model` marks one reply in it. */
+    | { k: 'panel'; id: string; model?: string }
+    /** One model's binary fails of one type under one judge. */
+    | { k: 'fails'; judge: string; model: string; type: string }
+    | { k: 'soak'; tier: string; facilitator: string; scenario: string }
+    | { k: 'check'; tier: string; check: string }
+    | { k: 'run'; run: string };
+
+export interface Route {
+    tab: TabId;
+    item: Item | null;
+}
+
+const enc = encodeURIComponent;
+
+/** The item part of a hash, and the `data-item` of every element that opens it. */
+export function itemKey(item: Item): string {
+    switch (item.k) {
+        case 'cell':
+            return `cell:${enc(item.model)}:${enc(item.family)}`;
+        case 'model':
+            return `model:${enc(item.model)}`;
+        case 'fixture':
+            return `fixture:${enc(item.fixture)}`;
+        case 'panel':
+            return `panel:${enc(item.id)}${item.model ? `:${enc(item.model)}` : ''}`;
+        case 'fails':
+            return `fails:${enc(item.judge)}:${enc(item.model)}:${enc(item.type)}`;
+        case 'soak':
+            return `soak:${enc(item.tier)}:${enc(item.facilitator)}:${enc(item.scenario)}`;
+        case 'check':
+            return `check:${enc(item.tier)}:${enc(item.check)}`;
+        case 'run':
+            return `run:${enc(item.run)}`;
+    }
+}
+
+export function parseItem(s: string): Item | null {
+    let parts: string[];
+    try {
+        parts = s.split(':').map(decodeURIComponent);
+    } catch {
+        return null;
+    }
+    const [k, a, b, c] = parts;
+    const n = parts.length;
+    if (!a) return null;
+    if (k === 'cell' && n === 3 && b) return { k, model: a, family: b };
+    if (k === 'model' && n === 2) return { k, model: a };
+    if (k === 'fixture' && n === 2) return { k, fixture: a };
+    if (k === 'panel' && n === 2) return { k, id: a };
+    if (k === 'panel' && n === 3 && b) return { k, id: a, model: b };
+    if (k === 'fails' && n === 4 && b && c) return { k, judge: a, model: b, type: c };
+    if (k === 'soak' && n === 4 && b && c) return { k, tier: a, facilitator: b, scenario: c };
+    if (k === 'check' && n === 3 && b) return { k, tier: a, check: b };
+    if (k === 'run' && n === 2) return { k, run: a };
+    return null;
+}
+
+export function routeHash(r: Route): string {
+    return r.item ? `${r.tab}/${itemKey(r.item)}` : r.tab;
+}
+
+/** The anchors of the one-page report, before it had tabs. */
+const OLD_ANCHORS: Record<string, TabId> = { findings: 'overview', types: 'overview', matrix: 'models' };
+
+/** Never throws: anything unreadable is the overview with nothing open. */
+export function parseRoute(hash: string): Route {
+    const h = hash.replace(/^#/, '');
+    const slash = h.indexOf('/');
+    const head = slash === -1 ? h : h.slice(0, slash);
+    const rest = slash === -1 ? '' : h.slice(slash + 1);
+    if ((TAB_IDS as readonly string[]).includes(head)) return { tab: head as TabId, item: rest ? parseItem(rest) : null };
+    if (OLD_ANCHORS[head]) return { tab: OLD_ANCHORS[head], item: null };
+    // Old links were `#cell:...`, `#model:...`, `#fixture:...` under the matrix.
+    const old = slash === -1 ? parseItem(h) : null;
+    if (old && (old.k === 'cell' || old.k === 'model' || old.k === 'fixture')) return { tab: 'models', item: old };
+    return { tab: 'overview', item: null };
+}
+
+/** The tab where an item has its own row or cell, if any. */
+export function homeTab(item: Item): TabId | null {
+    switch (item.k) {
+        case 'cell':
+        case 'model':
+            return 'models';
+        case 'panel':
+        case 'fails':
+            return 'judging';
+        case 'soak':
+        case 'check':
+        case 'run':
+            return 'soak';
+        case 'fixture':
+            return null;
+    }
+}
+
+/** The next index in a list of `length`, or null past either end. */
+export function stepIndex(index: number, length: number, dir: 1 | -1): number | null {
+    const next = index + dir;
+    return index < 0 || next < 0 || next >= length ? null : next;
+}
+
+/** How many leading chips to show before "+N more": all that fit in about
+ *  `budget` characters, a chip's padding counted as a few, and at least one. */
+export function fitItems(texts: readonly string[], budget: number): number {
+    let used = 0;
+    for (let i = 0; i < texts.length; i++) {
+        used += (texts[i] as string).length + 4;
+        if (used > budget) return Math.max(1, i);
+    }
+    return texts.length;
+}

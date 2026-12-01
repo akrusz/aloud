@@ -9,6 +9,8 @@
         // vite/client for the import.meta.env the UI modules read.
         "types": ["node", "vite/client"]
     },
-    "include": ["./**/*"],
+    // The eval report's page script: no test can import it (it renders on
+    // load), so it is named here to be typechecked at all.
+    "include": ["./**/*", "../evals/report-client.ts"],
     "exclude": ["node_modules"]
 }

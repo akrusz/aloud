@@ -254,6 +254,8 @@ export function typeCounts(row: Pick<ModelRow, 'cells' | 'errors' | 'empties'>):
 
 export interface ModelRow {
     id: string;
+    /** The base model of a prompt variant (`model+name`), null for a model itself. */
+    variantOf: string | null;
     group: GroupId;
     note: string | null;
     provider: string | null;
@@ -619,6 +621,7 @@ export function summarizeEvals(sweeps: readonly Sweep[], opts: AggregateOptions 
 
         models.push({
             id,
+            variantOf: variant ? baseModelId(id) : null,
             group: groupOf(m),
             note: variant ? `A prompt variant of ${baseModelId(id)}.${m ? ` ${m.note}` : ''}` : (m?.note ?? null),
             provider: m?.provider ?? items[0]?.placed.trial.provider ?? null,

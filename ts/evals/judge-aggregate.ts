@@ -69,6 +69,9 @@ export interface ModelJudgement {
 
 export interface JudgeView {
     judgeModel: string;
+    /** The judge model without a `--tag` pass name (`<model>#<tag>`). */
+    base: string;
+    tag: string | null;
     panels: number;
     errors: number;
     staleRubric: number;
@@ -324,8 +327,11 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                     },
                 };
             });
+        const hash = judgeModel.indexOf('#');
         judges.push({
             judgeModel,
+            base: hash === -1 ? judgeModel : judgeModel.slice(0, hash),
+            tag: hash === -1 ? null : judgeModel.slice(hash + 1),
             panels: mine.length,
             errors: mine.length - ok.length,
             staleRubric: mine.filter((x) => x.view.staleRubric).length,

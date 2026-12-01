@@ -7,7 +7,7 @@
  *   scripts/evals/report-evals.sh --out /tmp/r.html
  *
  * The page carries its data as JSON and renders it with report-client.ts,
- * transpiled and inlined here: no network, no framework.
+ * transpiled and inlined by report-page.ts: no network, no framework.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -15,28 +15,20 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import ts from 'typescript';
-
-import { summarizeEvals, type EvalSummary } from './aggregate.js';
-import { summarizePhase2, type Phase2Summary } from './judge-aggregate.js';
+import { summarizeEvals } from './aggregate.js';
+import { summarizePhase2 } from './judge-aggregate.js';
 import { judgeInstructions } from './judge-core.js';
 import { loadRubric } from './rubric.js';
 import { costByModelId } from './cost.js';
 import { FIXTURES } from './fixtures.js';
 import { promptHashFor } from './prompt.js';
 import { readSweeps } from './records.js';
-import { summarizeSoak, type SoakSummary } from './soak-summary.js';
+import { renderPage, type ReportData } from './report-page.js';
+import { summarizeSoak } from './soak-summary.js';
+
+export type { ReportData } from './report-page.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-
-export interface ReportData {
-    generatedAt: string;
-    gitSha: string | null;
-    gitDirty: boolean | null;
-    evals: EvalSummary;
-    phase2: Phase2Summary;
-    soak: SoakSummary;
-}
 
 /** The latest measurement per (model, fixture) is embedded in full and older
  *  sweeps only as rates; past this the roster has outgrown one page. */
@@ -88,42 +80,6 @@ export function buildReportData(resultsDir: string, soakDir: string): ReportData
         phase2: summarizePhase2(sweeps, { rubric, currentRubricHashes, currentPromptHashes: currentHashes }),
         soak: summarizeSoak(readSoakRuns(soakDir), costByModelId),
     };
-}
-
-function clientScript(): string {
-    const src = readFileSync(join(HERE, 'report-client.ts'), 'utf8');
-    const out = ts.transpileModule(src, {
-        compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext },
-    });
-    return out.outputText;
-}
-
-/** JSON inside a <script> element: nothing in it may close the element. */
-function scriptSafe(json: string): string {
-    return json.replace(/</g, '\\u003c');
-}
-
-export function renderPage(data: ReportData): string {
-    const css = readFileSync(join(HERE, 'report-page.css'), 'utf8');
-    return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Facilitator model evals</title>
-<style>
-${css}
-</style>
-</head>
-<body>
-<main id="app"><p class="loading">Rendering the report...</p></main>
-<script type="application/json" id="report-data">${scriptSafe(JSON.stringify(data))}</script>
-<script type="module">
-${clientScript()}
-</script>
-</body>
-</html>
-`;
 }
 
 function main() {

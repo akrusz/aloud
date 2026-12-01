@@ -116,7 +116,7 @@ export interface SoakTierView {
 export interface SoakFinding {
     severity: 'critical' | 'serious' | 'warning' | 'info';
     title: string;
-    items: Array<{ text: string; tier: SoakTier; check?: string }>;
+    items: Array<{ text: string; tier: SoakTier; check?: string; run?: string }>;
 }
 
 export interface SoakSummary {
@@ -465,6 +465,7 @@ export function soakFindings(s: Pick<SoakSummary, 'tiers' | 'sessions'>): SoakFi
             items: [...scoredBroken].map(([run, { tier, n }]) => ({
                 text: `${run}: ${n} session${n === 1 ? '' : 's'}`,
                 tier,
+                run,
             })),
         });
     }

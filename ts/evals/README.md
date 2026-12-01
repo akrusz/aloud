@@ -99,7 +99,7 @@ the rubric does not define with a weight.
 | `records.ts` | The results store: record shapes and the sweep reader |
 | `rubric.md` | Phase 2's specification, read by `rubric.ts`; `dimensions.ts` lists its ids |
 | `judge.ts` | Phase 2 runner; `judge-core.ts` builds panels and instructions and validates answers, `judge-aggregate.ts` turns verdicts into the report's numbers |
-| `report.ts` | The page: `aggregate.ts` (models), `judge-aggregate.ts` (Phase 2), `soak-summary.ts` (soak runs), `report-client.ts` + `report-page.css` (inlined) |
+| `report.ts` | The page: `aggregate.ts` (models), `judge-aggregate.ts` (Phase 2), `soak-summary.ts` (soak runs); `report-page.ts` inlines `report-client.ts`, `report-nav.ts` (the hash) and `report-page.css` |
 
 ## Results and the report
 
@@ -125,6 +125,14 @@ with a stock phrase (`STOCK_PHRASES` in `stock-phrases.ts`, yours to cut), the
 share ending in a question, and the most repeated opening, all without the
 acute stepping-out turns.
 
+The page opens on an overview (what to act on, and each model by type), with
+tabs for the situation matrix, blind judging, whole sessions and what is not
+measured. Prompt variants and tagged judge passes stay folded until asked for.
+A row's detail opens in a side panel beside the list: up and down step through
+the list, Esc or Back closes it, and "Show in" goes to the item's own tab. The
+tab and the open item are in the URL hash, so a reload or a pasted link lands
+in the same place.
+
 **Phase 2 output**: a judge writes `judge-<judge model>.json` into the sweep it
 judged (`--latest`: `results/<date>-judged/`), a `JudgeFile` (`records.ts`) whose
 verdicts are one per panel: fixture and run index, the blind letters and seed, the
@@ -132,7 +140,7 @@ dimensions judged, the instructions hash, per model the spoken reply, its quoted
 fails and scores and the judge's note, the ranking, the dimension that decided the
 top and the bottom, and the call's latency, usage and cost. Winner, last place and
 rationale stay filled for the older shape. The report shows each judge apart:
-binary fails first, then wins, then means weighted by the rubric at each fixture's
+binary fails first, then wins and means weighted by the rubric at each fixture's
 guidance level, the spread across runs, a panel view with the replies unblinded,
 and for two judges how often they agree and whether either places its own family
 higher. The hand-made `verdict-*.json` + `key-*.json` pairs in the
