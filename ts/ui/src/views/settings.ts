@@ -1257,6 +1257,10 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             'hidden',
             settings.defaultProvider !== 'claude_proxy'
         );
+        root.querySelector<HTMLElement>('#s-claude-proxy-note')?.classList.toggle(
+            'hidden',
+            settings.defaultProvider !== 'claude_proxy'
+        );
     }
 
     function wirePacingSection(): void {
@@ -1885,6 +1889,8 @@ function renderProviderSection(s: AppSettings): string {
         ${keyRows}
 
         <div id="s-provider-status" class="provider-hint hidden"></div>
+
+        <p id="s-claude-proxy-note" class="form-hint${s.defaultProvider === 'claude_proxy' ? '' : ' hidden'}">${t('Replies use your Claude Code effort level and count toward your Claude usage limits. Higher effort is slower.')}</p>
 
         <!-- Per-machine recommendation + installed-model management. Visible
              only when provider == "ollama"; populated by settings-ollama.ts
