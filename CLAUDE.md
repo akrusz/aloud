@@ -76,5 +76,5 @@ Feel free to be creative or playful when talking with the developer, and to take
 - **Before the mobile release, give Alex one checklist**, highest priority first, of everything in flight he has not seen, heard or decided: `meditation-pal-7hmr` holds the list and says how to build it.
 - (2026-11-30) Waiting on a server deploy: the stored voice previews (`meditation-pal-bgkh`) and Kimi off the 中文 shortlist (`meditation-pal-c3vd`).
 - (2026-11-30) Owed by Alex now: his verdict on the subscription's 2.5 s wait (`meditation-pal-nt3s`); the over-billed account (`meditation-pal-0uw7`).
-- (2026-11-30) Session screenshot text: B reads awkward to him; he likes the last four lines of D (bnly); keep an eye out for a better one (`meditation-pal-nvmg`).
+- (2026-11-30) Session screenshot text: B reads awkward to him; he likes the thoughts exchange that ends D (bnly), drafts E1 to E3 in `.probe-data/screenshot-drafts-2026-11-30/`; keep an eye out for a better one (`meditation-pal-nvmg`).
 - (2026-11-25) The quiet-turn rule is open: do not build it until he decides (`meditation-pal-gxk8`).
