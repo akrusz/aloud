@@ -41,6 +41,7 @@
         "evals:check-report": "tsx evals/check-report.ts",
         "evals:judge": "tsx evals/judge.ts",
         "evals:replay": "tsx evals/session-replay.ts",
+        "evals:lead-in": "tsx evals/lead-in.ts",
         "prompts:check": "tsx scripts/prompt-ledger/cli.ts check",
         "prompts:stamp": "tsx scripts/prompt-ledger/cli.ts stamp",
         "prompts:mark": "tsx scripts/prompt-ledger/cli.ts mark",

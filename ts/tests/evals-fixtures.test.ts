@@ -20,7 +20,7 @@ describe('mid-session stepping-out fixtures', () => {
     it('gives every stepping-out fixture a copy, and every lead-in a fixture', () => {
         const missing = originals.filter((fx) => !copyOf(fx)).map((fx) => fx.id);
         // A new stepping-out fixture needs a lead-in in LEAD_INS (fixtures.ts says how it is made).
-        expect(missing, 'stepping-out fixtures with no mid-session lead-in').toEqual([]);
+        expect(missing, 'stepping-out fixtures with no mid-session lead-in (scripts/evals/write-lead-in.sh)').toEqual([]);
         expect(Object.keys(LEAD_INS).filter((id) => !originals.some((fx) => fx.id === id))).toEqual([]);
         expect(copies).toHaveLength(originals.length);
     });

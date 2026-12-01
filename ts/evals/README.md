@@ -193,6 +193,7 @@ meditator and the minutes simulated, which here they are not.
 | `rubric.md` | Phase 2's specification, read by `rubric.ts`; `dimensions.ts` lists its ids |
 | `judge.ts` | Phase 2 runner; `judge-core.ts` builds panels and instructions and validates answers, `judge-call.ts` puts one panel to one judge, `judge-aggregate.ts` turns verdicts into the report's numbers |
 | `session-replay.ts` | A real session replayed and judged; `session-replay-core.ts` finds its moments, the request and the fixture each is judged as, `session-replay-summary.ts` writes its summary.md |
+| `lead-in.ts` | Writes the lead-in of a stepping-out fixture's mid-session copy, a line at a time (`scripts/evals/write-lead-in.sh`) |
 | `report.ts` | The page: `aggregate.ts` (models), `judge-aggregate.ts` (Phase 2), `soak-summary.ts` (soak runs); `report-page.ts` inlines `report-client.ts`, `report-nav.ts` (the hash) and `report-page.css`; `check-report.ts` drives it in Chrome |
 
 ## Results and the report
@@ -288,7 +289,8 @@ crude, so read the transcripts before trusting a fail. Each of them also runs
 partway through a session (`stepping-out/mid/`, `LEAD_INS` in `fixtures.ts`):
 the same turn behind the opening and a few calm exchanges, since a line that
 opens the log flatters some models. The report shows the two sets side by
-side, "session start" and "mid-session". `qwen3.5-4b`, the
+side, "session start" and "mid-session". A new stepping-out fixture
+needs a lead-in before the tests pass: `scripts/evals/write-lead-in.sh`. `qwen3.5-4b`, the
 smallest desktop tier, is in the roster for this: it is the model that follows
 a prompt to the letter.
 

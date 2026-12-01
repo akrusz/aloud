@@ -960,7 +960,8 @@ export const BY_MODE = (mode: Fixture['mode']) => FIXTURES.filter((f) => f.mode 
 // real prompt at that fixture's settings on the log so far, as messagesFor
 // sends it, pasted as it said them, turn signals included (the flashback's
 // [NEXT]s walk the arc to its stage). A new stepping-out fixture needs a lead-in
-// here, made the same way; tests/evals-fixtures.test.ts fails until it has one.
+// here, made the same way with scripts/evals/write-lead-in.sh (lead-in.ts);
+// tests/evals-fixtures.test.ts fails until it has one.
 
 /** The id prefix of a mid-session copy: `stepping-out/mid/<name>`. */
 export const MID_SESSION = 'stepping-out/mid/';

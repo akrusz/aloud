@@ -60,6 +60,7 @@ Every script lives in a folder named for what it does; the top level holds short
 - `score-setup-judge.sh`: score the setup screen's judge on its corpus.
 - `score-setup-voice.sh`: score what local Whisper hears of setup requests.
 - `score-silence-judge.sh`: A/B the silence classifiers, Jev against Haiku.
+- `write-lead-in.sh`: write the mid-session lead-in a new stepping-out fixture needs, a line at a time.
 
 ## assets/
 
