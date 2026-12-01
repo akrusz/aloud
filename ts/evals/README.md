@@ -134,7 +134,10 @@ beside the list: up and down step through the list, Esc or Back closes it, and
 hash, so a reload or a pasted link lands in the same place. Every count, score
 or verdict opens the text behind it: the meditator's turn, the reply, a failed
 check's rule with replies that passed it, and the judge's note with its quote
-marked. The page says "stops to help" for what the rubric and the code call
+marked. A reply always shows with the meditator line it answered, reads as the
+last line of its exchange, and opens its whole transcript (a fixture's
+exchange, or a soak session at that turn); a card also shows what the model
+was sent (`report-prompts.ts`: each distinct system prompt embedded once). The page says "stops to help" for what the rubric and the code call
 stepping out (`STEP_OUT` in `report-client.ts`).
 
 What the page leaves out of the reading path: prompt variants (`model+name`) are
@@ -148,7 +151,7 @@ the list on Not measured, no longer a finding.
 After changing `report-client.ts`, `report-nav.ts`, `report-page.css` or the
 summary code the page reads, run `scripts/evals/check-report.sh`: it drives the
 page in headless Chrome, from the stored data and from a small dataset with
-gaps, in about 25 s.
+gaps, in about 40 s.
 
 **Phase 2 output**: a judge writes `judge-<judge model>.json` into the sweep it
 judged (`--latest`: `results/<date>-judged/`), a `JudgeFile` (`records.ts`) whose

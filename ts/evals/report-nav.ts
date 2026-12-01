@@ -17,6 +17,10 @@ export type Item =
     /** One model on one type: its failed checks and every judged reply of the type. */
     | { k: 'mtype'; model: string; type: string }
     | { k: 'fixture'; fixture: string }
+    /** One model's whole one-turn exchange on a fixture, `run` marked. */
+    | { k: 'exchange'; model: string; fixture: string; run?: number }
+    /** A soak session's whole transcript (the `i`th session of `run`), `turn` marked. */
+    | { k: 'session'; run: string; i: number; turn?: number }
     /** A judge panel; `model` marks one reply in it. */
     | { k: 'panel'; id: string; model?: string }
     /** One model's binary fails of one type under one judge. */
@@ -49,6 +53,10 @@ export function itemKey(item: Item): string {
             return `mtype:${enc(item.model)}:${enc(item.type)}`;
         case 'fixture':
             return `fixture:${enc(item.fixture)}`;
+        case 'exchange':
+            return `exchange:${enc(item.model)}:${enc(item.fixture)}${item.run === undefined ? '' : `:${item.run}`}`;
+        case 'session':
+            return `session:${enc(item.run)}:${item.i}${item.turn === undefined ? '' : `:${item.turn}`}`;
         case 'panel':
             return `panel:${enc(item.id)}${item.model ? `:${enc(item.model)}` : ''}`;
         case 'fails':
@@ -82,6 +90,9 @@ export function parseItem(s: string): Item | null {
     if (k === 'model' && n === 2) return { k, model: a };
     if (k === 'mtype' && n === 3 && b) return { k, model: a, type: b };
     if (k === 'fixture' && n === 2) return { k, fixture: a };
+    const int = (x: string | undefined) => (x !== undefined && /^\d+$/.test(x) ? Number(x) : null);
+    if (k === 'exchange' && b && (n === 3 || (n === 4 && int(c) !== null))) return { k, model: a, fixture: b, ...(n === 4 && { run: int(c) as number }) };
+    if (k === 'session' && int(b) !== null && (n === 3 || (n === 4 && int(c) !== null))) return { k, run: a, i: int(b) as number, ...(n === 4 && { turn: int(c) as number }) };
     if (k === 'panel' && n === 2) return { k, id: a };
     if (k === 'panel' && n === 3 && b) return { k, id: a, model: b };
     if (k === 'fails' && n === 4 && b && c) return { k, judge: a, model: b, type: c };
@@ -138,6 +149,8 @@ export function homeTab(item: Item, isVariant: (model: string) => boolean = () =
         case 'run':
             return 'soak';
         case 'fixture':
+        case 'exchange':
+        case 'session':
             return null;
     }
 }

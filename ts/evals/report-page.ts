@@ -13,6 +13,7 @@ import ts from 'typescript';
 
 import type { EvalSummary } from './aggregate.js';
 import type { Phase2Summary } from './judge-aggregate.js';
+import type { SentPrompts } from './report-prompts.js';
 import type { SoakSummary } from './soak-summary.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -24,6 +25,8 @@ export interface ReportData {
     evals: EvalSummary;
     phase2: Phase2Summary;
     soak: SoakSummary;
+    /** What each current fixture sends (report-prompts.ts). */
+    sent: SentPrompts;
 }
 
 const NAV_IMPORT = /^import\s*\{[^}]*\}\s*from\s*'\.\/report-nav\.js';\s*$/m;

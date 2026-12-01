@@ -4,7 +4,9 @@
  * screen, each tab and a reload of it, the bar staying on top, About, the side
  * panel (open, step, Esc, Back, focus back on the row), the hover box, a
  * failed check's rule and passing replies, a judge's replies behind a count,
- * an old-style link, and narrow windows. Local files only, no model calls;
+ * every reply shown under the meditator line it answered and opening its whole
+ * transcript, a soak check landing on its turn, an old-style link, and narrow
+ * windows. Local files only, no model calls;
  * writes only under evals/out/check-report/.
  *
  *   scripts/evals/check-report.sh                        # = npm run evals:check-report in ts/
@@ -22,6 +24,7 @@ import { summarizePhase2 } from './judge-aggregate.js';
 import { JUDGE_KIND, type Sweep, type Trial } from './records.js';
 import { buildReportData } from './report.js';
 import { renderPage, type ReportData } from './report-page.js';
+import { sentPrompts } from './report-prompts.js';
 import { TAB_IDS } from './report-nav.js';
 import { loadRubric } from './rubric.js';
 import { summarizeSoak } from './soak-summary.js';
@@ -113,6 +116,7 @@ function oddData(): ReportData {
         evals,
         phase2: summarizePhase2([sweep], { rubric: loadRubric() }),
         soak: summarizeSoak([]),
+        sent: sentPrompts([]),
     };
 }
 
@@ -308,27 +312,113 @@ async function main(): Promise<void> {
             expect(await page.evaluate(() => document.getElementById('tip')!.hidden), 'Esc did not close it');
         });
 
-        await check('a failed check opens its rule, its words and replies that passed it', async () => {
+        await check('a finding opens its fixtures as whole exchanges, the first failed check already open', async () => {
+            await load(page, `${real}#overview`);
+            const item = page.locator(chip).first();
+            const model = (await item.getAttribute('data-item'))?.split(':')[1] ?? '';
+            await item.click();
+            const g = await page.evaluate((m) => {
+                const side = document.querySelector('.side')!;
+                const reply = side.querySelector('.turn.reply');
+                const box = side.querySelector('.explain');
+                return {
+                    oneTurn: /One-turn test/.test(side.querySelector('.one-turn')?.textContent ?? ''),
+                    labelled: !!reply && (reply.querySelector('.who')?.textContent ?? '').includes(decodeURIComponent(m)),
+                    open: !!box,
+                    examples: box?.querySelectorAll('.turn.reply').length ?? 0,
+                    none: /No other model passed/.test(box?.textContent ?? ''),
+                };
+            }, model);
+            expect(g.oneTurn, 'no line saying it is a one-turn test');
+            expect(g.labelled, 'the reply is not labelled with the model');
+            expect(g.open, 'the first failed check is not open');
+            expect(g.examples > 0 || g.none, 'neither passing replies nor a word that there are none');
+            const line = (await page.locator('.side .check-line[aria-expanded="true"]').first().elementHandle())!;
+            await line.click();
+            expect((await page.locator('.side .explain').count()) === 0, 'clicking the open check did not close it');
+            await line.click();
+            expect((await page.locator('.side .explain').count()) === 1, 'clicking it again did not open it');
+            await page.locator('.side .sent summary').first().click();
+            const prompt = await page.locator('.side .sent pre.prompt').first().innerText();
+            expect(prompt.length > 500, 'what the model was sent did not open');
+        });
+
+        await check('no reply shows without the meditator line it answered', async () => {
+            const views: Array<[string, string]> = [
+                ['a finding', `${real}#overview`],
+                ['a rule break', `${real}#overview`],
+                ['a judge panel', `${real}#judging`],
+            ];
+            for (const [name, url] of views) {
+                await load(page, url);
+                if (name === 'a finding') await page.locator(chip).first().click();
+                if (name === 'a rule break') await page.locator('#tab-overview .findings li:has-text("rubric rule") .item-link:visible').first().click();
+                if (name === 'a judge panel') await page.locator('#tab-judging .fail-item').first().click();
+                const orphans = await page.evaluate(() =>
+                    [...document.querySelectorAll('.side .turn.reply')].filter((r) => {
+                        const convo = r.closest('.convo');
+                        const user = convo?.querySelector('.turn.user');
+                        return !user || !(user.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING);
+                    }).length
+                );
+                expect(orphans === 0, `${name}: ${orphans} replies without the line before them`);
+            }
+            await load(page, `${real}#judging`);
+            const rows = await page.evaluate(() => [...document.querySelectorAll('#tab-judging .fail-item')].filter((r) => !r.querySelector('.before-line')?.textContent?.trim()).length);
+            expect(rows === 0, `${rows} rule-break rows without the meditator line`);
+        });
+
+        await check('a reply opens its whole transcript with that turn marked', async () => {
+            await load(page, `${real}#overview`);
+            await page.locator('#tab-overview .findings li:has-text("rubric rule") .item-link:visible').first().click();
+            await page.locator('.side .reply-link').first().click();
+            let g = await page.evaluate(() => ({ hash: location.hash, marked: !!document.querySelector('.side .turn.reply.focus'), user: !!document.querySelector('.side .turn.user') }));
+            expect(g.hash.includes('/panel:') && g.marked && g.user, 'a judged reply did not land on its panel with the reply marked');
             await load(page, `${real}#overview`);
             await page.locator(chip).first().click();
-            const btn = page.locator('.side .chip-btn.bad').first();
-            await btn.click();
-            const g = await page.evaluate(() => {
-                const box = document.querySelector('.side .explain');
-                return { box: !!box, examples: box?.querySelectorAll('.example').length ?? 0, none: /No other model passed/.test(box?.textContent ?? ''), words: box?.querySelectorAll('.chip').length ?? 0 };
-            });
-            expect(g.box, 'no explanation opened');
-            expect(g.examples > 0 || g.none, 'neither passing replies nor a word that there are none');
-            await btn.click();
-            expect(await page.locator('.side .explain').count() === 0, 'a second click did not close it');
+            await page.locator('.side .turn.reply .reply-link').first().click();
+            g = await page.evaluate(() => ({ hash: location.hash, marked: !!document.querySelector('.side .turn.reply.focus'), user: !!document.querySelector('.side .turn.user') }));
+            expect(g.hash.includes('/exchange:') && g.marked && g.user, 'a run did not land on its exchange with the run marked');
+            await page.evaluate(() => history.back());
+            await page.waitForTimeout(200);
+            expect(!(await page.evaluate(() => location.hash)).includes('/exchange:'), 'Back did not come out of the transcript');
+            await load(page, `${real}#soak`);
+            const quote = page.locator('#tab-soak details.more .wince .reply-link').first();
+            if (await quote.count()) {
+                await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>('#tab-soak details.more').forEach((d) => (d.open = true)));
+                await quote.click();
+                g = await page.evaluate(() => ({ hash: location.hash, marked: !!document.querySelector('.side details.transcript[open] .turn.hit'), user: !!document.querySelector('.side .turn.user') }));
+                expect(g.hash.includes('/session:') && g.marked, 'a soak quote did not land on its session with the turn marked');
+            }
+        });
+
+        await check('a soak check lands on the turn it is about, with turns around it', async () => {
+            await load(page, `${real}#overview`);
+            const soakChip = page.locator('#tab-overview .findings li:has-text("Soak check") .item-link');
+            if (!(await soakChip.count())) return;
+            const items = await soakChip.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.item ?? ''));
+            let landed = false;
+            for (const key of items) {
+                await load(page, `${real}#overview/${key}`);
+                const g = await page.evaluate(() => {
+                    const hit = document.querySelector('.side .excerpt .turn.hit');
+                    return { hit: !!hit, around: hit ? hit.parentElement!.querySelectorAll('.turn').length : 0 };
+                });
+                if (g.hit) {
+                    expect(g.around >= 2, 'the turn is shown without context');
+                    landed = true;
+                    break;
+                }
+            }
+            expect(landed, 'no soak check finding landed on a turn');
         });
 
         await check('a rule break opens every judged reply, failing first, with the quote marked', async () => {
             await load(page, `${real}#overview`);
             await page.locator('#tab-overview .findings li:has-text("rubric rule") .item-link:visible').first().click();
             const g = await page.evaluate(() => {
-                const runs = [...document.querySelectorAll('.side .run')];
-                return { n: runs.length, firstBad: runs[0]?.classList.contains('t-critical') ?? false, convo: !!runs[0]?.querySelector('.convo'), marked: !!runs[0]?.querySelector('.reply mark') };
+                const cards = [...document.querySelectorAll('.side .card.judged')];
+                return { n: cards.length, firstBad: cards[0]?.classList.contains('t-critical') ?? false, convo: !!cards[0]?.querySelector('.convo .turn.user'), marked: !!cards[0]?.querySelector('.reply mark') };
             });
             expect(g.n > 0 && g.firstBad, 'no failing reply first');
             expect(g.convo, 'the meditator turn is missing');

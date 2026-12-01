@@ -784,3 +784,74 @@ button.type-mini:hover { outline: 1px solid var(--line-strong); }
 .item-link.has-bad { color: var(--critical); font-weight: 600; }
 .pair-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
 .rank-list { margin: 0.2rem 0 0.4rem; padding-left: 1.4rem; font-size: 0.88rem; }
+
+/* --- A reply as the last line of its exchange ---------------------------- */
+
+.one-turn { font-size: 0.88rem; color: var(--ink-2); }
+.sent { display: grid; gap: 0.3rem; }
+pre.prompt {
+    margin: 0;
+    max-height: 26rem;
+    overflow: auto;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.convo.exchange { max-width: none; }
+.convo.exchange .turn, .wince-block .turn { grid-template-columns: 8.5rem minmax(0, 1fr); }
+.turn .who { overflow-wrap: anywhere; }
+.turn .who .sub { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ink-3); }
+.turn .who .model-link { text-transform: uppercase; font-size: 0.82rem; font-weight: 700; color: var(--ink); text-align: left; overflow-wrap: anywhere; }
+/* The line under test stays above a long run of replies to it. */
+.convo.exchange .turn.answered { position: sticky; top: 0; z-index: 1; background: var(--surface); padding-block: 0.2rem; border-bottom: 1px dashed var(--line); }
+.turn.reply { padding: 0.35rem 0 0.35rem 0.55rem; margin-left: -0.55rem; border-radius: 4px; box-shadow: inset 3px 0 0 var(--tone-mark, transparent); }
+.turn.reply .said { display: grid; gap: 0.25rem; min-width: 0; }
+.turn.reply.focus, .turn.hit { background: var(--accent-bg); outline: 2px solid var(--accent); outline-offset: 1px; }
+.said .meta { margin: 0; font-size: 0.78rem; color: var(--ink-3); }
+.said .meta .tag { margin-left: 0.2rem; }
+.reply-link { display: grid; gap: 0.1rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.reply-link:hover .reply, .reply-link:hover q { text-decoration: underline dotted var(--line-strong); text-underline-offset: 3px; }
+.reply-link .cue { justify-self: start; color: var(--accent); font-size: 0.8rem; }
+.check-lines { display: grid; gap: 0.15rem; }
+/* A failed check is a disclosure: the caret and "what this check wants" say it opens. */
+.check-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.4rem;
+    width: 100%;
+    padding: 0.2rem 0.35rem;
+    border: 0;
+    border-radius: 4px;
+    background: var(--critical-bg);
+    color: var(--critical);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.check-line.off { background: var(--serious-bg); color: var(--serious); }
+.check-line .tag { margin-left: 0; }
+.check-line .hint-words { margin-left: auto; color: var(--accent); font-weight: 500; font-size: 0.8rem; }
+.check-line:hover .hint-words { text-decoration: underline; }
+.caret::before { content: "\25B8"; color: var(--accent); }
+[aria-expanded="true"] > .caret::before { content: "\25BE"; }
+.chip-btn .caret { margin-right: 0.25rem; }
+.check-line[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.card.judged { box-shadow: inset 3px 0 0 var(--tone-mark); }
+.excerpt { padding-left: 0.6rem; border-left: 3px solid var(--line-strong); }
+.wince-block { display: grid; gap: 0.25rem; }
+.turn.before .said { color: var(--ink-2); }
+/* The meditator's line, quiet, right above the reply it drew, in the same column. */
+.fail-item { row-gap: 0.05rem; }
+.fail-item .where { grid-row: 1 / span 2; grid-column: 1; }
+.fail-item .before-line { grid-row: 1; grid-column: 2 / -1; color: var(--ink-3); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fail-item .quote { grid-row: 2; grid-column: 2; }
+.fail-item > .chip { grid-row: 2; grid-column: 3; }
+.fail-item .who { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.76rem; color: var(--ink-3); }
+.turn > .explain { grid-column: 1 / -1; margin-top: 0.3rem; }

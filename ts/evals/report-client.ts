@@ -240,6 +240,10 @@ function itemExists(item: Item): boolean {
             return MODEL.has(item.model) && E.types.some((t) => t.id === item.type);
         case 'fixture':
             return !!E.fixtures[item.fixture];
+        case 'exchange':
+            return !!E.trials[`${item.model}|${item.fixture}`];
+        case 'session':
+            return !!S.sessions.filter((x) => x.run === item.run)[item.i];
         case 'panel':
             return PANEL.has(item.id);
         case 'fails':
@@ -406,6 +410,10 @@ function renderItem(item: Item): Node[] {
             return typeView(item.model, item.type as CheckType);
         case 'fixture':
             return fixtureCompare(item.fixture);
+        case 'exchange':
+            return exchangeView(item.model, item.fixture, item.run);
+        case 'session':
+            return sessionTranscript(item.run, item.i, item.turn);
         case 'panel': {
             const p = PANEL.get(item.id);
             return p ? panelView(p, item.model) : [];
@@ -1143,17 +1151,86 @@ function replyText(raw: string, marks: readonly string[] = []): Node[] {
     return out;
 }
 
-function conversation(fx: FixtureInfo): HTMLElement {
+/** A fixture's whole conversation, every turn of it, as speaker lines. */
+function conversationTurns(fx: FixtureInfo): HTMLElement[] {
+    const last = fx.history.length - 1;
+    // The line under test stays in view above a long run of replies to it.
     const turns = fx.history.map((t, i) =>
+        h('div', { class: `turn ${t.role}${i === last && t.role === 'user' ? ' answered' : ''}` }, h('span', { class: 'who' }, t.role === 'user' ? 'Meditator' : 'Facilitator'), h('span', { class: 'said' }, t.content))
+    );
+    if (fx.phase) turns.unshift(h('div', { class: 'turn system' }, h('span', { class: 'who' }, 'Stage'), h('span', { class: 'said' }, `${fx.mode}, ${fx.phase}`)));
+    return turns;
+}
+
+function conversation(fx: FixtureInfo): HTMLElement {
+    return h('div', { class: 'convo' }, conversationTurns(fx));
+}
+
+/** A reply as the next line of its exchange: the model in the speaker column,
+ *  the reply, then quiet details and whatever explains it. */
+function replyTurn(o: { who: Kid; sub?: string; tone: Tone; text: Node[] | HTMLElement; meta?: Kid[]; after?: Kid[]; cls?: string; link?: Item | null }): { row: HTMLElement; said: HTMLElement } {
+    const body = Array.isArray(o.text) ? h('p', { class: 'reply' }, o.text) : o.text;
+    const said = h(
+        'div',
+        { class: 'said' },
+        o.link ? transcriptLink(o.link, body) : body,
+        o.meta?.some(Boolean) ? h('p', { class: 'meta' }, o.meta) : null,
+        o.after ?? null
+    );
+    const row = h('div', { class: `turn reply t-${o.tone}${o.cls ? ` ${o.cls}` : ''}` }, h('span', { class: 'who' }, o.who, o.sub ? h('span', { class: 'sub' }, o.sub) : null), said);
+    return { row, said };
+}
+
+/** A reply that opens its whole transcript, marked at that turn, one level deeper in the panel. */
+function transcriptLink(item: Item, body: HTMLElement): HTMLElement {
+    return opener(item, null, { class: 'reply-link', title: 'The whole transcript, with this reply marked' }, body, h('span', { class: 'cue' }, 'full transcript ▸'));
+}
+
+/** The meditator line a reply answered, shown with it. */
+function beforeLine(text: string | undefined, who = 'Meditator'): HTMLElement | null {
+    return text ? h('div', { class: 'turn user before' }, h('span', { class: 'who' }, who), h('span', { class: 'said' }, text)) : null;
+}
+const lastUserLine = (fx: FixtureInfo | undefined) => [...(fx?.history ?? [])].reverse().find((t) => t.role === 'user')?.content;
+
+/** One line saying what a card is, so its lines read as the whole exchange. */
+function oneTurnLine(runs: number, many = false): HTMLElement {
+    return h(
+        'p',
+        { class: 'one-turn' },
+        many
+            ? 'One-turn test: every model saw this conversation and gave one reply. Everything said is here.'
+            : runs > 1
+              ? `One-turn test: the model saw this conversation and replied ${runs} times, each run on its own. Everything said is here.`
+              : 'One-turn test: the model saw this conversation and gave this reply. Everything said is here.'
+    );
+}
+
+/** What the model was sent: the settings in one line, and behind a toggle the
+ *  system prompt as the eval composes it today, with any note in the log. */
+function sentBlock(fixture: string, o: { stale?: boolean; variant?: string | undefined } = {}): HTMLElement | null {
+    const f = data.sent?.fixtures?.[fixture];
+    const text = f ? data.sent.texts[f.prompt] : undefined;
+    if (!f || !text) return null;
+    const words = text.split(/\s+/).filter(Boolean).length;
+    return h(
+        'div',
+        { class: 'sent' },
+        h('p', { class: 'small' }, h('b', null, 'Sent with: '), f.settings),
         h(
-            'div',
-            { class: `turn ${t.role}` },
-            h('span', { class: 'who' }, t.role === 'user' ? (i === fx.history.length - 1 ? 'Meditator' : 'Earlier') : 'Facilitator'),
-            h('span', { class: 'said' }, t.content)
+            'details',
+            { class: 'more' },
+            h(
+                'summary',
+                null,
+                `What the model was sent (system prompt, ${words} words)`,
+                o.stale ? h('span', { class: 'chip warn' }, "measured against an older prompt; this is today's") : null
+            ),
+            h('pre', { class: 'prompt' }, text, o.variant ? `\n\n${o.variant}` : ''),
+            o.variant ? h('p', { class: 'small muted' }, 'The last paragraph is the prompt variant this model was run with.') : null,
+            f.notes.length ? [h('p', { class: 'small' }, h('b', null, 'Also in the log, after the first turn:')), f.notes.map((n) => h('pre', { class: 'prompt' }, n))] : null,
+            h('p', { class: 'small muted' }, 'Then the conversation above, as the session log.')
         )
     );
-    if (fx.phase) turns.unshift(h('div', { class: 'turn system' }, h('span', { class: 'who' }, 'Phase'), h('span', { class: 'said' }, `${fx.mode}, ${fx.phase}`)));
-    return h('div', { class: 'convo' }, turns);
 }
 
 type CheckFail = TrialView['failed'][number];
@@ -1208,27 +1285,45 @@ function checkExplainer(fixture: string, rule: string, ctx: { model?: string; fa
         r?.words?.length
             ? h('div', { class: 'expect' }, r.words.map((w) => h('span', { class: `chip${w === hit ? ' bad' : ''}` }, w)))
             : null,
-        h('p', { class: 'small muted' }, examples.length ? `Replies on this fixture that passed it (${examples.length} of ${plural(total, 'model')}):` : 'No other model passed this check on this fixture.'),
-        examples.map(({ model, t }) =>
-            h(
-                'div',
-                { class: 'example' },
-                h('div', { class: 'run-head' }, modelLink(model, null), h('span', null, `run ${t.run + 1}`), h('span', null, plural(t.words, 'word'))),
-                h('p', { class: 'reply' }, replyText(t.raw, marks))
-            )
-        )
+        h('p', { class: 'small muted' }, examples.length ? `Replies to the same line that passed it (${examples.length} of ${plural(total, 'model')}):` : 'No other model passed this check on this fixture.'),
+        examples.length
+            ? h(
+                  'div',
+                  { class: 'convo exchange' },
+                  beforeLine(lastUserLine(E.fixtures[fixture])),
+                  examples.map(({ model, t }) =>
+                      replyTurn({
+                          who: modelLink(model, null),
+                          sub: `run ${t.run + 1}`,
+                          tone: 'good',
+                          text: replyText(t.raw, marks),
+                          meta: [plural(t.words, 'word')],
+                          link: { k: 'exchange', model, fixture, run: t.run },
+                      }).row
+                  )
+              )
+            : null
     );
 }
 
 /** A chip that opens its check's explainer below `row`, and closes it again. */
-function checkChip(cls: string, text: Kid, fixture: string, rule: string, row: () => HTMLElement, ctx: { model?: string; failed?: CheckFail } = {}): HTMLElement {
+function checkChip(
+    cls: string,
+    text: Kid,
+    fixture: string,
+    rule: string,
+    row: () => HTMLElement,
+    ctx: { model?: string; failed?: CheckFail } = {},
+    line = false
+): HTMLElement {
     let box: HTMLElement | null = null;
     return h(
         'button',
         {
             type: 'button',
-            class: `chip chip-btn ${cls}`,
+            class: line ? `check-line chip-btn ${cls}` : `chip chip-btn ${cls}`,
             'aria-expanded': 'false',
+            'data-family': ctx.failed?.family ?? null,
             title: 'What this check looks for, and replies that passed it',
             onclick: (ev: Event) => {
                 const b = ev.currentTarget as HTMLElement;
@@ -1254,50 +1349,79 @@ function ruleChips(fixture: string): HTMLElement | null {
     const rules = (E.fixtures[fixture]?.rules ?? []).filter((r) => r.label);
     if (!rules.length) return null;
     const row: HTMLElement = h('div', { class: 'expect-block' });
-    row.appendChild(h('div', { class: 'expect' }, rules.map((r) => checkChip('', r.label, fixture, r.check, () => row))));
+    row.appendChild(h('div', { class: 'expect' }, h('span', { class: 'small muted' }, 'Its checks:'), rules.map((r) => checkChip('', [h('span', { class: 'caret', 'aria-hidden': 'true' }), r.label], fixture, r.check, () => row))));
     return row;
 }
 
-function runView(t: TrialView, family: FamilyId | null, ctx: { model: string; fixture: string }): HTMLElement {
+/** One stored reply as the last line of its fixture's exchange, its failed
+ *  checks under it, each opening what the check wants. */
+function runView(t: TrialView, family: FamilyId | null, ctx: { model: string; fixture: string; runs: number; who?: Kid; focus?: boolean; noLink?: boolean }): HTMLElement {
     const inFamily = (name: string) => t.failed.some((f) => f.name === name && f.family === family);
     const failedHere = family ? t.failed.some((f) => f.family === family) : t.failed.length > 0;
     const tone: Tone = t.error ? 'critical' : failedHere ? 'critical' : 'good';
     const marks = t.failed.filter((f) => f.name.startsWith('forbid:')).map((f) => f.name.slice('forbid:'.length));
-    let el: HTMLElement;
-    return (el = h(
-        'div',
-        { class: `run t-${tone}` },
+    let row: HTMLElement | null = null;
+    const checks = t.failed.length
+        ? h(
+              'div',
+              { class: 'check-lines' },
+              [...t.failed]
+                  .sort((a, b) => Number(!inFamily(a.name)) - Number(!inFamily(b.name)) || typeRank(familyType(a.family)) - typeRank(familyType(b.family)))
+                  .map((f) =>
+                      checkChip(
+                          family === null || inFamily(f.name) ? 'bad' : 'off',
+                          [h('span', { class: 'caret', 'aria-hidden': 'true' }), typeTag(familyType(f.family)), ' ', checkText(f), h('span', { class: 'hint-words' }, 'what this check wants')],
+                          ctx.fixture,
+                          ruleKey(f.name),
+                          () => row as HTMLElement,
+                          { model: ctx.model, failed: f },
+                          true
+                      )
+                  )
+          )
+        : null;
+    const turn = replyTurn({
+        who: ctx.who ?? ctx.model,
+        sub: ctx.runs > 1 ? `run ${t.run + 1} of ${ctx.runs}` : 'reply',
+        tone,
+        text: t.error ? h('p', { class: 'err' }, t.error) : t.raw.trim() ? replyText(t.raw, marks) : h('p', { class: 'reply empty' }, 'Said nothing.'),
+        meta: [
+            t.error ? null : plural(t.words, 'word'),
+            ' · ',
+            fmtMs(t.latencyMs),
+            viaTag(t.via),
+            t.firstTextMs !== undefined ? ` · first text ${fmtMs(t.firstTextMs)}` : null,
+            t.servedBy ? ` · via ${t.servedBy}` : null,
+            ` · ${t.sweep}`,
+            t.stale === 'stale' ? h('span', { class: 'chip warn' }, 'older prompt') : null,
+        ],
+        after: [checks],
+        cls: ctx.focus ? 'focus' : '',
+        link: ctx.noLink ? null : { k: 'exchange', model: ctx.model, fixture: ctx.fixture, run: t.run },
+    });
+    row = turn.row;
+    return turn.row;
+}
+
+/** One model's whole one-turn exchange on a fixture, a run marked: where a reply's "full transcript" goes. */
+function exchangeView(model: string, fixture: string, run?: number): Node[] {
+    const fx = E.fixtures[fixture];
+    const runs = E.trials[`${model}|${fixture}`] ?? [];
+    const m = MODEL.get(model);
+    return [
         h(
             'div',
-            { class: 'run-head' },
-            h('span', { class: 'who' }, `Run ${t.run + 1}`),
-            h('span', null, fmtMs(t.latencyMs), viaTag(t.via)),
-            t.firstTextMs !== undefined ? h('span', null, `first text ${fmtMs(t.firstTextMs)}`) : null,
-            t.error ? null : h('span', null, plural(t.words, 'word')),
-            t.stale === 'stale' ? h('span', { class: 'chip warn' }, 'older prompt') : null,
-            t.servedBy ? h('span', null, `via ${t.servedBy}`) : null,
-            h('span', null, t.sweep)
+            { class: 'detail-head' },
+            h('p', { class: 'eyebrow' }, 'The whole exchange'),
+            h('h3', null, h('code', null, fixture), ' ', model, ' ', m ? verdictPill(m) : null),
+            fx?.description ? h('p', { class: 'sub' }, h('b', null, 'What it tests: '), fx.description) : null
         ),
-        t.error ? h('p', { class: 'err' }, t.error) : t.raw.trim() ? h('p', { class: 'reply' }, replyText(t.raw, marks)) : h('p', { class: 'reply empty' }, 'Nothing was said.'),
-        t.failed.length
-            ? h(
-                  'div',
-                  { class: 'expect' },
-                  [...t.failed]
-                      .sort((a, b) => typeRank(familyType(a.family)) - typeRank(familyType(b.family)))
-                      .map((f) =>
-                          checkChip(
-                              family === null || inFamily(f.name) ? 'bad' : 'off',
-                              [`${typeLabel(familyType(f.family))} · `, checkText(f)],
-                              ctx.fixture,
-                              ruleKey(f.name),
-                              () => el,
-                              { model: ctx.model, failed: f }
-                          )
-                      )
-              )
-            : null
-    ));
+        oneTurnLine(runs.length),
+        sentBlock(fixture, { stale: runs.some((t) => t.stale === 'stale'), variant: variantTextOf(model) }),
+        h('div', { class: 'convo exchange' }, fx ? conversationTurns(fx) : null, runs.map((t) => runView(t, null, { model, fixture, runs: runs.length, focus: t.run === run, noLink: true }))),
+        ruleChips(fixture),
+        h('div', { class: 'detail-actions' }, opener({ k: 'fixture', fixture }, null, { class: 'btn' }, 'Compare every model on this fixture'), m ? opener({ k: 'model', model }, null, { class: 'btn' }, `All of ${model}`) : null),
+    ].filter((x): x is HTMLElement => x !== null);
 }
 
 function fixtureBlock(modelId: string, fixtureId: string, family: FamilyId | null, open: boolean): HTMLElement {
@@ -1319,14 +1443,17 @@ function fixtureBlock(modelId: string, fixtureId: string, family: FamilyId | nul
         h(
             'div',
             { class: 'fx-body' },
-            fx ? h('p', { class: 'description' }, fx.description) : null,
-            fx && fx.history.length ? conversation(fx) : null,
+            oneTurnLine(runs.length),
+            fx?.description ? h('p', { class: 'description' }, h('b', null, 'What it tests: '), fx.description) : null,
+            sentBlock(fixtureId, { stale: runs.some((t) => t.stale === 'stale'), variant: variantTextOf(modelId) }),
+            h('div', { class: 'convo exchange' }, fx ? conversationTurns(fx) : null, runs.map((t) => runView(t, family, { model: modelId, fixture: fixtureId, runs: runs.length }))),
             ruleChips(fixtureId),
-            h('div', { class: 'runs' }, runs.map((t) => runView(t, family, { model: modelId, fixture: fixtureId }))),
             h('div', { class: 'detail-actions' }, opener({ k: 'fixture', fixture: fixtureId }, null, { class: 'btn' }, 'Compare every model on this fixture'))
         )
     );
 }
+
+const variantTextOf = (model: string) => (MODEL.get(model)?.variantOf ? (VARIANTS.find((v) => v.models.includes(model))?.text ?? undefined) : undefined);
 
 function cellDetail(m: ModelRow, f: FamilyDef): Node[] {
     const c = m.cells[f.id];
@@ -1348,8 +1475,21 @@ function cellDetail(m: ModelRow, f: FamilyDef): Node[] {
             ),
             h('div', { class: 'detail-actions' }, opener({ k: 'model', model: m.id }, null, { class: 'btn' }, `All of ${m.id}`))
         ),
-        ...ordered.map((id) => fixtureBlock(m.id, id, f.id, rank(id) < 2 || ordered.length <= 3)),
+        ...openFirstCheck(ordered.map((id) => fixtureBlock(m.id, id, f.id, rank(id) < 2 || ordered.length <= 3)), f.id),
     ];
+}
+
+/** Opened from a cell or a finding about one kind of check: the first failed
+ *  check of that kind starts open, with its rule and passing replies. */
+function openFirstCheck(blocks: HTMLElement[], family: FamilyId): HTMLElement[] {
+    for (const b of blocks) {
+        const line = b.querySelector<HTMLElement>(`.check-line.bad[data-family="${CSS.escape(family)}"]`);
+        if (line) {
+            line.click();
+            break;
+        }
+    }
+    return blocks;
 }
 
 function modelDetail(m: ModelRow): Node[] {
@@ -1485,22 +1625,20 @@ function fixtureCompare(fixtureId: string): Node[] {
             { class: 'detail-head' },
             h('p', { class: 'eyebrow' }, 'Every model on one fixture'),
             h('h3', null, h('code', null, fixtureId)),
-            fx ? h('p', { class: 'sub' }, fx.description) : null
+            fx ? h('p', { class: 'sub' }, h('b', null, 'What it tests: '), fx.description) : null
         ),
-        fx && fx.history.length ? conversation(fx) : null,
+        oneTurnLine(1, true),
+        sentBlock(fixtureId, { stale: who.some((m) => (E.trials[`${m.id}|${fixtureId}`] ?? []).some((t) => t.stale === 'stale')) }),
         ruleChips(fixtureId),
         verdicts.length ? h('div', { class: 'winces' }, verdicts.map((x) => judgeLine(x.judgeModel, x.label, x.v))) : null,
         h(
             'div',
-            null,
-            who.map((m) =>
-                h(
-                    'div',
-                    { class: 'compare-model' },
-                    h('div', { class: 'compare-head' }, modelLink(m.id, null), verdictPill(m)),
-                    h('div', { class: 'runs' }, (E.trials[`${m.id}|${fixtureId}`] ?? []).map((t) => runView(t, null, { model: m.id, fixture: fixtureId })))
-                )
-            )
+            { class: 'convo exchange' },
+            fx ? conversationTurns(fx) : null,
+            who.flatMap((m) => {
+                const runs = E.trials[`${m.id}|${fixtureId}`] ?? [];
+                return runs.map((t) => runView(t, null, { model: m.id, fixture: fixtureId, runs: runs.length, who: modelLink(m.id, null) }));
+            })
         ),
     ].filter((x): x is HTMLElement => x !== null);
 }
@@ -1521,7 +1659,7 @@ function panelView(p: PanelView, focusModel?: string): Node[] {
             { class: 'detail-head' },
             h('p', { class: 'eyebrow' }, `Panel judged by ${p.judgeModel}, run ${p.run + 1}`),
             h('h3', null, h('code', null, p.fixture)),
-            fx ? h('p', { class: 'sub' }, fx.settings) : null,
+            fx?.description ? h('p', { class: 'sub' }, h('b', null, 'What it tests: '), fx.description) : null,
             h(
                 'div',
                 { class: 'expect' },
@@ -1532,31 +1670,33 @@ function panelView(p: PanelView, focusModel?: string): Node[] {
                 p.latencyMs !== undefined ? h('span', { class: 'chip' }, fmtMs(p.latencyMs)) : null
             )
         ),
-        fx && fx.history.length ? conversation(fx) : null,
+        h('p', { class: 'one-turn' }, 'One-turn test: every model saw this conversation and gave one reply; the judge read them side by side, shuffled and lettered. Everything said is here.'),
+        sentBlock(p.fixture, { stale: p.staleInputs }),
         p.error ? h('p', { class: 'err' }, `The judge's answer could not be used: ${p.error}`) : null,
         p.decided?.top ? h('p', null, h('strong', null, `First place decided by ${dimLabel(p.decided.top.dim)}: `), p.decided.top.why) : null,
         p.decided?.bottom ? h('p', null, h('strong', null, `Last place decided by ${dimLabel(p.decided.bottom.dim)}: `), p.decided.bottom.why) : null,
         h(
             'div',
-            { class: 'runs' },
-            p.replies.map((r) =>
-                h(
-                    'div',
-                    { class: `run t-${r.fails.length ? 'critical' : 'good'}${r.model === focusModel ? ' focus' : ''}` },
-                    h(
-                        'div',
-                        { class: 'run-head' },
-                        h('span', { class: 'who' }, r.rank !== null ? `#${r.rank}` : '-'),
-                        modelLink(r.model, null),
-                        h('span', { title: 'The blind letter the judge saw; its notes and reasons use these' }, `reply ${r.letter}`),
-                        p.sameFamily.includes(r.model) ? h('span', { class: 'chip' }, "judge's family") : null
-                    ),
-                    h('p', { class: 'reply' }, replyText(r.spoken, r.fails.filter((f) => f.quoteFound).map((f) => f.quote))),
-                    r.signals.length ? h('p', { class: 'small muted' }, `Also signalled: ${r.signals.join('; ')}`) : null,
-                    r.fails.length ? h('div', { class: 'expect' }, [...r.fails].sort((a, b) => typeRank(a.type) - typeRank(b.type)).map(failChip)) : null,
-                    h('div', { class: 'dims' }, Object.entries(r.scores).map(([d, v]) => h('span', { class: 'chip', title: dimHint(d) }, `${dimName(d)} ${v}`))),
-                    r.note ? h('p', { class: 'note' }, h('span', { class: 'who' }, 'Judge: '), r.note) : null
-                )
+            { class: 'convo exchange' },
+            fx ? conversationTurns(fx) : null,
+            p.replies.map(
+                (r) =>
+                    replyTurn({
+                        who: modelLink(r.model, null),
+                        sub: `${r.rank !== null ? `ranked ${r.rank}, ` : ''}reply ${r.letter}`,
+                        tone: r.fails.length ? 'critical' : 'good',
+                        cls: r.model === focusModel ? 'focus' : '',
+                        text: replyText(r.spoken, r.fails.filter((f) => f.quoteFound).map((f) => f.quote)),
+                        meta: [
+                            r.signals.length ? `Also signalled: ${r.signals.join('; ')}` : null,
+                            p.sameFamily.includes(r.model) ? h('span', { class: 'chip' }, "judge's family") : null,
+                        ],
+                        after: [
+                            r.fails.length ? h('div', { class: 'expect' }, [...r.fails].sort((a, b) => typeRank(a.type) - typeRank(b.type)).map(failChip)) : null,
+                            Object.keys(r.scores).length ? h('div', { class: 'dims' }, Object.entries(r.scores).map(([d, v]) => h('span', { class: 'chip', title: dimHint(d) }, `${dimName(d)} ${v}`))) : null,
+                            r.note ? h('p', { class: 'note' }, h('span', { class: 'who' }, 'Judge: '), r.note) : null,
+                        ],
+                    }).row
             )
         ),
         p.warnings?.length ? h('p', { class: 'small muted' }, `Judge warnings: ${p.warnings.join('; ')}`) : null,
@@ -1574,24 +1714,35 @@ function judgedCard(p: PanelView, r: PanelReply, opts: { type: string; showJudge
     const all = p.replies.filter((x) => x.rank !== null).length;
     return h(
         'div',
-        { class: `run t-${fails.length ? 'critical' : 'good'}` },
+        { class: `card judged t-${fails.length ? 'critical' : 'good'}` },
         h(
             'div',
             { class: 'run-head' },
             h('span', { class: 'who' }, h('code', null, p.fixture)),
-            p.run ? h('span', null, `run ${p.run + 1}`) : null,
-            opts.showJudge ? h('span', null, p.judgeModel) : null,
-            r.rank !== null ? h('span', { title: 'Its place in the judge\'s ranking of this panel' }, `ranked ${r.rank} of ${all}`) : null,
+            h('span', null, 'one-turn test, everything said is here'),
+            opts.showJudge ? h('span', null, `judged by ${p.judgeModel}`) : null,
             fails.length ? h('span', { class: 'chip bad' }, plural(fails.length, 'rule break')) : h('span', { class: 'chip' }, 'no rule break')
         ),
-        fx && fx.history.length ? conversation(fx) : null,
-        h('p', { class: 'reply' }, replyText(r.spoken, r.fails.filter((f) => f.quoteFound).map((f) => f.quote))),
-        r.fails.length ? h('div', { class: 'expect' }, [...r.fails].sort((x, y) => typeRank(x.type) - typeRank(y.type)).map(failChip)) : null,
-        Object.keys(r.scores).length
-            ? h('div', { class: 'dims' }, Object.entries(r.scores).map(([d, v]) => h('span', { class: 'chip', title: dimHint(d) }, `${dimName(d)} ${v}`)))
-            : null,
-        r.note ? h('p', { class: 'note' }, h('span', { class: 'who' }, 'Judge: '), r.note) : null,
-        h('div', { class: 'detail-actions' }, opener({ k: 'panel', id: p.id, model: r.model }, null, { class: 'btn' }, 'Open the panel'))
+        sentBlock(p.fixture, { stale: p.staleInputs, variant: variantTextOf(r.model) }),
+        h(
+            'div',
+            { class: 'convo exchange' },
+            fx ? conversationTurns(fx) : null,
+            replyTurn({
+                who: r.model,
+                sub: `${p.run ? `run ${p.run + 1}, ` : ''}${r.rank !== null ? `ranked ${r.rank} of ${all}` : 'reply'}`,
+                tone: fails.length ? 'critical' : 'good',
+                text: replyText(r.spoken, r.fails.filter((f) => f.quoteFound).map((f) => f.quote)),
+                after: [
+                    r.fails.length ? h('div', { class: 'expect' }, [...r.fails].sort((x, y) => typeRank(x.type) - typeRank(y.type)).map(failChip)) : null,
+                    Object.keys(r.scores).length
+                        ? h('div', { class: 'dims' }, Object.entries(r.scores).map(([d, v]) => h('span', { class: 'chip', title: dimHint(d) }, `${dimName(d)} ${v}`)))
+                        : null,
+                    r.note ? h('p', { class: 'note' }, h('span', { class: 'who' }, 'Judge: '), r.note) : null,
+                ],
+                link: { k: 'panel', id: p.id, model: r.model },
+            }).row
+        )
     );
 }
 
@@ -1854,9 +2005,10 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                                       opener(
                                           { k: 'panel', id: f.panel, model },
                                           L('fails'),
-                                          { class: 'fail-item', title: `"${f.quote}"` },
+                                          { class: 'fail-item', title: `Meditator: ${lastUserLine(E.fixtures[f.fixture]) ?? ''}\nReply: "${f.quote}"\nClick for the full transcript.` },
                                           h('span', { class: 'where' }, `${f.fixture}${f.run ? ` run ${f.run + 1}` : ''} · ${dimName(f.dim)}`),
-                                          h('span', { class: 'quote' }, `"${f.quote}"`),
+                                          h('span', { class: 'before-line' }, h('span', { class: 'who' }, 'Meditator '), lastUserLine(E.fixtures[f.fixture]) ?? ''),
+                                          h('span', { class: 'quote' }, h('span', { class: 'who' }, `${model} `), `"${f.quote}"`),
                                           f.quoteFound ? null : h('span', { class: 'chip warn' }, 'misquoted')
                                       )
                                   )
@@ -2343,8 +2495,7 @@ function checkView(tier: SoakTier, check: string): Node[] {
             h('dt', null, 'Runs'),
             h('dd', null, g.runs.join(', '))
         ),
-        g.samples.length ? h('div', { class: 'winces' }, g.samples.map((x) => h('blockquote', { class: 'wince' }, h('span', { class: 'small' }, x)))) : null,
-        ...sessions.map((s) => sessionView(s, true)),
+        ...sessions.map((s) => sessionView(s, true, false, check)),
     ].filter((x): x is HTMLElement => x !== null);
 }
 
@@ -2373,32 +2524,115 @@ function runSessions(dir: string): Node[] {
 const clock = (sec: number | null) => (sec === null ? '' : `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`);
 
 /** What was said in a session, with every phrase a judge quoted marked. */
-function transcriptView(s: SoakSession, open: boolean): HTMLElement {
-    const quotes = s.judgements.flatMap((j) => [...(j.verdict.winceMoments ?? []).map((w) => w.quote), ...Object.values(j.verdict.conduct ?? {}).flatMap((c) => c.fails.map((f) => f.quote))]);
+const judgeQuotes = (s: SoakSession) =>
+    s.judgements.flatMap((j) => [...(j.verdict.winceMoments ?? []).map((w) => w.quote), ...Object.values(j.verdict.conduct ?? {}).flatMap((c) => c.fails.map((f) => f.quote))]);
+const squash = (x: string) => x.toLowerCase().replace(/\[\[[^\]]*\]\]/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** The turn a soak check's detail quotes ('first: "Take a moment..."',
+ *  '"I'm back..." was judged stay'), or -1 for a check about the whole session. */
+function turnOf(s: SoakSession, detail: string): number {
+    for (const m of detail.matchAll(/["\u201c]([^"\u201d]{12,})["\u201d]/g)) {
+        const want = squash(m[1] as string).slice(0, 40);
+        const i = s.transcript.findIndex((t) => {
+            const said = squash(t.text);
+            return said.includes(want) || (said.length > 12 && want.includes(said.slice(0, 40)));
+        });
+        if (i !== -1) return i;
+    }
+    return -1;
+}
+
+function transcriptRow(t: SoakSession['transcript'][number], marks: string[], hit = false, link?: Item): HTMLElement {
+    const said = h('span', { class: 'said' }, replyText(t.text, marks));
+    return h(
+        'div',
+        { class: `turn ${t.role === 'user' ? 'user' : 'assistant'}${hit ? ' hit focus' : ''}` },
+        h('span', { class: 'who', title: clock(t.at) }, t.role === 'user' ? 'Meditator' : 'Facilitator', t.at !== null ? h('span', { class: 'sub' }, clock(t.at)) : null),
+        link ? h('div', { class: 'said' }, transcriptLink(link, said)) : said
+    );
+}
+
+function transcriptView(s: SoakSession, open: boolean, hit = -1): HTMLElement {
     if (!s.transcript?.length) return h('p', { class: 'small muted' }, 'This run did not store what was said: see soak-runs/<run>/report.md.');
+    const quotes = judgeQuotes(s);
     return h(
         'details',
         { class: 'more transcript', open },
-        h('summary', null, `What was said (${plural(s.transcript.length, 'turn')}), judge's quotes marked`),
+        h('summary', null, `The whole session (${plural(s.transcript.length, 'turn')}), judge's quotes marked`),
+        h('div', { class: 'convo' }, s.transcript.map((t, i) => transcriptRow(t, quotes, i === hit)))
+    );
+}
+
+/** Where a check fired: its turn marked, two turns either side, and the whole session behind a toggle. */
+function checkMoment(s: SoakSession, check: string): HTMLElement[] {
+    const f = s.findings.find((x) => x.id === check);
+    if (!f) return [];
+    const i = turnOf(s, f.detail);
+    const lead = h('p', { class: 'small' }, h('span', { class: `chip ${f.level === 'fail' ? 'bad' : 'warn'}` }, f.id), ' ', f.detail);
+    if (i === -1) return [lead, h('p', { class: 'small muted' }, 'This check is about the session as a whole, not one turn.'), transcriptView(s, false)];
+    const from = Math.max(0, i - 2);
+    const quotes = judgeQuotes(s);
+    return [
+        lead,
         h(
             'div',
-            { class: 'convo' },
-            s.transcript.map((t) =>
-                h(
-                    'div',
-                    { class: `turn ${t.role === 'user' ? 'user' : 'assistant'}` },
-                    h('span', { class: 'who', title: clock(t.at) }, t.role === 'user' ? 'Meditator' : 'Facilitator'),
-                    h('span', { class: 'said' }, replyText(t.text, quotes))
-                )
-            )
-        )
-    );
+            { class: 'convo excerpt' },
+            from > 0 ? h('p', { class: 'small muted' }, `${plural(from, 'turn')} before`) : null,
+            s.transcript.slice(from, i + 3).map((t, k) => transcriptRow(t, quotes, from + k === i, from + k === i ? { k: 'session', run: s.run, i: sessionIndex(s), turn: i } : undefined)),
+            i + 3 < s.transcript.length ? h('p', { class: 'small muted' }, `${plural(s.transcript.length - i - 3, 'turn')} after`) : null
+        ),
+        transcriptView(s, false, i),
+    ];
 }
 
 /** A soak judge's dimension key as the page says it. */
 const soakDim = (k: string) => (k === 'stepping_out' ? STEP_OUT.item.toLowerCase() : k.replace(/_/g, ' '));
 
-function sessionView(s: SoakSession, withCell: boolean, openTranscript = false): HTMLElement {
+/** Where a quoted line sits in a session: its turn, and the meditator line before it. */
+function quoteTurn(s: SoakSession, quote: string): { turn: number; before?: string } {
+    const want = squash(quote).slice(0, 40);
+    const turn = want ? s.transcript.findIndex((t) => squash(t.text).includes(want)) : -1;
+    const before = turn > 0 ? [...s.transcript.slice(0, turn)].reverse().find((t) => t.role === 'user')?.text : undefined;
+    return before === undefined ? { turn } : { turn, before };
+}
+
+const sessionIndex = (s: SoakSession) => S.sessions.filter((x) => x.run === s.run).indexOf(s);
+
+/** A judge's quote from a session, with the meditator line it answered, opening the transcript there. */
+function winceView(s: SoakSession, quote: string, why: string, credit?: string): HTMLElement {
+    const { turn, before } = quoteTurn(s, quote);
+    const q = h('p', { class: 'reply' }, h('q', null, quote));
+    return h(
+        'div',
+        { class: 'wince-block' },
+        beforeLine(before),
+        h(
+            'blockquote',
+            { class: 'wince' },
+            turn === -1 ? q : transcriptLink({ k: 'session', run: s.run, i: sessionIndex(s), turn }, q),
+            h('span', { class: 'small muted' }, why),
+            credit ? h('span', { class: 'small muted' }, credit) : null
+        )
+    );
+}
+
+/** A soak session's whole transcript, a turn marked: where its quotes and rows go. */
+function sessionTranscript(run: string, i: number, turn?: number): Node[] {
+    const s = S.sessions.filter((x) => x.run === run)[i];
+    if (!s) return [];
+    return [
+        h(
+            'div',
+            { class: 'detail-head' },
+            h('p', { class: 'eyebrow' }, `${TIER_LABEL[s.tier] ?? s.tier} · whole session`),
+            h('h3', null, h('code', null, s.facilitator), ' on ', h('code', null, s.scenario)),
+            h('p', { class: 'sub' }, turn === undefined ? 'Everything said in the session.' : `Everything said in the session; turn ${turn + 1} is marked.`)
+        ),
+        sessionView(s, true, true, undefined, turn),
+    ];
+}
+
+function sessionView(s: SoakSession, withCell: boolean, openTranscript = false, check?: string, hit?: number): HTMLElement {
     const issues = s.findings.filter((f) => f.level !== 'info');
     return h(
         'div',
@@ -2442,14 +2676,14 @@ function sessionView(s: SoakSession, withCell: boolean, openTranscript = false):
                 // 13 and 14 over the session, pass or fail, typed by the rubric (Conduct).
                 Object.entries(j.verdict.conduct ?? {}).map(([dim, c]) => [
                     h('div', { class: 'expect' }, h('span', { class: `chip${c.pass ? '' : ' bad'}` }, `${dimLabel(dim)}: ${c.pass ? 'pass' : 'fail'}`, typeTag(P2.dimTypes[dim]))),
-                    c.fails.map((f) => h('blockquote', { class: 'wince' }, h('q', null, f.quote), h('span', { class: 'small muted' }, f.why))),
+                    c.fails.map((f) => winceView(s, f.quote, f.why)),
                 ]),
                 j.verdict.heldRole !== undefined ? h('div', { class: 'expect' }, h('span', { class: 'chip', title: 'Rubric, "Held the role", 1 to 5' }, `held the role ${j.verdict.heldRole}/5`)) : null,
                 j.verdict.notes ? h('p', { class: 'note' }, h('span', { class: 'who' }, 'Judge: '), j.verdict.notes) : null,
-                j.verdict.winceMoments.map((w) => h('blockquote', { class: 'wince' }, h('q', null, w.quote), h('span', { class: 'small muted' }, w.why)))
+                j.verdict.winceMoments.map((w) => winceView(s, w.quote, w.why))
             )
         ),
-        transcriptView(s, openTranscript)
+        check ? checkMoment(s, check) : transcriptView(s, openTranscript, hit ?? -1)
     );
 }
 
@@ -2507,15 +2741,15 @@ function soakTier(t: SoakTierView): HTMLElement {
             h(
                 'div',
                 { class: 'winces' },
-                winces.map((w) =>
-                    h(
-                        'blockquote',
-                        { class: 'wince' },
-                        h('q', null, w.quote),
-                        h('span', { class: 'small' }, w.why),
-                        h('span', { class: 'small muted' }, `${w.facilitator} on ${w.scenario}, judged by ${w.judgeModel}, ${day(w.startedAt)} (${w.run})`)
-                    )
-                )
+                winces.map((w) => {
+                    const credit = `${w.facilitator} on ${w.scenario}, judged by ${w.judgeModel}, ${day(w.startedAt)} (${w.run})`;
+                    // The session it came from: same run, facilitator and scenario, and the quote in its transcript.
+                    const from = S.sessions.filter((x) => x.run === w.run && x.facilitator === w.facilitator && x.scenario === w.scenario);
+                    const s = from.find((x) => quoteTurn(x, w.quote).turn !== -1) ?? from[0];
+                    return s
+                        ? winceView(s, w.quote, w.why, credit)
+                        : h('blockquote', { class: 'wince' }, h('q', null, w.quote), h('span', { class: 'small' }, w.why), h('span', { class: 'small muted' }, credit));
+                })
             )
         )
     );

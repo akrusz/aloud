@@ -24,6 +24,7 @@ import { FIXTURES } from './fixtures.js';
 import { promptHashFor } from './prompt.js';
 import { readSweeps } from './records.js';
 import { renderPage, type ReportData } from './report-page.js';
+import { sentPrompts } from './report-prompts.js';
 import { summarizeSoak } from './soak-summary.js';
 
 export type { ReportData } from './report-page.js';
@@ -79,6 +80,7 @@ export function buildReportData(resultsDir: string, soakDir: string): ReportData
         evals: summarizeEvals(sweeps, { currentHashes, variantHash }),
         phase2: summarizePhase2(sweeps, { rubric, currentRubricHashes, currentPromptHashes: currentHashes }),
         soak: summarizeSoak(readSoakRuns(soakDir), costByModelId),
+        sent: sentPrompts(FIXTURES),
     };
 }
 

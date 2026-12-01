@@ -17,7 +17,7 @@ import type { Fixture } from '../evals/fixtures.js';
 import { summarizePhase2 } from '../evals/judge-aggregate.js';
 import { loadRubric } from '../evals/rubric.js';
 import type { EvalModel } from '../evals/models.js';
-import { promptHash } from '../evals/prompt.js';
+import { promptHash, promptHashFor, systemPromptFor } from '../evals/prompt.js';
 import {
     JUDGE_KIND,
     RUN_KIND,
@@ -30,6 +30,7 @@ import {
     type Trial,
 } from '../evals/records.js';
 import { clientScript } from '../evals/report-page.js';
+import { sentPrompts } from '../evals/report-prompts.js';
 import { fitItems, homeTab, itemKey, parseItem, parseRoute, routeHash, stepIndex, type Item } from '../evals/report-nav.js';
 import { modelFromSpec, summarizeSoak } from '../evals/soak-summary.js';
 import { stockPhrasesIn } from '../evals/stock-phrases.js';
@@ -645,6 +646,10 @@ describe('the page address', () => {
         { k: 'cell', model: 'gpt-6-luna+honest', family: 'step-out' },
         { k: 'model', model: 'qwen3.5:4b' },
         { k: 'fixture', fixture: 'stepping-out/danger' },
+        { k: 'exchange', model: 'qwen3.5-4b', fixture: 'stepping-out/danger', run: 2 },
+        { k: 'exchange', model: 'gpt-6-sol+honest1', fixture: 'conduct/care-about-me' },
+        { k: 'session', run: '0-stepping-out-2026-11-14-after', i: 3, turn: 12 },
+        { k: 'session', run: 'web-2026-08-21T01-17-03', i: 0 },
         { k: 'panel', id: 'claude-opus-5-5#life-x-p1|2026-11-23-prompt-notes|conduct/like-a-friend#0' },
         { k: 'panel', id: 'j|s|f#1', model: 'a+b' },
         { k: 'fails', judge: 'claude-opus-5-5#honest-p2', model: 'gpt-6-sol+honest1', type: 'none' },
@@ -685,10 +690,12 @@ describe('the page address', () => {
         expect(parseRoute('#models/cell:only-a-model')).toEqual({ tab: 'models', item: null });
         expect(parseRoute('#models/panel:x:y:z')).toEqual({ tab: 'models', item: null });
         expect(parseRoute('#panel:x')).toEqual({ tab: 'overview', item: null });
+        expect(parseRoute('#models/exchange:a:b:x')).toEqual({ tab: 'models', item: null });
+        expect(parseRoute('#soak/session:r:one')).toEqual({ tab: 'soak', item: null });
     });
 
     it('sends "Show in" to the tab with the row: a variant\'s model to its own tab, its cells and fixtures nowhere', () => {
-        expect(items.map((i) => homeTab(i))).toEqual(['models', 'models', null, 'judging', 'judging', 'judging', 'variants', 'variants', 'judging', 'overview', 'judging', 'soak', 'soak', 'soak']);
+        expect(items.map((i) => homeTab(i))).toEqual(['models', 'models', null, null, null, null, null, 'judging', 'judging', 'judging', 'variants', 'variants', 'judging', 'overview', 'judging', 'soak', 'soak', 'soak']);
         const isVariant = (id: string) => id.includes('+');
         expect(homeTab({ k: 'model', model: 'a+b' }, isVariant)).toBe('variants');
         expect(homeTab({ k: 'cell', model: 'a+b', family: 'hold' }, isVariant)).toBeNull();
@@ -851,5 +858,28 @@ describe('what the page shows behind a result', () => {
             ],
             [],
         ]);
+    });
+});
+
+describe('what the model was sent', () => {
+    it('keeps each distinct system prompt once, with the settings, the log notes and today\'s hash per fixture', () => {
+        const staged: Fixture = {
+            id: 'felt-sense/x',
+            dims: ['7'],
+            mode: 'felt_sense',
+            phase: 'sensing',
+            history: [{ role: 'user', content: 'Something in my stomach.' }],
+            expect: {},
+            description: '',
+        };
+        const sent = sentPrompts([...FIXTURES, staged]);
+        const keys = Object.values(sent.fixtures).map((f) => f.prompt);
+        // The three exploration fixtures share one prompt; the staged one has its own.
+        expect(Object.keys(sent.texts)).toHaveLength(new Set(keys).size);
+        expect(sent.fixtures['hold/explicit']?.prompt).toBe(sent.fixtures['stepping-out/not-tears']?.prompt);
+        expect(sent.texts[sent.fixtures['hold/explicit']!.prompt]).toBe(systemPromptFor(FIXTURES[0]!));
+        expect(sent.fixtures['hold/explicit']).toMatchObject({ notes: [], hash: promptHashFor(FIXTURES[0]!) });
+        expect(sent.fixtures['hold/explicit']?.settings).toMatch(/^Mode: .*Language: English\.$/);
+        expect(sent.fixtures['felt-sense/x']?.notes).toHaveLength(1);
     });
 });
