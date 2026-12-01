@@ -86,6 +86,13 @@ export function scriptClaude(model: string = DEFAULT_CLAUDE): LLMProvider {
     return subscriptionClaude(model);
 }
 
+function cliEffort(): { effort?: 'low' | 'medium' | 'high' } {
+    const want = process.env['ALOUD_CLAUDE_EFFORT'] ?? 'low';
+    if (want === 'default') return {};
+    if (want === 'low' || want === 'medium' || want === 'high') return { effort: want };
+    throw new Error(`ALOUD_CLAUDE_EFFORT is "${want}": use low, medium, high or default (the CLI's own).`);
+}
+
 function subscriptionClaude(model: string): LLMProvider {
     const env = { ...process.env };
     for (const name of Object.keys(env)) {
@@ -99,7 +106,10 @@ function subscriptionClaude(model: string): LLMProvider {
         cwd,
         // The API path pins these models to low and switches thinking off on
         // the rest, which the CLI has no flag for; low is as near as it gets.
-        effort: 'low',
+        // The desktop app passes no --effort, so there the CLI uses the
+        // effort in the user's own Claude Code settings:
+        // ALOUD_CLAUDE_EFFORT=default sends it that way.
+        ...cliEffort(),
         safeMode: true,
     });
 }

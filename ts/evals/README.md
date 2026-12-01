@@ -54,6 +54,14 @@ check-in probe it matched the API's verdict in 9 cells of 10. So explore on the
 subscription, and run with the key before trusting a latency, or a verdict that
 will decide a prompt change or a model's place in the allowlist.
 
+The subscription path asks the CLI for `--effort low`, the nearest thing to
+what aloud cloud sends. The desktop app passes no `--effort`
+(`claude_command` in `src-tauri/src/llm.rs`), so a desktop session runs at
+whatever the user's own Claude Code settings say, per model.
+`ALOUD_CLAUDE_EFFORT=default` sends a run that way (`medium` and `high` pin
+one; `cliEffort` in `soak/providers.ts`): use it to compare against a session
+heard on the desktop, and keep it off the judge.
+
 **Phase 2 - facilitation quality** (`rubric.md`, `judge.ts`). The one that
 actually answers the question. For each fixture and run index, a judge reads every
 model's reply at once, shuffled and lettered, with the fixture's settings and
