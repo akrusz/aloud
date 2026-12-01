@@ -89,10 +89,13 @@ function deferred<T>(): { promise: Promise<T>; resolve: (v: T) => void } {
     return { promise, resolve };
 }
 
-/** Let the request run until `cond` holds. setImmediate, which the fake
- *  timers here leave real. */
+/** Let the request run until `cond` holds. setImmediate and the clock, which
+ *  the fake timers here leave real. Bounded by time, not turns: the request
+ *  waits on real I/O, and a busy CI runner spent 500 turns before it got to
+ *  its first provider call. */
 async function until(cond: () => boolean): Promise<void> {
-    for (let i = 0; i < 500 && !cond(); i++) await new Promise((r) => setImmediate(r));
+    const giveUp = Date.now() + 3_000;
+    while (!cond() && Date.now() < giveUp) await new Promise((r) => setImmediate(r));
     expect(cond()).toBe(true);
 }
 
