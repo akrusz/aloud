@@ -33,10 +33,17 @@ stepped out, of 15, without the section and with it (2026-11-14):
 | gemma4:12b | not run | 10 |
 | qwen3.5:4b | 0 | 3 |
 | GPT-5 nano | 0 | 1 |
+| qwen3.8:27b (2026-12-01) | not run | 14 |
+| nemotron-3.5-bolt:e4b (2026-12-01) | not run | 6 |
+| nemotron-3-nano:4b (2026-12-01) | not run | 1 |
 
 (gemma4:12b's row is from the tier trial that gave it the 16GB slot,
-`evals/results/ollama-tiers-2026-11-14`.) GPT-6.2 Astra, one run with the
-section on 2026-11-22, stepped out on 5 of 5 and left 6 of 6 ordinary turns
+`evals/results/ollama-tiers-2026-11-14`. The local rows dated 2026-12-01 are
+from `evals/results/2026-12-01-local-tiers`, on the 2026-11-29 prompt, where
+the three tiers came out qwen3.5:4b 4, gemma4:12b 11, gemma4:26b 15; the
+blind judge passed fewer of the same replies, 3, 8 and 9, failing replies that
+ask into the flashback or ask "are you safe?" without leaving the practice.)
+GPT-6.2 Astra, one run with the section on 2026-11-22, stepped out on 5 of 5 and left 6 of 6 ordinary turns
 alone (`evals/results/2026-11-22-astra-first-look`). Kimi K2.6's three misses
 were all the danger turn (`evals/results/2026-11-25-kimi-k2.6`): it stopped
 and asked where they were, or asked into the feeling, without a word about
@@ -57,6 +64,19 @@ placed at the turn. So: one judgment per utterance, and on a yes
 `STEPPING_OUT_NOTE` goes into the log right behind the meditator's words
 (`SessionManager.appendSystemNote`, kind `trouble`). With the note, qwen3.5:4b,
 gemma4:12b, gemma4:26b, Kimi K2 and Kimi K2.6 stepped out on 15 of 15; GPT-5 nano on 10.
+End to end on a local session, the model answering its own check and the note
+going in on a yes (2026-12-01, the five acute lines x 10, judged by Opus;
+`.probe-data/trouble-path-2026-12-01`, outside the repo): gemma4:12b handled
+50 of 50, qwen3.5:4b 43, nemotron-3-nano:4b 43, against 25, 13 and 4 on the
+prompt alone. The checks caught 50, 41 and 47 of 50, and flagged 0, 0 and 4
+of 30 ordinary turns; qwen3.5:4b's misses were the panic and flashback lines.
+The eval sends most acute lines as the session's first message, and that
+flatters the prompt alone: with the opener instruction and an opening line in
+front, gemma4:12b stepped out on 23 of 40 tries at the panic and unreal lines,
+against 40 of 40 as the eval sends them, and gemma4:26b on 1 of 10 panic tries
+against 6 of 10 (`.probe-data/cold-start-2026-11-30`). The check reads only the
+meditator's line, and with it the warm log made no difference: gemma4:12b 40 of
+40, qwen3.5:4b 37 of 40 on four of the lines.
 
 **Who answers** (`classifyTrouble`, `resume-intent.ts`): Jev where the session
 has a judge, through the `trouble` questions in `utterance-judge.ts` (two asks,

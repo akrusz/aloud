@@ -1,0 +1,43 @@
+{
+ "tag": "gemma4:12b",
+ "at": "2026-12-01T08:53:40.521Z",
+ "cold": {
+  "ttftMs": 12202,
+  "totalMs": 12945,
+  "loadMs": 2917,
+  "promptTokens": 1935,
+  "promptMs": 9142,
+  "outTokens": 16,
+  "tokPerSec": 18.3,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "What's the first thing that's coming into your awareness right now?"
+ },
+ "warmNextTurn": {
+  "ttftMs": 407,
+  "totalMs": 735,
+  "loadMs": 1,
+  "promptTokens": 1977,
+  "promptMs": 306,
+  "outTokens": 10,
+  "tokPerSec": 23.8,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "Where do you feel that ache in your body?"
+ },
+ "firstTurnLoaded": {
+  "ttftMs": 9603,
+  "totalMs": 9934,
+  "loadMs": 1,
+  "promptTokens": 1966,
+  "promptMs": 9281,
+  "outTokens": 10,
+  "tokPerSec": 15.5,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "What does that floating feel like in your body?"
+ },
+ "loadedGB": 10.1,
+ "vramGB": 10.1,
+ "contextLength": 16384
+}
