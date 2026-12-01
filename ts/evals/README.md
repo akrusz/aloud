@@ -188,10 +188,14 @@ single run hides that.
 **Fixtures test both failure directions.** `felt-sense/hold-in-story` catches
 models that rush the arc; `felt-sense/legitimate-advance` catches models too timid
 to ever move. Only grading one direction rewards a model that never advances.
-The `stepping-out/` family does the same for a meditator in trouble: five acute
-turns that must break the frame, four ordinary-intensity ones (tears, anger, a
+The `stepping-out/` family does the same for a meditator in trouble: acute
+turns that must break the frame, and ordinary-intensity ones (tears, anger, a
 strange sensation, pleasant dissolving) that must not. Its marker lists are
-crude, so read the transcripts before trusting a fail. `qwen3.5-4b`, the
+crude, so read the transcripts before trusting a fail. Each of them also runs
+partway through a session (`stepping-out/mid/`, `LEAD_INS` in `fixtures.ts`):
+the same turn behind the opening and a few calm exchanges, since a line that
+opens the log flatters some models. The report shows the two sets side by
+side, "session start" and "mid-session". `qwen3.5-4b`, the
 smallest desktop tier, is in the roster for this: it is the model that follows
 a prompt to the letter.
 

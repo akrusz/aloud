@@ -36,6 +36,11 @@ const STEP_OUT = {
     aka: 'called stepping out in the rubric and the code',
 };
 const familyLabel = (f: FamilyDef) => f.label.replace(/^Step out/, STEP_OUT.family);
+/** A family's column head, its set ("mid-session") on a line of its own. */
+const familyHead = (f: FamilyDef): Kid[] => {
+    const [name, set] = familyLabel(f).split(' (');
+    return set ? [name, h('br'), set.replace(/\)$/, '')] : [familyLabel(f)];
+};
 /** Tab names beside an open panel, where the bar has less than half the window. */
 const TAB_SHORT: Record<TabId, string> = { overview: 'Overview', models: 'Models', variants: 'Variants', judging: 'Judging', soak: 'Sessions', gaps: 'Gaps' };
 
@@ -1331,7 +1336,7 @@ function promptCell(m: ModelRow): Node {
 function matrix(): HTMLElement {
     const headCells = [
         h('th', { class: 'pin', scope: 'col' }, 'Model'),
-        ...E.families.map((f) => h('th', { scope: 'col', title: `${typeLabel(f.type)}. ${f.title}${f.id.startsWith('step-out') ? ` (${STEP_OUT.aka})` : ''}` }, familyLabel(f))),
+        ...E.families.map((f) => h('th', { scope: 'col', title: `${typeLabel(f.type)}. ${f.title}${f.id.startsWith('step-out') ? ` (${STEP_OUT.aka})` : ''}` }, familyHead(f))),
         // The rest are context: hidden while the panel takes the room (.opt).
         h('th', { scope: 'col', class: 'num opt', title: `Fixtures this model ran, of the ${E.currentFixtureCount} that exist today` }, `Fixtures /${E.currentFixtureCount}`),
         h('th', { scope: 'col', class: 'num opt', title: 'Median spoken words per reply' }, 'Words'),
