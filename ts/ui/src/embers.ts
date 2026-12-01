@@ -275,6 +275,9 @@ function spawnEmber(container: HTMLElement, palette: readonly string[]): void {
             [0.06, Math.round(drift * 0.06), 0, -5],
             [1, drift, 0, -95],
         ],
+        // Under 2% opacity on the fade in (to 0.7 by 0.06) and the fade out
+        // (to 0 at the end): a pushed ember's offset comes off there unseen.
+        quiet: [0.06 * (0.02 / 0.7), 1 - 0.94 * (0.02 / 0.7)],
     });
 }
 

@@ -1,13 +1,15 @@
 /**
  * The embers' count by screen width (embers.ts) and the stir (ember-stir.ts):
  * a moving pointer pushes and curls embers by its speed, a deliberate shake
- * throws them, and every stir settles back to rest so the frame loop stops.
- * Shake is untested on hardware; this pins its maths.
+ * throws them, every stir coasts to a stop so the frame loop ends, and a pushed
+ * ember keeps its offset until the faint end of its flight. Shake is untested
+ * on hardware; this pins its maths.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { emberCount } from '../ui/src/embers.js';
 import {
     SHAKE_HOLD_MS,
+    STIR_DRAG,
     STIR_FULL_SPEED,
     STIR_MAX_OFFSET,
     STIR_MAX_SPEED,
@@ -17,7 +19,9 @@ import {
     createShakeGate,
     deviceToScreen,
     emberCenter,
+    msToQuiet,
     newBody,
+    resetBody,
     shakeBody,
     stepBody,
     stirBody,
@@ -33,27 +37,23 @@ function still(): StirBody {
 }
 
 /** Sweep a pointer in a straight line along y = `y` at `speed` px/s past an
- *  ember resting at (0, 0), then let it settle. Returns the furthest it got
- *  and how many frames it took to come to rest. */
-function sweepPast(speed: number, y = 0): { peak: number; frames: number; body: StirBody } {
-    const b = still();
-    let peak = 0;
+ *  ember at (0, 0), then let it coast to a stop. Returns how far from its path
+ *  it stopped and how many frames that took. */
+function sweepPast(speed: number, y = 0, b = still()): { rest: number; frames: number; body: StirBody } {
     let frames = 0;
     let px = -2 * STIR_RADIUS;
     while (px < 2 * STIR_RADIUS) {
         const nx = px + speed * DT;
         const pushed = stirBody(b, b.x, b.y, { ax: px, ay: y, bx: nx, by: y, vx: speed, vy: 0, dt: DT });
         stepBody(b, DT, pushed);
-        peak = Math.max(peak, Math.hypot(b.x, b.y));
         px = nx;
         frames++;
     }
     while (stepBody(b, DT)) {
-        peak = Math.max(peak, Math.hypot(b.x, b.y));
         frames++;
         if (frames > 100_000) break;
     }
-    return { peak, frames, body: b };
+    return { rest: Math.hypot(b.x, b.y), frames, body: b };
 }
 
 describe('emberCount', () => {
@@ -112,16 +112,16 @@ describe('stirring', () => {
         const slow = sweepPast(250);
         const medium = sweepPast(800);
         const quick = sweepPast(1500);
-        expect(slow.peak).toBeLessThan(3);
-        expect(medium.peak).toBeGreaterThan(slow.peak * 5);
-        expect(quick.peak).toBeGreaterThan(medium.peak * 2);
-        expect(quick.peak).toBeGreaterThan(60);
-        expect(quick.peak).toBeLessThanOrEqual(STIR_MAX_OFFSET);
+        expect(slow.rest).toBeLessThan(3);
+        expect(medium.rest).toBeGreaterThan(slow.rest * 5);
+        expect(quick.rest).toBeGreaterThan(medium.rest * 2);
+        expect(quick.rest).toBeGreaterThan(60);
+        expect(quick.rest).toBeLessThanOrEqual(STIR_MAX_OFFSET);
     });
 
     it('moves a gently stirred ember a little rather than not at all', () => {
         // Each frame's push alone is under the rest threshold here.
-        expect(sweepPast(500).peak).toBeGreaterThan(3);
+        expect(sweepPast(500).rest).toBeGreaterThan(3);
     });
 
     it('does nothing for a still pointer or an ember out of reach', () => {
@@ -162,25 +162,43 @@ describe('stirring', () => {
     });
 });
 
-describe('settling', () => {
-    it('eases home without overshoot and comes exactly to rest', () => {
+describe('coasting', () => {
+    it('coasts to a stop and stays where it was pushed', () => {
         const b = still();
         b.vx = 800;
         let frames = 0;
-        let minX = 0;
         while (stepBody(b, DT)) {
-            minX = Math.min(minX, b.x);
             frames++;
-            expect(frames).toBeLessThan(60 * 15);
+            expect(frames).toBeLessThan(60 * 3);
         }
-        expect(minX).toBeGreaterThan(-0.5);
-        expect(b).toMatchObject({ x: 0, y: 0, vx: 0, vy: 0, spin: 0 });
+        expect(b.x).toBeGreaterThan((800 / STIR_DRAG) * 0.9);
+        expect(b.x).toBeLessThan((800 / STIR_DRAG) * 1.1);
+        expect(b).toMatchObject({ vx: 0, vy: 0, spin: 0 });
+        const x = b.x;
+        expect(stepBody(b, DT)).toBe(false);
+        expect(b.x).toBe(x);
     });
 
-    it('a quick sweep is over within ten seconds', () => {
-        const { frames, body } = sweepPast(3000, STIR_RADIUS / 3);
-        expect(frames).toBeLessThan(60 * 10);
-        expect(body).toMatchObject({ x: 0, y: 0, vx: 0, vy: 0, spin: 0 });
+    it('a quick sweep is over within two seconds and leaves the ember off its path', () => {
+        const { frames, rest, body } = sweepPast(3000, STIR_RADIUS / 3);
+        expect(frames).toBeLessThan(60 * 2);
+        expect(rest).toBeGreaterThan(30);
+        expect(body).toMatchObject({ vx: 0, vy: 0, spin: 0 });
+    });
+
+    it('never piles up past the cap, however many stirs', () => {
+        const b = still();
+        for (let i = 0; i < 20; i++) {
+            sweepPast(2500, 0, b);
+            expect(Math.hypot(b.x, b.y)).toBeLessThanOrEqual(STIR_MAX_OFFSET + 1e-9);
+        }
+        expect(Math.hypot(b.x, b.y)).toBeGreaterThan(STIR_MAX_OFFSET * 0.9);
+    });
+
+    it('goes back on its own path for a new flight', () => {
+        const b = sweepPast(1500).body;
+        resetBody(b);
+        expect(b).toMatchObject({ x: 0, y: 0, vx: 0, vy: 0, spin: 0 });
     });
 
     it('keeps a hard fling within its limits', () => {
@@ -194,12 +212,27 @@ describe('settling', () => {
         }
     });
 
-    it('takes a long frame without flinging', () => {
+    it('slows without turning round, even over a long frame', () => {
         const b = still();
-        b.x = 100;
+        b.vx = 500;
         stepBody(b, 0.05);
-        expect(b.x).toBeLessThan(100);
-        expect(b.x).toBeGreaterThan(0);
+        expect(b.vx).toBeLessThan(500);
+        expect(b.vx).toBeGreaterThan(0);
+    });
+});
+
+describe('the quiet stretch of a flight', () => {
+    const quiet = [0.002, 0.97] as const;
+
+    it('is now at the faint start and end of a flight, and between flights', () => {
+        expect(msToQuiet(0.001, 20_000, quiet)).toBe(0);
+        expect(msToQuiet(0.98, 20_000, quiet)).toBe(0);
+        expect(msToQuiet(null, 20_000, quiet)).toBe(0);
+    });
+
+    it('is the time to the faint end of this flight while the ember shows', () => {
+        expect(msToQuiet(0.5, 20_000, quiet)).toBeCloseTo(0.47 * 20_000, 6);
+        expect(msToQuiet(0.01, 10_000, quiet)).toBeCloseTo(0.96 * 10_000, 6);
     });
 });
 
@@ -278,7 +311,8 @@ describe('shake', () => {
         expect(turned.vx).toBeCloseTo(0, 9);
         expect(turned.vy).toBeCloseTo(50, 9);
         while (stepBody(b, DT));
-        expect(b).toMatchObject({ x: 0, y: 0, vx: 0, vy: 0 });
+        expect(b).toMatchObject({ vx: 0, vy: 0 });
+        expect(b.x).toBeGreaterThan(0);
     });
 
     it('maps the device frame onto the screen at each orientation', () => {
@@ -304,12 +338,14 @@ describe('shake', () => {
 
 describe('the frame loop', () => {
     afterEach(() => {
+        vi.useRealTimers();
         vi.unstubAllGlobals();
         vi.resetModules();
     });
 
     async function plant() {
         vi.resetModules();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         const handlers: Record<string, (e: unknown) => void> = {};
         const frames: ((t: number) => void)[] = [];
         vi.stubGlobal('window', {
@@ -321,10 +357,12 @@ describe('the frame loop', () => {
         });
         vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));
         const stir = await import('../ui/src/ember-stir.js');
-        // One ember halfway up, its centre at (500, 408): left 0.498 of 1000
-        // plus half its 4px size, and 50vh of 800 above its start at 808.
-        const el = { style: { translate: '' } };
-        const anim = { effect: { getComputedTiming: () => ({ progress: 0.5 }) } };
+        // One ember halfway up a 20s flight, its centre at (500, 408): left
+        // 0.498 of 1000 plus half its 4px size, and 50vh of 800 above its start
+        // at 808. The test moves `timing.progress` to stand for time passing.
+        const el = { style: { translate: '' }, isConnected: true };
+        const timing: { progress: number | null; duration: number } = { progress: 0.5, duration: 20_000 };
+        const anim = { effect: { getComputedTiming: () => ({ ...timing }) } };
         const container = { isConnected: true, children: [el] };
         stir.trackEmber(el as unknown as HTMLElement, anim as unknown as Animation, {
             left: 0.498,
@@ -333,6 +371,7 @@ describe('the frame loop', () => {
                 [0, 0, 0, 0],
                 [1, 0, 0, -100],
             ],
+            quiet: [0.002, 0.97],
         });
         stir.startStirring(container as unknown as HTMLElement);
         let now = 0;
@@ -351,7 +390,14 @@ describe('the frame loop', () => {
             }
             return n;
         };
-        return { stir, handlers, frames, el, container, move, runFrames };
+        /** A quick sweep through the ember, a frame per move. */
+        const sweep = () => {
+            for (let x = 300; x <= 700; x += 30) {
+                move(x, 400);
+                runFrames(1);
+            }
+        };
+        return { stir, handlers, frames, el, timing, container, move, runFrames, sweep };
     }
 
     it('starts nothing for a still or slow pointer', async () => {
@@ -367,30 +413,66 @@ describe('the frame loop', () => {
         expect(w.el.style.translate).toBe('');
     });
 
-    it('stirs on a quick sweep, then stops the loop once the ember is home', async () => {
+    it('stirs on a quick sweep, stops the loop once the ember has coasted, and leaves it there', async () => {
         const w = await plant();
-        let displaced = false;
-        for (let x = 300; x <= 700; x += 30) {
-            w.move(x, 400);
-            w.runFrames(1, () => (displaced ||= w.el.style.translate !== ''));
-        }
-        expect(displaced).toBe(true);
-        const n = w.runFrames(60 * 15, () => (displaced ||= w.el.style.translate !== ''));
-        expect(n).toBeLessThan(60 * 12);
+        w.sweep();
+        expect(w.el.style.translate).not.toBe('');
+        const n = w.runFrames(60 * 15);
+        expect(n).toBeLessThan(60 * 3);
         expect(w.frames.length).toBe(0);
+        expect(w.el.style.translate).not.toBe('');
+    });
+
+    it('takes the offset off at the faint end of the flight, on a timer and no frame loop', async () => {
+        const w = await plant();
+        w.sweep();
+        w.runFrames(60 * 15);
+        const offset = w.el.style.translate;
+        expect(vi.getTimerCount()).toBe(1);
+        // Most of the way to the end: still showing, still pushed aside.
+        w.timing.progress = 0.9;
+        vi.advanceTimersByTime(8000);
+        expect(w.el.style.translate).toBe(offset);
+        // The faint end, where the timer was set for.
+        w.timing.progress = 0.975;
+        vi.advanceTimersByTime(1500);
         expect(w.el.style.translate).toBe('');
+        expect(vi.getTimerCount()).toBe(0);
+        expect(w.frames.length).toBe(0);
+    });
+
+    it('waits out a whole flight rather than snap an ember that shows, if the timer is late', async () => {
+        const w = await plant();
+        w.sweep();
+        w.runFrames(60 * 15);
+        // The timer comes when the next flight is already well under way.
+        w.timing.progress = 0.3;
+        vi.advanceTimersByTime(9400);
+        expect(w.el.style.translate).not.toBe('');
+        expect(vi.getTimerCount()).toBe(1);
+        w.timing.progress = 0.99;
+        vi.advanceTimersByTime(14_000);
+        expect(w.el.style.translate).toBe('');
+    });
+
+    it('lets a push at the faint end of a flight go at once', async () => {
+        const w = await plant();
+        w.timing.progress = 0.985;
+        w.sweep();
+        w.runFrames(60 * 15);
+        expect(w.el.style.translate).toBe('');
+        expect(w.frames.length).toBe(0);
+        expect(vi.getTimerCount()).toBe(0);
     });
 
     it('stops listening without leaving a moving ember stuck', async () => {
         const w = await plant();
-        for (let x = 300; x <= 700; x += 30) {
-            w.move(x, 400);
-            w.runFrames(1);
-        }
+        w.sweep();
         w.stir.stopStirring();
         expect(w.handlers['pointermove']).toBeUndefined();
         w.runFrames(60 * 15);
         expect(w.frames.length).toBe(0);
-        expect(w.el.style.translate).toBe('');
+        expect(w.el.style.translate).not.toBe('');
+        expect(vi.getTimerCount()).toBe(1);
     });
 });

@@ -1,14 +1,16 @@
 /**
  * Stirring the embers. A pointer moving through them drags them along and
  * curls the ones to either side of its path, the way a stick stirs water; a
- * hard shake of a phone throws them about like snow in a globe. Then they ease
- * back into their rise.
+ * hard shake of a phone throws them about like snow in a globe. They coast to
+ * rest where they were pushed and rise on from there; the next flight starts on
+ * the ember's own path again.
  *
  * The rise animation (embers.ts) is left alone: a stir writes the separate CSS
  * `translate` property, which the browser applies on top of the animated
- * `transform`. Nothing runs while every ember is at rest. The frame loop starts
- * on input and stops once the last one has settled, and where an ember is comes
- * from its animation's own timing, never from reading layout.
+ * `transform`. The frame loop runs only while an ember is moving, and where an
+ * ember is comes from its animation's own timing, never from reading layout.
+ * A pushed ember at rest costs one timer for the moment its offset comes off,
+ * in the faint end of its flight where the change can't be seen.
  */
 
 /** How far from the pointer's path an ember feels it, px. */
@@ -28,13 +30,11 @@ export const STIR_GRIP = 6;
 export const STIR_SWIRL = 9;
 /** How long a curl lasts, s. */
 export const STIR_SWIRL_FADE = 0.8;
-/** The pull back to the ember's own path (1/s²) and the air's drag on it (1/s).
- *  Kept over-damped (DAMPING² > 4·SPRING) so it eases home without
- *  overshooting; a lower SPRING is a lazier return. */
-export const STIR_SPRING = 3;
-export const STIR_DAMPING = 3.6;
-/** What keeps a hard fling on screen: top speed (px/s), and the furthest an
- *  ember strays from its path (px). */
+/** The air's drag on a moving ember, 1/s: how soon it coasts to a stop. Let go
+ *  at v px/s, it travels about v / STIR_DRAG px further. */
+export const STIR_DRAG = 3.6;
+/** Top speed of a flung ember (px/s), and the furthest it can be pushed from
+ *  its own path (px), however many stirs it takes. */
 export const STIR_MAX_SPEED = 1200;
 export const STIR_MAX_OFFSET = 240;
 /** A finger dragged across the screen stirs too, not only a mouse. */
@@ -50,10 +50,9 @@ export const SHAKE_WINDOW_MS = 900;
 export const SHAKE_HOLD_MS = 350;
 /** How hard a shake throws them: px/s of ember speed per m/s the phone gains.
  *  They move against the phone, like snow in a globe. */
-export const SHAKE_GAIN = 400;
+export const SHAKE_GAIN = 250;
 
-/** Below these an ember is at rest (px, px/s), and its translate comes off. */
-const REST_OFFSET = 0.4;
+/** Below this an ember has stopped (px/s). */
 const REST_SPEED = 4;
 /** A gap this long between moves starts a new stroke, so a pointer that left
  *  the window and came back elsewhere isn't read as one huge sweep. */
@@ -62,6 +61,8 @@ const STROKE_GAP_MS = 100;
 const VELOCITY_SMOOTHING = 0.03;
 /** Longest physics step, s: a frame after a stall doesn't fling anything. */
 const MAX_STEP = 0.05;
+/** Shortest wait before looking at resting embers again, ms. */
+const MIN_RESET_WAIT_MS = 50;
 
 /** One ember's displacement from its path, and its share of a shake. */
 export interface StirBody {
@@ -151,9 +152,9 @@ export function shakeBody(b: StirBody, dvx: number, dvy: number): void {
     b.vy += (dvx * s + dvy * c) * b.weight;
 }
 
-/** Advance one ember by `dt` s: curl, spring home, drag. Returns false once it
- *  is at rest, with everything zeroed; `pushed` (stirred or shaken this frame)
- *  keeps it awake. */
+/** Advance one ember by `dt` s: curl and drag. Returns false once it has
+ *  stopped, its offset kept and its motion zeroed; `pushed` (stirred or shaken
+ *  this frame) keeps it going. */
 export function stepBody(b: StirBody, dt: number, pushed = false): boolean {
     const turn = b.spin * dt;
     if (turn !== 0) {
@@ -163,8 +164,9 @@ export function stepBody(b: StirBody, dt: number, pushed = false): boolean {
         b.vy = b.vx * s + b.vy * c;
         b.vx = vx;
     }
-    b.vx += (-STIR_SPRING * b.x - STIR_DAMPING * b.vx) * dt;
-    b.vy += (-STIR_SPRING * b.y - STIR_DAMPING * b.vy) * dt;
+    const keep = Math.exp(-STIR_DRAG * dt);
+    b.vx *= keep;
+    b.vy *= keep;
     const speed = Math.hypot(b.vx, b.vy);
     if (speed > STIR_MAX_SPEED) {
         b.vx *= STIR_MAX_SPEED / speed;
@@ -186,17 +188,17 @@ export function stepBody(b: StirBody, dt: number, pushed = false): boolean {
     }
     b.spin *= Math.exp(-dt / STIR_SWIRL_FADE);
     // A frame's push on its own can be under REST_SPEED: an ember being
-    // pushed is never at rest, or a gentle stir would be zeroed every frame.
-    if (
-        !pushed &&
-        Math.abs(b.x) < REST_OFFSET &&
-        Math.abs(b.y) < REST_OFFSET &&
-        Math.hypot(b.vx, b.vy) < REST_SPEED
-    ) {
-        b.x = b.y = b.vx = b.vy = b.spin = 0;
+    // pushed is never stopped, or a gentle stir would be zeroed every frame.
+    if (!pushed && Math.hypot(b.vx, b.vy) < REST_SPEED) {
+        b.vx = b.vy = b.spin = 0;
         return false;
     }
     return true;
+}
+
+/** Back on its own path, for a new flight. */
+export function resetBody(b: StirBody): void {
+    b.x = b.y = b.vx = b.vy = b.spin = 0;
 }
 
 /** An ember's flight, as embers.ts animates it: where its box sits and the
@@ -207,6 +209,22 @@ export interface EmberShape {
     size: number;
     /** Keyframes as [offset, x px, y px, y vh]; linear between them. */
     path: readonly (readonly [number, number, number, number])[];
+    /** For a repeating flight: the progress up to which it is still too faint
+     *  to see at the start, and from which it is again at the end. A pushed
+     *  ember's offset comes off in that stretch. */
+    quiet?: readonly [number, number];
+}
+
+/** How long (ms) until an ember `progress` through a flight of `duration` ms
+ *  is next in its quiet stretch; 0 if it is now, or between flights. */
+export function msToQuiet(
+    progress: number | null | undefined,
+    duration: number,
+    quiet: readonly [number, number]
+): number {
+    if (progress === null || progress === undefined) return 0;
+    if (progress <= quiet[0] || progress >= quiet[1]) return 0;
+    return (quiet[1] - progress) * duration;
 }
 
 /** Where an ember's centre is at `progress` through its flight, in a
@@ -295,6 +313,9 @@ let shakeVy = 0;
 let lastMotion = 0;
 let gate = createShakeGate();
 let removeGravity = createGravityFilter();
+/** Repeating embers off their own path, moving or at rest. */
+const displaced = new Set<HTMLElement>();
+let resetTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Called by embers.ts for each ember it starts. */
 export function trackEmber(el: HTMLElement, anim: Animation, shape: EmberShape): void {
@@ -319,7 +340,7 @@ export function startStirring(container: HTMLElement): void {
     }
 }
 
-/** Stop listening. Embers already moving settle on their own. */
+/** Stop listening. Embers already moving coast to rest on their own. */
 export function stopStirring(): void {
     if (!listening) return;
     listening = false;
@@ -412,6 +433,7 @@ function frame(now: number): void {
     if (!container || !container.isConnected) {
         host = null;
         lastFrame = 0;
+        scheduleResets();
         return;
     }
     const dt = lastFrame ? Math.min(MAX_STEP, (now - lastFrame) / 1000) : 1 / 60;
@@ -426,22 +448,70 @@ function frame(now: number): void {
     for (const el of container.children) {
         const t = tracked.get(el);
         if (!t) continue;
-        let pushed = shaking;
-        if (s) {
+        const ember = el as HTMLElement;
+        let pushed = false;
+        if (s || shaking) {
             const progress = t.anim.effect?.getComputedTiming().progress;
+            // One still waiting for its flight is unseen, and not there to push.
             if (progress !== null && progress !== undefined) {
-                const [cx, cy] = emberCenter(t, progress, viewW, viewH);
-                pushed = stirBody(t.body, cx + t.body.x, cy + t.body.y, s) || pushed;
+                if (s) {
+                    const [cx, cy] = emberCenter(t, progress, viewW, viewH);
+                    pushed = stirBody(t.body, cx + t.body.x, cy + t.body.y, s);
+                }
+                if (shaking) {
+                    shakeBody(t.body, dvx, dvy);
+                    pushed = true;
+                }
             }
         }
-        if (shaking) shakeBody(t.body, dvx, dvy);
         if (!t.awake && !pushed) continue;
         t.awake = stepBody(t.body, dt, pushed);
-        (el as HTMLElement).style.translate = t.awake
-            ? `${t.body.x.toFixed(1)}px ${t.body.y.toFixed(1)}px`
-            : '';
+        if (untilQuiet(t) === 0) {
+            settleHome(ember, t);
+            continue;
+        }
+        ember.style.translate = `${t.body.x.toFixed(1)}px ${t.body.y.toFixed(1)}px`;
+        if (t.quiet) displaced.add(ember);
         moving ||= t.awake;
     }
-    if (moving || stroke || shakeVx || shakeVy) raf = requestAnimationFrame(frame);
-    else lastFrame = 0;
+    if (moving || stroke || shakeVx || shakeVy) {
+        raf = requestAnimationFrame(frame);
+    } else {
+        lastFrame = 0;
+        scheduleResets();
+    }
+}
+
+function untilQuiet(t: Tracked): number {
+    if (!t.quiet) return Infinity;
+    const timing = t.anim.effect?.getComputedTiming();
+    return msToQuiet(timing?.progress, Number(timing?.duration) || 0, t.quiet);
+}
+
+function settleHome(el: HTMLElement, t: Tracked): void {
+    resetBody(t.body);
+    t.awake = false;
+    el.style.translate = '';
+    displaced.delete(el);
+}
+
+/** Take the offset off any resting ember now in its quiet stretch, and set one
+ *  timer for the soonest of the rest. A timer that comes late finds the ember
+ *  visible again and waits for the end of that flight instead. */
+function scheduleResets(): void {
+    if (resetTimer) clearTimeout(resetTimer);
+    resetTimer = null;
+    let soonest = Infinity;
+    for (const el of displaced) {
+        const t = tracked.get(el);
+        if (!t || !el.isConnected) {
+            displaced.delete(el);
+            continue;
+        }
+        if (t.awake) continue;
+        const ms = untilQuiet(t);
+        if (ms === 0) settleHome(el, t);
+        else soonest = Math.min(soonest, ms);
+    }
+    if (soonest < Infinity) resetTimer = setTimeout(scheduleResets, Math.max(MIN_RESET_WAIT_MS, soonest));
 }
