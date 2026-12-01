@@ -36,9 +36,10 @@
  * deletes that device's raw-*.png and cap-*.png, so the folder holds exactly
  * the set to upload.
  *
- * The transcripts are sample copy written into the DOM (SAMPLE_TURNS in
- * lib/app-shots.mjs, NOTING_TURNS here); everything around them is the live
- * view.
+ * The transcripts are written into the DOM: SAMPLE_TURNS (lib/app-shots.mjs)
+ * is an excerpt from a real session of the developer's, used with his approval
+ * and cut only; NOTING_TURNS here is written copy. Everything around them is
+ * the live view.
  */
 
 import { spawnSync } from 'node:child_process';

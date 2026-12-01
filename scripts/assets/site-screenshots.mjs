@@ -24,9 +24,9 @@
  *        --height, --url, --out <dir>, --only <setup|session>,
  *        --keep (leave the intermediate PNGs).
  *
- * The session shot's transcript is sample copy written into the DOM, not a
- * recorded session - see SAMPLE_TURNS in lib/app-shots.mjs. Everything else
- * in it is the live view.
+ * The session shot's transcript is an excerpt from a real session of the
+ * developer's, used with his approval and cut only, written into the DOM - see
+ * SAMPLE_TURNS in lib/app-shots.mjs. Everything else in it is the live view.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -175,6 +175,14 @@ async function main() {
             mobile: false,
         });
         await mkdir(OUT_DIR, { recursive: true });
+        // Hold the session's own Ollama generation unanswered: a warm local
+        // model returns the opener within the waits and lands as an extra
+        // bubble under the staged transcript. The model list still passes.
+        cdp.on('Fetch.requestPaused', ({ requestId, request }) => {
+            if (/\/ollama\/api\/(chat|generate)(\/|$|\?)/.test(new URL(request.url).pathname)) return;
+            void cdp.send('Fetch.continueRequest', { requestId });
+        });
+        await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*/ollama/api/*' }] });
 
         for (const theme of THEMES) {
             for (const shot of SHOTS) {

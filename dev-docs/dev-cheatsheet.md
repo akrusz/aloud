@@ -437,8 +437,9 @@ scripts/site-screenshots.sh --only session
 
 It drives headless Chrome over CDP (no npm deps), tells the web UI to dress as
 the desktop shell, and draws the macOS window chrome with ImageMagick. The
-session shot's transcript is sample copy written into the DOM (`SAMPLE_TURNS`) -
-a real exchange needs a mic, an LLM and a person; everything around it is the
+session shot's transcript (`SAMPLE_TURNS`) is an excerpt from a real session of
+the developer's, used with his approval and cut only, written into the DOM -
+a live exchange needs a mic, an LLM and a person; everything around it is the
 live view. Change `--width` and update the `width`/`height` attributes on the
 `<img>` in `docs/index.html` to match what it prints.
 

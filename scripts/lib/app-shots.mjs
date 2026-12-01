@@ -26,17 +26,19 @@ export function die(msg) {
 /**
  * The exchange shown in the in-session shots, written into the DOM: a real
  * session needs a mic, an LLM and a person, none of which a screenshot script
- * has. It's the opening of a real Exploration session (2026-10-07), filler cut
- * and the facilitator's lines shortened. Keep any replacement the way the
- * facilitator actually talks - short questions, no platitudes - so the picture
- * doesn't promise a different app.
+ * has. It is an excerpt from a real session of the developer's, used with his
+ * approval: his turns lose only disfluencies, the facilitator's lines are
+ * verbatim or end at a sentence boundary. Any replacement should keep the way
+ * the facilitator actually talks - short questions, no platitudes - so the
+ * picture doesn't promise a different app.
  */
 export const SAMPLE_TURNS = [
-    ['assistant', "What's the most noticeable sensation right now?"],
-    ['user', 'Expansion, like many, many point masses coming outwards from the front of my body.'],
-    ['assistant', "What's it like, that sense of point masses moving outward? Any texture or temperature?"],
-    ['user', "It reminds me of vapors coming off of a humidifier. And there's a joyfulness to it."],
-    ['assistant', 'Vapor drifting off the front of the body, with that joyfulness running through it. Where does the joy seem to sit, in the body or in the vapor itself?'],
+    ['user', "At a glance there is some tingliness in my arms, a little tension in my legs, some pressure in my belly, and curious to see if there's anything beneath all that."],
+    ['assistant', "Take your time with that. What's it like when you go toward what's underneath?"],
+    ['user', "I'm noticing that different thoughts are coming up and so I'm letting that be, but also returning to the moment more. It's just a little bit of a back and forth process."],
+    ['assistant', "Yes... What's the back and forth like, the part where you notice thoughts and then come back? Is there a feel to the shift itself?"],
+    ['user', "With the thoughts there's something that comes along with it, like a feeling of needing to engage with it."],
+    ['assistant', 'That pull to engage, where do you feel it?'],
 ];
 
 /** Overlays the app parks in the DOM hidden; any laid-out one is noise in a
