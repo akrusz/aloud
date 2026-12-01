@@ -4,10 +4,22 @@
  *
  * Renders into a single fixed container at body level so particles persist
  * across view changes. Controls live in views that expose them - currently only
- * the session view.
+ * the session view. A moving pointer or a shaken phone stirs them (ember-stir.ts).
  */
 
+import { startStirring, stopStirring, trackEmber } from './ember-stir.js';
+
+/** Embers per level at EMBER_REF_WIDTH; other widths scale it (emberCount). */
 const EMBER_COUNTS: readonly number[] = [0, 3, 6, 12, 24, 48];
+/** The width EMBER_COUNTS are for: the desktop window as it is usually sized
+ *  (about 1140 CSS px wide; it opens at 1000). */
+const EMBER_REF_WIDTH = 1100;
+/** The most and least the width scales a count by: a phone keeps half of
+ *  them, and a very wide window stops at 1.6x. */
+const EMBER_SCALE_MIN = 0.5;
+const EMBER_SCALE_MAX = 1.6;
+/** How long a resize has to rest before the count follows it. */
+const EMBER_RESIZE_SETTLE_MS = 300;
 const EMBER_COLORS_DARK: readonly string[] = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
 const EMBER_COLORS_LIGHT: readonly string[] = ['#fed025', '#f6b818', '#fcc430', '#f0a80e', '#f8c020'];
 const EMBER_COLORS_RAINBOW: readonly string[] = [
@@ -39,6 +51,23 @@ export function emberBlockHTML(level: number, extraClass = ''): string {
 /** The four default level flames, for the views' templates. */
 export function emberBlocksHTML(): string {
     return [1, 2, 3, 4].map((l) => emberBlockHTML(l)).join('');
+}
+
+/** `?emberRef=<px>` in a dev build stands in for EMBER_REF_WIDTH, to compare
+ *  densities. Read as the module loads: the router strips the query off the
+ *  URL on its first replaceState. */
+const refWidth: number = (() => {
+    if (!import.meta.env.DEV || typeof location === 'undefined') return EMBER_REF_WIDTH;
+    const px = Number(new URLSearchParams(location.search).get('emberRef'));
+    return px > 0 ? px : EMBER_REF_WIDTH;
+})();
+
+/** How many embers a level puts on a screen `width` px wide. */
+export function emberCount(level: number, width: number, ref = refWidth): number {
+    const base = EMBER_COUNTS[level] ?? 0;
+    if (base === 0) return 0;
+    const scale = Math.min(EMBER_SCALE_MAX, Math.max(EMBER_SCALE_MIN, width / ref));
+    return Math.max(1, Math.round(base * scale));
 }
 
 interface EmberState {
@@ -108,45 +137,144 @@ export function mountEmberContainer(): void {
     // always render one in their template, so bailing meant embers never started
     // on a fresh session until the user nudged the level (meditation-pal-q7bg).
     setEmberLevel(state.level);
+    window.addEventListener('resize', onResize, { passive: true });
 }
 
 /** Session view unmount - clears particles + container. */
 export function unmountEmberContainer(): void {
+    window.removeEventListener('resize', onResize);
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = null;
+    stopStirring();
     const el = existingContainer();
     if (el) el.remove();
     containerEl = null;
 }
 
+let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+function onResize(): void {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+        resizeTimer = null;
+        fitEmbersToWidth();
+    }, EMBER_RESIZE_SETTLE_MS);
+}
+
+/** After a resize, start or retire the few embers the new width calls for,
+ *  leaving the rest in flight: their `left` is a percentage, so they spread
+ *  with the window on their own. */
+function fitEmbersToWidth(): void {
+    const container = existingContainer();
+    if (!container || state.level === 0) return;
+    const live = [
+        ...container.querySelectorAll<HTMLElement>('.ember:not([data-finishing]):not([data-burst])'),
+    ];
+    const want = emberCount(state.level, window.innerWidth);
+    if (want < live.length) {
+        // One still waiting for its first flight is unseen and can just go;
+        // retired, it would fly once more.
+        const waiting = (el: HTMLElement): boolean =>
+            el.getAnimations()[0]?.effect?.getComputedTiming().progress == null;
+        live.sort((a, b) => Number(waiting(b)) - Number(waiting(a)));
+        live.slice(0, live.length - want).forEach((el) =>
+            waiting(el) ? el.remove() : retireEmber(el, container)
+        );
+        return;
+    }
+    const palette = emberPalette();
+    for (let i = live.length; i < want; i++) spawnEmber(container, palette);
+}
+
+/** Let one ember finish the flight it is on, then go. */
+function retireEmber(el: HTMLElement, container: HTMLElement): void {
+    if (el.dataset['finishing']) return;
+    el.dataset['finishing'] = '1';
+    const anims = el.getAnimations();
+    if (anims.length === 0) {
+        el.remove();
+        return;
+    }
+    const a = anims[0]!;
+    try {
+        const timing = a.effect!.getTiming();
+        const dur = Number(timing.duration);
+        const delay = timing.delay ?? 0;
+        const currentTime = Number(a.currentTime ?? 0);
+        const elapsed = currentTime - delay;
+        const iters = elapsed < 0 ? 1 : Math.floor(elapsed / dur) + 1;
+        a.effect!.updateTiming({ iterations: iters });
+        a.onfinish = () => {
+            el.remove();
+            if (state.level === 0 && !container.querySelector('.ember')) {
+                container.classList.remove('active');
+            }
+        };
+    } catch {
+        el.remove();
+    }
+}
+
 function gracefullyEndEmbers(): void {
     const container = existingContainer();
     if (!container) return;
-    const existing = container.querySelectorAll<HTMLElement>('.ember');
-    existing.forEach((el) => {
-        if (el.dataset['finishing']) return;
-        el.dataset['finishing'] = '1';
-        const anims = el.getAnimations();
-        if (anims.length === 0) {
-            el.remove();
-            return;
+    container.querySelectorAll<HTMLElement>('.ember').forEach((el) => retireEmber(el, container));
+}
+
+function emberPalette(): readonly string[] {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    return state.rainbow ? EMBER_COLORS_RAINBOW : isLight ? EMBER_COLORS_LIGHT : EMBER_COLORS_DARK;
+}
+
+function spawnEmber(container: HTMLElement, palette: readonly string[]): void {
+    const sizeRange = [0, 2, 3.5, 5, 6.5, 8][state.level] ?? 0;
+    const span = document.createElement('span');
+    span.className = 'ember';
+    const size = 2 + Math.random() * sizeRange;
+    const color = palette[Math.floor(Math.random() * palette.length)]!;
+    const glow = Math.round(3 + size);
+    const left = 5 + Math.random() * 90;
+    span.style.left = `${left}%`;
+    span.style.width = `${size}px`;
+    span.style.height = `${size}px`;
+    span.style.background = color;
+    span.style.boxShadow = `0 0 ${glow}px ${Math.round(size * 0.4)}px ${hexGlow(color)}`;
+
+    const dur = 10 + Math.random() * 20; // 10-30s for speed variety
+    const drift = Math.round(-30 + Math.random() * 60);
+    const endScale = Math.max(0, 1 - (EMBER_SHRINK_RATE * dur) / size).toFixed(3);
+
+    const anim = span.animate(
+        [
+            { transform: 'translateY(0) translateX(0) scale(1)', opacity: 0, offset: 0 },
+            {
+                transform: `translateY(-5vh) translateX(${Math.round(drift * 0.06)}px) scale(0.97)`,
+                opacity: 0.7,
+                offset: 0.06,
+            },
+            {
+                transform: `translateY(-95vh) translateX(${drift}px) scale(${endScale})`,
+                opacity: 0,
+                offset: 1.0,
+            },
+        ],
+        {
+            duration: dur * 1000,
+            delay: Math.random() * dur * 1000,
+            iterations: Infinity,
+            easing: 'linear',
         }
-        const a = anims[0]!;
-        try {
-            const timing = a.effect!.getTiming();
-            const dur = Number(timing.duration);
-            const delay = timing.delay ?? 0;
-            const currentTime = Number(a.currentTime ?? 0);
-            const elapsed = currentTime - delay;
-            const iters = elapsed < 0 ? 1 : Math.floor(elapsed / dur) + 1;
-            a.effect!.updateTiming({ iterations: iters });
-            a.onfinish = () => {
-                el.remove();
-                if (state.level === 0 && !container.querySelector('.ember')) {
-                    container.classList.remove('active');
-                }
-            };
-        } catch {
-            el.remove();
-        }
+    );
+
+    container.appendChild(span);
+    // The same keyframes, for the stir to find the ember without reading layout.
+    trackEmber(span, anim, {
+        left: left / 100,
+        size,
+        path: [
+            [0, 0, 0, 0],
+            [0.06, Math.round(drift * 0.06), 0, -5],
+            [1, drift, 0, -95],
+        ],
     });
 }
 
@@ -155,79 +283,32 @@ export function regenerateEmbers(): void {
     if (!container) return; // no session view mounted
     gracefullyEndEmbers();
     if (state.level === 0) {
+        stopStirring();
         if (!container.querySelector('.ember')) container.classList.remove('active');
         return;
     }
     container.classList.add('active');
-    const count = EMBER_COUNTS[state.level] ?? 0;
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const palette = state.rainbow
-        ? EMBER_COLORS_RAINBOW
-        : isLight
-          ? EMBER_COLORS_LIGHT
-          : EMBER_COLORS_DARK;
-    const sizeRange = [0, 2, 3.5, 5, 6.5, 8][state.level] ?? 0;
-
-    for (let i = 0; i < count; i++) {
-        const span = document.createElement('span');
-        span.className = 'ember';
-        const size = 2 + Math.random() * sizeRange;
-        const color = palette[Math.floor(Math.random() * palette.length)]!;
-        const glow = Math.round(3 + size);
-        span.style.left = `${5 + Math.random() * 90}%`;
-        span.style.width = `${size}px`;
-        span.style.height = `${size}px`;
-        span.style.background = color;
-        span.style.boxShadow = `0 0 ${glow}px ${Math.round(size * 0.4)}px ${hexGlow(color)}`;
-
-        const dur = 10 + Math.random() * 20; // 10-30s for speed variety
-        const drift = Math.round(-30 + Math.random() * 60);
-        const endScale = Math.max(0, 1 - (EMBER_SHRINK_RATE * dur) / size).toFixed(3);
-
-        span.animate(
-            [
-                { transform: 'translateY(0) translateX(0) scale(1)', opacity: 0, offset: 0 },
-                {
-                    transform: `translateY(-5vh) translateX(${Math.round(drift * 0.06)}px) scale(0.97)`,
-                    opacity: 0.7,
-                    offset: 0.06,
-                },
-                {
-                    transform: `translateY(-95vh) translateX(${drift}px) scale(${endScale})`,
-                    opacity: 0,
-                    offset: 1.0,
-                },
-            ],
-            {
-                duration: dur * 1000,
-                delay: Math.random() * dur * 1000,
-                iterations: Infinity,
-                easing: 'linear',
-            }
-        );
-
-        container.appendChild(span);
-    }
+    const count = emberCount(state.level, window.innerWidth);
+    const palette = emberPalette();
+    for (let i = 0; i < count; i++) spawnEmber(container, palette);
+    startStirring(container);
 }
 
 export function burstEmbers(count: number): void {
     const container = existingContainer();
     if (!container) return;
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    const palette = state.rainbow
-        ? EMBER_COLORS_RAINBOW
-        : isLight
-          ? EMBER_COLORS_LIGHT
-          : EMBER_COLORS_DARK;
+    const palette = emberPalette();
     container.classList.add('active');
 
     for (let i = 0; i < count; i++) {
         const span = document.createElement('span');
         span.className = 'ember';
+        span.dataset['burst'] = '1';
         const size = 2 + Math.random() * 8;
         const color = palette[Math.floor(Math.random() * palette.length)]!;
         const glow = Math.round(3 + size);
-        span.style.left = `${5 + Math.random() * 90}%`;
+        const left = 5 + Math.random() * 90;
+        span.style.left = `${left}%`;
         span.style.bottom = '-10px';
         span.style.width = `${size}px`;
         span.style.height = `${size}px`;
@@ -262,7 +343,19 @@ export function burstEmbers(count: number): void {
 
         container.appendChild(span);
         anim.onfinish = () => span.remove();
+        // Linear between keyframes: the effect's ease-out is already in the
+        // progress the stir reads.
+        trackEmber(span, anim, {
+            left: left / 100,
+            size,
+            path: [
+                [0, 0, 0, 0],
+                [0.3, driftX * 0.3, driftY * 0.3, 0],
+                [1, driftX, driftY, 0],
+            ],
+        });
     }
+    startStirring(container);
 }
 
 export function setEmberLevel(level: number): void {
