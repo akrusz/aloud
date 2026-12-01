@@ -12,7 +12,7 @@
 
 import { createHash } from 'node:crypto';
 
-import { PromptBuilder, StagedModeController, getMode } from '../src/facilitation/index.js';
+import { PromptBuilder, StagedModeController, getMode, parseTurnSignals } from '../src/facilitation/index.js';
 import type { Message } from '../src/llm/index.js';
 import type { Fixture } from './fixtures.js';
 
@@ -30,8 +30,10 @@ export function systemPromptFor(fx: Fixture, note?: string): string {
 
 /** The fixture's history as a session log. A staged fixture's phase travels as
  *  a system note, as in a live session; placed after the first user turn, as if
- *  the phase has been in force for the whole excerpt. */
+ *  the phase has been in force for the whole excerpt. A history that starts
+ *  with the facilitator is a session from its opening: sessionLog. */
 export function messagesFor(fx: Fixture): Message[] {
+    if (fx.history[0]?.role === 'assistant') return sessionLog(fx);
     const messages: Message[] = fx.history.map((h) => ({ role: h.role, content: h.content }));
     const mode = getMode(fx.mode);
     if (mode?.phases) {
@@ -40,6 +42,53 @@ export function messagesFor(fx: Fixture): Message[] {
         messages.splice(firstUser + 1, 0, { role: 'system', content: note });
     }
     return messages;
+}
+
+/** A mid-session fixture's log as the app keeps it (speakOpener and respondTo
+ *  in views/session.ts): the opener instruction as a control entry, then the
+ *  history from the facilitator's opening line. A staged mode starts at its
+ *  first stage, whose note lands right after the opener instruction; a
+ *  facilitator line that starts with [NEXT] or [BACK] moves the stage, and the
+ *  new note lands after the next meditator turn. Turn signals are kept in the
+ *  fixture, as the model said them, and stripped here, as the app stores
+ *  only the clean text. */
+function sessionLog(fx: Fixture): Message[] {
+    const mode = getMode(fx.mode);
+    const builder = new PromptBuilder({ ...(mode && { mode }), ...(fx.config && { config: fx.config }), random: () => 0 });
+    const stager = mode?.phases ? new StagedModeController(mode) : null;
+    const messages: Message[] = [{ role: 'user', content: builder.buildOpenerPrompt() }];
+    let note = stager?.phaseNote();
+    const flush = () => {
+        if (note) messages.push({ role: 'system', content: note });
+        note = undefined;
+    };
+    flush();
+    for (const h of fx.history) {
+        if (h.role === 'user') {
+            messages.push({ role: 'user', content: h.content });
+            flush();
+            continue;
+        }
+        const { stage, cleanText } = parseTurnSignals(h.content);
+        if (stager && stage !== 'none' && stager.apply(stage)) note = stager.phaseNote();
+        messages.push({ role: 'assistant', content: cleanText });
+    }
+    return messages;
+}
+
+/** The stage a mid-session fixture's history has reached at its last turn
+ *  (sessionLog), for a test to hold against the fixture's `phase`. */
+export function stageReached(fx: Fixture): string | undefined {
+    const mode = getMode(fx.mode);
+    if (!mode?.phases) return undefined;
+    const stager = new StagedModeController(mode);
+    for (const h of fx.history) {
+        if (h.role === 'assistant') {
+            const { stage } = parseTurnSignals(h.content);
+            if (stage !== 'none') stager.apply(stage);
+        }
+    }
+    return stager.phase.id;
 }
 
 /** 12 hex characters of sha256 over the system prompt and the messages. */

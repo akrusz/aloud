@@ -20,7 +20,7 @@ export interface SentPrompts {
         {
             /** Key into `texts`. */
             prompt: string;
-            /** Notes the session log carries besides the turns (a staged mode's phase). */
+            /** Notes the session log carries besides the turns (a staged mode's phase, a mid-session log's opener instruction). */
             notes: string[];
             /** Mode, stage, focus, vibe, guidance, length and language, in plain words. */
             settings: string;
@@ -40,8 +40,9 @@ export function sentPrompts(fixtures: readonly Fixture[]): SentPrompts {
         const wait = fx.config?.waitSignal;
         out[fx.id] = {
             prompt: key,
+            // A mid-session log also opens with the opener instruction (prompt.ts sessionLog).
             notes: messagesFor(fx)
-                .filter((m) => m.role === 'system')
+                .filter((m, i) => m.role === 'system' || (i === 0 && fx.history[0]?.role === 'assistant'))
                 .map((m) => m.content),
             // The eval always runs in English: no fixture sets a language.
             settings: `${settingsLine(fx)} Language: English.${wait === undefined ? '' : ` Protected silences ([WAIT]): ${wait ? 'on' : 'off'}.`}`,
