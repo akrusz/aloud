@@ -489,12 +489,20 @@ try {
 
         // A yes that misses the grace (TROUBLE_GRACE_MS, 400ms): the reply goes
         // out as written, and the late note goes in behind it for the next one.
+        // The check is asked when the words are heard and the turn is only
+        // submitted about 2.6s later, so the delay has to outlast both.
         const lateNoted = (request) => /sounded like they were frightened/.test(request ?? '');
-        s.model.checkDelayMs = 3000;
+        // The frightened turn above left its note in the log for good.
+        const notes = (request) => (request ?? '').match(/sounds like they are frightened/g)?.length ?? 0;
+        const notesBefore = notes(s.model.requests.at(-1));
+        s.model.checkDelayMs = 5000;
         calls = s.model.calls;
         const answered = s.model.checksAnswered;
         await s.say("Everything is falling apart and I'm frightened.");
-        check('a yes past the grace leaves the reply as written', (await s.modelCalledSince(calls)) && !noted(s.model.requests.at(-1)));
+        check(
+            'a yes past the grace leaves the reply as written',
+            (await s.modelCalledSince(calls)) && notes(s.model.requests.at(-1)) === notesBefore
+        );
         await s.until(() => s.model.checksAnswered > answered, 10_000);
         await s.page.waitForTimeout(500);
         s.model.checkDelayMs = 0;
