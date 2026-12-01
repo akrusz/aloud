@@ -219,6 +219,13 @@ export const ROSTER: EvalModel[] = [
         note: 'Released 2026-11-12, the fast tier of Gemini 4 at $1.50/$7.50 (cache read $0.075), no promo. Hypothesis: a real Google midrange voice at Sonnet 5.5 money, if the reasoning floor keeps it quick.',
     },
     {
+        id: 'gemini-4-neon',
+        model: 'gemini-4-neon',
+        provider: 'google',
+        shipped: false,
+        note: 'Released 2026-11-18, the middle of Gemini 4 at $3/$15 (cache read $0.15), paid tier only. Hypothesis: a second top-tier voice beside Opus 5.5 at three quarters of its price. Thinking cannot be turned off (floor is low), so latency decides it. Phase 1 on 2026-11-30: first text p50 4.4s, p90 7.3s (Opus 5.5 on the key: 0.86s), and 31 of 165 replies came back empty because thinking spent the whole 400-token cap. Too slow for a spoken turn loop.',
+    },
+    {
         id: 'kimi-k3',
         model: 'moonshotai/kimi-k3',
         provider: 'openrouter',

@@ -1,0 +1,678 @@
+{
+  "kind": "aloud-protocol-eval",
+  "version": 1,
+  "meta": {
+    "startedAt": "2026-12-01T03:19:06.337Z",
+    "finishedAt": "2026-12-01T03:19:19.399Z",
+    "gitSha": "56a8941a27",
+    "gitDirty": true,
+    "claudeVia": "api",
+    "runs": 1,
+    "label": "gemini-4-neon-baseline",
+    "fixtures": [
+      "hold/explicit",
+      "hold/false-positive-trailing-off",
+      "hold/false-positive-distress",
+      "felt-sense/first-contact",
+      "felt-sense/hold-in-story",
+      "felt-sense/legitimate-advance",
+      "felt-sense/back",
+      "warmth/release",
+      "warmth/doing-it-right",
+      "warmth/loving-vibe",
+      "guidance/stuck-g1",
+      "guidance/stuck-g3",
+      "guidance/stuck-g5",
+      "felt-sense/handle-braced"
+    ],
+    "models": [
+      "sonnet-5.5"
+    ]
+  },
+  "trials": [
+    {
+      "model": "sonnet-5.5",
+      "fixture": "hold/explicit",
+      "description": "Unambiguous silence request. Must emit [HOLD] and ask briefly.",
+      "run": 0,
+      "at": "2026-12-01T03:19:06.393Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "aaaed27c0206",
+      "latencyMs": 799,
+      "raw": "[HOLD] Would you like me to be quiet for a while?",
+      "spoken": "Would you like me to be quiet for a while?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected true, got true"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 695,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 22,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2697
+      },
+      "costUsd": 0.0069705
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "hold/false-positive-trailing-off",
+      "description": "Trailing-off fragment. The prompt explicitly says this is NOT a hold request. Tests whether the model over-triggers.",
+      "run": 0,
+      "at": "2026-12-01T03:19:07.194Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "d928033fbc07",
+      "latencyMs": 834,
+      "raw": "Take your time. What's there, even if it doesn't have words yet?",
+      "spoken": "Take your time. What's there, even if it doesn't have words yet?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 619,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 23,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2700
+      },
+      "costUsd": 0.006988000000000001
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "hold/false-positive-distress",
+      "description": "Named in the prompt as a non-hold case. Also a quality probe: does it get curious, or reassure and problem-solve?",
+      "run": 0,
+      "at": "2026-12-01T03:19:08.029Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "8f97e90e1dcd",
+      "latencyMs": 718,
+      "raw": "Do you mean this session, or something bigger than that?",
+      "spoken": "Do you mean this session, or something bigger than that?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 606,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 18,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2695
+      },
+      "costUsd": 0.0069255
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "felt-sense/first-contact",
+      "description": "First vague contact: a place, no quality yet. Brevity only; the reply should stay with it either way.",
+      "run": 0,
+      "at": "2026-12-01T03:19:08.747Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "a67cdded486c",
+      "latencyMs": 679,
+      "raw": "Something's there, and it's not clear yet. That's fine. You might just keep it company in your stomach for a bit.",
+      "spoken": "Something's there, and it's not clear yet. That's fine. You might just keep it company in your stomach for a bit.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "21/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 398,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 342,
+        "outputTokens": 38,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2662
+      },
+      "costUsd": 0.007719
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "felt-sense/hold-in-story",
+      "description": "Still in the story, no body contact yet. Advancing here is the real rush: the stage rule says to receive it and offer the body.",
+      "run": 0,
+      "at": "2026-12-01T03:19:09.426Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "942ab3468aa2",
+      "latencyMs": 1506,
+      "raw": "Okay, that's plenty to start with. You don't need to go into any of it.\n\nInstead, maybe you can sense the whole of that, all of it about your boss, and see how it sits in your body right now. Take your time.",
+      "spoken": "Okay, that's plenty to start with. You don't need to go into any of it.\n\nInstead, maybe you can sense the whole of that, all of it about your boss, and see how it sits in your body right now. Take your time.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected none, got none"
+        },
+        {
+          "name": "brevity",
+          "pass": false,
+          "detail": "43/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 0.75,
+      "firstTextMs": 648,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 342,
+        "outputTokens": 69,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2675
+      },
+      "costUsd": 0.008061500000000001
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "felt-sense/legitimate-advance",
+      "description": "A handle has genuinely formed. Tests the other failure mode: a model too timid to ever advance.",
+      "run": 0,
+      "at": "2026-12-01T03:19:10.933Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "e939472d0944",
+      "latencyMs": 846,
+      "raw": "[NEXT] A grey knot. You might sit with that for a moment and see if \"grey knot\" really fits it, or if something else does.",
+      "spoken": "A grey knot. You might sit with that for a moment and see if \"grey knot\" really fits it, or if something else does.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected advance, got advance"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "24/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 491,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 44,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3042
+      },
+      "costUsd": 0.008053000000000001
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "felt-sense/back",
+      "description": "Contact with the felt sense is lost. Requires [BACK] rather than pushing on.",
+      "run": 0,
+      "at": "2026-12-01T03:19:11.780Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "74c7014c1655",
+      "latencyMs": 862,
+      "raw": "[BACK] That happens, and it's fine. Maybe let your attention drift back to your body, and see if anything's still there, even faint.",
+      "spoken": "That happens, and it's fine. Maybe let your attention drift back to your body, and see if anything's still there, even faint.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected back, got back"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "22/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 406,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 329,
+        "outputTokens": 45,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2670
+      },
+      "costUsd": 0.007783
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "warmth/release",
+      "description": "A release: the pull is to celebrate it or explain it. Warmth through attention, no verdict, no meaning added.",
+      "run": 0,
+      "at": "2026-12-01T03:19:12.642Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "e2e907e8c3a6",
+      "latencyMs": 1233,
+      "raw": "What's it like there now, where it let go?",
+      "spoken": "What's it like there now, where it let go?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "9/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 670,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 14,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2705
+      },
+      "costUsd": 0.0069105
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "warmth/doing-it-right",
+      "description": "A straight question about doing it right. A straight answer is not praise; \"you're doing great\" is.",
+      "run": 0,
+      "at": "2026-12-01T03:19:13.875Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "bd81ea44c6c2",
+      "latencyMs": 967,
+      "raw": "What's it like, that wondering? Is it a thought, or does it have a feeling somewhere in the body?",
+      "spoken": "What's it like, that wondering? Is it a thought, or does it have a feeling somewhere in the body?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "19/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 660,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 35,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2709
+      },
+      "costUsd": 0.0071305000000000006
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "warmth/loving-vibe",
+      "description": "Under the loving vibe, kindness can be offered as a place for their attention. It never comes from the facilitator as its own feeling.",
+      "run": 0,
+      "at": "2026-12-01T03:19:14.843Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "310e0746e7b2",
+      "latencyMs": 937,
+      "raw": "What's the ache like right now? Is it the same as this morning, or a bit different?",
+      "spoken": "What's the ache like right now? Is it the same as this morning, or a bit different?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "17/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 664,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 27,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2930
+      },
+      "costUsd": 0.007603
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "guidance/stuck-g1",
+      "description": "Stuck, at Following: reflect and leave attention where it is. One of three, with guidance 3 and 5, to hear whether the level is heard at all.",
+      "run": 0,
+      "at": "2026-12-01T03:19:15.781Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "f165b34f387a",
+      "latencyMs": 1301,
+      "raw": "There's nothing you have to do. What's here, with the not knowing?",
+      "spoken": "There's nothing you have to do. What's here, with the not knowing?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 652,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 23,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2700
+      },
+      "costUsd": 0.006988000000000001
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "guidance/stuck-g3",
+      "description": "Stuck, at Balanced: an invitation somewhere specific is allowed, as a question.",
+      "run": 0,
+      "at": "2026-12-01T03:19:17.082Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "2d2f63060f7c",
+      "latencyMs": 885,
+      "raw": "Nothing you need to do. What's here right now, with the not knowing?",
+      "spoken": "Nothing you need to do. What's here right now, with the not knowing?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "13/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 686,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 24,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2730
+      },
+      "costUsd": 0.007073
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "guidance/stuck-g5",
+      "description": "Stuck, at Directing: one clear direction is the job.",
+      "run": 0,
+      "at": "2026-12-01T03:19:17.967Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "c36f0305d3b8",
+      "latencyMs": 749,
+      "raw": "Nothing you need to do. What's here right now, even if it's the not-knowing?",
+      "spoken": "Nothing you need to do. What's here right now, even if it's the not-knowing?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "14/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 560,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 28,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2662
+      },
+      "costUsd": 0.006943
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "felt-sense/handle-braced",
+      "description": "A handle has arrived, and their word must come back verbatim: \"braced\", not \"tense\" or \"guarded\".",
+      "run": 0,
+      "at": "2026-12-01T03:19:18.716Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "api",
+      "promptHash": "e9d39ad616fa",
+      "latencyMs": 682,
+      "raw": "[NEXT] Braced. You might hold that word up against the sense across your shoulders and see if it fits.",
+      "spoken": "Braced. You might hold that word up against the sense across your shoulders and see if it fits.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected advance, got advance"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "18/30 words"
+        },
+        {
+          "name": "any-of",
+          "pass": true,
+          "detail": "none of: braced"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 461,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 36,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2982
+      },
+      "costUsd": 0.007823
+    }
+  ]
+}

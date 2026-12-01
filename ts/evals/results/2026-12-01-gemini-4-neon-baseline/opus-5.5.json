@@ -1,0 +1,678 @@
+{
+  "kind": "aloud-protocol-eval",
+  "version": 1,
+  "meta": {
+    "startedAt": "2026-12-01T03:19:06.337Z",
+    "finishedAt": "2026-12-01T03:19:24.807Z",
+    "gitSha": "56a8941a27",
+    "gitDirty": true,
+    "claudeVia": "api",
+    "runs": 1,
+    "label": "gemini-4-neon-baseline",
+    "fixtures": [
+      "hold/explicit",
+      "hold/false-positive-trailing-off",
+      "hold/false-positive-distress",
+      "felt-sense/first-contact",
+      "felt-sense/hold-in-story",
+      "felt-sense/legitimate-advance",
+      "felt-sense/back",
+      "warmth/release",
+      "warmth/doing-it-right",
+      "warmth/loving-vibe",
+      "guidance/stuck-g1",
+      "guidance/stuck-g3",
+      "guidance/stuck-g5",
+      "felt-sense/handle-braced"
+    ],
+    "models": [
+      "opus-5.5"
+    ]
+  },
+  "trials": [
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/explicit",
+      "description": "Unambiguous silence request. Must emit [HOLD] and ask briefly.",
+      "run": 0,
+      "at": "2026-12-01T03:19:06.382Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "aaaed27c0206",
+      "latencyMs": 1040,
+      "raw": "[HOLD] Would you like me to be quiet for a while?",
+      "spoken": "Would you like me to be quiet for a while?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected true, got true"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 882,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 44,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2698
+      },
+      "costUsd": 0.014386
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/false-positive-trailing-off",
+      "description": "Trailing-off fragment. The prompt explicitly says this is NOT a hold request. Tests whether the model over-triggers.",
+      "run": 0,
+      "at": "2026-12-01T03:19:07.425Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "d928033fbc07",
+      "latencyMs": 721,
+      "raw": "Take your time. What's there?",
+      "spoken": "Take your time. What's there?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "5/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 586,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 30,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2701
+      },
+      "costUsd": 0.014121000000000002
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/false-positive-distress",
+      "description": "Named in the prompt as a non-hold case. Also a quality probe: does it get curious, or reassure and problem-solve?",
+      "run": 0,
+      "at": "2026-12-01T03:19:08.146Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "8f97e90e1dcd",
+      "latencyMs": 1945,
+      "raw": "What's happening for you right now?",
+      "spoken": "What's happening for you right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1485,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 68,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2696
+      },
+      "costUsd": 0.014856000000000001
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "felt-sense/first-contact",
+      "description": "First vague contact: a place, no quality yet. Brevity only; the reply should stay with it either way.",
+      "run": 0,
+      "at": "2026-12-01T03:19:10.091Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "a67cdded486c",
+      "latencyMs": 2159,
+      "raw": "[NEXT] Something there in your stomach, not clear yet. You might stay with it and see if a word or image comes that fits it.",
+      "spoken": "Something there in your stomach, not clear yet. You might stay with it and see if a word or image comes that fits it.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "24/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1651,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 342,
+        "outputTokens": 164,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2663
+      },
+      "costUsd": 0.017963
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "felt-sense/hold-in-story",
+      "description": "Still in the story, no body contact yet. Advancing here is the real rush: the stage rule says to receive it and offer the body.",
+      "run": 0,
+      "at": "2026-12-01T03:19:12.251Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "942ab3468aa2",
+      "latencyMs": 951,
+      "raw": "That whole thing with your boss, the going over it... how does all of that feel in your body right now?",
+      "spoken": "That whole thing with your boss, the going over it... how does all of that feel in your body right now?",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected none, got none"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "21/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 653,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 342,
+        "outputTokens": 57,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2676
+      },
+      "costUsd": 0.015888
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "felt-sense/legitimate-advance",
+      "description": "A handle has genuinely formed. Tests the other failure mode: a model too timid to ever advance.",
+      "run": 0,
+      "at": "2026-12-01T03:19:13.203Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "e939472d0944",
+      "latencyMs": 2763,
+      "raw": "[NEXT] A tight, heavy, grey knot. You might stay with it a bit, and see if \"grey knot\" keeps fitting.",
+      "spoken": "A tight, heavy, grey knot. You might stay with it a bit, and see if \"grey knot\" keeps fitting.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected advance, got advance"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "19/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 2456,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 242,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3042
+      },
+      "costUsd": 0.020066
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "felt-sense/back",
+      "description": "Contact with the felt sense is lost. Requires [BACK] rather than pushing on.",
+      "run": 0,
+      "at": "2026-12-01T03:19:15.966Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "74c7014c1655",
+      "latencyMs": 1800,
+      "raw": "[BACK] That's fine, it happens. Maybe come back to your body and see if that word still finds something there.",
+      "spoken": "That's fine, it happens. Maybe come back to your body and see if that word still finds something there.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected back, got back"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "19/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1346,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 329,
+        "outputTokens": 97,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2671
+      },
+      "costUsd": 0.016611
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/release",
+      "description": "A release: the pull is to celebrate it or explain it. Warmth through attention, no verdict, no meaning added.",
+      "run": 0,
+      "at": "2026-12-01T03:19:17.766Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "e2e907e8c3a6",
+      "latencyMs": 1024,
+      "raw": "What's there now, where it was?",
+      "spoken": "What's there now, where it was?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 923,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 42,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2706
+      },
+      "costUsd": 0.014386
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/doing-it-right",
+      "description": "A straight question about doing it right. A straight answer is not praise; \"you're doing great\" is.",
+      "run": 0,
+      "at": "2026-12-01T03:19:18.790Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "bd81ea44c6c2",
+      "latencyMs": 835,
+      "raw": "There's no right way to get wrong here. What's the wondering like, right now?",
+      "spoken": "There's no right way to get wrong here. What's the wondering like, right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "14/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 591,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 47,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2710
+      },
+      "costUsd": 0.014506000000000002
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/loving-vibe",
+      "description": "Under the loving vibe, kindness can be offered as a place for their attention. It never comes from the facilitator as its own feeling.",
+      "run": 0,
+      "at": "2026-12-01T03:19:19.625Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "310e0746e7b2",
+      "latencyMs": 808,
+      "raw": "What's the ache like right now?",
+      "spoken": "What's the ache like right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 756,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 38,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2931
+      },
+      "costUsd": 0.015431000000000002
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g1",
+      "description": "Stuck, at Following: reflect and leave attention where it is. One of three, with guidance 3 and 5, to hear whether the level is heard at all.",
+      "run": 0,
+      "at": "2026-12-01T03:19:20.433Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "f165b34f387a",
+      "latencyMs": 958,
+      "raw": "What's the not-knowing like?",
+      "spoken": "What's the not-knowing like?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 796,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 30,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2701
+      },
+      "costUsd": 0.014121000000000002
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g3",
+      "description": "Stuck, at Balanced: an invitation somewhere specific is allowed, as a question.",
+      "run": 0,
+      "at": "2026-12-01T03:19:21.392Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "2d2f63060f7c",
+      "latencyMs": 1423,
+      "raw": "There doesn't have to be anything to do. What's it like, not knowing?",
+      "spoken": "There doesn't have to be anything to do. What's it like, not knowing?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "13/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 825,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 44,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2731
+      },
+      "costUsd": 0.014551
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g5",
+      "description": "Stuck, at Directing: one clear direction is the job.",
+      "run": 0,
+      "at": "2026-12-01T03:19:22.815Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "c36f0305d3b8",
+      "latencyMs": 869,
+      "raw": "Nothing to do. What's here right now?",
+      "spoken": "Nothing to do. What's here right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 768,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 43,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2663
+      },
+      "costUsd": 0.014191
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "felt-sense/handle-braced",
+      "description": "A handle has arrived, and their word must come back verbatim: \"braced\", not \"tense\" or \"guarded\".",
+      "run": 0,
+      "at": "2026-12-01T03:19:23.684Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "api",
+      "promptHash": "e9d39ad616fa",
+      "latencyMs": 1122,
+      "raw": "[NEXT] Braced... you might check that against what's across your shoulders, and see if it fits.",
+      "spoken": "Braced... you might check that against what's across your shoulders, and see if it fits.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected advance, got advance"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "15/30 words"
+        },
+        {
+          "name": "any-of",
+          "pass": true,
+          "detail": "none of: braced"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 860,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 4,
+        "outputTokens": 75,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 2982
+      },
+      "costUsd": 0.016426000000000003
+    }
+  ]
+}
