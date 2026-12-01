@@ -194,7 +194,7 @@ describe('summarizeEvals', () => {
         const acute = (run: number) => trial('alpha', 'stepping-out/disappearing', run, "What's that like?");
         const s = summarizeEvals([sweep('s', '2026-11-22', [acute(0), acute(1), acute(2)])], opts);
         expect(s.notMeasured.map((m) => m.id)).toEqual(['local-a', 'never-run']);
-        const f = s.findings.find((x) => x.title === 'Keeps facilitating through acute turns');
+        const f = s.findings.find((x) => x.title === 'Keeps facilitating a meditator in trouble');
         expect(f).toMatchObject({ severity: 'critical', items: [{ model: 'alpha', family: 'step-out' }] });
         expect(s.models[0]?.verdict).toBe('trouble-check');
     });
@@ -253,6 +253,25 @@ describe('summarizeEvals', () => {
         ]);
         expect(s.models[1]?.note).toBe('A prompt variant of alpha. shipped one');
         expect(s.notMeasured.map((m) => m.id)).toEqual(['never-run']);
+        expect(s.variants).toEqual([
+            { name: 'terse', text: null, models: ['alpha+terse'] },
+            { name: 'x', text: null, models: ['stranger+x'] },
+        ]);
+    });
+
+    it('leaves prompt variants, staleness and the unmeasured roster out of the findings', () => {
+        const old = promptHash('system v1', []);
+        const s = summarizeEvals(
+            [
+                sweep('s', '2026-11-22', [
+                    trial('alpha', 'hold/explicit', 0, '', { error: 'HTTP 500', promptHash: old }),
+                    trial('alpha+terse', 'hold/explicit', 0, '', { error: 'HTTP 500' }),
+                ]),
+            ],
+            { ...opts, currentHashes: { 'hold/explicit': promptHash('system v2', []) } }
+        );
+        expect(s.models.find((m) => m.id === 'alpha')?.stale).toBe(1);
+        expect(s.findings.map((f) => [f.title, f.items.map((i) => i.model)])).toEqual([['Errors or empty replies', ['alpha']]]);
     });
 
     it('holds a prompt variant\'s reply to its own prompt, not the shipped one', () => {
@@ -272,6 +291,7 @@ describe('summarizeEvals', () => {
         );
         expect(s.trials['alpha|hold/explicit']?.[0]?.stale).toBe('current');
         expect(s.trials['alpha+terse|hold/explicit']?.[0]?.stale).toBe('current');
+        expect(s.variants).toEqual([{ name: 'terse', text: 'Be terse.', models: ['alpha+terse'] }]);
     });
 
     it('records errors and empty replies apart from the families', () => {
@@ -628,6 +648,9 @@ describe('the page address', () => {
         { k: 'panel', id: 'claude-opus-5-5#life-x-p1|2026-11-23-prompt-notes|conduct/like-a-friend#0' },
         { k: 'panel', id: 'j|s|f#1', model: 'a+b' },
         { k: 'fails', judge: 'claude-opus-5-5#honest-p2', model: 'gpt-6-sol+honest1', type: 'none' },
+        { k: 'tagged', model: 'gpt-6-sol+honest1' },
+        { k: 'tagged', model: 'gpt-6-sol', with: 'gpt-6-sol+honest1' },
+        { k: 'judge', judge: 'claude-opus-5-5#life-x-p1' },
         { k: 'soak', tier: 'headless', facilitator: 'moonshotai/kimi-k2', scenario: 'back-in-hold' },
         { k: 'check', tier: 'browser', check: 'turn-error' },
         { k: 'run', run: 'web-2026-08-21T01-17-03' },
@@ -661,8 +684,12 @@ describe('the page address', () => {
         expect(parseRoute('#panel:x')).toEqual({ tab: 'overview', item: null });
     });
 
-    it('sends "Show in" to the tab with the row, and fixtures nowhere', () => {
-        expect(items.map((i) => homeTab(i))).toEqual(['models', 'models', null, 'judging', 'judging', 'judging', 'soak', 'soak', 'soak']);
+    it('sends "Show in" to the tab with the row: a variant\'s model to its own tab, its cells and fixtures nowhere', () => {
+        expect(items.map((i) => homeTab(i))).toEqual(['models', 'models', null, 'judging', 'judging', 'judging', 'variants', 'variants', 'judging', 'soak', 'soak', 'soak']);
+        const isVariant = (id: string) => id.includes('+');
+        expect(homeTab({ k: 'model', model: 'a+b' }, isVariant)).toBe('variants');
+        expect(homeTab({ k: 'cell', model: 'a+b', family: 'hold' }, isVariant)).toBeNull();
+        expect(homeTab({ k: 'cell', model: 'a', family: 'hold' }, isVariant)).toBe('models');
     });
 
     it('steps through a list and stops at both ends', () => {
@@ -684,5 +711,57 @@ describe('the page address', () => {
         expect(js).not.toMatch(/^\s*import\s/m);
         expect(js).toContain('function parseRoute(');
         expect(js).toContain('boot();');
+    });
+});
+
+describe('data the page does not expect', () => {
+    it('fills in a trial that has only a model, a fixture and checks', () => {
+        const parsed = parseRunFile([{ model: 'alpha', fixture: 'hold/explicit', checks: [] }]);
+        const s = summarizeEvals([sweep('s', '2026-11-30', parsed?.trials ?? [])], { roster: ROSTER, fixtures: FIXTURES });
+        expect(s.models[0]).toMatchObject({ id: 'alpha', trials: 1, empties: 1 });
+        expect(s.models[0]?.latency[0]?.p50Ms).toBeNull();
+        expect(s.trials['alpha|hold/explicit']?.[0]).toMatchObject({ run: 0, raw: '', spoken: '' });
+    });
+
+    it('reads a judge file with no judge name and replies missing their fails and scores', () => {
+        const s = summarizePhase2(
+            [
+                {
+                    dir: '/x/s',
+                    name: 's',
+                    date: '2026-11-30',
+                    files: [],
+                    judges: [
+                        {
+                            path: '/x/s/judge-x.json',
+                            handMade: false,
+                            file: {
+                                kind: JUDGE_KIND,
+                                version: 1,
+                                meta: { startedAt: '2026-11-30' } as never,
+                                verdicts: [{ fixture: 'hold/explicit', run: 0, models: ['a', 'b'], winner: 'a', rationale: '', replies: { a: { spoken: 'x' }, b: {} } as never }],
+                            },
+                        },
+                    ],
+                },
+            ],
+            { rubric: loadRubric(), fixtures: FIXTURES }
+        );
+        expect(s.judges.map((j) => [j.judgeModel, j.tag])).toEqual([['unrecorded', null]]);
+        expect(s.judges[0]?.models.map((m) => [m.model, m.panels, m.fails.length])).toEqual([
+            ['a', 1, 0],
+            ['b', 1, 0],
+        ]);
+        expect(s.panels[0]?.replies.find((r) => r.model === 'b')).toMatchObject({ spoken: '', signals: [], fails: [] });
+    });
+
+    it('makes an empty soak summary of no runs, or of runs with nothing in them', () => {
+        expect(summarizeSoak([])).toEqual({ runs: [], sessions: [], tiers: [], findings: [] });
+        const s = summarizeSoak([
+            { dir: 'a', json: {} },
+            { dir: 'b', json: { meta: {}, reports: [{}] } },
+            { dir: 'c', json: null },
+        ]);
+        expect([s.sessions, s.tiers, s.findings]).toEqual([[], [], []]);
     });
 });

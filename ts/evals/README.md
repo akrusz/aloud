@@ -99,7 +99,7 @@ the rubric does not define with a weight.
 | `records.ts` | The results store: record shapes and the sweep reader |
 | `rubric.md` | Phase 2's specification, read by `rubric.ts`; `dimensions.ts` lists its ids |
 | `judge.ts` | Phase 2 runner; `judge-core.ts` builds panels and instructions and validates answers, `judge-aggregate.ts` turns verdicts into the report's numbers |
-| `report.ts` | The page: `aggregate.ts` (models), `judge-aggregate.ts` (Phase 2), `soak-summary.ts` (soak runs); `report-page.ts` inlines `report-client.ts`, `report-nav.ts` (the hash) and `report-page.css` |
+| `report.ts` | The page: `aggregate.ts` (models), `judge-aggregate.ts` (Phase 2), `soak-summary.ts` (soak runs); `report-page.ts` inlines `report-client.ts`, `report-nav.ts` (the hash) and `report-page.css`; `check-report.ts` drives it in Chrome |
 
 ## Results and the report
 
@@ -126,12 +126,24 @@ share ending in a question, and the most repeated opening, all without the
 acute stepping-out turns.
 
 The page opens on an overview (what to act on, and each model by type), with
-tabs for the situation matrix, blind judging, whole sessions and what is not
-measured. Prompt variants and tagged judge passes stay folded until asked for.
-A row's detail opens in a side panel beside the list: up and down step through
-the list, Esc or Back closes it, and "Show in" goes to the item's own tab. The
-tab and the open item are in the URL hash, so a reload or a pasted link lands
-in the same place.
+tabs for the situation matrix, prompt variants, blind judging, whole sessions
+and what is not measured. A row's detail opens in a side panel beside the list:
+up and down step through the list, Esc or Back closes it, and "Show in" goes to
+the item's own tab. The tab and the open item are in the URL hash, so a reload
+or a pasted link lands in the same place.
+
+What the page leaves out of the reading path: prompt variants (`model+name`) are
+on their own tab, grouped by variant, and out of the findings and the model
+tables; tagged passes (`--tag`) are a folded table on Blind judging and the
+numbers on the variants tab, out of the findings and the by-type cells; judge
+agreement is shown between untagged judges only (every pair is
+`phase2.pairs`, `summarizePhase2`); staleness is the matrix's Prompt column and
+the list on Not measured, no longer a finding.
+
+After changing `report-client.ts`, `report-nav.ts`, `report-page.css` or the
+summary code the page reads, run `scripts/evals/check-report.sh`: it drives the
+page in headless Chrome, from the stored data and from a small dataset with
+gaps, in about 20 s.
 
 **Phase 2 output**: a judge writes `judge-<judge model>.json` into the sweep it
 judged (`--latest`: `results/<date>-judged/`), a `JudgeFile` (`records.ts`) whose
@@ -140,7 +152,7 @@ dimensions judged, the instructions hash, per model the spoken reply, its quoted
 fails and scores and the judge's note, the ranking, the dimension that decided the
 top and the bottom, and the call's latency, usage and cost. Winner, last place and
 rationale stay filled for the older shape. The report shows each judge apart:
-binary fails first, then wins and means weighted by the rubric at each fixture's
+binary fails first (the page calls them rule breaks), then wins and means weighted by the rubric at each fixture's
 guidance level, the spread across runs, a panel view with the replies unblinded,
 and for two judges how often they agree and whether either places its own family
 higher. The hand-made `verdict-*.json` + `key-*.json` pairs in the

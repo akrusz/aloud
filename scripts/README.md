@@ -49,6 +49,7 @@ Every script lives in a folder named for what it does; the top level holds short
 
 ## evals/
 
+- `check-report.sh`: drive the eval report page in headless Chrome: every tab, the side panel, Back and focus, an old link, a narrow window, and a dataset with gaps.
 - `collect-stt-clips.sh`: receive a phone's speech clips over USB, for `replay-stt.sh`.
 - `judge-evals.sh`: blind-judge an eval sweep's replies.
 - `replay-stt.sh`: replay saved speech clips against hosted speech-to-text models.

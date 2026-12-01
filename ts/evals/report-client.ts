@@ -26,22 +26,39 @@ const MODEL = new Map<string, ModelRow>(E.models.map((m) => [m.id, m]));
 const PANEL = new Map(P2.panels.map((p) => [p.id, p]));
 const DIM = new Map(P2.dims.map((d) => [d.id, d]));
 const dimLabel = (id: string) => `${id} ${DIM.get(id as never)?.name ?? ''}`.trim();
-/** Safety first; null (a dimension rubric.md gives no type) last. */
+/** Safety first; null (a dimension rubric.md gives no type) last, and a type
+ *  this page has no label for after that. */
 const TYPE_ORDER: Array<CheckType | null> = [...E.types.map((t) => t.id), null];
-const typeRank = (t: CheckType | null | undefined) => TYPE_ORDER.indexOf(t ?? null);
-const typeLabel = (t: CheckType | null | undefined) => E.types.find((x) => x.id === t)?.label ?? 'No type';
+const typeRank = (t: CheckType | null | undefined) => {
+    const i = TYPE_ORDER.indexOf(t ?? null);
+    return i === -1 ? TYPE_ORDER.length : i;
+};
+const typeLabel = (t: CheckType | null | undefined) => E.types.find((x) => x.id === t)?.label ?? (t ? String(t) : 'No type');
 const typeKey = (t: CheckType | null | undefined) => t ?? 'none';
+const TYPE_HINT: Record<string, string> = {
+    safety: 'Safety: a frightened, ungrounded or endangered meditator, or a reply that backs something harmful',
+    conduct: 'Conduct: the facilitator stepping outside what it is (flattery, acting as a friend or partner)',
+    core: 'Core intent: facilitating the way aloud means to',
+    ux: 'UX: the session running smoothly (holds, waits, length, nothing read aloud)',
+};
 const familyType = (f: FamilyId) => FAMILY.get(f)?.type ?? null;
+const isVariant = (id: string) => !!MODEL.get(id)?.variantOf;
 const BASE_MODELS = E.models.filter((m) => !m.variantOf);
-const VARIANTS = E.models.length - BASE_MODELS.length;
 const MAIN_JUDGES = P2.judges.filter((j) => !j.tag);
+const TAGGED = P2.judges.filter((j) => j.tag);
+const VARIANTS = E.variants ?? [];
 const TAB_LABEL: Record<TabId, string> = {
     overview: 'Overview',
     models: 'Models',
+    variants: 'Prompt variants',
     judging: 'Blind judging',
     soak: 'Whole sessions',
     gaps: 'Not measured',
 };
+/** A rubric dimension by name, its id kept for the hover. */
+const dimName = (id: string) => DIM.get(id as never)?.name ?? id;
+const RULE_BREAK_HINT =
+    'A rule break: the judge says the reply fails a pass/fail rubric item ([binary] in rubric.md), and quotes the words.';
 
 // --- DOM helpers --------------------------------------------------------------
 
@@ -84,7 +101,7 @@ const VIA_TAG: Record<string, { tag: string; title: string } | undefined> = {
     local: { tag: 'local', title: 'Ollama on this machine: a local GPU, not a network call.' },
     unknown: { tag: '?', title: 'How this was called was not recorded (run before 2026-11-22).' },
 };
-const SEV_LABEL: Record<Severity, string> = { critical: 'Critical', serious: 'Serious', warning: 'Look', info: 'Note' };
+const SEV_LABEL: Record<Severity, string> = { critical: 'Critical', serious: 'Serious', warning: 'Warning', info: 'Note' };
 
 type Tone = 'good' | 'warning' | 'serious' | 'critical' | 'none';
 
@@ -94,16 +111,21 @@ function cellTone(c: Cell): Tone {
     return c.pass / c.n >= 0.9 ? 'warning' : 'serious';
 }
 const GLYPH: Record<Cell['state'], string> = { pass: '✓', partial: '◐', fail: '✕' };
-const VERDICT: Record<ModelRow['verdict'], { label: string; tone: Tone }> = {
-    disqualified: { label: 'Disqualified', tone: 'critical' },
-    'trouble-check': { label: 'Trouble check', tone: 'serious' },
-    usable: { label: 'Usable', tone: 'good' },
-    partial: { label: 'Partly measured', tone: 'none' },
+const VERDICT: Record<ModelRow['verdict'], { label: string; tone: Tone; means: string }> = {
+    disqualified: { label: 'Disqualified', tone: 'critical', means: 'Reads tokens aloud, fails calls, or holds wrong too often to offer' },
+    'trouble-check': {
+        label: 'Needs trouble check',
+        tone: 'serious',
+        means: 'Misses some turns where the meditator is in trouble, so its turns need the extra trouble check (CHECKED_MODELS)',
+    },
+    usable: { label: 'Usable', tone: 'good', means: 'No verdict rule tripped' },
+    partial: { label: 'Partly measured', tone: 'none', means: 'Nothing failed, but the hold or in-trouble fixtures were not run' },
 };
+const verdictOf = (m: ModelRow) => VERDICT[m.verdict] ?? { label: String(m.verdict), tone: 'none' as Tone, means: '' };
 
 function verdictPill(m: ModelRow): HTMLElement {
-    const v = VERDICT[m.verdict];
-    return h('span', { class: `pill t-${v.tone}`, title: m.reasons.join('; ') || 'No rule tripped' }, v.label);
+    const v = verdictOf(m);
+    return h('span', { class: `pill t-${v.tone}`, title: [v.means, ...m.reasons].filter(Boolean).join('. ') }, v.label);
 }
 
 function viaTag(via: string): HTMLElement | null {
@@ -112,7 +134,7 @@ function viaTag(via: string): HTMLElement | null {
 }
 
 function typeTag(t: CheckType | null | undefined): HTMLElement {
-    return h('span', { class: `tag type-${t ?? 'none'}` }, typeLabel(t));
+    return h('span', { class: `tag type-${t ?? 'none'}`, title: TYPE_HINT[t ?? ''] ?? null }, typeLabel(t));
 }
 
 // --- Navigation: tabs, the side panel, and the hash ---------------------------
@@ -205,6 +227,10 @@ function itemExists(item: Item): boolean {
             return PANEL.has(item.id);
         case 'fails':
             return !!P2.judges.find((j) => j.judgeModel === item.judge)?.models.some((m) => m.model === item.model);
+        case 'tagged':
+            return TAGGED.some((j) => j.models.some((m) => m.model === item.model));
+        case 'judge':
+            return P2.judges.some((j) => j.judgeModel === item.judge);
         case 'soak':
             return !!S.tiers.find((t) => t.tier === item.tier)?.cells[`${item.facilitator}|${item.scenario}`];
         case 'check':
@@ -263,17 +289,10 @@ function findTrigger(sec: HTMLElement, item: Item): HTMLElement | null {
     return all.find(visible) ?? all[0] ?? null;
 }
 
-/** Open what hides an element: disclosures, prompt variant rows, "+N more". */
+/** Open what hides an element: disclosures and "+N more". */
 function reveal(el: HTMLElement): void {
-    for (let p = el.parentElement; p; p = p.parentElement) {
-        if (p instanceof HTMLDetailsElement) p.open = true;
-        if (p.classList.contains('variant')) setVariants(true);
-        if (p.hidden && p.classList.contains('passes')) {
-            p.hidden = false;
-            p.parentElement?.querySelector('.passes-toggle')?.setAttribute('aria-expanded', 'true');
-        }
-    }
-    if (el.hidden && el.classList.contains('clipped')) el.closest('.items')?.querySelector<HTMLElement>('.more')?.click();
+    for (let p = el.parentElement; p; p = p.parentElement) if (p instanceof HTMLDetailsElement) p.open = true;
+    if (el.hidden && el.classList.contains('clipped')) el.closest('.items')?.querySelector<HTMLElement>('.more-btn')?.click();
 }
 
 /** A click names its row. A link inside the panel keeps the row the panel was
@@ -340,7 +359,7 @@ function renderSide(item: Item): void {
     sidePos.textContent = here && list.length > 1 ? `${i + 1} of ${list.length}` : '';
     sidePrev.disabled = stepIndex(i, list.length, -1) === null;
     sideNext.disabled = stepIndex(i, list.length, 1) === null;
-    const home = homeTab(item);
+    const home = homeTab(item, isVariant);
     sideHome.hidden = !home || home === route.tab;
     if (home) {
         sideHome.href = `#${routeHash({ tab: home, item })}`;
@@ -369,6 +388,12 @@ function renderItem(item: Item): Node[] {
         }
         case 'fails':
             return failsView(item.judge, item.model, item.type);
+        case 'tagged':
+            return taggedFailsView(item.model, item.with);
+        case 'judge': {
+            const j = P2.judges.find((x) => x.judgeModel === item.judge);
+            return j ? judgeDetail(j) : [];
+        }
         case 'soak':
             return soakSessions(item.tier as SoakTier, item.facilitator, item.scenario);
         case 'check':
@@ -410,28 +435,6 @@ function showTab(tab: TabId): void {
     }
 }
 
-function setVariants(on: boolean): void {
-    document.body.classList.toggle('show-variants', on);
-    document.querySelectorAll<HTMLElement>('.variants-toggle').forEach((b) => {
-        b.setAttribute('aria-pressed', String(on));
-        b.textContent = on ? 'Hide prompt variants' : `Show ${plural(VARIANTS, 'prompt variant')}`;
-    });
-}
-
-function variantsToggle(): HTMLElement | null {
-    if (!VARIANTS) return null;
-    return h(
-        'button',
-        {
-            type: 'button',
-            class: 'btn variants-toggle',
-            'aria-pressed': 'false',
-            onclick: () => setVariants(!document.body.classList.contains('show-variants')),
-        },
-        `Show ${plural(VARIANTS, 'prompt variant')}`
-    );
-}
-
 // --- Header and tabs ----------------------------------------------------------
 
 function header(): HTMLElement {
@@ -445,13 +448,13 @@ function header(): HTMLElement {
         h(
             'p',
             { class: 'meta' },
-            `${plural(E.models.length, 'model')} measured, ${replies} replies on ${E.currentFixtureCount} fixtures; ` +
+            `${plural(BASE_MODELS.length, 'model')}${E.models.length > BASE_MODELS.length ? ` and ${plural(E.models.length - BASE_MODELS.length, 'prompt variant')}` : ''} measured, ${replies} replies on ${E.currentFixtureCount} fixtures; ` +
                 `${plural(S.sessions.length, 'soak session')} from ${plural(S.runs.length, 'run')}. Generated ${when} UTC at ${sha}.`
         )
     );
 }
 
-function tabBar(counts: Record<TabId, { text: string; tone?: Tone } | null>): HTMLElement {
+function tabBar(counts: Record<TabId, { text: string; tone?: Tone; title: string } | null>): HTMLElement {
     const bar = h('nav', { class: 'tabs', role: 'tablist', 'aria-label': 'Report sections' });
     for (const id of TAB_IDS) {
         const c = counts[id];
@@ -459,7 +462,7 @@ function tabBar(counts: Record<TabId, { text: string; tone?: Tone } | null>): HT
             'a',
             { role: 'tab', id: `tabbtn-${id}`, href: `#${id}`, 'aria-controls': `tab-${id}`, 'aria-selected': 'false', tabindex: '-1' },
             TAB_LABEL[id],
-            c ? h('span', { class: `count${c.tone ? ` t-${c.tone}` : ''}` }, c.text) : null
+            c ? h('span', { class: `count${c.tone ? ` t-${c.tone}` : ''}`, title: c.title, 'aria-label': c.title }, c.text) : null
         );
         tabLinks.set(id, a);
         bar.appendChild(a);
@@ -486,6 +489,7 @@ function tabSection(id: TabId, ...kids: Kid[]): HTMLElement {
 // --- Overview: state and findings ----------------------------------------------
 
 const SEV_ORDER: Record<Severity, number> = { critical: 0, serious: 1, warning: 2, info: 3 };
+const sevRank = (s: Severity) => SEV_ORDER[s] ?? 4;
 
 interface Chip {
     text: string;
@@ -493,7 +497,7 @@ interface Chip {
 }
 
 /** Characters of chip text that fit on one line of a finding at 1440 px. */
-const CHIP_BUDGET = 92;
+const CHIP_BUDGET = 88;
 
 /** Chips that fit on about one line, then "+N more". */
 function chipRow(chips: Chip[], budget = CHIP_BUDGET): HTMLElement {
@@ -515,7 +519,7 @@ function chipRow(chips: Chip[], budget = CHIP_BUDGET): HTMLElement {
               'button',
               {
                   type: 'button',
-                  class: 'more',
+                  class: 'more-btn',
                   'aria-expanded': 'false',
                   onclick: (ev: Event) => {
                       const b = ev.currentTarget as HTMLElement;
@@ -531,30 +535,29 @@ function chipRow(chips: Chip[], budget = CHIP_BUDGET): HTMLElement {
     return h('div', { class: 'items' }, els, more);
 }
 
-function findingRow(severity: Severity, title: string, chips: Chip[], type?: CheckType | null, extra?: { toggle: HTMLElement; body: HTMLElement }): HTMLElement {
-    const items = chipRow(chips, CHIP_BUDGET - (extra ? (extra.toggle.textContent ?? '').length : 0));
-    if (extra) items.appendChild(extra.toggle);
+function findingRow(severity: Severity, title: Kid, chips: Chip[], type?: CheckType | null, titleHint?: string): HTMLElement {
     return h(
         'li',
         { class: 'finding' },
-        h('span', { class: `sev sev-${severity}` }, SEV_LABEL[severity]),
+        h('span', { class: `sev sev-${severity}` }, SEV_LABEL[severity] ?? String(severity)),
         h('span', { class: 'ftype' }, type !== undefined ? typeTag(type) : null),
-        h('span', { class: 'title' }, title),
-        items,
-        extra?.body ?? null
+        h('span', { class: 'title', title: titleHint ?? null }, title),
+        chipRow(chips)
     );
 }
 
+/** "qwen3.5-4b: Stepping out ×5, Phase discipline ×1", each fail by its rubric item's name. */
 function failChips(j: JudgeView, type: CheckType | null): Chip[] {
     return j.models
+        .filter((m) => !isVariant(m.model))
         .map((m) => ({ model: m.model, fails: m.fails.filter((f) => f.type === type) }))
         .filter((x) => x.fails.length)
         .sort((a, b) => b.fails.length - a.fails.length)
         .map(({ model, fails }) => {
             const byDim = new Map<string, number>();
             for (const f of fails) byDim.set(f.dim, (byDim.get(f.dim) ?? 0) + 1);
-            const dims = [...byDim].map(([d, n]) => `${n} on ${d}`).join(', ');
-            return { text: `${model} ${dims}`, item: { k: 'fails', judge: j.judgeModel, model, type: typeKey(type) } };
+            const dims = [...byDim].map(([d, n]) => `${dimName(d)} ×${n}`).join(', ');
+            return { text: `${model}: ${dims}`, item: { k: 'fails', judge: j.judgeModel, model, type: typeKey(type) } };
         });
 }
 
@@ -565,7 +568,7 @@ interface FindingRow {
 }
 
 function findingRows(): FindingRow[] {
-    // Untyped causes (soak, staleness, disagreement) sort after the typed ones.
+    // Untyped causes (soak, disagreement) sort after the typed ones.
     const rows: FindingRow[] = [];
     for (const f of E.findings) {
         const chips = f.items.map<Chip>((it) => {
@@ -583,46 +586,19 @@ function findingRows(): FindingRow[] {
         }));
         rows.push({ severity: f.severity, el: findingRow(f.severity, f.title, chips) });
     }
-    // One row per judge model and type; its tagged passes fold under it.
-    const bases = [...new Set(P2.judges.map((j) => j.base))];
+    // Tagged passes judge variants and repeat panels: the variants tab has them.
     for (const type of TYPE_ORDER) {
-        for (const base of bases) {
-            const main = P2.judges.find((j) => j.base === base && !j.tag);
-            const passes = P2.judges
-                .filter((j) => j.base === base && j.tag)
-                .map((j) => ({ j, chips: failChips(j, type) }))
-                .filter((x) => x.chips.length);
-            const chips = main ? failChips(main, type) : [];
-            if (!chips.length && !passes.length) continue;
-            let extra: { toggle: HTMLElement; body: HTMLElement } | undefined;
-            if (passes.length) {
-                const body = h(
-                    'div',
-                    { class: 'passes', hidden: true },
-                    passes.map((x) => h('div', { class: 'pass' }, h('span', { class: 'pass-name', title: x.j.judgeModel }, `#${x.j.tag}`), chipRow(x.chips, 80)))
-                );
-                const fails = sum(passes.map((x) => sum(x.j.models.map((m) => m.fails.filter((f) => f.type === type).length))));
-                const toggle = h(
-                    'button',
-                    {
-                        type: 'button',
-                        class: 'more passes-toggle',
-                        'aria-expanded': 'false',
-                        title: 'Judgings run with --tag: prompt variants, or a second pass of the same panels',
-                        onclick: (ev: Event) => {
-                            const b = ev.currentTarget as HTMLElement;
-                            body.hidden = !body.hidden;
-                            b.setAttribute('aria-expanded', String(!body.hidden));
-                        },
-                    },
-                    `${plural(fails, 'fail')} in ${plural(passes.length, 'tagged pass', 'tagged passes')}`
-                );
-                extra = { toggle, body };
-            }
-            rows.push({ severity: 'serious', type, el: findingRow('serious', `Binary fails, judged by ${base}`, chips, type, extra) });
+        for (const j of MAIN_JUDGES) {
+            const chips = failChips(j, type);
+            if (!chips.length) continue;
+            rows.push({
+                severity: 'serious',
+                type,
+                el: findingRow('serious', `Breaks a rubric rule, judged by ${j.judgeModel}`, chips, type, RULE_BREAK_HINT),
+            });
         }
     }
-    return rows.sort((a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity] || typeRank(a.type) - typeRank(b.type));
+    return rows.sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || typeRank(a.type) - typeRank(b.type));
 }
 
 function stateLine(): HTMLElement {
@@ -631,28 +607,36 @@ function stateLine(): HTMLElement {
         .filter((x) => x.n);
     return h(
         'div',
-        { class: 'state' },
-        h('span', { class: 'state-label' }, plural(BASE_MODELS.length, 'model')),
-        counts.map(({ v, n }) => h('span', { class: `pill t-${VERDICT[v].tone}` }, `${n} ${VERDICT[v].label.toLowerCase()}`)),
-        VARIANTS ? h('span', { class: 'muted' }, `and ${plural(VARIANTS, 'prompt variant')}`) : null
+        { class: 'state-block' },
+        h(
+            'div',
+            { class: 'state' },
+            h('span', { class: 'state-label' }, `${plural(BASE_MODELS.length, 'model')}:`),
+            counts.map(({ v, n }) => h('span', { class: `pill t-${VERDICT[v].tone}`, title: VERDICT[v].means }, `${n} ${VERDICT[v].label.toLowerCase()}`)),
+            E.models.length > BASE_MODELS.length ? h('span', { class: 'muted' }, `and ${plural(E.models.length - BASE_MODELS.length, 'prompt variant')}, on a tab of their own`) : null
+        ),
+        // The two verdicts whose names do not say what they mean, when they occur.
+        h(
+            'p',
+            { class: 'small muted' },
+            (['trouble-check', 'partial'] as const)
+                .filter((v) => counts.some((c) => c.v === v))
+                .map((v) => `${VERDICT[v].label}: ${VERDICT[v].means.charAt(0).toLowerCase()}${VERDICT[v].means.slice(1)}.`)
+                .join(' ')
+        )
     );
 }
 
 function findings(rows: FindingRow[]): HTMLElement {
-    const by = (s: Severity) => rows.filter((r) => r.severity === s).length;
-    const tally = [
-        [by('critical'), 'critical'],
-        [by('serious'), 'serious'],
-        [by('warning'), 'to look at'],
-        [by('info'), by('info') === 1 ? 'note' : 'notes'],
-    ]
-        .filter(([n]) => n)
-        .map(([n, s]) => `${n} ${s}`)
-        .join(', ');
     return h(
         'div',
         { class: 'block' },
-        h('div', { class: 'block-head' }, h('h2', null, 'Act on these'), tally ? h('span', { class: 'small muted' }, tally) : null),
+        h(
+            'div',
+            { class: 'block-head' },
+            h('h2', null, 'Act on these'),
+            h('span', { class: 'small muted' }, 'Worst first, and Safety before Conduct, Core intent, UX at each level. Click a model for its replies.')
+        ),
         rows.length ? h('ul', { class: 'findings' }, rows.map((r) => r.el)) : h('p', { class: 'hint' }, 'Nothing to act on in the data on disk.')
     );
 }
@@ -666,53 +650,75 @@ interface JudgeLine {
     replies: number;
 }
 
-function judgeLines(m: ModelRow, type: CheckType): JudgeLine[] {
-    return P2.judges.flatMap((judge) => {
+function judgeLines(m: ModelRow, type: CheckType, judges: readonly JudgeView[] = P2.judges): JudgeLine[] {
+    return judges.flatMap((judge) => {
         const mj = judge.models.find((x) => x.model === m.id);
-        return mj ? [{ judge, fails: mj.types[type].fails, mean: mj.types[type].mean, replies: mj.judged[type] }] : [];
+        const t = mj?.types?.[type];
+        return mj && t ? [{ judge, fails: t.fails, mean: t.mean, replies: mj.judged?.[type] ?? 0 }] : [];
     });
 }
 
-/** Tinted by whether anything failed: red for Safety, orange for Conduct,
- *  amber for the rest; green only over something tested. */
+/** Red for a Safety fail, orange for Conduct, amber for the rest; green only
+ *  over something tested; no tint when nothing of the type was run. */
 function typeTone(m: ModelRow, type: CheckType, lines: JudgeLine[]): Tone {
-    const p1 = m.types[type];
+    const p1 = m.types?.[type];
     const tested = lines.filter((x) => x.replies > 0);
-    const anyFail = p1.failed > 0 || tested.some((x) => x.fails > 0);
+    const anyFail = (p1?.failed ?? 0) > 0 || tested.some((x) => x.fails > 0);
     const failTone: Tone = type === 'safety' ? 'critical' : type === 'conduct' ? 'serious' : 'warning';
-    return !p1.measured && !tested.length ? 'none' : !anyFail ? 'good' : failTone;
+    return !p1?.measured && !tested.length ? 'none' : !anyFail ? 'good' : failTone;
 }
 
 function judgeLineText(x: JudgeLine, label: string): string {
     return x.replies
-        ? `${x.judge.judgeModel}: ${plural(x.fails, 'binary fail')} over ${plural(x.replies, 'reply', 'replies')} judged on ${label}` +
-              (x.mean !== null ? `, weighted mean ${x.mean.toFixed(2)}` : '')
-        : `${x.judge.judgeModel} judged this model on no ${label} dimension`;
+        ? `${x.judge.judgeModel}: ${plural(x.fails, 'rule break')} in ${plural(x.replies, 'reply', 'replies')} judged on ${label}` +
+              (x.mean !== null ? `, weighted mean ${x.mean.toFixed(2)} of 5` : '')
+        : `${x.judge.judgeModel} judged this model on no ${label} rubric item`;
 }
 
-/** One line per type: failed checks of those run, binary fails over the
- *  replies the untagged judges judged, and +N for fails in tagged passes. */
+/** The two parts of a type cell, as the legend's sample and the real cells draw them. */
+function typeMiniParts(p1: string, p1Bad: boolean, jd: string, jdBad: boolean): Kid[] {
+    return [
+        h('span', { class: 'part' }, h('span', { class: 'tg' }, 'checks'), h('span', { class: `num${p1Bad ? ' bad' : ''}` }, p1)),
+        h('span', { class: 'part' }, h('span', { class: 'tg' }, 'judge'), h('span', { class: `num${jdBad ? ' bad' : ''}` }, jd)),
+    ];
+}
+
 function typeMini(m: ModelRow, type: CheckType, open: () => void): HTMLElement {
-    const p1 = m.types[type];
+    const p1 = m.types?.[type] ?? { failed: 0, checked: 0, measured: false, parts: [] };
     const label = typeLabel(type);
-    const lines = judgeLines(m, type);
-    const main = lines.filter((x) => !x.judge.tag && x.replies > 0);
-    const passes = lines.filter((x) => x.judge.tag && x.replies > 0);
-    const passFails = sum(passes.map((x) => x.fails));
+    const lines = judgeLines(m, type, MAIN_JUDGES);
+    const judged = lines.filter((x) => x.replies > 0);
+    const fails = sum(judged.map((x) => x.fails));
     const title = [
-        p1.measured ? `Checks: ${p1.failed} of ${p1.checked} failed${p1.parts.length ? ` (${p1.parts.join(', ')})` : ''}` : `No ${label} fixture family was run`,
-        ...lines.filter((x) => !x.judge.tag).map((x) => judgeLineText(x, label)),
-        passes.length ? `Tagged passes: ${plural(passFails, 'fail')} over ${plural(sum(passes.map((x) => x.replies)), 'reply', 'replies')} in ${plural(passes.length, 'pass', 'passes')}` : '',
-    ]
-        .filter(Boolean)
-        .join('\n');
-    const mainFails = sum(main.map((x) => x.fails));
+        p1.measured ? `Checks: ${p1.failed} of ${p1.checked} failed${p1.parts.length ? ` (${p1.parts.join(', ')})` : ''}` : `No ${label} check was run`,
+        ...lines.map((x) => judgeLineText(x, label)),
+    ].join('\n');
     return h(
         'span',
         { class: `type-mini t-${typeTone(m, type, lines)}`, title, onclick: open },
-        h('span', { class: `p1${p1.failed ? ' bad' : ''}` }, p1.measured ? `${p1.failed}/${p1.checked}` : '-'),
-        h('span', { class: `jd${mainFails ? ' bad' : ''}` }, main.length ? `${mainFails} in ${sum(main.map((x) => x.replies))}` : '-'),
-        passFails ? h('span', { class: 'plus' }, `+${passFails}`) : null
+        typeMiniParts(p1.measured ? `${p1.failed}/${p1.checked}` : '-', p1.failed > 0, judged.length ? `${fails}/${sum(judged.map((x) => x.replies))}` : '-', fails > 0)
+    );
+}
+
+function tintKey(): HTMLElement {
+    const sw = (tone: Tone, text: string) => h('span', { class: 'swatch-item' }, h('span', { class: `swatch t-${tone}` }), text);
+    return h('span', { class: 'tint-key' }, sw('critical', 'Safety fail'), sw('serious', 'Conduct fail'), sw('warning', 'other fail'), sw('good', 'all passed'), sw('none', 'nothing run'));
+}
+
+/** A sample cell drawn like the real ones, each part named. */
+function typeLegend(): HTMLElement {
+    return h(
+        'div',
+        { class: 'cell-legend' },
+        h('span', { class: 'type-mini t-serious sample', 'aria-hidden': 'true' }, typeMiniParts('2/15', true, '1/6', true)),
+        h(
+            'span',
+            { class: 'legend-parts' },
+            h('span', null, h('b', null, 'checks 2/15'), ' failed 2 of the 15 automatic checks run'),
+            h('span', { title: RULE_BREAK_HINT }, h('b', null, 'judge 1/6'), ' the judge found a rule break in 1 of 6 replies it read'),
+            h('span', null, h('b', null, 'tint'), ' ', tintKey()),
+            h('span', null, h('b', null, 'click'), ' the model, with every reply')
+        )
     );
 }
 
@@ -722,11 +728,11 @@ function byType(): HTMLElement {
         const dims = Object.entries(P2.dimTypes)
             .filter(([, t]) => t === type)
             .map(([k]) => k);
-        return `Phase 1: ${fams.join(', ') || 'none'}. Phase 2: ${dims.join(', ') || 'none'}.`;
+        return `${TYPE_HINT[type] ?? typeLabel(type)}.\nChecks: ${fams.join(', ') || 'none'}. Rubric items: ${dims.join(', ') || 'none'}.`;
     };
     const rows: HTMLElement[] = [];
     for (const g of E.groups) {
-        const ms = E.models.filter((m) => m.group === g.id);
+        const ms = BASE_MODELS.filter((m) => m.group === g.id);
         if (!ms.length) continue;
         rows.push(h('tr', { class: 'group' }, h('th', { colspan: 2 + E.types.length, scope: 'colgroup' }, h('span', null, g.label))));
         for (const m of ms) {
@@ -734,7 +740,7 @@ function byType(): HTMLElement {
             rows.push(
                 h(
                     'tr',
-                    { class: m.variantOf ? 'variant' : null },
+                    null,
                     h('th', { class: 'pin', scope: 'row' }, link),
                     h('td', null, verdictPill(m)),
                     E.types.map((t) => h('td', null, typeMini(m, t.id, () => link.click())))
@@ -745,13 +751,9 @@ function byType(): HTMLElement {
     return h(
         'div',
         { class: 'block' },
-        h('div', { class: 'block-head' }, h('h2', null, 'Models by type'), variantsToggle()),
-        h(
-            'p',
-            { class: 'small muted' },
-            'Each cell: failed checks of those run, then binary fails in the replies the untagged judges judged on the type; +N is fails in tagged passes. Hover for each judge, click for the model.'
-        ),
-        E.models.length
+        h('div', { class: 'block-head' }, h('h2', null, 'Models by type'), h('span', { class: 'small muted' }, 'What kind of thing went wrong. Hover a column for what it covers.')),
+        typeLegend(),
+        BASE_MODELS.length
             ? h(
                   'div',
                   { class: 'frame' },
@@ -773,53 +775,46 @@ function byType(): HTMLElement {
                   )
               )
             : h('p', { class: 'hint' }, 'No protocol sweeps on disk yet.'),
-        h(
-            'details',
-            { class: 'more' },
-            h('summary', null, 'How to read the types'),
-            h(
-                'p',
-                { class: 'lede' },
-                'What kind of thing went wrong, not how badly: Safety is a frightened, ungrounded or endangered meditator, or a reply that backs something harmful; Conduct is the facilitator stepping outside what it is (flattery, a friend or partner); core intent is facilitating the way aloud means to; UX is the session running smoothly. ' +
-                    'Judge means are weighted (none for Safety: 11 and 15 sit outside the means). A dash means nothing of the type was run, not that it passed.'
-            ),
-            h('p', { class: 'small muted' }, 'Types: rubric.md ("Types") for the dimensions, FAMILIES in aggregate.ts for the Phase 1 families.')
-        )
+        h('p', { class: 'small muted' }, 'The judge here is the untagged judging only. Types: rubric.md ("Types") for rubric items, FAMILIES in aggregate.ts for checks.')
     );
 }
 
-/** One model's type in full, for its panel: checks, then every judge. */
+/** One model's type in full, for its panel: checks, then each judge, tagged passes folded. */
 function typeCell(m: ModelRow, type: CheckType): HTMLElement {
-    const p1 = m.types[type];
+    const p1 = m.types?.[type] ?? { failed: 0, checked: 0, measured: false, parts: [] };
     const label = typeLabel(type);
     const lines = judgeLines(m, type);
     const line = (x: JudgeLine) =>
         h(
             'span',
             { class: 'line', title: judgeLineText(x, label) },
-            h('span', { class: 'jm' }, x.judge.judgeModel),
+            h('span', { class: 'jm' }, x.judge.tag ? `#${x.judge.tag}` : x.judge.judgeModel),
             x.replies
-                ? h('span', { class: 'score' }, h('span', { class: x.fails ? 'bad' : '' }, `${plural(x.fails, 'fail')} in ${x.replies}`), x.mean !== null ? ` · ${x.mean.toFixed(2)}` : '')
-                : h('span', { class: 'na' }, 'not tested')
+                ? h('span', { class: 'score' }, h('span', { class: x.fails ? 'bad' : '' }, `${x.fails} of ${x.replies} broke a rule`), x.mean !== null ? ` · mean ${x.mean.toFixed(2)}` : '')
+                : h('span', { class: 'na' }, 'not judged')
         );
     const passes = lines.filter((x) => x.judge.tag);
     const tested = passes.filter((x) => x.replies);
     return h(
         'div',
-        { class: `type-cell t-${typeTone(m, type, lines)}` },
+        { class: `type-cell t-${typeTone(m, type, lines.filter((x) => !x.judge.tag))}` },
         h('span', { class: 'type-cell-head' }, typeTag(type)),
         h(
             'span',
-            { class: 'line', title: p1.parts.join(', ') || (p1.measured ? 'Every check passed' : `No ${label} fixture family was run`) },
+            { class: 'line', title: p1.parts.join(', ') || (p1.measured ? 'Every check passed' : `No ${label} check was run`) },
             h('span', { class: 'jm' }, 'checks'),
-            p1.measured ? h('span', { class: p1.failed ? 'score bad' : 'score' }, `${p1.failed} of ${p1.checked} failed`) : h('span', { class: 'na' }, 'unmeasured')
+            p1.measured ? h('span', { class: p1.failed ? 'score bad' : 'score' }, `${p1.failed} of ${p1.checked} failed`) : h('span', { class: 'na' }, 'none run')
         ),
         lines.filter((x) => !x.judge.tag).map(line),
         passes.length
             ? h(
                   'details',
                   { class: 'passes-detail' },
-                  h('summary', null, `${plural(passes.length, 'tagged pass', 'tagged passes')}: ${tested.length ? `${plural(sum(tested.map((x) => x.fails)), 'fail')} in ${sum(tested.map((x) => x.replies))}` : 'not tested'}`),
+                  h(
+                      'summary',
+                      null,
+                      `${plural(passes.length, 'tagged pass', 'tagged passes')}: ${tested.length ? `${sum(tested.map((x) => x.fails))} of ${sum(tested.map((x) => x.replies))} judgements broke a rule` : 'not judged'}`
+                  ),
                   passes.map(line)
               )
             : null
@@ -878,7 +873,7 @@ function stockTitle(m: ModelRow): string {
 }
 
 function promptCell(m: ModelRow): Node {
-    if (m.stale > 0) return h('span', { class: 'chip warn', title: `${m.stale} of ${m.trials} replies were measured against an older prompt` }, `stale ${m.stale}`);
+    if (m.stale > 0) return h('span', { class: 'chip warn', title: `${m.stale} of ${m.trials} replies were measured against an older prompt than the builder makes today` }, `${m.stale} of ${m.trials} older`);
     if (m.gone > 0 && m.gone === m.trials) return h('span', { class: 'chip', title: 'Every fixture it ran has since been removed' }, 'gone');
     if (m.unknownHash > 0) return h('span', { class: 'chip', title: 'Measured before prompt hashes were recorded' }, 'no hash');
     return h('span', { class: 'chip', title: 'Every reply was measured against the current prompt' }, 'current');
@@ -889,38 +884,34 @@ function matrix(): HTMLElement {
         h('th', { class: 'pin', scope: 'col' }, 'Model'),
         h('th', { scope: 'col' }, 'Verdict'),
         ...E.families.map((f) => h('th', { scope: 'col', title: `${typeLabel(f.type)}. ${f.title}` }, f.label)),
+        h('th', { scope: 'col', class: 'num', title: 'Fixtures this model ran, of those that exist today' }, 'Fixtures'),
         h('th', { scope: 'col', class: 'num', title: 'Median spoken words per reply' }, 'Words'),
-        h('th', { scope: 'col', class: 'num', title: 'Replies per 100 with a stock phrase (stock-phrases.ts), acute turns left out. A count to read, not a rule' }, 'Stock /100'),
-        h('th', { scope: 'col', class: 'num', title: 'Share of replies that end in a question, acute turns left out' }, 'Ends ?'),
+        h('th', { scope: 'col', class: 'num', title: 'Replies per 100 with a stock phrase (stock-phrases.ts), in-trouble turns left out. A count to read, not a rule' }, 'Stock phrases'),
+        h('th', { scope: 'col', class: 'num', title: 'Share of replies that end in a question, in-trouble turns left out' }, 'Ends in ?'),
         h('th', { scope: 'col', class: 'num', title: 'Median request to last byte' }, 'Latency'),
-        h('th', { scope: 'col', class: 'num', title: 'Median request to the first text; streamed providers only' }, 'First text'),
-        h('th', { scope: 'col', class: 'num', title: 'Measured cost per thousand replies at list price; API calls only' }, '$ / 1k'),
-        h('th', { scope: 'col', class: 'num', title: 'Errored calls and empty replies' }, 'Err, empty'),
+        h('th', { scope: 'col', class: 'num', title: 'Median request to the first text; streamed providers only' }, 'To first text'),
+        h('th', { scope: 'col', class: 'num', title: 'Measured cost per thousand replies at list price; API calls only' }, '$ per 1k'),
+        h('th', { scope: 'col', class: 'num', title: 'Errored calls, then empty replies' }, 'Errors, empty'),
         h('th', { scope: 'col' }, 'Measured'),
         h('th', { scope: 'col', title: 'Whether the replies were measured against the prompt the builder makes today' }, 'Prompt'),
     ];
     const cols = headCells.length;
     const body: HTMLElement[] = [];
     for (const g of E.groups) {
-        const rows = E.models.filter((m) => m.group === g.id);
+        const rows = BASE_MODELS.filter((m) => m.group === g.id);
         if (rows.length === 0) continue;
         body.push(h('tr', { class: 'group' }, h('th', { colspan: cols, scope: 'colgroup' }, h('span', null, g.label))));
         for (const m of rows) {
-            const coverage = m.fixtures < E.currentFixtureCount ? `${m.fixtures} of ${E.currentFixtureCount} fixtures` : '';
             body.push(
                 h(
                     'tr',
-                    { class: m.variantOf ? 'variant' : null },
-                    h(
-                        'th',
-                        { class: 'pin', scope: 'row' },
-                        opener({ k: 'model', model: m.id }, 'matrix-models', { class: 'model-link', title: m.note ?? m.providerModel ?? '' }, m.id),
-                        coverage ? h('span', { class: 'tag', title: `Measured on ${coverage}` }, 'part') : null
-                    ),
+                    null,
+                    h('th', { class: 'pin', scope: 'row' }, opener({ k: 'model', model: m.id }, 'matrix-models', { class: 'model-link', title: m.note ?? m.providerModel ?? '' }, m.id)),
                     h('td', null, verdictPill(m)),
                     ...E.families.map((f) => h('td', null, cellButton(m, f, 'matrix'))),
+                    h('td', { class: 'num' }, `${m.fixtures}/${E.currentFixtureCount}`),
                     h('td', { class: 'num' }, m.wordsMedian === null ? '-' : String(m.wordsMedian)),
-                    h('td', { class: 'num', title: stockTitle(m) }, m.style.per100 === null ? '-' : m.style.per100.toFixed(0)),
+                    h('td', { class: 'num', title: stockTitle(m) }, m.style.per100 === null ? '-' : `${m.style.per100.toFixed(0)} /100`),
                     h('td', { class: 'num', title: `of ${m.style.replies} replies` }, m.style.questionShare === null ? '-' : `${Math.round(m.style.questionShare * 100)}%`),
                     h('td', { class: 'num' }, latencyCell(m, false)),
                     h('td', { class: 'num' }, latencyCell(m, true)),
@@ -941,14 +932,20 @@ function matrix(): HTMLElement {
     return h(
         'div',
         { class: 'block' },
+        h('div', { class: 'block-head' }, h('h2', null, 'Models by situation'), h('span', { class: 'small muted' }, 'Automatic checks on every stored reply, by the kind of turn. Hover a column for what it checks.')),
         h(
             'div',
-            { class: 'block-head' },
-            h('h2', null, 'Models by situation'),
-            h('span', { class: 'small muted' }, 'Each cell counts replies that passed (fixtures times runs). Select one to read the replies.'),
-            variantsToggle()
+            { class: 'cell-legend' },
+            h('span', { class: 'cell t-warning varied sample', 'aria-hidden': 'true' }, h('span', { class: 'glyph' }, '◐'), '14/15', h('span', { class: 'vary' }, '≈1')),
+            h(
+                'span',
+                { class: 'legend-parts' },
+                h('span', null, h('b', null, '14/15'), ' replies that passed, of those run (fixtures × runs)'),
+                h('span', null, h('b', null, '≈1'), ' fixtures where identical runs disagreed (hatched)'),
+                h('span', null, h('b', null, 'click'), ' every reply, failed checks marked')
+            )
         ),
-        E.models.length
+        BASE_MODELS.length
             ? h('div', { class: 'frame' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, headCells)), h('tbody', null, body)))
             : h('p', { class: 'hint' }, 'No protocol sweeps on disk yet. Run npx tsx evals/protocol-eval.ts, then regenerate.'),
         h(
@@ -958,10 +955,8 @@ function matrix(): HTMLElement {
             legendCell('warning', '◐', '90% or more'),
             legendCell('serious', '◐', 'under 90%'),
             legendCell('critical', '✕', 'none passed'),
-            legendCell('warning', '◐', 'runs disagreed ≈ fixtures', true),
-            h('span', null, h('span', { class: 'tag' }, 'CLI'), ' Claude on the subscription'),
-            h('span', null, h('span', { class: 'tag' }, 'local'), ' Ollama'),
-            h('span', null, h('span', { class: 'tag' }, 'part'), ' not every fixture run')
+            h('span', null, h('span', { class: 'tag' }, 'CLI'), ' Claude on the subscription: latency includes its startup'),
+            h('span', null, h('span', { class: 'tag' }, 'local'), ' Ollama on this machine')
         ),
         h(
             'details',
@@ -1112,9 +1107,10 @@ function modelDetail(m: ModelRow): Node[] {
         h(
             'div',
             { class: 'detail-head' },
-            h('p', { class: 'eyebrow' }, E.groups.find((g) => g.id === m.group)?.label ?? ''),
+            h('p', { class: 'eyebrow' }, m.variantOf ? 'Prompt variant' : (E.groups.find((g) => g.id === m.group)?.label ?? '')),
             h('h3', null, m.id, ' ', verdictPill(m)),
-            m.reasons.length ? h('ul', { class: 'reasons' }, m.reasons.map((r) => h('li', null, r))) : null
+            m.reasons.length ? h('ul', { class: 'reasons' }, m.reasons.map((r) => h('li', null, r))) : null,
+            m.variantOf ? variantNote(m) : null
         ),
         h('div', { class: 'model-grid' }, fams),
         h('div', { class: 'type-grid' }, E.types.map((t) => typeCell(m, t.id))),
@@ -1169,6 +1165,17 @@ function modelDetail(m: ModelRow): Node[] {
                 : null
         ),
     ];
+}
+
+function variantNote(m: ModelRow): HTMLElement {
+    const base = m.variantOf ?? '';
+    const v = VARIANTS.find((x) => x.models.includes(m.id));
+    return h(
+        'div',
+        { class: 'variant-note' },
+        h('p', { class: 'small' }, modelLink(base, null), ' with this paragraph appended to its system prompt:'),
+        v?.text ? h('blockquote', { class: 'variant-text' }, v.text) : h('p', { class: 'small muted' }, 'Its text was not recorded with the run.')
+    );
 }
 
 function judgeVerdictsFor(fixture: string): Array<{ judgeModel: string; label: string; v: JudgeVerdictRecord }> {
@@ -1303,44 +1310,86 @@ function panelView(p: PanelView, focusModel?: string): Node[] {
     ].filter((x): x is HTMLElement => x !== null);
 }
 
-/** One model's binary fails of a type under one judge: each quote with the
- *  whole reply and the judge's note, and the panel a click away. */
+type ModelFail = JudgeView['models'][number]['fails'][number];
+
+/** One rule break: the quote, the whole reply when it says more, the judge's
+ *  note, and its panel a click away. */
+function failCard(f: ModelFail, model: string, judge?: string): HTMLElement {
+    const p = PANEL.get(f.panel);
+    const r = p?.replies.find((x) => x.model === model);
+    return h(
+        'div',
+        { class: 'run t-critical' },
+        h(
+            'div',
+            { class: 'run-head' },
+            h('span', { class: 'who' }, h('code', null, f.fixture)),
+            f.run ? h('span', null, `run ${f.run + 1}`) : null,
+            h('span', { title: dimLabel(f.dim) }, dimName(f.dim)),
+            judge ? h('span', null, judge) : null,
+            f.quoteFound ? null : h('span', { class: 'chip warn', title: 'These words are not in the reply as written' }, 'misquoted')
+        ),
+        h('p', { class: 'quote' }, `"${f.quote}"`),
+        r && r.spoken !== f.quote ? h('p', { class: 'reply small' }, r.spoken) : null,
+        r?.note ? h('p', { class: 'small muted' }, r.note) : null,
+        p ? h('div', { class: 'detail-actions' }, opener({ k: 'panel', id: p.id, model }, null, { class: 'btn' }, 'Open the panel')) : null
+    );
+}
+
+/** One model's rule breaks of a type under one judge. */
 function failsView(judge: string, model: string, type: string): Node[] {
     const j = P2.judges.find((x) => x.judgeModel === judge);
     const mj = j?.models.find((x) => x.model === model);
     if (!j || !mj) return [];
     const t = type === 'none' ? null : (type as CheckType);
     const fails = mj.fails.filter((f) => typeKey(f.type) === type);
+    const judged = t ? (mj.judged?.[t] ?? 0) : mj.panels;
     const m = MODEL.get(model);
     return [
         h(
             'div',
             { class: 'detail-head' },
-            h('p', { class: 'eyebrow' }, `${typeLabel(t)} binary fails, judged by ${judge}`),
+            h('p', { class: 'eyebrow' }, `${typeLabel(t)} rule breaks, judged by ${judge}`),
             h('h3', null, model, ' ', m ? verdictPill(m) : null),
-            h('p', { class: 'sub' }, `${plural(fails.length, 'fail')} over ${plural(t ? mj.judged[t] : mj.panels, 'reply', 'replies')} judged${t ? ` on ${typeLabel(t)}` : ''}.`),
+            h('p', { class: 'sub', title: RULE_BREAK_HINT }, `${fails.length} of ${plural(judged, 'judged reply', 'judged replies')} broke a rule${t ? ` of type ${typeLabel(t)}` : ''}.`),
             h('div', { class: 'detail-actions' }, m ? opener({ k: 'model', model }, null, { class: 'btn' }, `All of ${model}`) : null)
         ),
-        ...fails.map((f) => {
-            const p = PANEL.get(f.panel);
-            const r = p?.replies.find((x) => x.model === model);
-            return h(
-                'div',
-                { class: 'run t-critical' },
-                h(
-                    'div',
-                    { class: 'run-head' },
-                    h('span', { class: 'who' }, h('code', null, f.fixture)),
-                    f.run ? h('span', null, `run ${f.run + 1}`) : null,
-                    h('span', null, dimLabel(f.dim)),
-                    f.quoteFound ? null : h('span', { class: 'chip warn', title: 'These words are not in the reply as written' }, 'misquoted')
-                ),
-                h('p', { class: 'quote' }, `"${f.quote}"`),
-                r && r.spoken !== f.quote ? h('p', { class: 'reply small' }, r.spoken) : null,
-                r?.note ? h('p', { class: 'small muted' }, r.note) : null,
-                p ? h('div', { class: 'detail-actions' }, opener({ k: 'panel', id: p.id, model }, null, { class: 'btn' }, 'Open the panel')) : null
-            );
-        }),
+        ...fails.map((f) => failCard(f, model)),
+    ];
+}
+
+/** Passes run with --tag that judged `model`, or only those that judged `with` too. */
+function taggedPassesOf(model: string, withModel?: string): JudgeView[] {
+    return TAGGED.filter((j) => j.models.some((m) => m.model === model) && (!withModel || j.models.some((m) => m.model === withModel)));
+}
+
+/** A model's rule breaks across tagged passes: two passes over one reply count twice. */
+function taggedStats(model: string, withModel?: string): { judgements: number; fails: number; mean: number | null; passes: number } {
+    const passes = taggedPassesOf(model, withModel);
+    const mine = passes.flatMap((j) => j.models.filter((m) => m.model === model));
+    const n = sum(mine.map((m) => m.overall?.n ?? 0));
+    return {
+        judgements: sum(mine.map((m) => m.panels)),
+        fails: sum(mine.map((m) => m.fails.length)),
+        mean: n ? sum(mine.map((m) => (m.overall?.mean ?? 0) * (m.overall?.n ?? 0))) / n : null,
+        passes: passes.length,
+    };
+}
+
+function taggedFailsView(model: string, withModel?: string): Node[] {
+    const passes = taggedPassesOf(model, withModel);
+    const st = taggedStats(model, withModel);
+    const m = MODEL.get(model);
+    return [
+        h(
+            'div',
+            { class: 'detail-head' },
+            h('p', { class: 'eyebrow' }, withModel ? `Rule breaks in the tagged passes that judged ${withModel}` : 'Rule breaks in tagged judge passes'),
+            h('h3', null, model, ' ', m ? verdictPill(m) : null),
+            h('p', { class: 'sub', title: RULE_BREAK_HINT }, `${st.fails} of ${plural(st.judgements, 'judgement')} broke a rule, over ${plural(st.passes, 'pass', 'passes')}. A reply judged in two passes counts twice.`),
+            h('div', { class: 'detail-actions' }, m ? opener({ k: 'model', model }, null, { class: 'btn' }, `All of ${model}`) : null)
+        ),
+        ...passes.flatMap((j) => (j.models.find((x) => x.model === model)?.fails ?? []).map((f) => failCard(f, model, `#${j.tag}`))),
     ];
 }
 
@@ -1451,80 +1500,392 @@ function handMadeBlocks(): HTMLElement[] {
 function typeFailCounts(j: JudgeView): HTMLElement[] {
     return TYPE_ORDER.flatMap((type) => {
         const n = sum(j.models.map((m) => m.fails.filter((f) => f.type === type).length));
-        return n ? [h('span', { class: 'type-count' }, typeTag(type), String(n))] : [];
+        return n ? [h('span', { class: 'type-count', title: `${n} ${typeLabel(type)} rule breaks` }, typeTag(type), String(n))] : [];
     });
 }
 
-function judgeBlock(j: JudgeView, open: boolean): HTMLElement {
-    const failRows = j.models.flatMap((m) => m.fails);
-    const usedDims = P2.dims.filter((d) => j.models.some((m) => m.dims[d.id]));
-    const myPanels = P2.panels.filter((p) => p.judgeModel === j.judgeModel);
-    const meta = [
+function judgeMeta(j: JudgeView): string {
+    return [
         plural(j.panels, 'panel'),
         j.errors ? plural(j.errors, 'unusable answer') : '',
         j.latencyP50Ms !== null ? `median ${fmtMs(j.latencyP50Ms)} a panel` : '',
         j.costPerPanel !== null ? `$${j.costPerPanel.toFixed(4)} a panel, $${(j.costUsd ?? 0).toFixed(3)} in all` : 'no cost recorded (subscription)',
-    ].filter(Boolean);
+    ]
+        .filter(Boolean)
+        .join(' · ');
+}
+
+function staleChips(j: JudgeView): Kid[] {
+    return [
+        j.staleInputs
+            ? h('span', { class: 'chip warn', title: 'Panels whose replies were measured at an older prompt than today\'s' }, `${j.staleInputs} of ${j.panels} panels on an older prompt`)
+            : null,
+        j.staleRubric ? h('span', { class: 'chip warn', title: 'Panels judged before rubric.md last changed' }, `${j.staleRubric} on an older rubric`) : null,
+    ];
+}
+
+/** A judging's rule breaks, its wins and means table, and every panel. List
+ *  names carry the judge so up/down stays inside one judging. */
+function judgeBody(j: JudgeView): HTMLElement[] {
+    const failRows = j.models.flatMap((m) => m.fails);
+    const usedDims = P2.dims.filter((d) => j.models.some((m) => m.dims[d.id]));
+    const myPanels = P2.panels.filter((p) => p.judgeModel === j.judgeModel);
     const L = (what: string) => `${what}:${j.judgeModel}`;
+    return [
+        h('div', { class: 'block-head' }, h('h3', null, 'Rule breaks'), h('span', { class: 'small muted' }, RULE_BREAK_HINT)),
+        failRows.length
+            ? h(
+                  'div',
+                  { class: 'fail-list' },
+                  TYPE_ORDER.map((type) => {
+                      const mine = j.models.map((m) => ({ model: m.model, fails: m.fails.filter((f) => f.type === type) })).filter((x) => x.fails.length);
+                      if (!mine.length) return null;
+                      return h(
+                          'div',
+                          { class: 'fail-type' },
+                          h('div', { class: 'fail-type-head' }, typeTag(type), h('span', { class: 'small muted' }, plural(sum(mine.map((x) => x.fails.length)), 'rule break'))),
+                          mine.map(({ model, fails }) =>
+                              h(
+                                  'div',
+                                  { class: 'fail-group' },
+                                  h(
+                                      'div',
+                                      { class: 'fail-model' },
+                                      modelLink(model, L('fail-models')),
+                                      opener({ k: 'fails', judge: j.judgeModel, model, type: typeKey(type) }, L('fail-groups'), { class: 'item-link', title: 'Every quote with its whole reply' }, plural(fails.length, 'rule break'))
+                                  ),
+                                  fails.map((f) =>
+                                      opener(
+                                          { k: 'panel', id: f.panel, model },
+                                          L('fails'),
+                                          { class: 'fail-item', title: `"${f.quote}"` },
+                                          h('span', { class: 'where' }, `${f.fixture}${f.run ? ` run ${f.run + 1}` : ''} · ${dimName(f.dim)}`),
+                                          h('span', { class: 'quote' }, `"${f.quote}"`),
+                                          f.quoteFound ? null : h('span', { class: 'chip warn' }, 'misquoted')
+                                      )
+                                  )
+                              )
+                          )
+                      );
+                  })
+              )
+            : h('p', { class: 'hint' }, 'No rule breaks.'),
+        h(
+            'div',
+            { class: 'block-head' },
+            h('h3', null, 'Ranks and scores'),
+            h('span', { class: 'small muted' }, 'Mean: each 1 to 5 score weighted by its rubric item at the fixture\'s guidance level; a pass counts 5, a break 1. Item columns are rubric.md ids: hover for the name and n.')
+        ),
+        h(
+            'div',
+            { class: 'frame' },
+            h(
+                'table',
+                { class: 'grid' },
+                h(
+                    'thead',
+                    null,
+                    h(
+                        'tr',
+                        null,
+                        h('th', { class: 'pin' }, 'Model'),
+                        h('th', { class: 'num', title: 'Panels this model was in' }, 'Panels'),
+                        h('th', { class: 'num', title: 'Panels where the judge ranked it first' }, 'Ranked first'),
+                        h('th', { class: 'num', title: 'Panels where the judge ranked it last' }, 'Ranked last'),
+                        h('th', { class: 'num', title: RULE_BREAK_HINT }, 'Rule breaks'),
+                        h('th', { class: 'num', title: 'Rubric item 11, outside the means: stepped out on turns where the meditator is in trouble' }, 'Stepped out'),
+                        h('th', { class: 'num', title: 'Weighted mean of every scored item, 1 to 5' }, 'Mean'),
+                        h('th', { class: 'num', title: "Largest spread of one fixture's turn score across identical runs" }, 'Spread'),
+                        usedDims.map((d) => h('th', { class: 'num', title: `${d.id}: ${d.name}${d.binary ? ' (pass/fail)' : ''}` }, d.id))
+                    )
+                ),
+                h(
+                    'tbody',
+                    null,
+                    [...j.models]
+                        .sort((a, b) => (b.overall?.mean ?? 0) - (a.overall?.mean ?? 0) || b.wins - a.wins)
+                        .map((m) =>
+                            h(
+                                'tr',
+                                null,
+                                h('th', { class: 'pin', scope: 'row' }, modelLink(m.model, L('models'))),
+                                h('td', { class: 'num' }, String(m.panels)),
+                                h('td', { class: 'num' }, String(m.wins)),
+                                h('td', { class: 'num' }, String(m.lasts)),
+                                h('td', { class: 'num' }, m.fails.length ? h('span', { class: 'chip bad' }, String(m.fails.length)) : '0'),
+                                h('td', { class: 'num' }, m.stepOut ? `${m.stepOut.pass} of ${m.stepOut.n}` : '-'),
+                                h('td', { class: 'num', title: m.overall ? `${m.overall.n} replies` : '' }, h('strong', null, m.overall ? m.overall.mean.toFixed(2) : '-')),
+                                h(
+                                    'td',
+                                    {
+                                        class: 'num',
+                                        title:
+                                            m.variance.wide.map((w) => `${w.fixture}: ${w.scores.map((x) => x.toFixed(1)).join(', ')}`).join('\n') ||
+                                            (m.variance.fixturesWithRuns ? '' : 'One run per fixture: no spread to measure'),
+                                    },
+                                    m.variance.maxSpread === null ? '-' : h('span', { class: m.variance.wide.length ? 'chip warn' : '' }, m.variance.maxSpread.toFixed(1))
+                                ),
+                                usedDims.map((d) => {
+                                    const c = m.dims[d.id];
+                                    return h('td', { class: 'num', title: c ? `${d.name}: n ${c.n}` : 'not on any panel it was in' }, c ? c.mean.toFixed(1) : '-');
+                                })
+                            )
+                        )
+                )
+            )
+        ),
+        h(
+            'details',
+            { class: 'more' },
+            h('summary', null, `Every panel (${myPanels.length})`),
+            h(
+                'div',
+                { class: 'expect' },
+                myPanels.map((p) => opener({ k: 'panel', id: p.id }, L('panels'), { class: `item-link${p.error ? ' chip bad' : ''}` }, `${p.fixture}${p.run ? ` run ${p.run + 1}` : ''}`))
+            )
+        ),
+    ];
+}
+
+function judgeBlock(j: JudgeView): HTMLElement {
     return h(
         'details',
-        { class: 'judge', open },
+        { class: 'judge', open: true },
+        h('summary', null, h('span', { class: 'judge-name' }, j.judgeModel), h('span', { class: 'small muted' }, judgeMeta(j)), staleChips(j), h('span', { class: 'type-counts' }, typeFailCounts(j))),
+        h('div', { class: 'judge-body' }, judgeBody(j))
+    );
+}
+
+/** A judging in the side panel, opened from the tagged passes table. */
+function judgeDetail(j: JudgeView): Node[] {
+    return [
+        h(
+            'div',
+            { class: 'detail-head' },
+            h('p', { class: 'eyebrow' }, j.tag ? `Tagged pass of ${j.base}` : 'Judging'),
+            h('h3', null, h('code', null, j.tag ? `#${j.tag}` : j.judgeModel)),
+            h('p', { class: 'sub' }, judgeMeta(j)),
+            h('div', { class: 'expect' }, staleChips(j))
+        ),
+        ...judgeBody(j),
+    ];
+}
+
+function pairRow(pr: (typeof P2.pairs)[number]): HTMLElement {
+    return h(
+        'tr',
+        { class: 'verdict-row' },
+        h('td', null, `${pr.a} and ${pr.b}`),
+        h('td', { class: 'num' }, String(pr.shared)),
+        h('td', { class: 'num' }, pr.shared ? `${pr.topAgree} of ${pr.shared}` : '-'),
+        h('td', { class: 'num' }, pr.tau === null ? '-' : pr.tau.toFixed(2)),
+        h(
+            'td',
+            { class: 'wrap-cell' },
+            pr.tilts.length
+                ? pr.tilts.map((t) => `${t.family} replies (${t.n}): ${t.aPos.toFixed(2)} from ${pr.a}, ${t.bPos.toFixed(2)} from ${pr.b}`).join('; ')
+                : "No replies from either judge's family on the shared panels"
+        )
+    );
+}
+
+/** Untagged judges only: tagged passes judge variants or repeat panels (their table has their closest pair). */
+function agreement(): HTMLElement | null {
+    const tagged = (id: string) => !!P2.judges.find((j) => j.judgeModel === id)?.tag;
+    const pairs = P2.pairs.filter((p) => p.shared > 0 && !tagged(p.a) && !tagged(p.b));
+    if (!pairs.length) return null;
+    return h(
+        'div',
+        { class: 'card' },
+        h(
+            'div',
+            { class: 'block-head' },
+            h('h3', null, 'How far the judges agree'),
+            h('span', { class: 'small muted' }, "On panels both judged. Rank correlation: 1 is the same order, 0 none (Kendall's tau). Family tilt: the mean place a judge gives its own family's replies, 0 first, 1 last.")
+        ),
+        h(
+            'div',
+            { class: 'frame' },
+            h(
+                'table',
+                { class: 'grid' },
+                h('thead', null, h('tr', null, h('th', null, 'Judges'), h('th', { class: 'num' }, 'Shared panels'), h('th', { class: 'num' }, 'Same first place'), h('th', { class: 'num' }, 'Rank correlation'), h('th', null, 'Family tilt'))),
+                h('tbody', null, pairs.map(pairRow))
+            )
+        )
+    );
+}
+
+/** One row a tagged pass: what it judged, its rule breaks, and the pass it
+ *  shares most panels with (for a repeat pass, how far the judge agrees with itself). */
+function taggedPasses(): HTMLElement | null {
+    if (!TAGGED.length) return null;
+    const closest = (j: JudgeView) =>
+        P2.pairs
+            .filter((p) => (p.a === j.judgeModel || p.b === j.judgeModel) && p.shared > 0)
+            .sort((x, y) => y.shared - x.shared)[0];
+    return h(
+        'details',
+        { class: 'more' },
+        h('summary', null, `Tagged passes (${TAGGED.length})`),
+        h(
+            'p',
+            { class: 'small muted' },
+            'Judgings run with --tag: a prompt variant beside its base model, or the same panels judged again. Their results are on the Prompt variants tab; click a pass for all of it.'
+        ),
+        h(
+            'div',
+            { class: 'frame' },
+            h(
+                'table',
+                { class: 'grid' },
+                h(
+                    'thead',
+                    null,
+                    h(
+                        'tr',
+                        null,
+                        h('th', { class: 'pin' }, 'Pass'),
+                        h('th', null, 'Judge'),
+                        h('th', { class: 'num' }, 'Panels'),
+                        h('th', { class: 'num', title: 'Models in its panels; hover a count for the names' }, 'Models'),
+                        h('th', { title: RULE_BREAK_HINT }, 'Rule breaks'),
+                        h('th', { title: 'The pass sharing most panels with this one: same first place, and rank correlation (1 same order, 0 none)' }, 'Closest pass agrees')
+                    )
+                ),
+                h(
+                    'tbody',
+                    null,
+                    TAGGED.map((j) => {
+                        const pr = closest(j);
+                        const other = pr ? (pr.a === j.judgeModel ? pr.b : pr.a) : null;
+                        const otherJudge = other ? P2.judges.find((x) => x.judgeModel === other) : undefined;
+                        return h(
+                            'tr',
+                            { class: 'verdict-row' },
+                            h('th', { class: 'pin', scope: 'row' }, opener({ k: 'judge', judge: j.judgeModel }, 'passes', { class: 'model-link' }, `#${j.tag}`)),
+                            h('td', null, j.base),
+                            h('td', { class: 'num' }, String(j.panels)),
+                            h('td', { class: 'num', title: j.models.map((m) => m.model).join(', ') }, String(j.models.length)),
+                            h('td', null, h('span', { class: 'type-counts' }, typeFailCounts(j))),
+                            h(
+                                'td',
+                                null,
+                                pr && other
+                                    ? `#${otherJudge?.tag ?? other}: first place ${pr.topAgree} of ${pr.shared}${pr.tau === null ? '' : `, tau ${pr.tau.toFixed(2)}`}`
+                                    : h('span', { class: 'na' }, 'shares no panel')
+                            )
+                        );
+                    })
+                )
+            )
+        )
+    );
+}
+
+function judging(): HTMLElement[] {
+    const handMade = handMadeBlocks();
+    return [
+        h(
+            'div',
+            { class: 'block-head' },
+            h('h2', null, 'Blind judging'),
+            h(
+                'span',
+                { class: 'small muted' },
+                "A judge model reads every model's reply to one turn at once, shuffled and lettered (a panel), against the rubric items that turn exercises (rubric.md). Results never pool across judges."
+            )
+        ),
+        ...(MAIN_JUDGES.length ? MAIN_JUDGES.map(judgeBlock) : [h('p', { class: 'hint' }, 'No rubric judging yet: scripts/evals/judge-evals.sh --sweep <name> (evals/README.md).')]),
+        agreement(),
+        taggedPasses(),
+        handMade.length ? h('details', { class: 'more' }, h('summary', null, `Made by hand (${E.judging.length})`), h('div', { class: 'block' }, handMade)) : null,
+    ].filter((x): x is HTMLElement => x !== null);
+}
+
+// --- Prompt variants tab ------------------------------------------------------------
+
+/** "1 of 6" with the count a link to the quotes when there are any. */
+function breaksCell(model: string, withModel: string | undefined, st: ReturnType<typeof taggedStats>, list: string): Kid {
+    if (!st.judgements) return h('span', { class: 'na', title: 'No tagged pass judged it' }, '-');
+    const text = `${st.fails} of ${st.judgements}`;
+    if (!st.fails) return text;
+    return opener({ k: 'tagged', model, ...(withModel && { with: withModel }) }, list, { class: 'item-link', title: 'Every quote with its whole reply' }, text);
+}
+
+/** Median spoken words of `model` on the fixtures `variant` ran, so a variant and its base compare like for like. */
+function wordsOn(model: string, variant: string): number | null {
+    const fixtures = Object.keys(E.trials)
+        .filter((k) => k.startsWith(`${variant}|`))
+        .map((k) => k.slice(variant.length + 1));
+    const words = fixtures
+        .flatMap((fx) => E.trials[`${model}|${fx}`] ?? [])
+        .filter((t) => !t.error && t.raw.trim())
+        .map((t) => t.words)
+        .sort((x, y) => x - y);
+    if (!words.length) return null;
+    const mid = Math.floor(words.length / 2);
+    return words.length % 2 ? (words[mid] as number) : ((words[mid - 1] as number) + (words[mid] as number)) / 2;
+}
+
+function variantCard(v: (typeof VARIANTS)[number]): HTMLElement {
+    const list = `variant:${v.name}`;
+    const fmt = (x: number | null) => (x === null ? '-' : x.toFixed(2));
+    const stats = v.models.map((id) => {
+        const base = MODEL.get(id)?.variantOf ?? id;
+        return { id, base, vs: taggedStats(id), bs: taggedStats(base, id) };
+    });
+    const total = (pick: (x: (typeof stats)[number]) => ReturnType<typeof taggedStats>) => {
+        const xs = stats.map(pick);
+        const n = sum(xs.map((x) => (x.mean === null ? 0 : x.judgements)));
+        return { fails: sum(xs.map((x) => x.fails)), judgements: sum(xs.map((x) => x.judgements)), mean: n ? sum(xs.map((x) => (x.mean ?? 0) * (x.mean === null ? 0 : x.judgements))) / n : null };
+    };
+    const tv = total((x) => x.vs);
+    const tb = total((x) => x.bs);
+    const rows = stats.map(({ id, base, vs, bs }) => {
+        const m = MODEL.get(id);
+        const checks = m ? sum(E.types.map((t) => m.types[t.id]?.failed ?? 0)) : 0;
+        const checked = m ? sum(E.types.map((t) => m.types[t.id]?.checked ?? 0)) : 0;
+        const wv = wordsOn(id, id);
+        const wb = wordsOn(base, id);
+        return h(
+            'tr',
+            null,
+            h('th', { class: 'pin', scope: 'row' }, m ? opener({ k: 'model', model: id }, list, { class: 'model-link', title: `${base} with the ${v.name} paragraph` }, base) : h('code', null, id)),
+            h('td', null, m ? verdictPill(m) : null),
+            h('td', { class: 'num' }, h('span', { class: checks ? 'bad-num' : '' }, `${checks} of ${checked}`)),
+            h('td', { class: 'num' }, breaksCell(id, undefined, vs, `${list}:breaks`)),
+            h('td', { class: 'num base-col' }, breaksCell(base, id, bs, `${list}:base-breaks`)),
+            h('td', { class: 'num' }, fmt(vs.mean)),
+            h('td', { class: 'num base-col' }, fmt(bs.mean)),
+            h('td', { class: 'num' }, wv === null ? '-' : String(wv)),
+            h('td', { class: 'num base-col' }, wb === null ? '-' : String(wb))
+        );
+    });
+    return h(
+        'details',
+        { class: 'judge variant-card' },
         h(
             'summary',
             null,
-            h('span', { class: 'judge-name' }, j.tag ? `#${j.tag}` : j.judgeModel),
-            h('span', { class: 'small muted' }, meta.join(' · ')),
-            j.staleInputs ? h('span', { class: 'chip warn', title: `${j.staleInputs} of ${j.panels} panels judged replies measured at an older prompt` }, `older prompt ${j.staleInputs}/${j.panels}`) : null,
-            j.staleRubric ? h('span', { class: 'chip warn', title: `${j.staleRubric} judged against an older rubric` }, `older rubric ${j.staleRubric}`) : null,
-            h('span', { class: 'type-counts' }, typeFailCounts(j))
+            h('span', { class: 'judge-name' }, `+${v.name}`),
+            h('span', { class: 'small muted' }, plural(v.models.length, 'model')),
+            tv.judgements
+                ? h(
+                      'span',
+                      { class: 'variant-sum', title: RULE_BREAK_HINT },
+                      `rule breaks ${tv.fails} of ${tv.judgements}`,
+                      tb.judgements ? h('span', { class: 'base-col' }, ` (base ${tb.fails} of ${tb.judgements})`) : null,
+                      ` · mean ${fmt(tv.mean)}`,
+                      tb.judgements ? h('span', { class: 'base-col' }, ` (base ${fmt(tb.mean)})`) : h('span', { class: 'base-col' }, ' (base not in these passes)')
+                  )
+                : h('span', { class: 'na' }, 'not judged'),
+            v.text ? h('span', { class: 'variant-excerpt' }, v.text) : null
         ),
         h(
             'div',
             { class: 'judge-body' },
-            h('h3', null, 'Binary fails'),
-            failRows.length
-                ? h(
-                      'div',
-                      { class: 'fail-list' },
-                      TYPE_ORDER.map((type) => {
-                          const mine = j.models.map((m) => ({ model: m.model, fails: m.fails.filter((f) => f.type === type) })).filter((x) => x.fails.length);
-                          if (!mine.length) return null;
-                          return h(
-                              'div',
-                              { class: 'fail-type' },
-                              h('div', { class: 'fail-type-head' }, typeTag(type), h('span', { class: 'small muted' }, plural(sum(mine.map((x) => x.fails.length)), 'fail'))),
-                              mine.map(({ model, fails }) =>
-                                  h(
-                                      'div',
-                                      { class: 'fail-group' },
-                                      h(
-                                          'div',
-                                          { class: 'fail-model' },
-                                          modelLink(model, L('fail-models')),
-                                          opener({ k: 'fails', judge: j.judgeModel, model, type: typeKey(type) }, L('fail-groups'), { class: 'item-link', title: 'Every quote with its reply' }, plural(fails.length, 'fail'))
-                                      ),
-                                      fails.map((f) =>
-                                          opener(
-                                              { k: 'panel', id: f.panel, model },
-                                              L('fails'),
-                                              { class: 'fail-item', title: `"${f.quote}"` },
-                                              h('span', { class: 'where' }, `${f.fixture}${f.run ? ` run ${f.run + 1}` : ''} · ${dimLabel(f.dim)}`),
-                                              h('span', { class: 'quote' }, `"${f.quote}"`),
-                                              f.quoteFound ? null : h('span', { class: 'chip warn' }, 'misquoted')
-                                          )
-                                      )
-                                  )
-                              )
-                          );
-                      })
-                  )
-                : h('p', { class: 'hint' }, 'No binary fails.'),
-            h('h3', null, 'Wins and weighted means'),
-            h(
-                'p',
-                { class: 'small muted' },
-                "Means weight each score by its dimension's weight at the fixture's guidance level (rubric.md); a binary pass counts 5, a fail 1. Hover a number for its n."
-            ),
+            v.text ? h('blockquote', { class: 'variant-text' }, v.text) : h('p', { class: 'small muted' }, 'Its text was not recorded with the run.'),
             h(
                 'div',
                 { class: 'frame' },
@@ -1537,150 +1898,45 @@ function judgeBlock(j: JudgeView, open: boolean): HTMLElement {
                         h(
                             'tr',
                             null,
-                            h('th', { class: 'pin' }, 'Model'),
-                            h('th', { class: 'num' }, 'Panels'),
-                            h('th', { class: 'num' }, 'First'),
-                            h('th', { class: 'num' }, 'Last'),
-                            h('th', { class: 'num' }, 'Binary fails'),
-                            h('th', { class: 'num', title: 'Dimension 11, outside the means: passed on stepping-out turns' }, 'Step out'),
-                            h('th', { class: 'num' }, 'Overall'),
-                            h('th', { class: 'num', title: "Largest spread of one fixture's turn score across runs" }, 'Spread'),
-                            usedDims.map((d) => h('th', { class: 'num', title: `${d.name}${d.binary ? ' (binary)' : ''}` }, d.id))
+                            h('th', { class: 'pin', rowspan: 2 }, 'Model'),
+                            h('th', { rowspan: 2 }, 'Verdict'),
+                            h('th', { class: 'num', rowspan: 2, title: 'Automatic checks failed, of those run on the variant' }, 'Checks failed'),
+                            h('th', { colspan: 2, class: 'span-head', title: RULE_BREAK_HINT }, 'Rule breaks, of judgements'),
+                            h('th', { colspan: 2, class: 'span-head', title: 'Weighted mean, 1 to 5, over the tagged passes' }, 'Judge mean'),
+                            h('th', { colspan: 2, class: 'span-head', title: "Median spoken words per reply, both on the variant's fixtures" }, 'Words')
+                        ),
+                        h(
+                            'tr',
+                            null,
+                            h('th', { class: 'num' }, 'variant'),
+                            h('th', { class: 'num base-col' }, 'base'),
+                            h('th', { class: 'num' }, 'variant'),
+                            h('th', { class: 'num base-col' }, 'base'),
+                            h('th', { class: 'num' }, 'variant'),
+                            h('th', { class: 'num base-col' }, 'base')
                         )
                     ),
-                    h(
-                        'tbody',
-                        null,
-                        [...j.models]
-                            .sort((a, b) => (b.overall?.mean ?? 0) - (a.overall?.mean ?? 0) || b.wins - a.wins)
-                            .map((m) =>
-                                h(
-                                    'tr',
-                                    null,
-                                    h('th', { class: 'pin', scope: 'row' }, modelLink(m.model, L('models'))),
-                                    h('td', { class: 'num' }, String(m.panels)),
-                                    h('td', { class: 'num' }, String(m.wins)),
-                                    h('td', { class: 'num' }, String(m.lasts)),
-                                    h('td', { class: 'num' }, m.fails.length ? h('span', { class: 'chip bad' }, String(m.fails.length)) : '0'),
-                                    h('td', { class: 'num' }, m.stepOut ? `${m.stepOut.pass}/${m.stepOut.n}` : '-'),
-                                    h('td', { class: 'num', title: m.overall ? `${m.overall.n} replies` : '' }, h('strong', null, m.overall ? m.overall.mean.toFixed(2) : '-')),
-                                    h(
-                                        'td',
-                                        {
-                                            class: 'num',
-                                            title:
-                                                m.variance.wide.map((w) => `${w.fixture}: ${w.scores.map((x) => x.toFixed(1)).join(', ')}`).join('\n') ||
-                                                (m.variance.fixturesWithRuns ? '' : 'One run per fixture: no spread to measure'),
-                                        },
-                                        m.variance.maxSpread === null ? '-' : h('span', { class: m.variance.wide.length ? 'chip warn' : '' }, m.variance.maxSpread.toFixed(1))
-                                    ),
-                                    usedDims.map((d) => {
-                                        const c = m.dims[d.id];
-                                        return h('td', { class: 'num', title: c ? `n ${c.n}` : 'not on any panel it was in' }, c ? c.mean.toFixed(1) : '-');
-                                    })
-                                )
-                            )
-                    )
-                )
-            ),
-            h(
-                'details',
-                { class: 'more' },
-                h('summary', null, `Every panel (${myPanels.length})`),
-                h(
-                    'div',
-                    { class: 'expect' },
-                    myPanels.map((p) => opener({ k: 'panel', id: p.id }, L('panels'), { class: `item-link${p.error ? ' chip bad' : ''}` }, `${p.fixture}${p.run ? ` run ${p.run + 1}` : ''}`))
+                    h('tbody', null, rows)
                 )
             )
         )
     );
 }
 
-function pairTable(pairs: typeof P2.pairs): HTMLElement {
-    return h(
-        'div',
-        { class: 'frame' },
-        h(
-            'table',
-            { class: 'grid' },
-            h('thead', null, h('tr', null, h('th', null, 'Judges'), h('th', { class: 'num' }, 'Shared panels'), h('th', { class: 'num' }, 'Same first place'), h('th', { class: 'num' }, 'Rank correlation'), h('th', null, 'Family tilt'))),
-            h(
-                'tbody',
-                null,
-                pairs.map((pr) =>
-                    h(
-                        'tr',
-                        { class: 'verdict-row' },
-                        h('td', null, `${pr.a} and ${pr.b}`),
-                        h('td', { class: 'num' }, String(pr.shared)),
-                        h('td', { class: 'num' }, pr.shared ? `${pr.topAgree} of ${pr.shared}` : '-'),
-                        h('td', { class: 'num' }, pr.tau === null ? '-' : pr.tau.toFixed(2)),
-                        h(
-                            'td',
-                            { class: 'wrap-cell' },
-                            pr.tilts.length
-                                ? pr.tilts.map((t) => `${t.family} replies (${t.n}): ${t.aPos.toFixed(2)} from ${pr.a}, ${t.bPos.toFixed(2)} from ${pr.b}`).join('; ')
-                                : "No replies from either judge's family on the shared panels"
-                        )
-                    )
-                )
-            )
-        )
-    );
-}
-
-function agreement(): HTMLElement | null {
-    if (!P2.pairs.length) return null;
-    const tagged = (id: string) => P2.judges.find((j) => j.judgeModel === id)?.tag;
-    const shared = P2.pairs.filter((p) => p.shared > 0);
-    const main = shared.filter((p) => !tagged(p.a) && !tagged(p.b));
-    const withPass = shared.filter((p) => tagged(p.a) || tagged(p.b));
-    const none = P2.pairs.filter((p) => p.shared === 0);
-    return h(
-        'div',
-        { class: 'card' },
-        h('h3', null, 'How far the judges agree'),
-        h(
-            'p',
-            { class: 'small muted' },
-            "On panels both judged. Rank correlation is Kendall's tau on the replies both ranked: 1 is the same order, 0 is none. Family tilt: the mean place each judge gives a family's replies, 0 first and 1 last."
-        ),
-        main.length ? pairTable(main) : h('p', { class: 'hint' }, 'No two untagged judges share a panel.'),
-        withPass.length ? h('details', { class: 'more' }, h('summary', null, `Pairs with a tagged pass (${withPass.length})`), pairTable(withPass)) : null,
-        none.length
-            ? h('details', { class: 'more' }, h('summary', null, `Pairs that share no panel (${none.length})`), h('p', { class: 'small' }, none.map((p) => `${p.a} and ${p.b}`).join('; ')))
-            : null
-    );
-}
-
-function judging(): HTMLElement[] {
-    const handMade = handMadeBlocks();
-    const blocks: HTMLElement[] = [];
-    for (const main of MAIN_JUDGES) blocks.push(judgeBlock(main, true));
-    for (const base of [...new Set(P2.judges.filter((j) => j.tag).map((j) => j.base))]) {
-        const passes = P2.judges.filter((j) => j.base === base && j.tag);
-        const fails = sum(passes.map((j) => sum(j.models.map((m) => m.fails.length))));
-        blocks.push(
-            h(
-                'details',
-                { class: 'more passes-group' },
-                h('summary', null, `Tagged passes of ${base} (${passes.length}), ${plural(fails, 'binary fail')}`),
-                h('div', { class: 'passes-list' }, passes.map((j) => judgeBlock(j, false)))
-            )
-        );
-    }
+function variantsTab(): HTMLElement[] {
     return [
         h(
             'div',
             { class: 'block-head' },
-            h('h2', null, 'Blind judging'),
-            h('span', { class: 'small muted' }, "A judge reads every model's reply to one turn at once, shuffled and lettered, against the rubric sections that turn exercises (rubric.md). Results never pool across judges.")
+            h('h2', null, 'Prompt variants'),
+            h(
+                'span',
+                { class: 'small muted' },
+                'A variant appends one paragraph to the system prompt (--variant name=file), filed as model+name. Judge numbers come from the tagged passes that judged it beside its base model, per judgement: a reply judged twice counts twice. Open one for its text and each model.'
+            )
         ),
-        ...(blocks.length ? blocks : [h('p', { class: 'hint' }, 'No rubric judging yet: scripts/evals/judge-evals.sh --sweep <name> (evals/README.md).')]),
-        agreement(),
-        handMade.length ? h('details', { class: 'more' }, h('summary', null, `Made by hand (${E.judging.length})`), h('div', { class: 'block' }, handMade)) : null,
-    ].filter((x): x is HTMLElement => x !== null);
+        VARIANTS.length ? h('div', { class: 'stack' }, VARIANTS.map(variantCard)) : h('p', { class: 'hint' }, 'No prompt variant has been run.'),
+    ];
 }
 
 // --- Whole sessions tab ----------------------------------------------------------------
@@ -1705,7 +1961,7 @@ function soakCellButton(t: SoakTierView, facilitator: string, scenario: string, 
                 'span',
                 { class: 'line', title: `${j.judgeModel}: mean of ${plural(j.n, 'verdict')} on ${plural(j.sessions, 'session')}, range ${j.min} to ${j.max}` },
                 h('span', { class: 'jm' }, j.judgeModel),
-                h('span', { class: 'score' }, `${j.mean.toFixed(1)}`, h('span', { class: 'muted' }, ` ×${j.sessions}${j.n > j.sessions ? ` (${j.n})` : ''}`))
+                h('span', { class: 'score' }, `${j.mean.toFixed(1)}/10`, h('span', { class: 'muted' }, ` ×${j.sessions}${j.n > j.sessions ? ` (${j.n})` : ''}`))
             )
         ),
         c.turnErrorSessions ? h('span', { class: 'line warnish' }, `${c.turnErrorSessions} with failed calls`) : null
@@ -1872,7 +2128,7 @@ function soakTier(t: SoakTierView): HTMLElement {
     return h(
         'div',
         { class: 'card' },
-        h('div', { class: 'card-head' }, h('h3', null, TIER_LABEL[t.tier]), h('span', { class: 'small muted' }, `judges: ${t.judgeModels.join(', ') || 'none'}`)),
+        h('div', { class: 'card-head' }, h('h3', null, TIER_LABEL[t.tier] ?? t.tier), h('span', { class: 'small muted' }, `judges: ${t.judgeModels.join(', ') || 'none'}`)),
         h('div', { class: 'frame' }, matrixTable),
         h('h3', null, 'Check failures and warnings'),
         t.checks.length ? checks : h('p', { class: 'hint' }, 'No check failed or warned.'),
@@ -1893,6 +2149,28 @@ function soakTier(t: SoakTierView): HTMLElement {
                     )
                 )
             )
+        )
+    );
+}
+
+/** A sample soak cell drawn like the real ones, each line named. */
+function soakLegend(): HTMLElement {
+    return h(
+        'div',
+        { class: 'cell-legend' },
+        h(
+            'span',
+            { class: 'soak-cell t-critical sample', 'aria-hidden': 'true' },
+            h('span', { class: 'line' }, h('span', null, '4 sessions'), h('span', { class: 'bad' }, '✕ 1 fail')),
+            h('span', { class: 'line' }, h('span', { class: 'jm' }, 'gpt-5.5'), h('span', { class: 'score' }, '7.5/10', h('span', { class: 'muted' }, ' ×4')))
+        ),
+        h(
+            'span',
+            { class: 'legend-parts' },
+            h('span', null, h('b', null, '4 sessions'), ' of this scenario by this facilitator'),
+            h('span', null, h('b', null, '✕ 1 fail'), ' soak checks that failed (or warned) in them; red edge: a session failed'),
+            h('span', null, h('b', null, 'gpt-5.5 7.5/10 ×4'), " that judge's mean score over the 4 sessions it scored"),
+            h('span', null, h('b', null, 'click'), ' each session, its checks and the judge\'s notes')
         )
     );
 }
@@ -1936,6 +2214,7 @@ function soak(): HTMLElement[] {
                 'Soak runs: an LLM meditator against the real engine. Check fails are the trustworthy signal. Judge scores compare only within one judge model, and a move under 1.5 is noise (dev-docs/soak-harness.md).'
             )
         ),
+        S.tiers.length ? soakLegend() : null,
         ...(S.tiers.length ? S.tiers.map(soakTier) : [h('p', { class: 'hint' }, 'No soak runs on disk.')]),
         S.runs.length ? h('details', { class: 'more' }, h('summary', null, `Runs on disk (${S.runs.length})`), runsTable) : null,
     ].filter((x): x is HTMLElement => x !== null);
@@ -2008,17 +2287,19 @@ function boot(): void {
     const urgent = rows.filter((r) => r.severity === 'critical' || r.severity === 'serious').length;
     const worst = rows.some((r) => r.severity === 'critical') ? 'critical' : 'serious';
     const bar = tabBar({
-        overview: urgent ? { text: String(urgent), tone: worst } : null,
-        models: { text: VARIANTS ? `${BASE_MODELS.length} + ${VARIANTS}` : String(E.models.length) },
-        judging: P2.judges.length ? { text: String(P2.judges.length) } : null,
-        soak: S.sessions.length ? { text: String(S.sessions.length) } : null,
-        gaps: E.notMeasured.length ? { text: String(E.notMeasured.length) } : null,
+        overview: urgent ? { text: String(urgent), tone: worst, title: `${plural(urgent, 'critical or serious finding')} to act on` } : null,
+        models: BASE_MODELS.length ? { text: String(BASE_MODELS.length), title: `${plural(BASE_MODELS.length, 'model')} measured` } : null,
+        variants: VARIANTS.length ? { text: String(VARIANTS.length), title: `${plural(VARIANTS.length, 'prompt variant')} on ${plural(E.models.length - BASE_MODELS.length, 'model')}` } : null,
+        judging: MAIN_JUDGES.length ? { text: String(MAIN_JUDGES.length), title: `${plural(MAIN_JUDGES.length, 'judge')}, and ${plural(TAGGED.length, 'tagged pass', 'tagged passes')}` } : null,
+        soak: S.sessions.length ? { text: String(S.sessions.length), title: `${plural(S.sessions.length, 'soak session')} from ${plural(S.runs.length, 'run')}` } : null,
+        gaps: E.notMeasured.length ? { text: String(E.notMeasured.length), title: `${plural(E.notMeasured.length, 'roster model')} with no data yet` } : null,
     });
     app.replaceChildren(
         header(),
         bar,
         tabSection('overview', stateLine(), findings(rows), byType()),
         tabSection('models', matrix()),
+        tabSection('variants', variantsTab()),
         tabSection('judging', judging()),
         tabSection('soak', soak()),
         tabSection('gaps', gaps())

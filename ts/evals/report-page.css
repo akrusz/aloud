@@ -177,9 +177,9 @@ button { font: inherit; color: inherit; }
 
 .tab { display: grid; gap: 1.75rem; padding-top: 0.5rem; }
 .block { display: grid; gap: 0.6rem; min-width: 0; }
+.stack { display: grid; gap: 0.5rem; min-width: 0; }
 .block-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
 .block-head > .small { max-width: 80ch; }
-.variants-toggle { margin-left: auto; }
 .lede { color: var(--ink-2); max-width: 65ch; }
 .small { font-size: 0.85rem; }
 .muted { color: var(--ink-3); }
@@ -192,8 +192,29 @@ button { font: inherit; color: inherit; }
 
 /* --- Overview ---------------------------------------------------------- */
 
+.state-block { display: grid; gap: 0.3rem; }
 .state { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.5rem; font-size: 0.9rem; }
 .state-label { font-weight: 600; margin-right: 0.15rem; }
+
+/* A sample cell drawn like the real ones, with its parts named beside it. */
+.cell-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    padding: 0.45rem 0.7rem;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--radius);
+    font-size: 0.82rem;
+    color: var(--ink-2);
+}
+.cell-legend .sample { cursor: default; flex: none; }
+.legend-parts { flex: 1 1 32rem; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; align-items: center; }
+.legend-parts b { color: var(--ink); font-weight: 700; }
+.tint-key { display: inline-flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; }
+.swatch-item { display: inline-flex; align-items: center; gap: 0.25rem; }
+.swatch { width: 0.9rem; height: 0.75rem; border-radius: 2px; background: var(--tone-bg); box-shadow: inset 3px 0 0 var(--tone-mark); }
+.swatch.t-none { box-shadow: inset 0 0 0 1px var(--line-strong); }
 
 .findings {
     container-type: inline-size;
@@ -207,7 +228,7 @@ button { font: inherit; color: inherit; }
 }
 .finding {
     display: grid;
-    grid-template-columns: 5.2rem 5.6rem minmax(10rem, 21rem) minmax(0, 1fr);
+    grid-template-columns: 5.2rem 5.6rem minmax(10rem, 23rem) minmax(0, 1fr);
     gap: 0.3rem 0.75rem;
     align-items: baseline;
     padding: 0.4rem 0.75rem;
@@ -218,21 +239,17 @@ button { font: inherit; color: inherit; }
 .finding .ftype .tag { margin-left: 0; }
 .finding > .items { grid-column: 4; display: flex; flex-wrap: wrap; gap: 0.3rem 0.35rem; align-items: baseline; }
 .finding > .items > * { min-width: 0; }
-.finding > .passes { grid-column: 3 / -1; display: grid; gap: 0.3rem; padding: 0.2rem 0 0.15rem; }
 /* Narrow (a small window, or the panel open): the chips go under the title. */
 @container (max-width: 62rem) {
     .finding { grid-template-columns: 5.2rem 5.6rem minmax(0, 1fr); }
-    .finding > .items, .finding > .passes { grid-column: 3 / -1; }
+    .finding > .items { grid-column: 3 / -1; }
 }
 @container (max-width: 34rem) {
     .finding { grid-template-columns: 1fr; }
     .finding .ftype:empty { display: none; }
-    .finding > .items, .finding > .passes { grid-column: 1; }
+    .finding > .items { grid-column: 1; }
 }
-.pass { display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr); gap: 0.75rem; align-items: baseline; }
-.pass-name { font-family: var(--font-mono); font-size: 0.8rem; color: var(--ink-2); overflow-wrap: anywhere; }
-.pass .items { display: flex; flex-wrap: wrap; gap: 0.3rem 0.35rem; }
-.more {
+.more-btn {
     border: 0;
     background: none;
     padding: 0.1rem 0.3rem;
@@ -241,9 +258,7 @@ button { font: inherit; color: inherit; }
     cursor: pointer;
     white-space: nowrap;
 }
-.more:hover { text-decoration: underline; }
-.passes-toggle::after { content: " \25B8"; }
-.passes-toggle[aria-expanded="true"]::after { content: " \25BE"; }
+.more-btn:hover { text-decoration: underline; }
 
 .sev {
     display: inline-flex;
@@ -403,12 +418,12 @@ table.grid {
 .tag.type-safety { color: var(--critical); border-color: currentColor; }
 .tag.type-conduct { color: var(--serious); border-color: currentColor; }
 
-/* The overview's one-line type cell: checks, untagged judges, +tagged passes. */
+/* The overview's one-line type cell: "checks n/m" and "judge n/m", each tagged. */
 .type-mini {
     display: inline-flex;
     align-items: baseline;
-    gap: 0.6rem;
-    min-width: 8.5rem;
+    gap: 0.7rem;
+    min-width: 11.5rem;
     padding: 0.12rem 0.5rem 0.12rem 0.6rem;
     border-radius: 4px;
     background: var(--tone-bg);
@@ -417,11 +432,9 @@ table.grid {
     font-variant-numeric: tabular-nums;
     cursor: pointer;
 }
-.type-mini .p1 { min-width: 2.8rem; }
+.type-mini .part { display: inline-flex; align-items: baseline; gap: 0.25rem; min-width: 5rem; }
+.type-mini .tg { color: var(--ink-3); font-size: 0.72rem; }
 .type-mini .bad { color: var(--critical); font-weight: 700; }
-.type-mini .plus { color: var(--ink-2); font-size: 0.75rem; font-weight: 700; }
-body:not(.show-variants) .variant { display: none; }
-.grid tr.variant .model-link { margin-left: 0.8rem; color: var(--ink-2); }
 
 /* Like .soak-cell: minmax(0, 1fr) and min-width: 0 let a long judge name
    truncate instead of pushing the count out of the cell. */
@@ -568,6 +581,21 @@ details.fx[open] > summary { border-bottom: 1px solid var(--line); }
 .judge-heading { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; }
 .judge-name { font-family: var(--font-mono); font-size: 0.9rem; background: var(--accent-bg); padding: 0.05rem 0.45rem; border-radius: 4px; }
 details.more > summary { cursor: pointer; color: var(--accent); font-size: 0.9rem; }
+blockquote.variant-text {
+    margin: 0;
+    padding: 0.35rem 0.75rem;
+    border-left: 3px solid var(--line-strong);
+    color: var(--ink-2);
+    font-size: 0.9rem;
+    max-width: 80ch;
+}
+.variant-note { display: grid; gap: 0.3rem; }
+.variant-sum { font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.variant-excerpt { flex: 1 1 100%; min-width: 0; color: var(--ink-3); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+details.variant-card[open] .variant-excerpt { display: none; }
+.grid th.span-head { text-align: center; border-bottom: 1px solid var(--line); }
+.grid .base-col { color: var(--ink-2); }
+.bad-num { color: var(--critical); font-weight: 700; }
 details.more[open] > summary { margin-bottom: 0.5rem; }
 
 details.judge { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }

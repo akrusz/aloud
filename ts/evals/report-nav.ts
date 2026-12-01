@@ -8,7 +8,7 @@
  *   #models/cell:gpt-6:hold      a tab with an item open beside it
  */
 
-export const TAB_IDS = ['overview', 'models', 'judging', 'soak', 'gaps'] as const;
+export const TAB_IDS = ['overview', 'models', 'variants', 'judging', 'soak', 'gaps'] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 export type Item =
@@ -19,6 +19,10 @@ export type Item =
     | { k: 'panel'; id: string; model?: string }
     /** One model's binary fails of one type under one judge. */
     | { k: 'fails'; judge: string; model: string; type: string }
+    /** A model's binary fails in every tagged judge pass, or only those that also judged `with`. */
+    | { k: 'tagged'; model: string; with?: string }
+    /** One judge's whole judging. */
+    | { k: 'judge'; judge: string }
     | { k: 'soak'; tier: string; facilitator: string; scenario: string }
     | { k: 'check'; tier: string; check: string }
     | { k: 'run'; run: string };
@@ -43,6 +47,10 @@ export function itemKey(item: Item): string {
             return `panel:${enc(item.id)}${item.model ? `:${enc(item.model)}` : ''}`;
         case 'fails':
             return `fails:${enc(item.judge)}:${enc(item.model)}:${enc(item.type)}`;
+        case 'tagged':
+            return `tagged:${enc(item.model)}${item.with ? `:${enc(item.with)}` : ''}`;
+        case 'judge':
+            return `judge:${enc(item.judge)}`;
         case 'soak':
             return `soak:${enc(item.tier)}:${enc(item.facilitator)}:${enc(item.scenario)}`;
         case 'check':
@@ -68,6 +76,9 @@ export function parseItem(s: string): Item | null {
     if (k === 'panel' && n === 2) return { k, id: a };
     if (k === 'panel' && n === 3 && b) return { k, id: a, model: b };
     if (k === 'fails' && n === 4 && b && c) return { k, judge: a, model: b, type: c };
+    if (k === 'tagged' && n === 2) return { k, model: a };
+    if (k === 'tagged' && n === 3 && b) return { k, model: a, with: b };
+    if (k === 'judge' && n === 2) return { k, judge: a };
     if (k === 'soak' && n === 4 && b && c) return { k, tier: a, facilitator: b, scenario: c };
     if (k === 'check' && n === 3 && b) return { k, tier: a, check: b };
     if (k === 'run' && n === 2) return { k, run: a };
@@ -95,14 +106,19 @@ export function parseRoute(hash: string): Route {
     return { tab: 'overview', item: null };
 }
 
-/** The tab where an item has its own row or cell, if any. */
-export function homeTab(item: Item): TabId | null {
+/** The tab where an item has its own row or cell, if any. A prompt variant's
+ *  model is on the variants tab, and its cells have no place of their own. */
+export function homeTab(item: Item, isVariant: (model: string) => boolean = () => false): TabId | null {
     switch (item.k) {
         case 'cell':
+            return isVariant(item.model) ? null : 'models';
         case 'model':
-            return 'models';
+            return isVariant(item.model) ? 'variants' : 'models';
+        case 'tagged':
+            return 'variants';
         case 'panel':
         case 'fails':
+        case 'judge':
             return 'judging';
         case 'soak':
         case 'check':

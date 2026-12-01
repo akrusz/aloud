@@ -38,6 +38,7 @@
         "soak": "tsx soak/run.ts",
         "soak:web": "tsx soak/browser/run.ts",
         "evals:report": "tsx evals/report.ts",
+        "evals:check-report": "tsx evals/check-report.ts",
         "evals:judge": "tsx evals/judge.ts",
         "prompts:check": "tsx scripts/prompt-ledger/cli.ts check",
         "prompts:stamp": "tsx scripts/prompt-ledger/cli.ts stamp",

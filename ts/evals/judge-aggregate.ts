@@ -186,8 +186,20 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
     const raw: Array<{ v: JudgeVerdictRecord; view: PanelView }> = [];
     for (const s of sweeps) {
         for (const { file } of s.judges) {
-            for (const v of file.verdicts) {
-                if (!isPanelVerdict(v)) continue;
+            // parseJudgeFile checks only the outline: a hand-edited or partial
+            // file must not take the whole report down.
+            const judgeModel = file.meta?.judgeModel || 'unrecorded';
+            for (const given of file.verdicts) {
+                if (!isPanelVerdict(given)) continue;
+                const v: JudgeVerdictRecord = {
+                    ...given,
+                    replies: Object.fromEntries(
+                        Object.entries(given.replies ?? {}).map(([model, r]) => [
+                            model,
+                            { ...r, spoken: r?.spoken ?? '', signals: r?.signals ?? [], scores: r?.scores ?? {}, fails: r?.fails ?? [] },
+                        ])
+                    ),
+                };
                 const run = v.run as number;
                 const rank = new Map((v.ranking ?? []).map((m, i) => [m, i + 1]));
                 const letterOf = new Map(Object.entries(v.key ?? {}).map(([l, m]) => [m, l]));
@@ -198,8 +210,8 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                 const nowRubric = opts.currentRubricHashes?.[v.fixture];
                 const nowPrompt = opts.currentPromptHashes?.[v.fixture];
                 const view: PanelView = {
-                    id: `${file.meta.judgeModel}|${s.name}|${v.fixture}#${run}`,
-                    judgeModel: file.meta.judgeModel,
+                    id: `${judgeModel}|${s.name}|${v.fixture}#${run}`,
+                    judgeModel,
                     sweep: s.name,
                     fixture: v.fixture,
                     run,
