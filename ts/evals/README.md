@@ -17,7 +17,8 @@ Can the model emit `[HOLD]` / `[NEXT]` / `[BACK]` / `[WAIT:Nm]` reliably, stay
 brief, avoid leaking reasoning traces, and answer fast enough for a spoken turn
 loop? Pass/fail per check, graded automatically. A model that fails here is
 disqualified regardless of prose quality - every near-miss on a control token
-gets *read aloud mid-meditation*.
+gets *read aloud mid-meditation*. A call that comes back with no text scores zero
+whatever its checks say, and the summary line counts it as `N empty`.
 
 ```bash
 npx tsx evals/protocol-eval.ts                              # shipped models, 3 runs

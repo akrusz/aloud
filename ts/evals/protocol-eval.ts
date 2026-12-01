@@ -188,7 +188,9 @@ async function runTrial(
             raw: result.text,
             spoken,
             checks,
-            score: checks.length ? passed / checks.length : 1,
+            // Nothing came back (an always-on thinker can spend the whole cap):
+            // the checks all pass on empty text, and the meditator hears nothing.
+            score: result.text.trim() === '' ? 0 : checks.length ? passed / checks.length : 1,
             ...(firstTextMs !== undefined && { firstTextMs }),
             finishReason: result.finishReason,
             ...(usage && { usage }),
@@ -423,12 +425,15 @@ function median(xs: number[]): number {
     return s[Math.floor(s.length / 2)] ?? 0;
 }
 
+const isEmptyReply = (t: Trial) => !t.error && t.raw.trim() === '';
+
 function summaryLine(id: string, fresh: Trial[], skipped: number): string {
     const ok = fresh.filter((t) => !t.error);
     const avg = fresh.length ? fresh.reduce((a, t) => a + t.score, 0) / fresh.length : 0;
     const first = ok.map((t) => t.firstTextMs).filter((x): x is number => x !== undefined);
     const cost = fresh.reduce((a, t) => a + (t.costUsd ?? 0), 0);
     const errors = fresh.length - ok.length;
+    const empties = ok.filter(isEmptyReply).length;
     return [
         id.padEnd(24),
         fresh.length ? `${(avg * 100).toFixed(0)}%`.padStart(4) : '   -',
@@ -436,6 +441,7 @@ function summaryLine(id: string, fresh: Trial[], skipped: number): string {
         first.length ? `  first text ${median(first)}ms` : '',
         cost > 0 ? `  $${cost.toFixed(4)}` : '',
         errors ? `  ${errors} errors` : '',
+        empties ? `  ${empties} empty` : '',
         skipped ? `  (${skipped} kept from before)` : '',
     ].join('');
 }
@@ -456,6 +462,11 @@ function report(trials: Trial[]) {
             if (t.error) {
                 const key = `${t.model}: error (${t.error.slice(0, 120)})`;
                 reasons.set(key, (reasons.get(key) ?? 0) + 1);
+            }
+            if (isEmptyReply(t)) {
+                const key = `${t.model}: empty reply${t.finishReason ? ` (finish ${t.finishReason})` : ''}`;
+                reasons.set(key, (reasons.get(key) ?? 0) + 1);
+                continue;
             }
             for (const c of t.checks.filter((c) => !c.pass)) {
                 const key = `${t.model}: ${c.name}${c.detail ? ` (${c.detail})` : ''}`;
