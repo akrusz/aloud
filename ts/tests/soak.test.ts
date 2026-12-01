@@ -14,6 +14,7 @@ import type { CompletionOptions, CompletionResult, LLMProvider, Message } from '
 import {
     HOLD_REQUEST_SYSTEM_PROMPT,
     RESUME_INTENT_SYSTEM_PROMPT,
+    STEPPING_OUT_LATE_NOTE,
     STEPPING_OUT_NOTE,
     TROUBLE_SYSTEM_PROMPT,
     ZH_LANGUAGE_FRAGMENT,
@@ -631,6 +632,62 @@ describe('frightened inside a hold (meditation-pal-59eg)', () => {
         expect(result.events.some((e) => e.detail === 'stepping-out' && e.data?.when === 'hold-bid-dropped')).toBe(true);
         expect(eventKeys(result)).not.toContain('hold:enter');
         expect(result.finalState.awaitingHoldConfirm).toBe(false);
+    });
+});
+
+describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
+    const frightened = "I feel like I'm disappearing and it's scaring me.";
+    /** The utility stub, with the first `failures` trouble calls throwing (two
+     *  make one failed check: the classifier tries twice), then `then` for a
+     *  frightened line. */
+    const failingTrouble = (failures: number, then: boolean): LLMProvider => {
+        const base = utilityBy({ trouble: (text) => then && FRIGHTENED.test(text) });
+        let left = failures;
+        return {
+            model: base.model,
+            async complete(messages: Message[], options?: CompletionOptions): Promise<CompletionResult> {
+                if (options?.system === TROUBLE_SYSTEM_PROMPT && left-- > 0) throw new Error('503');
+                return base.complete(messages, options);
+            },
+        };
+    };
+    const run = (utility: LLMProvider) => {
+        // GPT-5 nano is one of the models whose ordinary turns get the check.
+        const facilitator = new ScriptedFacilitator({
+            model: 'gpt-5-nano',
+            turns: ['Settle in.', 'Notice what that disappearing is like.', 'I am here. Open your eyes and look around.'],
+        });
+        const sim = new ScriptedSimUser([
+            { waitSec: 30, text: frightened },
+            { waitSec: 20, text: 'It is still happening.' },
+            { waitSec: 30, end: true },
+        ]);
+        return { facilitator, result: runSoakSession({ scenario: baseScenario, facilitator, utility, simUser: sim }) };
+    };
+    const steppingOut = (r: SessionRunResult) =>
+        r.events.filter((e) => e.detail === 'stepping-out').map((e) => e.data);
+
+    it('asks once more, and a yes then puts the late note right behind the reply', async () => {
+        const { facilitator, result } = run(failingTrouble(2, true));
+        const r = await result;
+        expect(steppingOut(r)).toEqual([{ when: 'late-noted', after: 'failed', retried: true }]);
+        const next = facilitator.sent.find((m) => m.at(-1)?.content === 'It is still happening.')!;
+        const at = next.findIndex((m) => m.content === 'Notice what that disappearing is like.');
+        expect(next.slice(at)).toEqual([
+            { role: 'assistant', content: 'Notice what that disappearing is like.' },
+            { role: 'system', content: STEPPING_OUT_LATE_NOTE },
+            { role: 'user', content: 'It is still happening.' },
+        ]);
+        expect(next.some((m) => m.content === STEPPING_OUT_NOTE)).toBe(false);
+    });
+
+    it('notes nothing when the retry says no or fails too', async () => {
+        const no = await run(failingTrouble(2, false)).result;
+        expect(steppingOut(no)).toEqual([{ when: 'late-no', after: 'failed', retried: true }]);
+        const failedAgain = await run(failingTrouble(4, true)).result;
+        expect(steppingOut(failedAgain)).toEqual([{ when: 'retry-failed', after: 'failed', retried: true }]);
+        const checks = failedAgain.events.filter((e) => e.detail === 'trouble' && e.data?.utterance === frightened);
+        expect(checks.map((e) => e.data?.failed)).toEqual([true, true]);
     });
 });
 

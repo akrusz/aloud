@@ -32,12 +32,16 @@ import {
     answerPace,
     HOLD_REENTRY_GRACE_MS,
     classifyHoldConfirm,
-    classifyTrouble,
+    classifyTroubleVerdict,
     wantsTroubleCheck,
     localCheckFits,
+    withOneRetry,
+    LateTroubleNote,
     TROUBLE_GRACE_MS,
     STEPPING_OUT_NOTE,
     UtterancePrefetch,
+    type TroubleAnswer,
+    type TroubleVerdict,
     type ClassifyResumeIntentOptions,
     CommandPrefetch,
     detectVoiceCommand,
@@ -76,7 +80,7 @@ import {
     CLOSING_WORD_WAIT_MS,
 } from '../../../src/facilitation/index.js';
 import { ClosingWordPrefetch, closeWithClosingWord } from '../closing-word.js';
-import type { SessionState } from '../../../src/facilitation/session.js';
+import type { Exchange, SessionState } from '../../../src/facilitation/session.js';
 import {
     AnthropicProvider,
     CacheKeepAlive,
@@ -1963,9 +1967,9 @@ export async function mountSessionView(
     const troubleOnTurns = wantsTroubleCheck(setup.provider, provider.model);
     interface TroubleAsk {
         text: string;
-        verdict: Promise<boolean>;
+        verdict: Promise<TroubleVerdict>;
         /** Null until the verdict is in. */
-        settled: boolean | null;
+        settled: TroubleVerdict | null;
         startedAt: number;
         cancel: () => void;
     }
@@ -1974,22 +1978,30 @@ export async function mountSessionView(
     // queues behind it and reads long.
     const troubleTook: number[] = [];
     const troubleTypicalMs = (): number | null => (troubleTook.length ? Math.min(...troubleTook) : null);
-    async function askTrouble(text: string, signal?: AbortSignal, timingOnly = false): Promise<boolean> {
+    async function askTrouble(text: string, signal?: AbortSignal, timingOnly = false): Promise<TroubleVerdict> {
         const t0 = Date.now();
-        const troubled = await classifyTrouble(utilityProvider, text, {
+        const verdict = await classifyTroubleVerdict(utilityProvider, text, {
             ...classifierOptions,
             ...(signal && { signal }),
-        }).catch(() => false);
-        if (signal?.aborted) return false;
-        troubleTook.push(Date.now() - t0);
+        }).catch((): TroubleVerdict => 'error');
+        // Called off because nobody wants the answer: not a failure to ask again.
+        if (signal?.aborted) return 'no';
+        // A failure's time says nothing about what a check takes here.
+        if (verdict !== 'error') troubleTook.push(Date.now() - t0);
         if (troubleTook.length > 5) troubleTook.shift();
         tapCall('classify-trouble', Date.now() - t0);
-        if (!timingOnly) tapEvent('classifier', 'trouble', { troubled, utterance: text });
-        return troubled;
+        if (!timingOnly) {
+            tapEvent('classifier', 'trouble', {
+                troubled: verdict === 'yes',
+                utterance: text,
+                ...(verdict === 'error' && { failed: true }),
+            });
+        }
+        return verdict;
     }
     function trackTrouble(
         text: string,
-        verdict: Promise<boolean>,
+        verdict: Promise<TroubleVerdict>,
         startedAt: number,
         cancel: () => void
     ): TroubleAsk {
@@ -2020,6 +2032,10 @@ export async function mountSessionView(
      *  at call time: turning voice commands on mid-session brings a judge. */
     const troubleContends = (): boolean =>
         provider instanceof OllamaProvider && utilityProvider === provider && !classifierOptions.judge;
+    const lastLogged = (): Exchange | null => {
+        const exchanges = session.state?.exchanges;
+        return exchanges?.[exchanges.length - 1] ?? null;
+    };
 
     /** The info panel's "Off" row on a BYOK/local sit: say what turning it on
      *  sends where, then switch it on for this sit and the ones after. */
@@ -2491,7 +2507,7 @@ export async function mountSessionView(
                       // Everything buffered in this hold before the utterance being judged.
                       judgeContext: { earlier: silenceBuffer.slice(0, -1) },
                   }),
-            troubleFor(userText).verdict,
+            troubleFor(userText).verdict.then((v) => v === 'yes'),
         ]);
         if (!byWords) tapCall('classify-resume', Date.now() - classifyStart);
         tapEvent('classifier', 'resume', { verdict, utterance: userText, ...(byWords && { by: 'words' }) });
@@ -2611,6 +2627,9 @@ export async function mountSessionView(
         // Hoisted so the catch can discard a partially revealed bubble when the
         // stream dies mid-reply (the reply never reaches history).
         let reveal: ReturnType<typeof createAssistantReveal> | null = null;
+        // Hoisted so every way out of the turn can say it recorded no reply.
+        let lateTrouble: LateTroubleNote | null = null;
+        let replyGenerated: (recorded: boolean) => void = () => {};
         try {
             pacing.onSpeechEnd();
             pacing.onTranscription();
@@ -2626,8 +2645,12 @@ export async function mountSessionView(
             // The trouble check never stands in front of the reply. A verdict
             // already in (prefetched during the pause, or from the hold) is
             // acted on here; one still out runs beside the reply and holds
-            // only its first words, briefly (troubleStillOut, below).
+            // only its first words, briefly (troubleStillOut, below). A
+            // verdict later than that, a check skipped as too slow, and one
+            // that failed are acted on after the reply (lateTrouble).
             let troubleAsk: TroubleAsk | null = null;
+            let troubleSkipped = false;
+            const contends = troubleContends();
             if (opts.troubled === undefined && troubleOnTurns) {
                 const had = troubleAsked?.text === userText ? troubleAsked : null;
                 // A prefetched verdict that came in during the pause is only
@@ -2638,23 +2661,50 @@ export async function mountSessionView(
                 if (superseded()) return;
                 if (had && had.settled !== null) {
                     troubleAsk = had;
-                } else if (
-                    !troubleContends() ||
-                    localCheckFits(troubleTypicalMs(), had ? Date.now() - had.startedAt : 0)
-                ) {
+                } else if (!contends || localCheckFits(troubleTypicalMs(), had ? Date.now() - had.startedAt : 0)) {
                     troubleAsk = had ?? troubleFor(userText);
                 } else {
-                    // Too slow on this machine to stand in front of a reply.
+                    // Too slow on this machine to stand in front of a reply:
+                    // asked instead once the reply is generated.
                     had?.cancel();
+                    troubleSkipped = true;
                     tapEvent('note', 'stepping-out', { when: 'skipped-slow', typicalMs: troubleTypicalMs() });
                 }
             }
-            let troubled = opts.troubled === true || troubleAsk?.settled === true;
+            let troubled = opts.troubled === true || troubleAsk?.settled === 'yes';
             if (troubled) {
                 session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
                 tapEvent('note', 'stepping-out', { when: 'before-reply' });
             }
             const troubleStillOut = troubleAsk?.settled === null ? troubleAsk.verdict : null;
+            // This turn's verdict, a failed check asked once more. Where the
+            // check and the reply share one model, any further ask waits for
+            // the reply's generation, so it never queues in front of it.
+            const generated = new Promise<boolean>((resolve) => (replyGenerated = resolve));
+            const retryWhen = contends ? generated : Promise.resolve(true);
+            const askAgain = (): Promise<TroubleVerdict> => askTrouble(userText);
+            const troubleChecked: Promise<TroubleAnswer> | null = troubleAsk
+                ? withOneRetry(troubleAsk.verdict, askAgain, retryWhen)
+                : troubleSkipped
+                  ? withOneRetry(
+                        generated.then((recorded) => (recorded ? askAgain() : ('error' as const))),
+                        askAgain,
+                        retryWhen
+                    )
+                  : null;
+            let lateAfter: 'skipped-slow' | 'too-late' | 'failed' = 'failed';
+            const late = troubleChecked
+                ? (lateTrouble = new LateTroubleNote(session, (outcome, { retried }) =>
+                      tapEvent('note', 'stepping-out', { when: outcome, after: lateAfter, ...(retried && { retried }) })
+                  ))
+                : null;
+            /** Act on this turn's verdict after the reply (core LateTroubleNote). */
+            const followLate = (after: typeof lateAfter): void => {
+                lateAfter = after;
+                void troubleChecked?.then((answer) => late?.verdictIn(answer));
+            };
+            if (troubleSkipped) followLate('skipped-slow');
+            else if (troubleAsk?.settled === 'error') followLate('failed');
             // Dots the instant we submit, before any network round-trip, so the
             // user sees their turn was received.
             showTyping();
@@ -2715,12 +2765,16 @@ export async function mountSessionView(
                 // The reply is asked for now and the verdict is awaited beside
                 // it. Nothing is spoken until the verdict is in or the grace
                 // runs out, whichever is first; a yes in time stops this reply
-                // and asks again with the note. A yes that arrives after the
-                // grace is too late to act on: the reply is already being heard.
+                // and asks again with the note. A verdict after the grace is
+                // acted on behind the reply, which is already being heard.
                 const firstAbort = new AbortController();
                 const stopFirst = (): void => firstAbort.abort();
                 myFullAbort.signal.addEventListener('abort', stopFirst, { once: true });
                 let decided: Promise<boolean> | null = null;
+                let verdictIn = false;
+                // Whether the verdict was late is read off this, not off
+                // `troubled`: the handler below can run before the race's.
+                let graceOver = false;
                 const decide = (yes: boolean): boolean => {
                     if (yes) {
                         troubled = true;
@@ -2730,13 +2784,21 @@ export async function mountSessionView(
                 };
                 const verdictInTime = (): Promise<boolean> =>
                     (decided ??= Promise.race([
-                        troubleStillOut,
-                        sleep(TROUBLE_GRACE_MS).then(() => false),
+                        troubleStillOut.then((v) => v === 'yes'),
+                        sleep(TROUBLE_GRACE_MS).then(() => {
+                            graceOver = !verdictIn;
+                            return false;
+                        }),
                     ]).then(decide));
-                void troubleStillOut.then((yes) => {
-                    if (!yes) return;
-                    if (decided === null) decided = Promise.resolve(decide(true));
-                    else if (!troubled) tapEvent('note', 'stepping-out', { when: 'too-late' });
+                void troubleStillOut.then((v) => {
+                    verdictIn = true;
+                    if (!graceOver) {
+                        if (v === 'yes' && decided === null) decided = Promise.resolve(decide(true));
+                        if (v === 'error') followLate('failed');
+                        return;
+                    }
+                    if (v === 'yes') tapEvent('note', 'stepping-out', { when: 'too-late' });
+                    followLate('too-late');
                 });
                 try {
                     completion = await attemptCompletion(bubble, {
@@ -2898,6 +2960,8 @@ export async function mountSessionView(
                 const pool = localizePool(EMPTY_REPLY_FALLBACKS, sessionLanguageOf(sessionLanguage));
                 const line = pool[Math.floor(Math.random() * pool.length)]!;
                 session.addAssistantMessage(line, undefined, usage);
+                const lineEntry = lastLogged();
+                replyGenerated(true);
                 bubble.anchor();
                 setStatus(t('Speaking…'));
                 bubble.reveal(line);
@@ -2906,6 +2970,7 @@ export async function mountSessionView(
                 } catch (err) {
                     handleTtsError(err as Error);
                 }
+                lateTrouble?.replySettled(lineEntry);
                 bubble.finalize(line);
                 tapTurn('assistant', 'reply', line, { raw: '', latencyMs: Date.now() - turnStart });
                 if (superseded()) return;
@@ -2913,7 +2978,12 @@ export async function mountSessionView(
                 setStatus(idleStatus());
                 return;
             }
-            if (!ephemeral) session.addAssistantMessage(cleanText, undefined, usage, turnSignalNames({ hold, stage, waitSec }));
+            let replyEntry: Exchange | null = null;
+            if (!ephemeral) {
+                session.addAssistantMessage(cleanText, undefined, usage, turnSignalNames({ hold, stage, waitSec }));
+                replyEntry = lastLogged();
+                replyGenerated(true);
+            }
             // Claim the bubble's transcript spot now (still hidden if nothing
             // has been spoken), so a turn that supersedes us mid-playback can't
             // end up ordered above this reply.
@@ -2930,6 +3000,9 @@ export async function mountSessionView(
             // (TTS failure and muted voice included), or what was heard of one
             // that was cut off.
             const said = settleReply();
+            // Not before the cut: a note behind a reply still playing would
+            // keep a barge-in from cutting it to what was heard.
+            lateTrouble?.replySettled(replyEntry);
             if (said.trim()) {
                 bubble.finalize(said);
                 tapTurn('assistant', 'reply', said, { raw: rawText, latencyMs: turnLatencyMs });
@@ -2952,7 +3025,11 @@ export async function mountSessionView(
             // in 3), and the next thing said would be read for a yes: "yes"
             // to "are you safe right now?" would begin a silence. Checked on
             // every model, since a bid is rare and this is the costly miss.
-            if (bid && (troubled || (await troubleFor(userText).verdict))) {
+            if (
+                bid &&
+                (troubled ||
+                    (await (troubleChecked?.then((a) => a.verdict) ?? troubleFor(userText).verdict)) === 'yes')
+            ) {
                 bid = false;
                 tapEvent('note', 'stepping-out', { when: 'hold-bid-dropped' });
             }
@@ -3026,6 +3103,8 @@ export async function mountSessionView(
             // check-in right on top of the error apology.
             pacing.onResponseEnd();
         } finally {
+            replyGenerated(false);
+            lateTrouble?.replySettled(null);
             // Only the latest turn owns the shared flags: a superseded turn
             // unwinding later must not clear the busy/abort state the live one
             // set, or it would re-open the gate mid-response.

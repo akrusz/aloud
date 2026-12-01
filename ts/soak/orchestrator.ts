@@ -31,9 +31,10 @@ import {
     classifyHoldConfirm,
     classifyHoldRequest,
     classifyResumeIntent,
-    classifyTrouble,
+    classifyTroubleVerdict,
     opensWithReturn,
     wantsTroubleCheck,
+    LateTroubleNote,
     STEPPING_OUT_NOTE,
     defaultPacingConfig,
     defaultWaitSeconds,
@@ -52,7 +53,9 @@ import {
     localizePool,
     sessionLanguageOf,
     type ClassifyResumeIntentOptions,
+    type Exchange,
     type LlmUsage,
+    type TroubleVerdict,
 } from '../src/facilitation/index.js';
 import { OllamaProvider, type CompletionResult, type LLMProvider } from '../src/llm/index.js';
 import type {
@@ -271,23 +274,29 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
 
     // The trouble check (core stepping-out.ts). The view runs it beside the
     // reply and gates the first words on it; with no audio and a fake clock
-    // there is nothing to gate, so here it simply answers first.
+    // there is nothing to gate, so here it simply answers first. So no check
+    // is skipped as slow or comes past the grace here, and the only verdict
+    // acted on after the reply is the retry of one that failed.
     const troubleOnTurns = wantsTroubleCheck(
         facilitator instanceof OllamaProvider ? 'ollama' : '',
         facilitator.model
     );
-    async function askTrouble(text: string): Promise<boolean> {
+    async function askTrouble(text: string): Promise<TroubleVerdict> {
         const t0 = Date.now();
         const m = metered();
-        const troubled = await classifyTrouble(utility, text, m.options).catch(() => false);
+        const verdict = await classifyTroubleVerdict(utility, text, m.options).catch((): TroubleVerdict => 'error');
         calls.push({ kind: 'classify-trouble', latencyMs: Date.now() - t0, model: utility.model, ...m.usage });
-        event('classifier', 'trouble', { troubled, utterance: text });
-        return troubled;
+        event('classifier', 'trouble', {
+            troubled: verdict === 'yes',
+            utterance: text,
+            ...(verdict === 'error' && { failed: true }),
+        });
+        return verdict;
     }
     /** One verdict per utterance, whichever path asks first (troubleFor in
      *  the view). */
-    let troubleAsked: { text: string; verdict: Promise<boolean> } | null = null;
-    function troubleFor(text: string): Promise<boolean> {
+    let troubleAsked: { text: string; verdict: Promise<TroubleVerdict> } | null = null;
+    function troubleFor(text: string): Promise<TroubleVerdict> {
         if (troubleAsked?.text !== text) troubleAsked = { text, verdict: askTrouble(text) };
         return troubleAsked.verdict;
     }
@@ -312,11 +321,24 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         if (!opts2.skipTranscript) record('user', 'user', userText);
         utteranceAdvance(userText);
         session.addUserMessage(userText);
-        const troubled = opts2.troubled ?? (troubleOnTurns && (await troubleFor(userText)));
+        const checked = opts2.troubled === undefined && troubleOnTurns ? await troubleFor(userText) : null;
+        const troubled = opts2.troubled ?? checked === 'yes';
         if (troubled) {
             session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
             event('note', 'stepping-out', { when: 'before-reply' });
         }
+        // A failed check is asked once more beside the reply, and its verdict
+        // is acted on behind the reply (core LateTroubleNote), as in the view.
+        const retry = checked === 'error' ? askTrouble(userText) : null;
+        if (retry) troubleAsked = { text: userText, verdict: retry };
+        const settleLate = async (reply: Exchange | null): Promise<void> => {
+            if (!retry) return;
+            const late = new LateTroubleNote(session, (outcome) =>
+                event('note', 'stepping-out', { when: outcome, after: 'failed', retried: true })
+            );
+            late.verdictIn({ verdict: await retry, retried: true });
+            late.replySettled(reply);
+        };
 
         let raw: string;
         let latencyMs: number;
@@ -330,6 +352,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             usage = usageOf(result);
         } catch (err) {
             event('error', 'turn-failed', { message: (err as Error).message });
+            await settleLate(null);
             pacing.onResponseEnd();
             recordTurnGap();
             return;
@@ -368,17 +391,21 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                 // reply that was only the model's reasoning is one too.
                 event('error', 'empty-reply', reasoning ? { reasoning: true } : undefined);
             }
+            await settleLate(null);
             pacing.onResponseEnd();
             recordTurnGap();
             return;
         }
         session.addAssistantMessage(cleanText, undefined, usage);
+        const exchanges = session.state!.exchanges;
+        const replyEntry = exchanges[exchanges.length - 1]!;
         record('assistant', 'reply', cleanText, { raw, latencyMs });
         speakAdvance(cleanText);
+        await settleLate(replyEntry);
         let bid = !wasSilent && hold && silenceModeEnabled;
         // A bid in answer to someone frightened or in danger is dropped, on
         // every model: "yes" to "are you safe?" must not begin a silence.
-        if (bid && (troubled || (await troubleFor(userText)))) {
+        if (bid && (troubled || (await troubleFor(userText)) === 'yes')) {
             bid = false;
             event('note', 'stepping-out', { when: 'hold-bid-dropped' });
         }
@@ -562,7 +589,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             // loud, so the trouble check is asked beside them (handleSilenceUtterance).
             const [verdict, troubled] = await Promise.all([
                 byWords ? ('resume' as const) : classifyResumeIntent(utility, userText, m.options),
-                troubleFor(userText),
+                troubleFor(userText).then((v) => v === 'yes'),
             ]);
             if (!byWords) calls.push({ kind: 'classify-resume', latencyMs: Date.now() - t0, model: utility.model, ...m.usage });
             event('classifier', 'resume', { verdict, utterance: userText, ...(byWords && { by: 'words' }) });

@@ -1,10 +1,18 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { createFakeClock } from '../src/clock.js';
-import { classifyTrouble } from '../src/facilitation/resume-intent.js';
-import { STEPPING_OUT_NOTE, TROUBLE_SYSTEM_PROMPT } from '../src/facilitation/prompts.js';
-import { SessionManager, spokenExchanges } from '../src/facilitation/session.js';
-import { localCheckFits, TROUBLE_LOCAL_BUDGET_MS, wantsTroubleCheck } from '../src/facilitation/stepping-out.js';
+import { classifyTrouble, classifyTroubleVerdict } from '../src/facilitation/resume-intent.js';
+import { STEPPING_OUT_LATE_NOTE, STEPPING_OUT_NOTE, TROUBLE_SYSTEM_PROMPT } from '../src/facilitation/prompts.js';
+import { SessionManager, spokenExchanges, type Exchange } from '../src/facilitation/session.js';
+import {
+    LateTroubleNote,
+    localCheckFits,
+    TROUBLE_LOCAL_BUDGET_MS,
+    wantsTroubleCheck,
+    withOneRetry,
+    type LateTroubleOutcome,
+    type TroubleVerdict,
+} from '../src/facilitation/stepping-out.js';
 import { UtterancePrefetch } from '../src/facilitation/utterance-prefetch.js';
 import { JUDGE_SPECS, type JudgeAnswers, type UtteranceJudge } from '../src/facilitation/utterance-judge.js';
 import type { CompletionOptions, CompletionResult, LLMProvider, Message } from '../src/llm/index.js';
@@ -105,6 +113,209 @@ describe('classifyTrouble', () => {
     });
 });
 
+describe('classifyTroubleVerdict', () => {
+    it('keeps a failed check apart from a no, where classifyTrouble reads both as false', async () => {
+        expect(await classifyTroubleVerdict(new StubProvider('NO'), 'warm hands')).toBe('no');
+        expect(await classifyTroubleVerdict(new StubProvider('YES'), "I can't tell where I am")).toBe('yes');
+        expect(await classifyTroubleVerdict(new StubProvider(new Error('429')), 'anything')).toBe('error');
+        expect(await classifyTroubleVerdict(new StubProvider('NO'), 'x', { judge: judgeOf(new Error('down')) })).toBe('no');
+    });
+});
+
+describe('withOneRetry', () => {
+    const asker = (...verdicts: TroubleVerdict[]) => {
+        const ask = vi.fn(async (): Promise<TroubleVerdict> => verdicts.shift() ?? 'no');
+        return ask;
+    };
+
+    it('takes a yes or a no as it is', async () => {
+        const ask = asker('yes');
+        expect(await withOneRetry(Promise.resolve('no'), ask)).toEqual({ verdict: 'no', retried: false });
+        expect(await withOneRetry(Promise.resolve('yes'), ask)).toEqual({ verdict: 'yes', retried: false });
+        expect(ask).not.toHaveBeenCalled();
+    });
+
+    it('asks a failed check once more, and no more than once', async () => {
+        expect(await withOneRetry(Promise.resolve('error'), asker('yes'))).toEqual({ verdict: 'yes', retried: true });
+        const failing = asker('error', 'yes');
+        expect(await withOneRetry(Promise.resolve('error'), failing)).toEqual({ verdict: 'error', retried: true });
+        expect(failing).toHaveBeenCalledTimes(1);
+    });
+
+    it('holds the second ask until it may go, and drops it when the turn ended without a reply', async () => {
+        let release: (go: boolean) => void = () => {};
+        const when = new Promise<boolean>((resolve) => (release = resolve));
+        const ask = asker('no');
+        const answer = withOneRetry(Promise.resolve('error'), ask, when);
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(ask).not.toHaveBeenCalled();
+        release(true);
+        expect(await answer).toEqual({ verdict: 'no', retried: true });
+
+        const never = asker('yes');
+        expect(await withOneRetry(Promise.resolve('error'), never, Promise.resolve(false))).toEqual({
+            verdict: 'error',
+            retried: false,
+        });
+        expect(never).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * The ordering a late yes must keep: its note goes in right behind the reply
+ * it follows, only once that reply is done being spoken, and never after the
+ * meditator's next turn (the log is append-only; tests/cache-prefix.test.ts).
+ */
+describe('LateTroubleNote', () => {
+    const started = (): SessionManager => {
+        const manager = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        manager.startSession();
+        return manager;
+    };
+    /** A frightened turn and the reply that went out before the verdict. */
+    const turn = (manager: SessionManager): Exchange => {
+        manager.addUserMessage("I feel like I'm disappearing and it's scaring me.");
+        manager.addAssistantMessage('Notice what that disappearing is like.');
+        const exchanges = manager.state!.exchanges;
+        return exchanges[exchanges.length - 1]!;
+    };
+    const watch = (manager: SessionManager) => {
+        const outcomes: LateTroubleOutcome[] = [];
+        return { late: new LateTroubleNote(manager, (o) => outcomes.push(o)), outcomes };
+    };
+    const kinds = (manager: SessionManager) => manager.state!.exchanges.map((e) => e.kind ?? e.role);
+
+    it('holds a yes that comes while the reply is still playing, then notes it right behind the reply', () => {
+        const manager = started();
+        const reply = turn(manager);
+        const { late, outcomes } = watch(manager);
+        late.verdictIn({ verdict: 'yes', retried: false });
+        expect(outcomes).toEqual([]);
+        expect(kinds(manager)).toEqual(['user', 'assistant']);
+        late.replySettled(reply);
+        expect(outcomes).toEqual(['late-noted']);
+        manager.addUserMessage('Okay. I opened my eyes.');
+        expect(manager.getContextMessages()).toEqual([
+            { role: 'user', content: "I feel like I'm disappearing and it's scaring me." },
+            { role: 'assistant', content: 'Notice what that disappearing is like.' },
+            { role: 'system', content: STEPPING_OUT_LATE_NOTE },
+            { role: 'user', content: 'Okay. I opened my eyes.' },
+        ]);
+    });
+
+    it('notes a yes that comes after the reply was spoken, at once', () => {
+        const manager = started();
+        const reply = turn(manager);
+        const { late, outcomes } = watch(manager);
+        late.replySettled(reply);
+        late.verdictIn({ verdict: 'yes', retried: true });
+        expect(outcomes).toEqual(['late-noted']);
+        expect(kinds(manager)).toEqual(['user', 'assistant', 'trouble']);
+    });
+
+    it("drops a yes once the meditator's next turn is in the log, leaving the log as it was", () => {
+        const manager = started();
+        const reply = turn(manager);
+        const { late, outcomes } = watch(manager);
+        late.replySettled(reply);
+        manager.addUserMessage('The chair feels solid now.');
+        const before = JSON.stringify(manager.state!.exchanges);
+        late.verdictIn({ verdict: 'yes', retried: false });
+        expect(outcomes).toEqual(['late-dropped']);
+        expect(JSON.stringify(manager.state!.exchanges)).toBe(before);
+    });
+
+    // A barge-in: the newer turn cuts the reply and logs its words before the
+    // superseded turn settles.
+    it('drops a yes when a barge-in took the floor while the reply played', () => {
+        const manager = started();
+        const reply = turn(manager);
+        const { late, outcomes } = watch(manager);
+        late.verdictIn({ verdict: 'yes', retried: false });
+        manager.cutUnspokenReply(reply.content, 'Notice what');
+        manager.addUserMessage('Wait, I need to stop.');
+        late.replySettled(reply);
+        expect(outcomes).toEqual(['late-dropped']);
+        expect(kinds(manager)).toEqual(['user', 'assistant', 'user']);
+    });
+
+    it('drops a yes when the reply was cut to nothing, or none was recorded', () => {
+        const manager = started();
+        const reply = turn(manager);
+        manager.cutUnspokenReply(reply.content, '');
+        const cut = watch(manager);
+        cut.late.verdictIn({ verdict: 'yes', retried: false });
+        cut.late.replySettled(reply);
+        expect(cut.outcomes).toEqual(['late-dropped']);
+
+        const none = watch(manager);
+        none.late.replySettled(null);
+        none.late.verdictIn({ verdict: 'yes', retried: false });
+        expect(none.outcomes).toEqual(['late-dropped']);
+        expect(kinds(manager)).toEqual(['user']);
+    });
+
+    it('drops a yes behind a check-in, and after the session ended', () => {
+        const manager = started();
+        const reply = turn(manager);
+        manager.addControlMessage('user', '[Check-in: quiet for 3m]', 'event');
+        const behind = watch(manager);
+        behind.late.replySettled(reply);
+        behind.late.verdictIn({ verdict: 'yes', retried: false });
+        expect(behind.outcomes).toEqual(['late-dropped']);
+
+        const ended = started();
+        const last = turn(ended);
+        ended.endSession();
+        const after = watch(ended);
+        after.late.replySettled(last);
+        after.late.verdictIn({ verdict: 'yes', retried: false });
+        expect(after.outcomes).toEqual(['late-dropped']);
+        expect(kinds(ended)).toEqual(['user', 'assistant']);
+    });
+
+    it('reports a no and a failed retry at once, writing nothing', () => {
+        const manager = started();
+        turn(manager);
+        const no = watch(manager);
+        no.late.verdictIn({ verdict: 'no', retried: false });
+        expect(no.outcomes).toEqual(['late-no']);
+        const failed = watch(manager);
+        failed.late.verdictIn({ verdict: 'error', retried: true });
+        expect(failed.outcomes).toEqual(['retry-failed']);
+        // Never retried: the turn ended with no reply to retry for.
+        const unasked = watch(manager);
+        unasked.late.verdictIn({ verdict: 'error', retried: false });
+        unasked.late.replySettled(null);
+        expect(unasked.outcomes).toEqual([]);
+        expect(kinds(manager)).toEqual(['user', 'assistant']);
+    });
+
+    it('acts once: a later verdict or a closing null changes nothing', () => {
+        const manager = started();
+        const reply = turn(manager);
+        const { late, outcomes } = watch(manager);
+        late.replySettled(reply);
+        late.replySettled(null);
+        late.verdictIn({ verdict: 'yes', retried: false });
+        late.verdictIn({ verdict: 'yes', retried: true });
+        expect(outcomes).toEqual(['late-noted']);
+        expect(kinds(manager)).toEqual(['user', 'assistant', 'trouble']);
+    });
+
+    it('lands ahead of a phase note queued on the same reply', () => {
+        const manager = started();
+        const reply = turn(manager);
+        manager.queueSystemNote('Stage note: stage 2.', 'phase');
+        const { late } = watch(manager);
+        late.replySettled(reply);
+        late.verdictIn({ verdict: 'yes', retried: false });
+        manager.addUserMessage('Okay.');
+        expect(kinds(manager)).toEqual(['user', 'assistant', 'trouble', 'user', 'phase']);
+    });
+});
+
 describe('SessionManager.appendSystemNote', () => {
     const started = (): SessionManager => {
         const manager = new SessionManager({ clock: createFakeClock(1_000_000).clock });
@@ -136,6 +347,23 @@ describe('SessionManager.appendSystemNote', () => {
         manager.addUserMessage('hello');
         manager.addAssistantMessage('hi');
         expect(() => manager.appendSystemNote('x', 'trouble')).toThrow();
+    });
+});
+
+describe('SessionManager.appendNoteAfter', () => {
+    it('lands only right behind the reply it names, and is never transcript', () => {
+        const manager = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        manager.startSession();
+        manager.addUserMessage('hello');
+        const user = manager.state!.exchanges[0]!;
+        expect(manager.appendNoteAfter(user, 'x', 'trouble')).toBe(false);
+        manager.addAssistantMessage('hi');
+        const reply = manager.state!.exchanges[1]!;
+        expect(manager.appendNoteAfter(reply, STEPPING_OUT_LATE_NOTE, 'trouble')).toBe(true);
+        // The note is the last entry now, so the reply is no longer.
+        expect(manager.appendNoteAfter(reply, STEPPING_OUT_LATE_NOTE, 'trouble')).toBe(false);
+        expect(manager.state!.exchanges.map((e) => e.kind ?? e.role)).toEqual(['user', 'assistant', 'trouble']);
+        expect(spokenExchanges(manager.state!.exchanges).map((e) => e.role)).toEqual(['user', 'assistant']);
     });
 });
 

@@ -20,7 +20,10 @@ import type { Scenario } from '../soak/types.js';
 import {
     COMMAND_ANSWER_AGAIN,
     COMMAND_ANSWER_NOTE,
+    LateTroubleNote,
+    STEPPING_OUT_LATE_NOTE,
     SessionManager,
+    type Exchange,
     appControlsChangeNote,
     buildClosingWordEvent,
     isSyntheticEventTurn,
@@ -276,6 +279,62 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a command's ans
         }
         const setting = last.find((m) => m.text.includes('Setting change'));
         expect(setting?.role).toBe(supportsMidConversationSystem(model) ? 'system' : 'user');
+    });
+});
+
+/**
+ * A trouble verdict that came after the reply was out (LateTroubleNote): its
+ * note goes in behind that reply once it is spoken, before the meditator's
+ * next turn, and the next request still extends the one before. Driven as
+ * views/session.ts drives it.
+ */
+describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('a late stepping-out note (%s)', (model) => {
+    async function runLate(): Promise<WireBody[]> {
+        const { provider, bodies } = recordingFacilitator(model, {
+            turns: ['Welcome.', 'Notice what that disappearing is like.', 'I am here. Open your eyes.', 'Good.'],
+            checkins: [],
+        });
+        const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        session.startSession();
+        const system = 'You are a meditation facilitator.';
+        const turn = async (): Promise<Exchange> => {
+            const { text } = await provider.complete(session.getContextMessages(), { system });
+            session.addAssistantMessage(text);
+            const exchanges = session.state!.exchanges;
+            return exchanges[exchanges.length - 1]!;
+        };
+        session.addControlMessage('user', 'Open the session.', 'opener');
+        await turn();
+        session.addUserMessage("I feel like I'm disappearing and it's scaring me.");
+        const late = new LateTroubleNote(session, () => {});
+        // The yes comes while the reply is still being spoken...
+        const reply = await turn();
+        late.verdictIn({ verdict: 'yes', retried: false });
+        // ...and goes in once it has been.
+        late.replySettled(reply);
+        session.addUserMessage('It is still happening.');
+        await turn();
+        session.addUserMessage('Okay, I can see the room.');
+        await turn();
+        return bodies;
+    }
+
+    it('every request extends the one before it', async () => {
+        const bodies = await runLate();
+        expect(bodies.length).toBe(4);
+        for (let i = 1; i < bodies.length; i++) {
+            expect(startsWith(bodies[i]!.messages.map(plain), bodies[i - 1]!.messages.map(plain)), `request ${i}`).toBe(true);
+        }
+    });
+
+    it('sends the note as user text between the reply and the next turn', async () => {
+        const last = (await runLate()).at(-1)!.messages.map(plain);
+        const at = last.findIndex((m) => m.text === 'Notice what that disappearing is like.');
+        expect(last.slice(at, at + 3)).toEqual([
+            { role: 'assistant', text: 'Notice what that disappearing is like.' },
+            { role: 'user', text: systemNoteAsUserText(STEPPING_OUT_LATE_NOTE) },
+            { role: 'user', text: 'It is still happening.' },
+        ]);
     });
 });
 

@@ -199,5 +199,18 @@ export async function classifyTrouble(
     text: string,
     options: ClassifyResumeIntentOptions = {}
 ): Promise<boolean> {
-    return (await classifyYesNo(provider, text, 'trouble', TROUBLE_SYSTEM_PROMPT, options)) === 'yes';
+    return (await classifyTroubleVerdict(provider, text, options)) === 'yes';
+}
+
+/**
+ * classifyTrouble with a failed check kept apart from a no ('error'), for a
+ * turn that asks once more (withOneRetry, stepping-out.ts). An aborted check
+ * is an 'error' too.
+ */
+export function classifyTroubleVerdict(
+    provider: LLMProvider,
+    text: string,
+    options: ClassifyResumeIntentOptions = {}
+): Promise<'yes' | 'no' | 'error'> {
+    return classifyYesNo(provider, text, 'trouble', TROUBLE_SYSTEM_PROMPT, options);
 }

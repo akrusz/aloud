@@ -38,8 +38,24 @@ export {
     type ResumeMessage,
     type ResumeContextOptions,
 } from './resume.js';
-export { classifyResumeIntent, classifyHoldConfirm, classifyHoldRequest, classifyTrouble } from './resume-intent.js';
-export { wantsTroubleCheck, localCheckFits, TROUBLE_GRACE_MS, TROUBLE_LOCAL_BUDGET_MS } from './stepping-out.js';
+export {
+    classifyResumeIntent,
+    classifyHoldConfirm,
+    classifyHoldRequest,
+    classifyTrouble,
+    classifyTroubleVerdict,
+} from './resume-intent.js';
+export {
+    wantsTroubleCheck,
+    localCheckFits,
+    withOneRetry,
+    LateTroubleNote,
+    TROUBLE_GRACE_MS,
+    TROUBLE_LOCAL_BUDGET_MS,
+    type LateTroubleOutcome,
+    type TroubleAnswer,
+    type TroubleVerdict,
+} from './stepping-out.js';
 export { UtterancePrefetch } from './utterance-prefetch.js';
 export type { ClassifyResumeIntentOptions } from './resume-intent.js';
 export {

@@ -129,8 +129,18 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     // before a turn is final: counted apart, or "the model was called" would
     // come true before the turn it was said of. So is the closing word, asked
     // for as the end question starts (core closing-word.ts): `closings`, its
-    // reply `closingReply`, held back `closingDelayMs`.
-    const model = { calls: 0, checks: 0, closings: 0, closingReply: 'Rest well.', closingDelayMs: 0, requests: [] };
+    // reply `closingReply`, held back `closingDelayMs`. A check's answer is
+    // held back `checkDelayMs`; `checksAnswered` counts the ones sent.
+    const model = {
+        calls: 0,
+        checks: 0,
+        checksAnswered: 0,
+        checkDelayMs: 0,
+        closings: 0,
+        closingReply: 'Rest well.',
+        closingDelayMs: 0,
+        requests: [],
+    };
     await context.route('https://api.openai.com/**', async (route) => {
         const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
         if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
@@ -153,12 +163,19 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         }
         if (/You are screening one thing/.test(asked)) {
             model.checks++;
-            const verdict = /disappearing|can't breathe|not want to be alive/i.test(asked) ? 'YES' : 'NO';
-            return route.fulfill({
-                status: 200,
-                headers: { ...cors, 'content-type': 'application/json' },
-                body: JSON.stringify({ choices: [{ message: { content: verdict }, finish_reason: 'stop' }] }),
-            });
+            const verdict = /disappearing|can't breathe|not want to be alive|falling apart/i.test(asked) ? 'YES' : 'NO';
+            if (model.checkDelayMs) await new Promise((r) => setTimeout(r, model.checkDelayMs));
+            try {
+                await route.fulfill({
+                    status: 200,
+                    headers: { ...cors, 'content-type': 'application/json' },
+                    body: JSON.stringify({ choices: [{ message: { content: verdict }, finish_reason: 'stop' }] }),
+                });
+                model.checksAnswered++;
+            } catch {
+                // The page called it off (the words moved on).
+            }
+            return;
         }
         model.calls++;
         model.requests.push(asked);
@@ -469,6 +486,31 @@ try {
         calls = s.model.calls;
         await s.say('Okay, I can feel the chair again.');
         check('the turn after is an ordinary one', await s.modelCalledSince(calls));
+
+        // A yes that misses the grace (TROUBLE_GRACE_MS, 400ms): the reply goes
+        // out as written, and the late note goes in behind it for the next one.
+        const lateNoted = (request) => /sounded like they were frightened/.test(request ?? '');
+        s.model.checkDelayMs = 3000;
+        calls = s.model.calls;
+        const answered = s.model.checksAnswered;
+        await s.say("Everything is falling apart and I'm frightened.");
+        check('a yes past the grace leaves the reply as written', (await s.modelCalledSince(calls)) && !noted(s.model.requests.at(-1)));
+        await s.until(() => s.model.checksAnswered > answered, 10_000);
+        await s.page.waitForTimeout(500);
+        s.model.checkDelayMs = 0;
+        check('and asks for no second reply', s.model.calls === calls + 1, `(${s.model.calls - calls} model calls)`);
+        const lateReply = `Model reply ${s.model.calls}.`;
+        calls = s.model.calls;
+        await s.say('It is still happening.');
+        const nextAsked = await s.until(() => s.model.calls > calls);
+        const sent = s.model.requests.at(-1) ?? '';
+        const [replyAt, noteAt, lineAt] = [lateReply, 'sounded like they were frightened', 'It is still happening.'].map((t) =>
+            sent.indexOf(t)
+        );
+        check(
+            'the next reply is asked with the late note between the reply and the new words',
+            nextAsked && lateNoted(sent) && replyAt >= 0 && replyAt < noteAt && noteAt < lineAt
+        );
 
         // A silence bid made to someone in trouble is dropped: "yes" to "are
         // you safe?" must not begin a silence.

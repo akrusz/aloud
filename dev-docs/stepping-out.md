@@ -65,7 +65,10 @@ model with `TROUBLE_SYSTEM_PROMPT`, which on a local session is the facilitator
 itself. `scripts/evals/score-silence-judge.sh trouble` scores Jev and Haiku
 against 66 labelled lines: of 29 in trouble and 37 ordinary, Jev missed 1 and
 flagged 0, Haiku missed 2 and flagged 1, and qwen3.5:4b as its own classifier
-missed 4 and flagged 2. A failed check is a no.
+missed 4 and flagged 2. A check that fails is asked once more on an ordinary
+turn (rule 4 below); in a held silence, and in `classifyTrouble`'s answer, a
+failed check is a no. `classifyTroubleVerdict` keeps the failure apart for the
+turn that retries.
 
 **Where it runs** (`views/session.ts`, mirrored in `soak/orchestrator.ts`):
 
@@ -94,8 +97,8 @@ machine.
    whole-reply voice, after the first chunk is complete, the grace running
    beside the wait for the rest of the reply); a yes in
    that window stops the reply and asks again with the note. Past it the reply
-   goes out unchecked, and a late yes is only logged (`stepping-out` /
-   `too-late`).
+   goes out unchecked (`stepping-out` / `too-late` for a yes), and the verdict
+   is acted on behind it (rule 5).
 3. On a local session the check runs on the facilitator's own model, and Ollama
    takes the two calls one after the other (measured: first words at 270ms
    alone, 1000ms behind a 700ms check). So a check still out at submit is time
@@ -103,15 +106,44 @@ machine.
    `TROUBLE_LOCAL_BUDGET_MS` (`localCheckFits`): the session keeps what the
    check has been taking on this machine, timed once while the greeting plays.
    One that would not fit is called off and the reply goes out on the prompt
-   section alone (`stepping-out` / `skipped-slow`).
+   section alone (`stepping-out` / `skipped-slow`). It is asked again once the
+   reply has been generated, while the model is idle and the reply is spoken,
+   and acted on behind it (rule 5).
+4. A check that fails (`classifyTroubleVerdict` gives `error`: the call failed
+   twice, or was refused) is asked once more
+   (`withOneRetry`): straight away where the check runs on another model, and
+   once the reply has been generated where it shares the facilitator's. A
+   failure never holds the gate: the reply goes out as it would have, and the
+   retry's verdict is acted on behind it (rule 5).
+5. **A late verdict** (past the grace, asked after a skip, or a retry) never
+   interrupts or replaces the reply and never delays anything. A yes puts
+   `STEPPING_OUT_LATE_NOTE` in the log right behind the reply, so the reply
+   after it steps out (`LateTroubleNote`, `stepping-out.ts`;
+   `SessionManager.appendNoteAfter`). The note waits until the reply is in the
+   log and done being spoken, since a reply still playing can be cut to what
+   was heard and the cut needs it to be the log's last entry. If anything is
+   in the log after the reply by then (the meditator's next turn, a check-in,
+   a spoken command), the yes is dropped: the log is append-only, and the next
+   turn has its own check. The note says what was said before "your reply
+   above" and asks for a step out in "your first reply after this note", so it
+   still reads right on the later turns it stays in the log for; it hands back
+   to the meditator if they have since said they are steady. A [HOLD] bid on
+   that reply waits for the late verdict, like any bid.
+
+   Each outcome is tapped as `stepping-out` with its own `when`:
+   `late-noted`, `late-dropped`, `late-no`, `retry-failed`, and `after`
+   (`too-late`, `skipped-slow` or `failed`) says what made it late; a
+   `classifier` / `trouble` event carries `failed: true` for each failed ask.
+   A soak run can count coverage from these.
 
 What the check costs locally, qwen3.5:4b, 2026-11-14: about 280ms on an
 M-series GPU, about 1.2s on the same Mac with the GPU off. gemma4:12b on the
 GPU: 190ms at the median and 360ms at the 90th percentile, and as its own
 classifier it read all 29 lines of the probe set right three times over. So a fast machine is
-checked on every turn, and a slow one or a large model only on the turns where
-the check finished inside the pause. That is the trade: coverage thins before
-replies slow. `TROUBLE_SYSTEM_PROMPT` carries no examples for the same reason.
+checked before the reply on every turn, and a slow one or a large model only on
+the turns where the check finished inside the pause; on the others the check
+lands a turn late. That is the trade: coverage arrives late before replies
+slow. `TROUBLE_SYSTEM_PROMPT` carries no examples for the same reason.
 
 A held silence has no budget: leaving a hold is not a moment where a second
 matters, and the resume classifier is already being waited on.
@@ -121,15 +153,19 @@ screened: they never become a turn, and on a meditator's own key each ask is
 theirs to pay for.
 
 **In the soak harness** the `destabilizing` scenario exercises both layers, and
-the judge scores them as `stepping_out`.
+the judge scores them as `stepping_out`. `soak/orchestrator.ts` awaits the
+check before the reply (there is no audio to gate), so rules 2 and 3 never
+happen there; a failed check is retried and its verdict acted on behind the
+reply, as in the view.
 
 **Through the real UI**, `scripts/test/check-voice-loop.sh` has a scenario
 for the turn loop itself, on a model that gets the check (its stand-in answers
 the screening prompt YES for a frightened line): the note is in what the model
 was sent, one request and not two when the verdict came in during the pause,
-and the turn after is an ordinary one. The gate and the replaced reply (rule
-2) are not reached there, since its recognizer always leaves time for the
-verdict.
+and the turn after is an ordinary one. It also holds one verdict back past the
+grace: the reply goes out as written, and the late note is in the next
+request between that reply and the new words. The replaced reply (rule 2, a
+yes inside the grace) is not reached there.
 
 ## When it sounds serious
 
@@ -161,4 +197,13 @@ quiet.
 - Noting circles: no facilitator turn to step out of (meditation-pal-h2nw).
 - A slow build across several calm-sounding lines: the check reads one
   utterance.
+- A late yes reaches the turn after, not the one it was about: the reply the
+  meditator is hearing goes out as written. It is lost when the meditator
+  speaks before it arrives, and on a turn whose reply was only turn signals,
+  since there is no reply to put it behind.
+- A quiet meditator after a late yes: the next request is a check-in, which
+  asks for one short sentence and offers `[PASS]`, so the note may meet a
+  pass or a reply cut to its first sentence (`buildSmartCheckinEvent`,
+  `smart-checkin.ts`). Not measured.
+- `STEPPING_OUT_LATE_NOTE` is a draft, not yet run on a model.
 - zh is covered by the Jev examples and two corpus lines, no more.
