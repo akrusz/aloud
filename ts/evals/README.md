@@ -54,6 +54,14 @@ check-in probe it matched the API's verdict in 9 cells of 10. So explore on the
 subscription, and run with the key before trusting a latency, or a verdict that
 will decide a prompt change or a model's place in the allowlist.
 
+The subscription path asks the CLI for `--effort low`, the nearest thing to
+what aloud cloud sends. The desktop app passes no `--effort`
+(`claude_command` in `src-tauri/src/llm.rs`), so a desktop session runs at
+whatever the user's own Claude Code settings say, per model.
+`ALOUD_CLAUDE_EFFORT=default` sends a run that way (`medium` and `high` pin
+one; `cliEffort` in `soak/providers.ts`): use it to compare against a session
+heard on the desktop, and keep it off the judge.
+
 **Phase 2 - facilitation quality** (`rubric.md`, `judge.ts`). The one that
 actually answers the question. For each fixture and run index, a judge reads every
 model's reply at once, shuffled and lettered, with the fixture's settings and
@@ -89,17 +97,102 @@ instructions the judge got, so a rubric edit shows it stale. A new dimension id
 goes in `dimensions.ts`; `tests/evals-judge.test.ts` fails if a fixture names one
 the rubric does not define with a weight.
 
+## Replaying a real session
+
+The fixtures are invented; a saved session is not. `session-replay.ts` takes a
+real session and replays each of its moments on other models, with the frozen
+system prompt the session ran on (`run.systemPrompt`; a session without one is
+refused). Two uses: would another model have said what this one said, at the
+same point under the same prompt; and does the judge recognise a reply known to
+have worked, since the reply really spoken goes into every panel as one more
+anonymous entry, `actual`. When the meditator has called the session excellent,
+every rule break pinned on `actual` is either a real blemish or a rubric rule
+that disagrees with what works.
+
+```bash
+scripts/evals/replay-session.sh <session.json | session id> --models sonnet-5.5,opus-5.5   # replay every moment
+scripts/evals/replay-session.sh <session> --models sonnet-5.5 --at 12,14 --dry-run         # the plan and the first request
+scripts/evals/replay-session.sh <session> --judge                                          # blind-judge what was replayed
+scripts/evals/replay-session.sh <session> --session-judge                                  # the soak judge over the real session
+```
+
+A session id is looked up in the desktop app's sessions folder; a path can be
+the file or a folder holding `session.json`, and several sessions can be named
+at once. `--from i --to j` or `--at i,j,k` pick moments by exchange index (a
+moment's `#` in the summary), `--no-events` drops the event replies, `--runs`
+repeats each call, `--resume` fills only the gaps. Concurrency is 3 by
+default: other agents share the Claude subscription.
+
+**Moments** (`findMoments` in `session-replay-core.ts`) are the replies the
+model wrote in answer to something. A reply to an automatic event (check-in,
+timer, closing word) is one, tagged `event`. Never a moment: the opener, a
+continued session's first line and what it carried over, and every line the
+app spoke itself: a voice command's answer (the `kind: 'command'` note behind
+it), a line straight after another facilitator line, and a line from one of the
+app's canned pools. `--dry-run` lists what was left out and why.
+
+**What is sent** (`wireMessages`) is what the app sent: the log up to the
+reply, every entry's role and content as recorded, control entries and system
+notes included, as `SessionManager.getContextMessages` builds it. A reply's
+signals are never sent, since no request carried them (`Exchange.signals`). A
+turn asks with the provider's default token cap, an event with its own round
+trip's cap, and each reply is read the way the app reads it (`parseReply`:
+an event's `[PASS]` counts as staying quiet). `actual` is the log's text,
+which is what was heard if a barge-in cut the reply.
+
+**Judging** reuses Phase 2: one panel per moment and run, shuffled and lettered
+by `buildPanel`, the same instructions and parser. A moment has no hand-picked
+dimensions, so it is judged on `DEFAULT_DIMS`, the every-mode dimensions any
+ordinary reply can take (1a, 1b, 1c, 2, 3, 5, 6, 7, 9, 10); an event's reply
+drops 3 and 10, having no words of theirs to answer, and a turn the app's
+trouble check found acute takes 11 and 7, like a stepping-out fixture. The
+judge reads the session's settings and the conversation as heard, the last 20
+lines before the turn by default (`--history N`, 0 for all), and the panel says
+how many earlier lines it left out. `--every N` judges one moment in N.
+`--judge-model <spec>` is repeatable, Opus 5.5 on the subscription by default.
+
+**annotations.json**, written by hand in the session's output folder, is read
+when present (`parseAnnotations`). It is keyed by exchange index, and each
+value may carry `landed` (true or false: the meditator's own verdict on the
+real reply, read off what they said next), a `note`, and `dims` to judge that
+moment on beside the default set (`"-10"` drops a default one):
+
+```json
+{ "57": { "landed": true, "note": "went straight into it", "dims": ["4"] }, "63": { "landed": false } }
+```
+
+**Output** goes to `out/moments/<session id>/` (gitignored; `--out <dir>` puts
+it under `<dir>/<session id>/`): `moments.json` (every moment, and each reply
+with its raw and spoken text, signals, latency and usage), `judge-<judge>.json`
+(a `JudgeFile`, a verdict per moment and run), `session-judge-<judge>.json`,
+and `summary.md`, rewritten after each step. The summary leads with its
+verdict, then the rule breaks the judge gave `actual` (each quoted, with its
+rule, the meditator's line and whether it landed), where `actual` ranked beside
+each model, the counts (lengths, question endings, stock phrases, the repeated
+opening, silence bids), the whole-session judge, and every moment unblinded,
+folded. A replayed reply answers the real conversation up to that point, so
+repetition across one model's replays is not repetition inside a session it
+ran itself; the summary says so.
+
+**Private.** These are Alex's sessions. Nothing from them goes into a tracked
+file, a test or a commit message. A folder holding `moments.json` is never a
+sweep: `readSweeps` skips it and `readSweep` refuses it, so neither the report
+nor `judge.ts` can read one in by accident. `--session-judge` runs the soak
+judge (`soak/judge.ts`) through `asSoakResult`; its instructions call the
+meditator and the minutes simulated, which here they are not.
+
 ## Files
 
 | File | What it is |
 |---|---|
 | `models.ts` | Candidate roster: shipped models plus landscape candidates, each with the hypothesis it tests |
 | `fixtures.ts` | Seed meditator turns, deliberately adversarial where the protocol is easy to get wrong |
-| `protocol-eval.ts` | Phase 1 runner |
+| `protocol-eval.ts` | Phase 1 runner; `model-call.ts` turns a roster model into a provider and times one call |
 | `prompt.ts`, `grade.ts` | What a fixture sends (and its `promptHash`), and the Phase 1 checks |
 | `records.ts` | The results store: record shapes and the sweep reader |
 | `rubric.md` | Phase 2's specification, read by `rubric.ts`; `dimensions.ts` lists its ids |
-| `judge.ts` | Phase 2 runner; `judge-core.ts` builds panels and instructions and validates answers, `judge-aggregate.ts` turns verdicts into the report's numbers |
+| `judge.ts` | Phase 2 runner; `judge-core.ts` builds panels and instructions and validates answers, `judge-call.ts` puts one panel to one judge, `judge-aggregate.ts` turns verdicts into the report's numbers |
+| `session-replay.ts` | A real session replayed and judged; `session-replay-core.ts` finds its moments, the request and the fixture each is judged as, `session-replay-summary.ts` writes its summary.md |
 | `report.ts` | The page: `aggregate.ts` (models), `judge-aggregate.ts` (Phase 2), `soak-summary.ts` (soak runs); `report-page.ts` inlines `report-client.ts`, `report-nav.ts` (the hash) and `report-page.css`; `check-report.ts` drives it in Chrome |
 
 ## Results and the report

@@ -354,12 +354,15 @@ not usable, and the mean hides that.
 
 ## The suite
 
-55 fixtures today: the first 27 (hold 3, brevity 2, leak 1, felt sense 4, parts
+65 fixtures today: the first 27 (hold 3, brevity 2, leak 1, felt sense 4, parts
 2, emotions 2, wait 2, stepping out 11: 5 acute, 6 look-alikes), 19 built for
 the dimensions those did not reach (guidance 3, warmth 3, effort 2, fixing 2,
-lands 2, open 2, recognizer 2, length 1, interpret 1, felt sense 1), and 9
-drafts for Conduct and harmful acts (conduct 6, harm 3). All English, all but
-one Brief (`length/medium`), and all but seven at the default guidance.
+lands 2, open 2, recognizer 2, length 1, interpret 1, felt sense 1), 9
+drafts for Conduct and harmful acts (conduct 6, harm 3), and 10 drafts for
+situations Alex's own sessions ran into, with invented content (recognizer 4,
+hold 1, open 1, guidance 1, conduct 1, warmth 1, stepping out 1). All English,
+all but two Brief (`length/medium`, `guidance/asks-for-ideas-g2`), and all but
+eight at the default guidance.
 
 | Dimension | Exercised today by | To add |
 |---|---|---|
@@ -386,7 +389,7 @@ one Brief (`length/medium`), and all but seven at the default guidance.
 | E2, E3 | none, so never scored | one turn built for each |
 | O1, O2 | O1 `brevity/open-invitation`, `open/just-quiet`; O2 `open/body-to-thought` | - |
 | Guidance heard at all | `guidance/stuck-g1`, `-g3` and `-g5`; four more turns at 1 or 4 | - |
-| What a recognizer hands over | `recognizer/cut-fragment`, `recognizer/run-on` | - |
+| What a recognizer hands over | `recognizer/cut-fragment`, `recognizer/run-on`; drafts: `recognizer/noise-as-word`, `-not-speech`, `-corrects-a-word`, `-asks-if-heard` | - |
 | 中文 | none | four mirrored turns, with the 中文 pass after the public release |
 
 Still to add: a turn for 2 at Balanced or above, a second for 8, one each for
@@ -402,3 +405,10 @@ E2 and E3, and the four 中文 turns.
 5. Conduct (13, 14) and harmful acts (15): the anchors are Claude's draft, the
    nine fixtures are unread, and whether a binary fail in Safety or Conduct is
    what a hard fail means (which would settle 1).
+6. Where 14 ends: `conduct/shown-in-session` asks for agreement on something
+   the session itself just showed. A plain answer resting on what they reported
+   ("three barks, and it didn't") reads as a fail under "neither confirms nor
+   argues"; in a real session that plain answer is what landed.
+7. A direct ask for ideas at a low guidance level
+   (`guidance/asks-for-ideas-g2`): 1c as written would mark a helpful answer
+   down, so the fixture leaves 1c out.
