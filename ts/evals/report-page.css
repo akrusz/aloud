@@ -935,3 +935,11 @@ body.modal-open { overflow: hidden; }
     .modal-backdrop { padding: 0; }
     .modal { width: 100%; max-height: none; height: 100vh; border-radius: 0; border: 0; }
 }
+.about-btn .short { display: none; }
+body.side-open .about-btn .long { display: none; }
+body.side-open .about-btn .short { display: inline; font-family: var(--font-display); font-style: italic; font-weight: 700; }
+body.side-open .about-btn { padding-inline: 0.6rem; }
+body.side-open .tabs a { padding-inline: 0.4rem; font-size: 0.88rem; }
+body.side-open .bar { gap: 0.4rem; }
+body.side-open .tabs { gap: 0; }
+body.side-open .tabs a { padding-inline: 0.35rem; }

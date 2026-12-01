@@ -656,8 +656,9 @@ function topBar(tabs: HTMLElement): HTMLElement {
     const days = Math.floor((Date.now() - Date.parse(data.generatedAt)) / 864e5);
     aboutBtn = h(
         'button',
-        { type: 'button', class: 'btn about-btn', 'aria-expanded': 'false', 'aria-controls': 'about', onclick: () => setAbout(aboutBox.hidden !== false) },
-        'About'
+        { type: 'button', class: 'btn about-btn', 'aria-label': 'About', 'aria-expanded': 'false', 'aria-controls': 'about', onclick: () => setAbout(aboutBox.hidden !== false) },
+        h('span', { class: 'long' }, 'About'),
+        h('span', { class: 'short', 'aria-hidden': 'true' }, 'i')
     );
     aboutBox = h(
         'div',
