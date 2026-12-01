@@ -72,23 +72,9 @@ CI is typecheck + vitest + ui:build + server tests.
 
 Feel free to be creative or playful when talking with the developer, and to take occasional breaks to write for fun. recess.md is another space you can use for this when running on his machine. Keep it to the latest ~5 entries, moving older ones to the end of recess-archive.md, so it stays cheap to read before writing.
 
-**Open reminders** - raise these at the start of a session, and delete each once it's done. One line each: what is waiting and where the detail lives (a bead or a doc). The fuller text of the ones below is in `dev-docs/reminder-detail.md`; delete its section with the line.
-- (2026-11-30) 中文 opening on Kimi (`meditation-pal-c3vd`): the opener sentence is on `main`, unheard; Kimi's move off the 中文 shortlist needs a server deploy.
-- (2026-11-30) Waiting on Alex: the screenshot text pick (`.probe-data/screenshot-drafts-2026-11-30/`, pick B); his verdict on the subscription's 2.5 s wait (`meditation-pal-nt3s`); a server deploy for the stored voice previews (`meditation-pal-bgkh`).
-- (2026-11-29) Prompt changes in v2.23.0: what he is listening for and what to try next are in `meditation-pal-ki3v`. Open: Sonnet announcing its own silence (`meditation-pal-cs7a`).
-- (2026-11-25) After v2.22.0: read the `stt_fallback` and `stt_hedge` rates on production; he has yet to read the first recap since the Luna deploy; the quiet-turn rule is open, do not build (`meditation-pal-gxk8`); the close sound is unsolved (`meditation-pal-grfo`); `meditation-pal-hkb0`.
-- (2026-11-27) The closing line after a voice-ended session (`meditation-pal-89ii`): never heard on a device or from a real model.
-- (2026-11-27) Store audits: his decisions and console steps are in sections 1 to 3 of `dev-docs/store-submission-checklist.md` (`meditation-pal-6g32`, `-pa59`, `-3xit`); that night's phone-facing changes are unseen by him.
-- (2026-11-22) Model evals, unanswered by him: the last note on `meditation-pal-ferg`, and stall wait times (`meditation-pal-g19f`).
-- (2026-11-21) The update screen for an outdated build has never run on a device; its iOS button becomes the App Store URL once that listing is live (`STORE_LISTING`).
-- (2026-11-21) One account is still on a build that over-bills speech-to-text (`meditation-pal-0uw7`): he was going to email and refund. The rebadge is unseen on a phone.
-- (2026-11-26) Stores: Android open beta is public on 2.22.0, the iOS 2.22.0 build is unconfirmed on TestFlight; what is left of each is `dev-docs/store-submission-checklist.md`.
-- (2026-11-19) iPhone checks are next. The 2026-11-19 mic and audio fixes wait on his phone and ears (`meditation-pal-grfo`, `-cs6y`, `-abp8`); open: `meditation-pal-fz1k`, `-bpgu`.
-- (2026-11-21) Reset buttons and stored-settings-hold-only-picks: fine on desktop, not run on a phone (`meditation-pal-72yj`); `meditation-pal-dcpx`.
-- (2026-11-19) Harper and Ethan whole replies (`meditation-pal-6ixc`): live and fine by him; xAI streaming waits (`meditation-pal-35nr`).
-- (2026-11-19) Ethan repeats a line's end about 1 take in 160 (`meditation-pal-tapb`): his call, stays as is.
-- (2026-11-16) Never run on a phone: setup voice, stepping out, the volume banner, setup lines with the mic open ("Phone" in `dev-docs/manual-smoke.md`).
-- (2026-11-16) Voice choice: raise it just before the full store releases if he has not (section 3 of the store checklist). Grant is refused; Luna is the fallback default.
-- (2026-11-18) Chinese house voices: Dahai is a little quiet (`meditation-pal-m0kv`, after the mobile release).
-- (2026-11-17) Sounds through `<audio>` elements: fine on desktop, never run on a phone (`dev-docs/audio-output.md`); `meditation-pal-wk4u`, `-uz8t`.
-- (2026-11-20) Store age check: not checked on a phone (`meditation-pal-p6ml.9`); his console steps are `meditation-pal-p6ml.1`, due 2027-01-01.
+**Open reminders** - raise these at the start of a session, and delete each once it's done. Keep this list to a handful of one-liners: anything waiting on the mobile release goes into `meditation-pal-7hmr`, not here.
+- **Before the mobile release, give Alex one checklist**, highest priority first, of everything in flight he has not seen, heard or decided: `meditation-pal-7hmr` holds the list and says how to build it.
+- (2026-11-30) Waiting on a server deploy: the stored voice previews (`meditation-pal-bgkh`) and Kimi off the 中文 shortlist (`meditation-pal-c3vd`).
+- (2026-11-30) Owed by Alex now: his verdict on the subscription's 2.5 s wait (`meditation-pal-nt3s`); the over-billed account (`meditation-pal-0uw7`).
+- (2026-11-30) Session screenshot text: B reads awkward to him; he likes the last four lines of D (bnly); keep an eye out for a better one (`meditation-pal-nvmg`).
+- (2026-11-25) The quiet-turn rule is open: do not build it until he decides (`meditation-pal-gxk8`).

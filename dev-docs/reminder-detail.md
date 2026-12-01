@@ -1,6 +1,6 @@
 # Reminder detail
 
-The fuller text behind the open reminders in `CLAUDE.md`, moved here on 2026-11-30 so that file stays short. Each section is one reminder as it stood that day, in the same order; delete a section when its line is deleted. New reminders do not get a section: their detail goes in a bead.
+The fuller text behind what waits on the mobile release, as each stood on 2026-11-30 when the open reminders in `CLAUDE.md` were cut to a handful of lines. `meditation-pal-7hmr` is the list these belong to; delete a section when its item is done. New items do not get a section: their detail goes in a bead.
 
 ## 2026-11-30: 中文 opening on Kimi
 
@@ -9,10 +9,6 @@ A 中文 session on Kimi opened in English on his wife's phone (`meditation-pal-
 ## 2026-11-30: Waiting on Alex
 
 Alex ran a 56-minute Sonnet session on v2.23.0 and called it great. Waiting on him from the night's work, all local and unpublished: which real-session opening replaces the screenshot sample text (four rendered drafts in `.probe-data/screenshot-drafts-2026-11-30/`, README there; the pick is B) and what to do about the subscription path taking his turn after about 2 s of quiet (`meditation-pal-nt3s`: five cut-ins, three replies played over him). The stored voice previews are on `main` and need a server deploy (`meditation-pal-bgkh`). What the session taught about the prompt is appended to `meditation-pal-ki3v`.
-
-## 2026-11-29: Prompt changes in v2.23.0
-
-The facilitation prompt changed five ways that day, all going out with the release after v2.22.0 and none heard by Alex in a session yet: the "Yes..." stand-ins cut; the mirror bullet became "Match the meditator's way of talking"; "and reflections" cut; the example exchanges replaced by his own set, four from his sessions (fe5a6085); felt sense's quoted "As you hold the whole of that..." line deleted (6f78e4ea). His verdict: less grating, not yet where he wants it. What he is listening for (Opus's "you can..." and permission phrases, "What's ... like", "enjoy"), the tentative hypotheses and what to try next are in `meditation-pal-ki3v`. Also on `main`, never run in the app: a reply's saved exchange keeps its turn signals (`Exchange.signals`), and the developer switch "Save each session as a file" for a browser. Open: Sonnet announcing its own silence (`meditation-pal-cs7a`). His web sessions are kept in `.probe-data/sessions/web/`.
 
 ## 2026-11-25: After v2.22.0
 
@@ -50,14 +46,6 @@ With the open beta out, the iPhone checks are next; the 中文 pass waits until 
 
 Decided by Alex on 2026-11-21 and on `main`, fine by him on desktop that evening, not run on a phone: the reset buttons in Settings → Advanced (`ts/ui/src/settings-reset.ts`); a setting nobody picked is no longer stored, so it follows later defaults, the voice included ("Stored settings hold only picks" in `dev-docs/dev-cheatsheet.md`; what to look at is in `meditation-pal-72yj`, with the model as the one exception left). Also decided: only the tour listens on GPT for someone who never picked, and the phone pass before the release is waived except the "Yes" check, which passed about a second slow on 2026-11-26; the other device checks still owed are under section 1 of `dev-docs/store-submission-checklist.md`. He does not know whether he tapped the mic at 23:20 (`meditation-pal-dcpx`; the session log now records mutes).
 
-## 2026-11-19: Harper and Ethan whole replies
-
-Harper and Ethan take a whole reply per request (`CuratedVoice.wholeReply`; "Whole replies" in `dev-docs/ts-server.md`; bead `meditation-pal-6ixc`), about 19% off their bill. Live on production since the 2026-11-19 deploy and fine by Alex on desktop (2026-11-21); a client older than that deploy's `main` keeps sending a sentence at a time and its picker shows the two about 19% low. Harper's lead check was loosened for whole replies after he heard the takes (6f247120, in v2.21.0). Decided the same day: no GPT previews at every pause (eyes are closed in a session; parked on branch `pending/stt-pause-previews`), Parakeet as the English speech-to-text default from 2026-11-20 (undone on 2026-11-25: see that day's reminder), and xAI streaming waits until after the release (`meditation-pal-35nr`).
-
-## 2026-11-19: Ethan repeats a line's end about 1 take in 160
-
-Ethan repeats the end of a line about 1 take in 160, in bursts (bead `meditation-pal-tapb`). Alex's call: he stays as he is for now, no per-utterance check gets built, and Alex will look for a more consistent male voice later.
-
 ## 2026-11-16: Never run on a phone
 
 Never run on a phone: setup voice and stepping out; the volume banner (`output-volume.ts`; on iOS, first check the reading follows the volume buttons); setup lines playing with the mic stream kept open (on an iPhone, listen for a quieter line). See "Phone" and "Voice on the setup screen" in `dev-docs/manual-smoke.md`.
@@ -65,10 +53,6 @@ Never run on a phone: setup voice and stepping out; the volume banner (`output-v
 ## 2026-11-16: Voice choice
 
 Harper's softvoice dropped sentence openings at Azure; she now carries a spoken lead (`CuratedVoice.lead`, cut off by `trimLead`), which went out in v2.21.0 and is fine by Alex on desktop (2026-11-21). Her setup lines are fine by him too, so no re-render, though she sounds a little too sultry on the first couple. He is researching voice choice: **if he has not brought it up, raise it just before the full store releases** (first item of section 3 in `dev-docs/store-submission-checklist.md`), not every session. He is also deciding after a test pass whether Ethan's live mid-clause pauses need a frame-domain pause cap (unbuilt). Grant is refused as a house voice; Luna is the fallback default if Harper ever has to go. Phones start with voice mode off and a silent tour; defaulting them to asleep is the idea on the table.
-
-## 2026-11-18: Chinese house voices
-
-The Chinese house voices are Dahai 大海 and Xiaoyue 小月; Alex has heard both and they are good. Xiaoyue is the zh default (`zhNative`) since v2.21.0. Dahai is a little quiet, and he will look for a fix or a replacement later (bead `meditation-pal-m0kv`, with the rest of the pass planned for after the mobile release).
 
 ## 2026-11-17: Sounds through `<audio>` elements
 

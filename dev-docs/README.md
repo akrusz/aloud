@@ -33,7 +33,7 @@ params, gotchas. It's the one to keep open.
 
 | Doc | |
 |---|---|
-| [reminder-detail.md](reminder-detail.md) | The fuller text behind the open reminders in `CLAUDE.md`, one section each. |
+| [reminder-detail.md](reminder-detail.md) | The fuller text behind items waiting on the mobile release, one section each. |
 | [ts-server.md](ts-server.md) | Running aloud cloud (`@aloud/server`) - the operational quick-reference. Design rationale is in `ts/server/README.md`. |
 | [x402.md](x402.md) | USDC-on-Base credit purchases. **Built, flag-gated OFF** - what remains is a live testnet round-trip plus mainnet ops. |
 
