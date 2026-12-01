@@ -54,6 +54,7 @@ Every script lives in a folder named for what it does; the top level holds short
 - `judge-evals.sh`: blind-judge an eval sweep's replies.
 - `replay-stt.sh`: replay saved speech clips against hosted speech-to-text models.
 - `report-evals.sh`: build one HTML page from every eval sweep and soak run.
+- `run-evals.sh`: measure models on the protocol fixtures; hosted models cost money, local ones are free.
 - `score-command-judge.sh`: score the spoken-command judge on its corpus.
 - `score-setup-judge.sh`: score the setup screen's judge on its corpus.
 - `score-setup-voice.sh`: score what local Whisper hears of setup requests.

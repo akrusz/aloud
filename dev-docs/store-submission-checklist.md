@@ -35,6 +35,13 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 
 - [ ] The design push ([design-push.md](design-push.md)), before the wider
       audience.
+- [ ] **One more prompt read, then one full eval** (Alex, 2026-11-30;
+      `meditation-pal-ferg`): he reads the prompts once more
+      (`scripts/prompts/check-prompts.sh` lists what changed and what is
+      still a draft), then one full sweep on that text: every shipped model
+      and the local tiers (`scripts/evals/run-evals.sh`), judged
+      (`scripts/evals/judge-evals.sh`) and read in the report
+      (`scripts/evals/report-evals.sh`). Production waits on it.
 - [ ] End the beta bonus (`b73h`): admin panel → Free credits → Beta bonus → 0,
       then remove the code. Granted ☁ stay.
 - [ ] EU trader status: **trader**, same contact details as Apple's (section
