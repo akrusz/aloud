@@ -427,7 +427,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
 
     /** respondWithSmartCheckIn: true when something was said. */
     async function runCheckin(): Promise<boolean> {
-        if (smartCheckinStreak >= SMART_CHECKIN_MAX_STREAK) {
+        if (checkinTiming === 'smart' && smartCheckinStreak >= SMART_CHECKIN_MAX_STREAK) {
             event('checkin', 'skipped-streak-cap');
             pacing.onCheckinDeferred();
             return false;
@@ -751,12 +751,13 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             let facilitatorSpoke = false;
             while (now() < target) {
                 fake.tick(Math.min(POLL_STEP_SEC, target - now()));
-                // troubleReplyPending and the check-in poll in the view: a
-                // trouble note waiting for a reply brings one after
-                // TROUBLE_REPLY_AFTER_SEC whatever the setting, and a timer
-                // notice waits for it.
-                const owed = troubleNoteUnanswered(session.state!.exchanges);
-                const replyPending = owed && !silenceMode && smartCheckinStreak < SMART_CHECKIN_MAX_STREAK;
+                // troubleReplyOwed, troubleReplyPending and the check-in poll
+                // in the view: a trouble note waiting for a reply brings one
+                // after TROUBLE_REPLY_AFTER_SEC whatever the setting, until the
+                // streak cap, and a timer notice waits for it.
+                const owed =
+                    smartCheckinStreak < SMART_CHECKIN_MAX_STREAK && troubleNoteUnanswered(session.state!.exchanges);
+                const replyPending = owed && !silenceMode;
                 const due = replyPending ? null : timerDue();
                 if (due) {
                     const notice = await runTimerNotice(due);

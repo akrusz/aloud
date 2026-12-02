@@ -44,16 +44,18 @@ Two guards (`views/session.ts`):
   check-ins are asked with no pass offered (`offerPass`, the same event as
   fixed timing) until one is spoken.
 - The streak cap (`SMART_CHECKIN_MAX_STREAK`, 4 check-ins asked in one quiet
-  stretch, spoken or not) remains the walk-away backstop, on either timing.
-  Each check-in is a model call, so a fixed interval stops after four too;
-  before every check-in was the model's, canned ones went on until auto-quit.
+  stretch, spoken or not) is the walk-away backstop on smart timing. A fixed
+  interval goes on until auto-quit, since someone who picked one expects to
+  hear something each time.
 
 One check-in comes whatever the setting: while a trouble note is the log's
 last entry, a reply falls due after `TROUBLE_REPLY_AFTER_SEC` (30s) of quiet,
 check-ins off included (`shouldRespond`'s `owedAfterSec`; the check-in poll
 runs in every session for it). It asks for an ordinary reply, not a check-in
 line, and a timer notice waits for it: [stepping-out.md](stepping-out.md),
-rule 5. Nothing about the ordinary interval changes.
+rule 5. Bringing it forward stops at the streak cap on every setting
+(`troubleReplyOwed` in `views/session.ts`); nothing about the ordinary
+interval changes.
 
 A pass leaves no trace in the conversation, so the event turn is all the model
 knows about the stretch, and it has to be true. A pass restarts the wait but not

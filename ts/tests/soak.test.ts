@@ -445,6 +445,13 @@ describe('runSoakSession', () => {
         expect(checkinsOf(r).slice(0, 2)).toEqual(['unusable', 'speak']);
         expect(r.transcript.filter((t) => t.kind === 'checkin').map((t) => t.text)).toEqual(['Still here with you.']);
     });
+
+    it('keeps asking on fixed timing past the streak cap', async () => {
+        const r = await quietSit({ checkinTiming: 'fixed', silenceCheckinSec: 60 }, () => '').result;
+        const checkins = checkinsOf(r);
+        expect(checkins.length).toBeGreaterThan(8);
+        expect(checkins.every((c) => c === 'unusable')).toBe(true);
+    });
 });
 
 // ---- Scenarios aimed at open bugs, and the checks that key on them --------
@@ -806,12 +813,11 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
             const { facilitator, result } = quiet({ checkinTiming: 'none' }, empty);
             const r = await result;
             const tries = checkinEvents(r);
-            expect(tries.slice(0, 5).map((e) => e.detail)).toEqual([
+            expect(tries.map((e) => e.detail)).toEqual([
                 'trouble-reply-empty',
                 'trouble-reply-empty',
                 'trouble-reply-empty',
                 'trouble-reply-empty',
-                'skipped-streak-cap',
             ]);
             for (let i = 1; i < 4; i++) {
                 expect(tries[i]!.at - tries[i - 1]!.at).toBeGreaterThanOrEqual(30);
@@ -822,6 +828,31 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
                 { role: 'system', content: STEPPING_OUT_LATE_NOTE },
                 { role: 'user', content: 'Okay. I can see the room.' },
             ]);
+        });
+
+        // An always-empty reply is not asked every half minute forever: past
+        // the cap only the meditator's own interval asks, still for a reply.
+        it('on fixed timing, stops bringing it forward at the streak cap and asks at the interval', async () => {
+            const empty = Array.from({ length: 20 }, () => '');
+            const r = await quiet({ checkinTiming: 'fixed', silenceCheckinSec: 120 }, empty).result;
+            const tries = checkinEvents(r);
+            expect(tries.length).toBeGreaterThan(5);
+            expect(tries.every((e) => e.detail === 'trouble-reply-empty')).toBe(true);
+            for (let i = 1; i < tries.length; i++) {
+                const gap = tries[i]!.at - tries[i - 1]!.at;
+                expect(gap).toBeGreaterThanOrEqual(i < 4 ? 30 : 120);
+                expect(gap).toBeLessThan(i < 4 ? 35 : 125);
+            }
+        });
+
+        it('does not hold a timer notice for it past the streak cap', async () => {
+            const empty = Array.from({ length: 20 }, () => '');
+            const r = await quiet({ checkinTiming: 'fixed', silenceCheckinSec: 120, timerMin: 5 }, empty).result;
+            const keys = r.events
+                .filter((e) => e.kind === 'checkin' || e.kind === 'timer')
+                .map((e) => `${e.kind}:${e.detail}`);
+            expect(keys.slice(0, 4)).toEqual(Array.from({ length: 4 }, () => 'checkin:trouble-reply-empty'));
+            expect(keys.findIndex((k) => k.startsWith('timer:'))).toBeGreaterThanOrEqual(4);
         });
 
         it('holds a timer notice that falls due in the window until the reply is spoken', async () => {

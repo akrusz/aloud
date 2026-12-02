@@ -1816,9 +1816,10 @@ export async function mountSessionView(
     // Capacitor App 'appStateChange' handle (mobile background-save); removed in
     // endSession. Held as the addListener promise so teardown can await + remove.
     let appStateListener: Promise<{ remove(): Promise<void> }> | null = null;
-    // Smart check-ins: single-flight guard + how many have fired in the current
-    // silence stretch (reset on any real user turn). Past the cap we stop paying
-    // for LLM calls; auto-quit handles true walk-aways.
+    // Check-ins: single-flight guard + how many have fired in the current
+    // silence stretch (reset on any real user turn). Past the cap smart timing
+    // and a trouble reply brought forward stop paying for LLM calls; a fixed
+    // interval goes on, and auto-quit handles true walk-aways.
     let checkinInFlight = false;
     let smartCheckinStreak = 0;
     /** Consecutive [PASS] replies in this silence stretch. A user who asked for
@@ -3887,6 +3888,13 @@ export async function mountSessionView(
         resumeCapture();
     }
 
+    /** A trouble note is the log's last entry and the streak cap still lets
+     *  the check-in poll bring its reply forward. Past the cap only the
+     *  ordinary interval asks (fixed timing), or nobody until the meditator
+     *  speaks: an always-empty reply must not be asked every half minute. */
+    const troubleReplyOwed = (): boolean =>
+        smartCheckinStreak < SMART_CHECKIN_MAX_STREAK && troubleNoteUnanswered(session.state?.exchanges ?? []);
+
     // Background check-in loop, polling the PacingController for when it's been
     // quiet long enough. Off in silence mode. It runs with check-ins off too:
     // a trouble note waiting for a reply brings one after
@@ -3899,19 +3907,15 @@ export async function mountSessionView(
         // tell the user is mid-ramble. Without this guard a long
         // utterance gets a check-in spoken over it.
         if (stt?.userSpeechActive) return;
-        const owed = troubleNoteUnanswered(session.state?.exchanges ?? []) ? TROUBLE_REPLY_AFTER_SEC : undefined;
+        const owed = troubleReplyOwed() ? TROUBLE_REPLY_AFTER_SEC : undefined;
         if (pacing.shouldRespond(owed) !== TurnDecision.CheckIn) return;
         void respondWithSmartCheckIn();
     }, CHECK_IN_POLL_MS);
-    /** The reply a trouble note asks for is still to come: the note is the
-     *  log's last entry, and no hold, muted mic or streak cap keeps the check-in
-     *  poll from asking for it. A timer notice waits for it, or its event and
-     *  line would land behind the note and stand as the reply to it. */
-    const troubleReplyPending = (): boolean =>
-        !silenceMode &&
-        !muted &&
-        smartCheckinStreak < SMART_CHECKIN_MAX_STREAK &&
-        troubleNoteUnanswered(session.state?.exchanges ?? []);
+    /** The reply a trouble note asks for is still to come soon: owed, and no
+     *  hold or muted mic keeps the check-in poll from asking for it. A timer
+     *  notice waits for it, or its event and line would land behind the note
+     *  and stand as the reply to it. */
+    const troubleReplyPending = (): boolean => !silenceMode && !muted && troubleReplyOwed();
 
     // Session-timer poll. Separate from the check-in loop and deliberately not
     // gated on silenceCheckinsEnabled or silence mode: a timer the user set is
@@ -4127,12 +4131,16 @@ export async function mountSessionView(
      * facilitation/smart-checkin.ts). On smart timing it may keep quiet with
      * [PASS], up to SMART_CHECKIN_MAX_PASSES in a row; on fixed timing, and past
      * that budget, no pass is offered. A reply that cannot be spoken says
-     * nothing: the wait restarts and the next due check-in asks again, which
-     * the streak cap bounds.
+     * nothing: the wait restarts and the next due check-in asks again.
+     *
+     * The streak cap stops smart timing here. A fixed interval goes on asking
+     * past it, since the meditator picked hearing something each time; the
+     * trouble reply's own early asking stops at the cap in the poll
+     * (troubleReplyOwed), not here.
      */
     async function respondWithSmartCheckIn(): Promise<void> {
         if (checkinInFlight || busy) return;
-        if (smartCheckinStreak >= SMART_CHECKIN_MAX_STREAK) {
+        if (checkinTiming === 'smart' && smartCheckinStreak >= SMART_CHECKIN_MAX_STREAK) {
             // Out of chances: silent no-op that resets the interval so the
             // poll doesn't refire every tick. Auto-quit takes it from here.
             debugLog('check-in skipped (streak cap)');

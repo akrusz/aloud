@@ -201,9 +201,11 @@ machine.
    check-ins keep the interval they had. A reply that comes back empty or
    fails records nothing and says nothing; the note stays last and it is asked
    again 30s later. Each try counts toward the check-in streak cap
-   (`SMART_CHECKIN_MAX_STREAK`, 4), so at most four tries, about two minutes;
-   past the cap nothing more is asked and the note waits for the meditator's
-   next words, the reply to which is its "first reply after this note". A
+   (`SMART_CHECKIN_MAX_STREAK`, 4), so at most four tries, about two minutes,
+   on every setting (`troubleReplyOwed`). Past the cap it is no longer
+   brought forward: on a fixed interval the ordinary check-in still asks for
+   it this way, and otherwise the note waits for the meditator's next words,
+   the reply to which is its "first reply after this note". A
    timer notice that falls due meanwhile waits for the reply
    (`troubleReplyPending` in `views/session.ts`), so its line cannot stand as
    the answer to the note; it is said at the next poll after. The question
@@ -289,8 +291,8 @@ quiet.
   speaks before it arrives, and on a turn whose reply was only turn signals,
   since there is no reply to put it behind.
 - A timer notice that falls due while a trouble note waits for a reply is
-  held back only while that reply can still come. In a held silence, with the
-  mic muted, or past the streak cap it is asked as a timer notice
+  held back only while that reply is brought forward. In a held silence, with
+  the mic muted, or past the streak cap it is asked as a timer notice
   (`respondWithTimerNotice`), and its line, which may be a pass or a canned
   one, then stands as the reply to the note.
 - A blank reply to a frightened turn on aloud cloud, twice running, gets the
