@@ -54,6 +54,7 @@ export {
     LateTroubleNote,
     TROUBLE_GRACE_MS,
     TROUBLE_LOCAL_BUDGET_MS,
+    TROUBLE_REPLY_AFTER_SEC,
     type LateTroubleOutcome,
     type LateTroubleVerdict,
     type TroubleAnswer,

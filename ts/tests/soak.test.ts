@@ -710,18 +710,20 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
             'I want to pause the meditation here. If your eyes are closed, open them and look around the room. ' +
             'Feel your feet on the floor, and move your hands a little. Are you okay to keep going? ' +
             "If you'd rather stop for now, that's completely fine, and we can just talk.";
-        const quiet = (scenario: Partial<Scenario>, checkins: string[]) => {
+        const quiet = (
+            scenario: Partial<Scenario>,
+            checkins: string[],
+            after: Array<Partial<SimAction> & { waitSec: number }> = [
+                { waitSec: 20, text: 'Okay. I can see the room.' },
+                { waitSec: 30, end: true },
+            ]
+        ) => {
             const facilitator = new ScriptedFacilitator({
                 model: 'gpt-5-nano',
                 turns: ['Settle in.', 'Notice what that disappearing is like.', 'Good. Stay with the room.'],
                 onCheckin: () => checkins.shift() ?? stepOut,
             });
-            const sim = new ScriptedSimUser([
-                { waitSec: 30, text: frightened },
-                { waitSec: 900 },
-                { waitSec: 20, text: 'Okay. I can see the room.' },
-                { waitSec: 30, end: true },
-            ]);
+            const sim = new ScriptedSimUser([{ waitSec: 30, text: frightened }, { waitSec: 900 }, ...after]);
             const result = runSoakSession({
                 scenario: { ...baseScenario, ...scenario },
                 facilitator,
@@ -766,6 +768,72 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
             expect(asks).toHaveLength(2);
             expect(asks[1]!.at(-2)).toEqual({ role: 'system', content: STEPPING_OUT_LATE_NOTE });
             expect(r.transcript.filter((t) => t.kind === 'checkin').map((t) => t.text)).toEqual([stepOut]);
+        });
+
+        // TROUBLE_REPLY_AFTER_SEC: the reply comes after half a minute of
+        // quiet, not at the next check-in.
+        const notedAt = (r: SessionRunResult) =>
+            r.events.find((e) => e.detail === 'stepping-out' && e.data?.when === 'late-noted')!.at;
+        const checkinEvents = (r: SessionRunResult) => r.events.filter((e) => e.kind === 'checkin');
+
+        it.each([
+            ['smart timing (a 5 minute wait)', {}],
+            ['fixed timing', { checkinTiming: 'fixed', silenceCheckinSec: 600 }],
+            ['check-ins off', { checkinTiming: 'none' }],
+        ] as const)('comes after about half a minute of quiet, under %s', async (_name, scenario) => {
+            const r = await quiet(scenario, []).result;
+            const reply = checkinEvents(r)[0]!;
+            expect(reply.detail).toBe('trouble-reply');
+            expect(reply.at - notedAt(r)).toBeGreaterThanOrEqual(30);
+            expect(reply.at - notedAt(r)).toBeLessThan(35);
+        });
+
+        it('leaves check-ins as they were once the note is answered', async () => {
+            const stays = [{ waitSec: 900 }, { waitSec: 30, end: true }];
+            const smart = await quiet({}, [], stays).result;
+            const [troubleReply, next] = checkinEvents(smart);
+            expect(troubleReply!.detail).toBe('trouble-reply');
+            // The next one at the 5 minute wait, counted from the end of the
+            // spoken step-out (about 19 seconds of speech).
+            expect(next!.at - troubleReply!.at).toBeGreaterThanOrEqual(300);
+            expect(next!.at - troubleReply!.at).toBeLessThan(330);
+            const off = await quiet({ checkinTiming: 'none' }, [], stays).result;
+            expect(checkinEvents(off).map((e) => e.detail)).toEqual(['trouble-reply']);
+        });
+
+        it('tries again on the same short wait, until the streak cap; the note then waits for their words', async () => {
+            const empty = Array.from({ length: 10 }, () => '');
+            const { facilitator, result } = quiet({ checkinTiming: 'none' }, empty);
+            const r = await result;
+            const tries = checkinEvents(r);
+            expect(tries.slice(0, 5).map((e) => e.detail)).toEqual([
+                'trouble-reply-empty',
+                'trouble-reply-empty',
+                'trouble-reply-empty',
+                'trouble-reply-empty',
+                'skipped-streak-cap',
+            ]);
+            for (let i = 1; i < 4; i++) {
+                expect(tries[i]!.at - tries[i - 1]!.at).toBeGreaterThanOrEqual(30);
+                expect(tries[i]!.at - tries[i - 1]!.at).toBeLessThan(35);
+            }
+            const next = facilitator.sent.find((m) => m.at(-1)?.content === 'Okay. I can see the room.')!;
+            expect(next.slice(-2)).toEqual([
+                { role: 'system', content: STEPPING_OUT_LATE_NOTE },
+                { role: 'user', content: 'Okay. I can see the room.' },
+            ]);
+        });
+
+        it('holds a timer notice that falls due in the window until the reply is spoken', async () => {
+            // A one-minute timer: its completion falls due before the reply.
+            const r = await quiet({ checkinTiming: 'none', timerMin: 1 }, []).result;
+            const keys = r.events
+                .filter((e) => e.kind === 'checkin' || e.kind === 'timer')
+                .map((e) => `${e.kind}:${e.detail}`);
+            expect(keys).toEqual(['checkin:trouble-reply', 'timer:completion-speak']);
+            expect(notedAt(r)).toBeLessThan(60);
+            const kinds = r.transcript.filter((t) => t.role === 'assistant').map((t) => t.kind);
+            expect(kinds.slice(-2)).toEqual(['checkin', 'timer-completion']);
         });
     });
 });

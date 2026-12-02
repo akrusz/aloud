@@ -82,10 +82,24 @@ export function localCheckFits(typicalMs: number | null, elapsedMs: number): boo
 export const TROUBLE_GRACE_MS = 400;
 
 /**
+ * How long a quiet meditator waits for the reply a trouble note asks for while
+ * the note is the log's last entry (troubleNoteUnanswered): counted on the
+ * check-in clock, from the end of the last reply's playback, whatever the
+ * check-in setting (Off included), or sooner if a check-in falls due first.
+ *
+ * The trade: someone whose frightened line was met with an ordinary reply
+ * should not wait minutes for the step-out (the next check-in is 12 minutes off
+ * at Following, and never comes with check-ins off); a false yes costs one
+ * unprompted grounding reply after half a minute of quiet.
+ */
+export const TROUBLE_REPLY_AFTER_SEC = 30;
+
+/**
  * Is a trouble note the log's last entry, so that no reply has answered it
  * yet? Behind a reply it is a late yes, waiting for the reply after it; behind
  * the meditator's words, a turn that ended without one (it failed, or the
- * reply was only turn signals). A check-in that falls due then asks for an
+ * reply was only turn signals). A check-in falls due after
+ * TROUBLE_REPLY_AFTER_SEC of quiet whatever the setting, and asks for an
  * ordinary reply (buildCheckinReplyEvent, smart-checkin.ts), not one short
  * line it may pass on.
  */

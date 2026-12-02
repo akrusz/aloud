@@ -143,6 +143,45 @@ describe('PacingController — shouldRespond timing', () => {
         controller.enterSilenceMode();
         fake.tick(600);
         expect(controller.shouldRespond()).toBe(TurnDecision.Hold);
+        expect(controller.shouldRespond(30)).toBe(TurnDecision.Hold);
+    });
+
+    // A trouble note waiting for a reply (TROUBLE_REPLY_AFTER_SEC, stepping-out.ts).
+    describe('with a reply owed', () => {
+        it('checks in after that much quiet since the last response, check-ins off included', () => {
+            for (const silenceCheckinsEnabled of [true, false]) {
+                const { controller, fake } = makeController({ config: { silenceCheckinSec: 720, silenceCheckinsEnabled } });
+                controller.startSession();
+                controller._setHasSpoken(true);
+                controller.onResponseEnd();
+                fake.tick(29);
+                expect(controller.shouldRespond(30)).toBe(TurnDecision.Wait);
+                fake.tick(1);
+                expect(controller.shouldRespond(30)).toBe(TurnDecision.CheckIn);
+                // Nothing kept: owed no longer, the ordinary interval is back.
+                expect(controller.shouldRespond()).toBe(TurnDecision.Wait);
+                expect(controller.getCheckinInterval()).toBe(720);
+            }
+        });
+
+        it('keeps a shorter ordinary interval, and restarts on a deferred try', () => {
+            const { controller, fake } = makeController({ config: { silenceCheckinSec: 12 } });
+            controller.startSession();
+            controller._setHasSpoken(true);
+            controller.onResponseEnd();
+            fake.tick(12);
+            expect(controller.shouldRespond(30)).toBe(TurnDecision.CheckIn);
+            controller.onCheckinDeferred();
+            fake.tick(11);
+            expect(controller.shouldRespond(30)).toBe(TurnDecision.Wait);
+        });
+
+        it('waits for the meditator to have spoken', () => {
+            const { controller, fake } = makeController({ config: { silenceCheckinsEnabled: false } });
+            controller.startSession();
+            fake.tick(100);
+            expect(controller.shouldRespond(30)).toBe(TurnDecision.Wait);
+        });
     });
 });
 

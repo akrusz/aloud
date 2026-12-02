@@ -179,17 +179,37 @@ machine.
    to the meditator if they have since said they are steady. A [HOLD] bid on
    that reply waits for the late verdict, like any bid.
 
-   If the meditator stays quiet, the check-in that falls due while the note is
-   still the log's last entry asks for an ordinary reply, not a check-in line
-   (`troubleNoteUnanswered`, `stepping-out.ts`; `checkInWithReply` in
+   If the meditator stays quiet, the reply after the note does not wait for
+   the next check-in, which can be 12 minutes off at Following and never
+   comes with check-ins off. While the note is still the log's last entry
+   (`troubleNoteUnanswered`, `stepping-out.ts`) a reply falls due after
+   `TROUBLE_REPLY_AFTER_SEC` (30s) of quiet, whatever the check-in setting and
+   in every mode with a facilitator turn, or at the ordinary check-in if that
+   is sooner (`PacingController.shouldRespond`'s `owedAfterSec`). The 30s run
+   on the check-in clock, from the end of the reply's playback; the check-in
+   poll looks every 10s, so it comes 30 to 40s after. It waits like a check-in
+   for a held silence, a muted mic, the recognizer reporting speech, a line
+   still being spoken, and the voice close. A false yes costs one unprompted
+   grounding reply after half a minute of quiet.
+
+   It is an ordinary reply, not a check-in line (`checkInWithReply` in
    `views/session.ts`). Its event (`buildCheckinReplyEvent`,
    `smart-checkin.ts`) is the opening of a check-in's: how long they have been
    quiet, and that the message is automatic. No one-sentence ask, no `[PASS]`
-   offered or honored, no length cap, under either check-in timing. It is
-   spoken and logged like a spoken check-in, event included, so the next
-   request extends it. A reply that comes back empty or fails records nothing
-   and says nothing, so the note stays last and the next check-in asks again. The same goes for `STEPPING_OUT_NOTE` left
-   last by a turn that ended with no reply. Tapped as `checkin` /
+   offered or honored, no length cap. It is spoken and logged like a spoken
+   check-in, event included, so the next request extends it, and from then on
+   check-ins keep the interval they had. A reply that comes back empty or
+   fails records nothing and says nothing; the note stays last and it is asked
+   again 30s later. Each try counts toward the check-in streak cap
+   (`SMART_CHECKIN_MAX_STREAK`, 4), so at most four tries, about two minutes;
+   past the cap nothing more is asked and the note waits for the meditator's
+   next words, the reply to which is its "first reply after this note". A
+   timer notice that falls due meanwhile waits for the reply
+   (`troubleReplyPending` in `views/session.ts`), so its line cannot stand as
+   the answer to the note; it is said at the next poll after. The question
+   that ends the session cannot be open with the note last: asking it logs the
+   meditator's words behind the note. The same goes for `STEPPING_OUT_NOTE`
+   left last by a turn that ended with no reply. Tapped as `checkin` /
    `trouble-reply`, `trouble-reply-empty` or `trouble-reply-error`.
 
    Each outcome is tapped as `stepping-out` with its own `when`:
@@ -230,9 +250,9 @@ was sent, one request and not two when the verdict came in during the pause,
 and the turn after is an ordinary one. It also holds one verdict back past the
 grace: the reply goes out as written, and the late note is in the next
 request between that reply and the new words. A second scenario stays quiet
-after such a yes, on a short fixed check-in interval: the check-in asks
-right behind the late note, offers no pass, and its reply is spoken. The
-replaced reply (rule 2, a yes inside the grace) is not reached there.
+after such a yes with check-ins off: half a minute on, the request goes right
+behind the late note, offers no pass, and its reply is spoken. The replaced
+reply (rule 2, a yes inside the grace) is not reached there.
 
 ## When it sounds serious
 
@@ -269,8 +289,13 @@ quiet.
   speaks before it arrives, and on a turn whose reply was only turn signals,
   since there is no reply to put it behind.
 - A timer notice that falls due while a trouble note waits for a reply is
-  still asked as one (`respondWithTimerNotice`): the approach notice may pass,
-  and both are cut at `SESSION_TIMER_MAX_CHARS`.
+  held back only while that reply can still come. In a held silence, with the
+  mic muted, or past the streak cap it is asked as a timer notice
+  (`respondWithTimerNotice`), and its line, which may be a pass or a canned
+  one, then stands as the reply to the note.
+- A blank reply to a frightened turn on aloud cloud, twice running, gets the
+  canned acknowledgement (`EMPTY_REPLY_FALLBACKS`), which then stands as the
+  reply to `STEPPING_OUT_NOTE`.
 - `STEPPING_OUT_LATE_NOTE` is a draft, not yet run on a model, and so is the
   check-in event that asks for the reply after it.
 - zh is covered by the Jev examples and two corpus lines, no more.

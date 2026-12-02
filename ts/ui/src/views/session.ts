@@ -38,6 +38,7 @@ import {
     withOneRetry,
     LateTroubleNote,
     TROUBLE_GRACE_MS,
+    TROUBLE_REPLY_AFTER_SEC,
     STEPPING_OUT_NOTE,
     UtterancePrefetch,
     stoppableAsk,
@@ -3885,30 +3886,41 @@ export async function mountSessionView(
     }
 
     // Background check-in loop, polling the PacingController for when it's been
-    // quiet long enough. Off in silence mode or when check-ins are disabled.
+    // quiet long enough. Off in silence mode. It runs with check-ins off too:
+    // a trouble note waiting for a reply brings one after
+    // TROUBLE_REPLY_AFTER_SEC whatever the setting (respondWithSmartCheckIn
+    // routes it to checkInWithReply).
     const CHECK_IN_POLL_MS = 10_000;
-    const checkInTimer: ReturnType<typeof setInterval> | null = pacingConfig.silenceCheckinsEnabled
-        ? setInterval(() => {
-              if (torn || busy || muted || closingByVoice) return;
-              // The pacing controller only sees COMPLETED turns, so it can't
-              // tell the user is mid-ramble. Without this guard a long
-              // utterance gets a check-in spoken over it.
-              if (stt?.userSpeechActive) return;
-              const decision = pacing.shouldRespond();
-              if (decision !== TurnDecision.CheckIn) return;
-              void respondWithSmartCheckIn();
-          }, CHECK_IN_POLL_MS)
-        : null;
+    const checkInTimer = setInterval(() => {
+        if (torn || busy || muted || closingByVoice) return;
+        // The pacing controller only sees COMPLETED turns, so it can't
+        // tell the user is mid-ramble. Without this guard a long
+        // utterance gets a check-in spoken over it.
+        if (stt?.userSpeechActive) return;
+        const owed = troubleNoteUnanswered(session.state?.exchanges ?? []) ? TROUBLE_REPLY_AFTER_SEC : undefined;
+        if (pacing.shouldRespond(owed) !== TurnDecision.CheckIn) return;
+        void respondWithSmartCheckIn();
+    }, CHECK_IN_POLL_MS);
+    /** The reply a trouble note asks for is still to come: the note is the
+     *  log's last entry, and no hold, muted mic or streak cap keeps the check-in
+     *  poll from asking for it. A timer notice waits for it, or its event and
+     *  line would land behind the note and stand as the reply to it. */
+    const troubleReplyPending = (): boolean =>
+        !silenceMode &&
+        !muted &&
+        smartCheckinStreak < SMART_CHECKIN_MAX_STREAK &&
+        troubleNoteUnanswered(session.state?.exchanges ?? []);
 
     // Session-timer poll. Separate from the check-in loop and deliberately not
     // gated on silenceCheckinsEnabled or silence mode: a timer the user set is
     // the one thing that must land. It still waits for a turn boundary (busy),
     // so it never speaks over the user or a response in flight - a few seconds
-    // late beats barging in.
+    // late beats barging in - and for a trouble reply still to come.
     const TIMER_POLL_MS = 2000;
     const timerPoll = setInterval(() => {
         if (torn || busy || timerNoticeInFlight || closingByVoice) return;
         if (stt?.userSpeechActive) return;
+        if (troubleReplyPending()) return;
         const due = sessionClock.timerDue(
             timerApproachLeadSec(sessionClock.timerTotalSec(), avgTurnSec())
         );
@@ -4358,7 +4370,7 @@ export async function mountSessionView(
         activeFullAbort?.abort();
         dropClosingWord();
         unsubscribeBalance?.();
-        if (checkInTimer) clearInterval(checkInTimer);
+        clearInterval(checkInTimer);
         clearInterval(idleQuitTimer);
         if (debugTimer) clearInterval(debugTimer);
         clearInterval(timerPoll);

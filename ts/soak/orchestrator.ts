@@ -36,6 +36,7 @@ import {
     opensWithReturn,
     wantsTroubleCheck,
     troubleNoteUnanswered,
+    TROUBLE_REPLY_AFTER_SEC,
     LateTroubleNote,
     STEPPING_OUT_NOTE,
     defaultPacingConfig,
@@ -750,7 +751,13 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             let facilitatorSpoke = false;
             while (now() < target) {
                 fake.tick(Math.min(POLL_STEP_SEC, target - now()));
-                const due = timerDue();
+                // troubleReplyPending and the check-in poll in the view: a
+                // trouble note waiting for a reply brings one after
+                // TROUBLE_REPLY_AFTER_SEC whatever the setting, and a timer
+                // notice waits for it.
+                const owed = troubleNoteUnanswered(session.state!.exchanges);
+                const replyPending = owed && !silenceMode && smartCheckinStreak < SMART_CHECKIN_MAX_STREAK;
+                const due = replyPending ? null : timerDue();
                 if (due) {
                     const notice = await runTimerNotice(due);
                     if (notice.ended) break outer;
@@ -758,7 +765,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                     if (notice.spoke) break;
                     continue;
                 }
-                if (!silenceMode && pacing.shouldRespond() === TurnDecision.CheckIn) {
+                if (!silenceMode && pacing.shouldRespond(owed ? TROUBLE_REPLY_AFTER_SEC : undefined) === TurnDecision.CheckIn) {
                     const spoke = await runCheckin();
                     facilitatorSpoke = facilitatorSpoke || spoke;
                     if (spoke) break;

@@ -47,6 +47,13 @@ Two guards (`views/session.ts`):
   Each check-in is a model call, so a fixed interval stops after four too;
   before every check-in was the model's, canned ones went on until auto-quit.
 
+One check-in comes whatever the setting: while a trouble note is the log's
+last entry, a reply falls due after `TROUBLE_REPLY_AFTER_SEC` (30s) of quiet,
+check-ins off included (`shouldRespond`'s `owedAfterSec`; the check-in poll
+runs in every session for it). It asks for an ordinary reply, not a check-in
+line, and a timer notice waits for it: [stepping-out.md](stepping-out.md),
+rule 5. Nothing about the ordinary interval changes.
+
 A pass leaves no trace in the conversation, so the event turn is all the model
 knows about the stretch, and it has to be true. A pass restarts the wait but not
 the silence clock (`PacingController.onCheckinDeferred`), so the next event
@@ -97,7 +104,8 @@ hold back afterwards (`restoreHoldAfterNotice`), since silence mode must not be
 able to suppress the timer. In a hold the approach notice can still `[PASS]`;
 the completion notice always speaks.
 
-Both wait for a turn boundary rather than barging in. Pacing only sees finished
+Both wait for a turn boundary rather than barging in, and for the reply a
+trouble note still waits for (above). Pacing only sees finished
 turns, so a check-in or notice also holds while the recognizer reports the
 meditator mid-turn (`SttEngine.userSpeechActive`: live speech on the PCM
 engines, local Whisper and aloud cloud; unsubmitted text on Web Speech and the

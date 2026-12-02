@@ -552,11 +552,12 @@ try {
     }
 
     // ---- stepping out: a quiet meditator after a late yes ------------------------
-    // The check-in that falls due while the late note is the log's last entry
-    // asks for an ordinary reply (checkInWithReply). A short interval keeps the
-    // wait to about half a minute.
+    // While the late note is the log's last entry, an ordinary reply
+    // (checkInWithReply) falls due after half a minute of quiet
+    // (TROUBLE_REPLY_AFTER_SEC), with check-ins off too. The check-in poll is
+    // every 10s, so it comes 30 to 40s after the reply ends.
     {
-        const s = await open({ setupVoice: false, silenceCheckinSec: 12 });
+        const s = await open({ setupVoice: false, checkinTiming: 'none' });
         await s.setup();
         await s.begin();
         await s.until(s.inSession);
@@ -568,17 +569,17 @@ try {
         await s.until(() => s.model.checksAnswered > answered, 10_000);
         s.model.checkDelayMs = 0;
         calls = s.model.calls;
-        const asked = await s.until(() => s.model.calls > calls, 40_000);
+        const asked = await s.until(() => s.model.calls > calls, 60_000);
         const sent = s.model.requests.at(-1) ?? '';
         const [noteAt, eventAt] = ['sounded like they were frightened', '[Check-in: the meditator has been quiet'].map((t) =>
             sent.indexOf(t)
         );
         check(
-            'a check-in after a late yes asks right behind the late note',
+            'with check-ins off, a quiet half minute after a late yes asks right behind the late note',
             asked && noteAt >= 0 && noteAt < eventAt && /this message is automatic\.\]/.test(sent.slice(eventAt))
         );
         check('and offers no pass', asked && !sent.slice(eventAt).includes('[PASS]'));
-        check('and its reply is spoken, not a canned line', await s.shown(new RegExp(`Model reply ${s.model.calls}\\.`)));
+        check('and its reply is spoken', await s.shown(new RegExp(`Model reply ${s.model.calls}\\.`)));
         await s.context.close();
     }
 
