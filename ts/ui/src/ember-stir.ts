@@ -307,6 +307,8 @@ interface Tracked extends EmberShape {
 
 const tracked = new WeakMap<Element, Tracked>();
 let host: HTMLElement | null = null;
+/** A second layer of embers stirred with the host's (stirLayer). */
+let under: HTMLElement | null = null;
 let listening = false;
 let raf = 0;
 let lastFrame = 0;
@@ -343,6 +345,12 @@ export function startStirring(container: HTMLElement): void {
     if (typeof DeviceMotionEvent !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) {
         window.addEventListener('devicemotion', onMotion, { passive: true });
     }
+}
+
+/** Stir the embers in `layer` along with the container's: the rainbow orb's
+ *  burst, which is drawn in a layer of its own (embers.ts burstLayer). */
+export function stirLayer(layer: HTMLElement): void {
+    under = layer;
 }
 
 /** Stop listening. Embers already moving coast to rest on their own. */
@@ -449,7 +457,8 @@ function frame(now: number): void {
     sloshVx = sloshVy = 0;
     const sloshing = dvx !== 0 || dvy !== 0;
     let moving = false;
-    for (const el of container.children) {
+    if (under && !under.isConnected) under = null;
+    for (const el of under ? [...container.children, ...under.children] : container.children) {
         const t = tracked.get(el);
         if (!t) continue;
         const ember = el as HTMLElement;

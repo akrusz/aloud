@@ -3366,6 +3366,12 @@ body::before {
     opacity: 1;
 }
 
+/* Under a session's overlay (the leave confirm, "Saving..."), whose words sit
+   in the middle of the screen, where the orb is. */
+body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
+    z-index: 30;
+}
+
 /* Gaze-mode pulse - transform only (the large static .orb-kasina box-shadow
    supplies the glow). Animating that 200px+ blur every frame was the single
    most expensive thing on screen for the compositor. */
@@ -3391,8 +3397,8 @@ body::before {
    (hue-rotate) is a GPU-composited filter pass and carries the color cycle,
    while scrolling the stops repainted the gradient every frame and pegged the
    GPU process on Firefox/WebRender. */
-.orb-rainbow {
-    background:
+.orb-kasina {
+    --orb-rainbow-look:
         radial-gradient(circle at 45% 45%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 26%),
         radial-gradient(
             circle at 45% 45%,
@@ -3411,13 +3417,121 @@ body::before {
             #bba8f0 71%,
             #e892d5 86%,
             #f798ba 100%
-        ) !important;
-    animation: kasinaPulse 8s ease-in-out infinite, rainbowRotate 3s linear infinite !important;
-    box-shadow:
+        );
+    --orb-rainbow-glow:
         0 0 60px rgba(200, 160, 220, 0.35),
         0 0 120px rgba(168, 230, 207, 0.2),
-        0 0 200px rgba(196, 180, 240, 0.12) !important;
+        0 0 200px rgba(196, 180, 240, 0.12);
+}
+
+.orb-rainbow {
+    background: var(--orb-rainbow-look) !important;
+    animation: kasinaPulse 8s ease-in-out infinite, rainbowRotate 3s linear infinite !important;
+    box-shadow: var(--orb-rainbow-glow) !important;
     filter: hue-rotate(0deg) saturate(var(--orb-saturation)) brightness(var(--orb-brightness));
+}
+
+/* Between the two looks (kasina.ts shiftLook): the new colours bloom out from
+   the orb's bright spot, the glow follows, and two rings in the colours that
+   are leaving go out from the rim, the second fainter. The rainbow is always
+   the layer on top, since the orb's own hue rotation would turn a warm
+   layer's colours with it: growing in as a disc on the way to the rainbow,
+   and opening as a hole on the way back, held at the hue it had reached
+   (--orb-hue-at). The glow's 200px blur is costly to paint, so it changes in
+   a dozen steps, which a glow that soft does not show. */
+@property --orb-bloom {
+    syntax: '<percentage>';
+    initial-value: 0%;
+    inherits: false;
+}
+
+@keyframes orbBloom {
+    from { --orb-bloom: 0%; }
+    to   { --orb-bloom: 122%; }
+}
+
+/* The ring grows fast and then slows (the element's ease-out), and fades at an
+   even pace, so most of its fading is done at nearly its full size. */
+@keyframes orbBloomRing {
+    0%   { transform: scale(1); opacity: 0; }
+    8%   { opacity: var(--orb-ring-peak, 0.65); animation-timing-function: linear; }
+    100% { transform: scale(2.9); opacity: 0; }
+}
+
+.orb-to-rainbow,
+.orb-from-rainbow {
+    transition: box-shadow 1s steps(12);
+}
+
+.orb-to-rainbow {
+    box-shadow: var(--orb-rainbow-glow);
+}
+
+.orb-to-rainbow::after,
+.orb-from-rainbow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    background: var(--orb-rainbow-look);
+    animation: orbBloom 1s ease-in-out both;
+}
+
+.orb-to-rainbow::after {
+    -webkit-mask-image: radial-gradient(circle farthest-side at 45% 45%, #000 calc(var(--orb-bloom) - 16%), transparent var(--orb-bloom));
+    mask-image: radial-gradient(circle farthest-side at 45% 45%, #000 calc(var(--orb-bloom) - 16%), transparent var(--orb-bloom));
+}
+
+.orb-from-rainbow::after {
+    filter: hue-rotate(var(--orb-hue-at, 0deg));
+    -webkit-mask-image: radial-gradient(circle farthest-side at 45% 45%, transparent calc(var(--orb-bloom) - 16%), #000 var(--orb-bloom));
+    mask-image: radial-gradient(circle farthest-side at 45% 45%, transparent calc(var(--orb-bloom) - 16%), #000 var(--orb-bloom));
+}
+
+/* The rings (spans kasina.ts puts in the orb). The warm ones are still going
+   when the orb takes the rainbow's hue rotation, which as its children they
+   would turn with: rainbowUnturn, started by the same class at the same
+   moment, turns them back. The rainbow's own rings carry the hue it had
+   reached as an inline filter. */
+@keyframes rainbowUnturn {
+    from { filter: hue-rotate(0deg); }
+    to   { filter: hue-rotate(-360deg); }
+}
+
+.orb-ring {
+    --orb-ring-delay: 0.7s;
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    border: 1.5px solid currentColor;
+    box-shadow: 0 0 10px currentColor;
+    opacity: 0;
+    animation-name: orbBloomRing;
+    animation-duration: 1.7s;
+    animation-timing-function: ease-out;
+    animation-delay: var(--orb-ring-delay);
+    animation-fill-mode: both;
+}
+
+.orb-ring-2 {
+    --orb-ring-delay: 1s;
+    --orb-ring-peak: 0.34;
+}
+
+.orb-ring-warm.orb-ring-1 { color: #ffb030; }
+.orb-ring-warm.orb-ring-2 { color: #f0508a; }
+.orb-ring-rainbow.orb-ring-1 { color: #cf9de6; }
+.orb-ring-rainbow.orb-ring-2 { color: #90ddf0; }
+
+.orb-rainbow > .orb-ring {
+    animation-name: orbBloomRing, rainbowUnturn;
+    animation-duration: 1.7s, 3s;
+    animation-timing-function: ease-out, linear;
+    animation-delay: var(--orb-ring-delay), 0s;
+    animation-iteration-count: 1, infinite;
+    animation-fill-mode: both, none;
 }
 
 .kasina-active .conversation {
@@ -3444,6 +3558,27 @@ body::before {
 
 .ember-container.active {
     display: block;
+}
+
+/* The rainbow orb's burst, which comes out from behind it (embers.ts
+   burstLayer). */
+.ember-under {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+}
+
+/* The rainbow orb's starfield comes out of the orb, so it is drawn over it
+   (.orb-kasina is 150), and over the rest of the session with it. Not over a
+   session overlay or the voice picker, whose words it would dot. */
+.ember-container.over-orb {
+    z-index: 151;
+}
+
+body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden)) .ember-container.over-orb {
+    z-index: -1;
 }
 
 .ember {

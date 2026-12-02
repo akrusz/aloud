@@ -23,6 +23,79 @@ export interface KasinaOptions {
     signal: AbortSignal;
 }
 
+/**
+ * Where a dragged orb goes in a viewport of another size, as its left and top
+ * in px: its centre keeps its share of the width and height, and all of it
+ * stays on screen. A dragged orb is placed in px, so a phone turned on its
+ * side (or a window resized) would otherwise leave it where the old viewport
+ * had it, part or all of it past the new edge.
+ */
+export function orbSpotIn(
+    share: { x: number; y: number },
+    size: number,
+    width: number,
+    height: number
+): [number, number] {
+    const fit = (centre: number, span: number): number =>
+        Math.max(0, Math.min(span - size, centre - size / 2));
+    return [fit(share.x * width, width), fit(share.y * height, height)];
+}
+
+/** How long the orb takes between its two looks and how long the rings that
+ *  leave it last, each a little past its animation (orbBloom, orbBloomRing
+ *  and .orb-ring-2's delay in app-base.css), and one turn of the rainbow's hue
+ *  (rainbowRotate there). */
+const LOOK_SHIFT_MS = 1050;
+const LOOK_RINGS_MS = 2900;
+const RAINBOW_TURN_MS = 3000;
+
+/** A shake of the dragged orb: how far each stroke has to go (px), how many
+ *  times it has to turn back, and how long the whole of it may take. A turn
+ *  counts once the pointer has come that far back, so a slow, wide shake is
+ *  one as much as a quick one, and a tremor or one overshoot is not. */
+export const ORB_SHAKE_STROKE_PX = 24;
+export const ORB_SHAKE_TURNS = 2;
+export const ORB_SHAKE_WINDOW_MS = 3000;
+
+export interface DragShake {
+    /** Feed one pointer position (px, ms); returns whether it completes a shake. */
+    feed(x: number, y: number, t: number): boolean;
+    reset(): void;
+}
+
+export function createDragShake(): DragShake {
+    /** Where the stroke under way began, and the furthest it has got. */
+    let from: [number, number] | null = null;
+    let far: [number, number] = [0, 0];
+    let turns: number[] = [];
+    return {
+        feed(x, y, t) {
+            if (!from) {
+                from = [x, y];
+                far = [x, y];
+                return false;
+            }
+            const reach = Math.hypot(far[0] - from[0], far[1] - from[1]);
+            if (Math.hypot(x - from[0], y - from[1]) >= reach) {
+                far = [x, y];
+                return false;
+            }
+            if (Math.hypot(x - far[0], y - far[1]) < ORB_SHAKE_STROKE_PX) return false;
+            if (reach >= ORB_SHAKE_STROKE_PX) turns.push(t);
+            from = far;
+            far = [x, y];
+            turns = turns.filter((at) => t - at <= ORB_SHAKE_WINDOW_MS);
+            if (turns.length < ORB_SHAKE_TURNS) return false;
+            turns = [];
+            return true;
+        },
+        reset() {
+            from = null;
+            turns = [];
+        },
+    };
+}
+
 export function initKasinaMode(opts: KasinaOptions): void {
     const { orb, root, toggle, signal } = opts;
     const sessionContainer = root.querySelector<HTMLElement>('.session-container');
@@ -31,17 +104,69 @@ export function initKasinaMode(opts: KasinaOptions): void {
     let orbClickTimes: number[] = [];
     let orbDragStartX = 0;
     let orbDragStartY = 0;
-    let shakeHistory: Array<{ x: number; y: number; time: number }> = [];
+    const shake = createDragShake();
     let orbRainbow = false;
     let prevTheme: string | null = null;
     let orbDragging = false;
     let orbMoved = false;
+    /** A dragged orb's centre as a share of the viewport; null while it sits
+     *  in the middle, where CSS keeps it. */
+    let orbShare: { x: number; y: number } | null = null;
     let rainbowCooldownUntil = 0;
+
+    let shiftTimer: ReturnType<typeof setTimeout> | null = null;
+    let ringTimer: ReturnType<typeof setTimeout> | null = null;
+
+    /** Ends a change of look under way (shiftLook), leaving the orb in the
+     *  look it was changing to. Its rings play on unless told otherwise. */
+    function settleLook(ringsToo = false): void {
+        if (shiftTimer) clearTimeout(shiftTimer);
+        shiftTimer = null;
+        orb.classList.remove('orb-to-rainbow', 'orb-from-rainbow');
+        orb.style.removeProperty('--orb-hue-at');
+        orb.classList.toggle('orb-rainbow', orbRainbow && toggle.checked);
+        if (ringsToo) clearRings();
+    }
+
+    function clearRings(): void {
+        if (ringTimer) clearTimeout(ringTimer);
+        ringTimer = null;
+        orb.querySelectorAll('.orb-ring').forEach((ring) => ring.remove());
+    }
+
+    /** Change the orb's look to match `orbRainbow` (the orb-to-rainbow,
+     *  orb-from-rainbow and orb-ring rules in app-base.css). The rainbow is
+     *  the layer on top both ways: its class goes on only once it has bloomed
+     *  in, and comes off at once on the way back, where the layer holds the
+     *  hue the rotation had reached. Two rings in the colours that are leaving
+     *  go out from the rim. */
+    function shiftLook(): void {
+        // Read before anything takes the rainbow's class, and its animation, off.
+        const turning = orb.getAnimations?.().find((a) => (a as CSSAnimation).animationName === 'rainbowRotate');
+        const at = ((Number(turning?.currentTime) || 0) % RAINBOW_TURN_MS) / RAINBOW_TURN_MS;
+        const hue = `${(at * 360).toFixed(1)}deg`;
+        settleLook(true);
+        orb.classList.remove('orb-rainbow');
+        if (orbRainbow) {
+            orb.classList.add('orb-to-rainbow');
+        } else {
+            orb.style.setProperty('--orb-hue-at', hue);
+            orb.classList.add('orb-from-rainbow');
+        }
+        for (const n of [1, 2]) {
+            const ring = document.createElement('span');
+            ring.className = `orb-ring orb-ring-${n} orb-ring-${orbRainbow ? 'warm' : 'rainbow'}`;
+            if (!orbRainbow) ring.style.filter = `hue-rotate(${hue})`;
+            orb.append(ring);
+        }
+        shiftTimer = setTimeout(settleLook, LOOK_SHIFT_MS);
+        ringTimer = setTimeout(clearRings, LOOK_RINGS_MS);
+    }
 
     function toggleRainbow(now: number): void {
         if (rainbowCooldownUntil && now < rainbowCooldownUntil) return;
         orbRainbow = !orbRainbow;
-        orb.classList.toggle('orb-rainbow', orbRainbow);
+        shiftLook();
         setRainbow(orbRainbow ? orb : null);
         if (orbRainbow) markEggFound('orb');
         rainbowCooldownUntil = now + 2000;
@@ -137,8 +262,10 @@ export function initKasinaMode(opts: KasinaOptions): void {
             orb.classList.remove('orb-kasina', 'orb-rainbow');
             const wasRainbow = orbRainbow;
             orbRainbow = false;
+            settleLook(true);
             if (wasRainbow) setRainbow(null);
             orb.classList.add('orb-breathing', 'orb-nav');
+            orbShare = null;
             orb.style.left = '';
             orb.style.top = '';
             orb.style.inset = '';
@@ -208,6 +335,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
         orb.style.cursor = 'grabbing';
         orbDragStartX = clientX - rect.left;
         orbDragStartY = clientY - rect.top;
+        shake.reset();
     }
 
     function moveOrbDrag(clientX: number, clientY: number): void {
@@ -216,37 +344,31 @@ export function initKasinaMode(opts: KasinaOptions): void {
         orb.style.left = `${clientX - orbDragStartX}px`;
         orb.style.top = `${clientY - orbDragStartY}px`;
 
-        const now = Date.now();
-        shakeHistory.push({ x: clientX, y: clientY, time: now });
-        while (shakeHistory.length && now - shakeHistory[0]!.time > 1500) {
-            shakeHistory.shift();
-        }
-        // Detect a shake: count direction reversals with enough travel.
-        if (shakeHistory.length >= 3) {
-            let reversals = 0;
-            for (let i = 2; i < shakeHistory.length; i++) {
-                const a = shakeHistory[i - 2]!;
-                const b = shakeHistory[i - 1]!;
-                const c = shakeHistory[i]!;
-                const dx1 = b.x - a.x;
-                const dy1 = b.y - a.y;
-                const dx2 = c.x - b.x;
-                const dy2 = c.y - b.y;
-                const dist = Math.sqrt(dx2 * dx2 + dy2 * dy2);
-                if (dist > 6 && dx1 * dx2 + dy1 * dy2 < 0) reversals++;
-            }
-            if (reversals >= 2) {
-                toggleRainbow(Date.now());
-                shakeHistory = [];
-            }
-        }
+        if (shake.feed(clientX, clientY, Date.now())) toggleRainbow(Date.now());
     }
 
     function endOrbDrag(): void {
         if (!orbDragging) return;
         orbDragging = false;
         orb.style.cursor = '';
+        // A press alone puts it in px too (startOrbDrag).
+        const rect = orb.getBoundingClientRect();
+        orbShare = {
+            x: (rect.left + rect.width / 2) / window.innerWidth,
+            y: (rect.top + rect.height / 2) / window.innerHeight,
+        };
     }
+
+    window.addEventListener(
+        'resize',
+        () => {
+            if (!toggle.checked || !orbShare || orbDragging) return;
+            const [left, top] = orbSpotIn(orbShare, orb.offsetWidth, window.innerWidth, window.innerHeight);
+            orb.style.left = `${left}px`;
+            orb.style.top = `${top}px`;
+        },
+        docOpts
+    );
 
     orb.addEventListener('mousedown', (e) => {
         if (!toggle.checked) return;
@@ -286,7 +408,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
                 return;
             }
             const target = e.target as HTMLElement;
-            if (target.closest('.input-area, .input-controls, .nav')) return;
+            if (target.closest('.input-area, .input-controls, .nav, .session-ended-overlay')) return;
             const rect = orb.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;

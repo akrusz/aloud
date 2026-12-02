@@ -5,12 +5,13 @@
  * Renders into a single fixed container at body level so particles persist
  * across view changes. Controls live in views that expose them - currently only
  * the session view. A moving pointer or a tilted phone stirs them (ember-stir.ts).
- * Beside the rainbow orb they are a starfield instead: out from behind it in
- * every direction, growing and brightening as they come (spawnStarEmber).
+ * Beside the rainbow orb they are a starfield instead: out of it in every
+ * direction, drawn over it, growing and brightening as they come
+ * (spawnStarEmber).
  */
 
 import { markEggFound } from './eggs.js';
-import { startStirring, stopStirring, trackEmber } from './ember-stir.js';
+import { startStirring, stirLayer, stopStirring, trackEmber } from './ember-stir.js';
 
 /** The level the control's flames go up to, and the one the easter egg adds. */
 const EMBER_TOP_LEVEL = 3;
@@ -59,10 +60,10 @@ const STAR_OVERSHOOT_PX = 40;
 /** A star ember is already under way as it starts, and gathers speed as it
  *  comes, the way a starfield does. */
 const STAR_EASING = 'cubic-bezier(0.4, 0.15, 0.85, 0.65)';
-/** Where a star ember starts, of the orb's radius from its middle: just
- *  inside the rim, so it is out from behind the orb within moments. Started
- *  at the middle, a third of the field was hidden at any time. */
-const STAR_START_RADIUS = 0.8;
+/** How far from the orb's middle a star ember may start, of its radius: they
+ *  are drawn over the orb (.ember-container.over-orb), scattered across its
+ *  face, and come out of it. */
+const STAR_START_WITHIN = 0.6;
 /** The least a star ember starts at, of its full size, and how far along it
  *  is fully lit: any smaller or later and most of the field is too faint to
  *  see. */
@@ -165,6 +166,12 @@ interface StarOrigin {
     x: number;
     y: number;
     radius: number;
+}
+
+/** How far from the orb's middle one ember starts: anywhere on the inner part
+ *  of its face, spread evenly over it. */
+function starStart(origin: StarOrigin): number {
+    return origin.radius * STAR_START_WITHIN * Math.sqrt(Math.random());
 }
 
 function starOrigin(): StarOrigin | null {
@@ -286,6 +293,7 @@ export function unmountEmberContainer(): void {
     ebbTimer = null;
     stopStirring();
     const el = existingContainer();
+    el?.parentElement?.querySelector(':scope > .ember-under')?.remove();
     if (el) el.remove();
     containerEl = null;
 }
@@ -432,7 +440,7 @@ function spawnEmber(
 
 /**
  * One ember of the rainbow orb's starfield: the rising flight turned inside
- * out. It starts unlit just inside the orb's rim and comes out in its own
+ * out. It starts unlit on the orb's face and comes out of it in its own
  * direction at the rising embers' pace, growing and brightening until it is
  * past the edge of the screen. One flight each, and the next sets out from
  * wherever the orb is by then (it can be dragged).
@@ -448,7 +456,7 @@ function spawnStarEmber(
     const w = window.innerWidth;
     const h = window.innerHeight;
     const angle = Math.random() * Math.PI * 2;
-    const from = origin.radius * STAR_START_RADIUS;
+    const from = starStart(origin);
     const reach = Math.max(
         from + STAR_OVERSHOOT_PX,
         exitDistance(origin.x, origin.y, angle, w, h) + STAR_OVERSHOOT_PX
@@ -542,6 +550,21 @@ function regenerateEmbers(): void {
     fitEmbers();
 }
 
+/** Where the rainbow orb's burst is drawn: a layer of its own under the orb,
+ *  beside the container, which is over it there (.ember-container.over-orb).
+ *  A burst starts at the orb's middle fully lit, which looked wrong on its
+ *  face, so it comes out from behind. */
+function burstLayer(container: HTMLElement): HTMLElement {
+    let layer = container.parentElement?.querySelector<HTMLElement>(':scope > .ember-under') ?? null;
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'ember-under';
+        container.after(layer);
+    }
+    stirLayer(layer);
+    return layer;
+}
+
 /** A burst of embers that fly once and burn out: up from the bottom of the
  *  screen, or out from behind the rainbow orb while there is one. */
 export function burstEmbers(count: number): void {
@@ -552,6 +575,7 @@ export function burstEmbers(count: number): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
     container.classList.add('active');
+    const into = origin ? burstLayer(container) : container;
 
     for (let i = 0; i < count; i++) {
         const { span, size, left } = emberSpan(EMBER_SIZE_RANGE[EMBER_EGG_LEVEL]!, palette);
@@ -595,7 +619,7 @@ export function burstEmbers(count: number): void {
             }
         );
 
-        container.appendChild(span);
+        into.appendChild(span);
         anim.onfinish = () => span.remove();
         // Linear between keyframes: the effect's ease-out is already in the
         // progress the stir reads.
@@ -666,6 +690,7 @@ export function setRainbow(orb: HTMLElement | null): void {
     document
         .querySelectorAll<HTMLElement>('.ember-blocks')
         .forEach((el) => el.classList.toggle('rainbow', state.rainbow));
+    existingContainer()?.classList.toggle('over-orb', state.rainbow);
     regenerateEmbers();
 }
 
