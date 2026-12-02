@@ -26,8 +26,9 @@ wait restarts (`PacingController.onCheckinDeferred`), and the next due
 check-in asks again. Each one counts toward the streak cap below.
 
 The one setting is **timing** (`checkinTiming`): Off, a fixed interval, or
-"smart". On a fixed interval the event offers no `[PASS]`: someone who picked
-one expects to hear something each time. On smart timing it does, and the
+"smart". On a fixed interval the event offers no `[PASS]` and asks for a line
+outright (`offerPass`): someone who picked one expects to hear something each
+time. On smart timing it does, and the
 LLM prefixes `[WAIT:Nm]`
 (parsed with the other turn signals) to set how long the next silence stays
 protected, clamped and held by `PacingController.setCheckinInterval`. The

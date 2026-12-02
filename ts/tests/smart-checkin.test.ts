@@ -105,12 +105,25 @@ describe('buildSmartCheckinEvent', () => {
         expect(isSmartCheckinEvent('I feel some tightness')).toBe(false);
     });
 
-    // Fixed timing, and past the pass budget: the same event, minus the pass.
+    // Fixed timing, and past the pass budget: no pass, and an ask with no "if"
+    // whose other branch the pass sentence would have been.
     it('leaves out the pass sentence, and the bar for a second pass, when no pass is offered', () => {
         expect(buildSmartCheckinEvent(300, 1, { offerPass: false })).toBe(
             '[Check-in: the meditator has been quiet for about 5 minutes. They have not spoken; this message is ' +
-                'automatic. If a brief word would support their practice right now, reply with one short sentence.]'
+                'automatic. Reply with one short sentence to support their practice right now.]'
         );
+        expect(buildSmartCheckinEvent(300, 1, { offerPass: false, suggestion: 'offered' })).toContain(
+            ' Reply with one short sentence to support their practice right now: presence, or if it would help ' +
+                'more (they may not know what to do), a suggestion or one thing to notice.]'
+        );
+        expect(buildSmartCheckinEvent(300, 1, { offerPass: false, suggestion: 'expected' })).toContain(
+            ' Offer a word to support their practice right now: an observation, a suggestion, or a possible next ' +
+                'step, in a sentence or two.]'
+        );
+        for (const suggestion of ['none', 'offered', 'expected'] as const) {
+            expect(buildSmartCheckinEvent(300, 1, { offerPass: false, suggestion })).not.toMatch(/\bIf a\b/);
+            expect(buildSmartCheckinEvent(300, 1, { suggestion })).toMatch(/\bIf a\b/);
+        }
         const offered = buildSmartCheckinEvent(780, 1, { passedSecAgo: 600, suggestion: 'offered', withWaitHint: true });
         const none = buildSmartCheckinEvent(780, 1, {
             passedSecAgo: 600,

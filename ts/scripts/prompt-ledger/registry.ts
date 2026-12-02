@@ -199,7 +199,8 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         buildSmartCheckinEvent(60, 3, { suggestion: 'expected', passedSecAgo: 120 }),
         buildSmartCheckinEvent(900, 1, { suggestion: 'expected', passedSecAgo: 60 }),
         buildSmartCheckinEvent(300, 1, { offerPass: false }),
-        buildSmartCheckinEvent(780, 1, { suggestion: 'offered', withWaitHint: true, passedSecAgo: 300, offerPass: false })
+        buildSmartCheckinEvent(780, 1, { suggestion: 'offered', withWaitHint: true, passedSecAgo: 300, offerPass: false }),
+        buildSmartCheckinEvent(300, 2, { suggestion: 'expected', offerPass: false })
     ));
     add('session', 'ts/src/facilitation/smart-checkin.ts', 'smart-checkin/buildCheckinReplyEvent', variants(
         buildCheckinReplyEvent(60),
