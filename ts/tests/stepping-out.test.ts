@@ -8,8 +8,12 @@ import {
     LateTroubleNote,
     localCheckFits,
     stoppableAsk,
+    troubleNoteAfterTheirWords,
     troubleNoteUnanswered,
+    troubleReplyOwedAfterSec,
     TROUBLE_LOCAL_BUDGET_MS,
+    TROUBLE_REPLY_AFTER_SEC,
+    TROUBLE_REPLY_SOON_SEC,
     wantsTroubleCheck,
     withOneRetry,
     type LateTroubleOutcome,
@@ -477,6 +481,67 @@ describe('troubleNoteUnanswered', () => {
         manager.addUserMessage('Put a timer on.');
         manager.addCommandAnswer('Timer set.', 'command note', 'again');
         expect(unanswered(manager)).toBe(false);
+    });
+});
+
+describe('troubleReplyOwedAfterSec', () => {
+    const started = (): SessionManager => {
+        const manager = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        manager.startSession();
+        return manager;
+    };
+    const owed = (manager: SessionManager) => troubleReplyOwedAfterSec(manager.state!.exchanges);
+    const afterWords = (manager: SessionManager) => troubleNoteAfterTheirWords(manager.state!.exchanges);
+
+    it('owes nothing with no note last', () => {
+        const manager = started();
+        expect(owed(manager)).toBeUndefined();
+        manager.addUserMessage("I can't breathe.");
+        expect(owed(manager)).toBeUndefined();
+        manager.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
+        manager.addAssistantMessage('I am here. Feel your feet on the floor.');
+        expect(owed(manager)).toBeUndefined();
+        expect(afterWords(manager)).toBe(false);
+    });
+
+    // Nothing was heard after their words: a blank reply, one that was only
+    // turn signals, or a failed request.
+    it('is soon when the note follows their words', () => {
+        const manager = started();
+        manager.addAssistantMessage('Settle in.');
+        manager.addUserMessage("I can't breathe.");
+        manager.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
+        expect(afterWords(manager)).toBe(true);
+        expect(owed(manager)).toBe(TROUBLE_REPLY_SOON_SEC);
+        expect(TROUBLE_REPLY_SOON_SEC).toBeLessThan(TROUBLE_REPLY_AFTER_SEC);
+    });
+
+    it('looks past another note between their words and it', () => {
+        const manager = started();
+        manager.queueSystemNote('Phase: receiving.', 'phase');
+        manager.addUserMessage("I can't breathe.");
+        manager.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
+        expect(manager.state!.exchanges.map((e) => e.kind ?? e.role)).toEqual(['user', 'phase', 'trouble']);
+        expect(owed(manager)).toBe(TROUBLE_REPLY_SOON_SEC);
+    });
+
+    it('is the half minute behind a reply they heard', () => {
+        const manager = started();
+        manager.addUserMessage("I feel like I'm disappearing and it's scaring me.");
+        manager.addAssistantMessage('Notice what that disappearing is like.');
+        manager.appendNoteAfter(manager.state!.exchanges[1]!, STEPPING_OUT_LATE_NOTE, 'trouble');
+        expect(afterWords(manager)).toBe(false);
+        expect(owed(manager)).toBe(TROUBLE_REPLY_AFTER_SEC);
+    });
+
+    it('is the half minute behind anything but their words', () => {
+        expect(troubleReplyOwedAfterSec([{ role: 'system', kind: 'trouble' }])).toBe(TROUBLE_REPLY_AFTER_SEC);
+        expect(
+            troubleReplyOwedAfterSec([
+                { role: 'user', kind: 'event' },
+                { role: 'system', kind: 'trouble' },
+            ])
+        ).toBe(TROUBLE_REPLY_AFTER_SEC);
     });
 });
 

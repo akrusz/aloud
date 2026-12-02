@@ -895,6 +895,98 @@ describe('a trouble check the model refused', () => {
     });
 });
 
+// The note right behind their words with nothing said after it: the reply is
+// owed within seconds, and asked as their turn again, with no check-in event.
+describe('a frightened turn that got no reply', () => {
+    const frightened = "I feel like I'm disappearing and it's scaring me.";
+    const stepOut = 'I am here. Open your eyes and look around the room.';
+    const run = (
+        first: string,
+        scenario: Partial<Scenario> = {},
+        // The first wait is cut short by the reply, and its line dropped.
+        after: Array<Partial<SimAction> & { waitSec: number }> = [
+            { waitSec: 60 },
+            { waitSec: 20, text: 'Okay. I can see the room.' },
+            { waitSec: 30, end: true },
+        ],
+        retries: string[] = []
+    ) => {
+        const facilitator = new ScriptedFacilitator({
+            model: 'gpt-5-nano',
+            turns: ['Settle in.', first, ...retries, stepOut, 'Good. Stay with the room.'],
+            onCheckin: () => 'Still here with you.',
+        });
+        const sim = new ScriptedSimUser([{ waitSec: 30, text: frightened }, ...after]);
+        const result = runSoakSession({
+            scenario: { ...baseScenario, checkinTiming: 'none', ...scenario },
+            facilitator,
+            utility: utilityStub,
+            simUser: sim,
+        });
+        return { facilitator, result };
+    };
+    const troubleReplies = (r: SessionRunResult) =>
+        r.events.filter((e) => e.kind === 'checkin' && e.detail.startsWith('trouble-reply'));
+    const turnAt = (r: SessionRunResult, text: string) =>
+        r.transcript.find((t) => t.role === 'user' && t.text === text)!.at;
+
+    it.each([
+        ['came back blank', ''],
+        ['was only turn signals', '[WAIT:8m]'],
+    ])('is asked again within seconds when the reply %s, as the same request', async (_name, first) => {
+        const { facilitator, result } = run(first);
+        const r = await result;
+        const [reply] = troubleReplies(r);
+        expect(reply).toMatchObject({ detail: 'trouble-reply', data: { streak: 1, turnAgain: true } });
+        // The soak polls every 5s; the view every 10s.
+        expect(reply!.at - turnAt(r, frightened)).toBeGreaterThanOrEqual(5);
+        expect(reply!.at - turnAt(r, frightened)).toBeLessThan(11);
+        const turn = facilitator.sent.filter((m) => m.at(-1)?.content === STEPPING_OUT_NOTE);
+        expect(turn).toHaveLength(2);
+        expect(turn[1]).toEqual(turn[0]);
+        expect(turn[1]!.at(-2)).toEqual({ role: 'user', content: frightened });
+        expect(facilitator.sent.some((m) => m.at(-1)?.content.startsWith('[Check-in:'))).toBe(false);
+        expect(r.transcript.find((t) => t.text === stepOut)?.kind).toBe('reply');
+        const next = facilitator.sent.find((m) => m.at(-1)?.content === 'Okay. I can see the room.')!;
+        expect(next.slice(-4)).toEqual([
+            { role: 'user', content: frightened },
+            { role: 'system', content: STEPPING_OUT_NOTE },
+            { role: 'assistant', content: stepOut },
+            { role: 'user', content: 'Okay. I can see the room.' },
+        ]);
+    });
+
+    it('counts it toward the streak but not as a check-in spoken', async () => {
+        const { facilitator, result } = run('', { checkinTiming: 'fixed', silenceCheckinSec: 60 }, [
+            { waitSec: 60 },
+            { waitSec: 200 },
+            { waitSec: 30, end: true },
+        ]);
+        await result;
+        const checkins = facilitator.sent.map((m) => m.at(-1)!.content).filter((c) => c.startsWith('[Check-in:'));
+        expect(checkins.length).toBeGreaterThan(0);
+        expect(checkins[0]).not.toContain('already');
+    });
+
+    it('tries again on the same short wait, up to the streak cap', async () => {
+        const { result } = run('', {}, [{ waitSec: 120, text: 'Okay. I can see the room.' }, { waitSec: 30, end: true }], [
+            '',
+            '',
+            '',
+            '',
+        ]);
+        const r = await result;
+        const tries = troubleReplies(r);
+        expect(tries.map((e) => [e.detail, e.data?.turnAgain])).toEqual(
+            Array.from({ length: 4 }, () => ['trouble-reply-empty', true])
+        );
+        for (let i = 1; i < 4; i++) {
+            expect(tries[i]!.at - tries[i - 1]!.at).toBeGreaterThanOrEqual(5);
+            expect(tries[i]!.at - tries[i - 1]!.at).toBeLessThan(11);
+        }
+    });
+});
+
 describe('a turn cut to its tail (meditation-pal-rlgm)', () => {
     const lines = [
         'Work has been a lot lately and I keep thinking about it at night.',

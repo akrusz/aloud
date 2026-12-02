@@ -36,7 +36,8 @@ import {
     opensWithReturn,
     wantsTroubleCheck,
     troubleNoteUnanswered,
-    TROUBLE_REPLY_AFTER_SEC,
+    troubleNoteAfterTheirWords,
+    troubleReplyOwedAfterSec,
     LateTroubleNote,
     STEPPING_OUT_NOTE,
     defaultPacingConfig,
@@ -487,22 +488,28 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
     }
 
     /** checkInWithReply: a trouble note still waiting for a reply gets an
-     *  ordinary one; an empty or failed one records nothing. */
+     *  ordinary one, with no event when the note follows the meditator's
+     *  words; an empty or failed one records nothing. */
     async function checkInWithReply(): Promise<boolean> {
         smartCheckinStreak++;
-        const eventText = buildCheckinReplyEvent(pacing.getSilenceDuration());
+        const turnAgain = troubleNoteAfterTheirWords(session.state!.exchanges);
+        const eventText = turnAgain ? null : buildCheckinReplyEvent(pacing.getSilenceDuration());
+        const tapData = { streak: smartCheckinStreak, ...(turnAgain && { turnAgain }) };
         try {
             const t0 = Date.now();
             const { reply, usage } = await runCheckinReply(
                 facilitator,
-                [...session.getContextMessages(), { role: 'user', content: eventText }],
+                [
+                    ...session.getContextMessages(),
+                    ...(eventText === null ? [] : [{ role: 'user' as const, content: eventText }]),
+                ],
                 { system: systemPrompt }
             );
             calls.push({ kind: 'checkin', latencyMs: Date.now() - t0, model: facilitator.model, ...fromLlmUsage(usage) });
             session.recordLlmUsage(usage);
             if (!reply.cleanText) {
                 event('checkin', 'trouble-reply-empty', {
-                    streak: smartCheckinStreak,
+                    ...tapData,
                     ...(reply.reasoning && { reasoning: true }),
                 });
                 pacing.onCheckinDeferred();
@@ -514,15 +521,17 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             }
             if (reply.hold) event('note', 'stepping-out', { when: 'hold-bid-dropped' });
             smartCheckinPasses = 0;
-            smartCheckinSpoken++;
             smartCheckinPassedAtSec = null;
-            event('checkin', 'trouble-reply', { streak: smartCheckinStreak });
-            session.addControlMessage('user', eventText, 'event');
-            record('user', 'event', eventText);
-            speakCannedLine('checkin', reply.cleanText);
+            event('checkin', 'trouble-reply', tapData);
+            if (eventText !== null) {
+                smartCheckinSpoken++;
+                session.addControlMessage('user', eventText, 'event');
+                record('user', 'event', eventText);
+            }
+            speakCannedLine(eventText === null ? 'reply' : 'checkin', reply.cleanText);
             return true;
         } catch (err) {
-            event('checkin', 'trouble-reply-error', { streak: smartCheckinStreak, message: (err as Error).message });
+            event('checkin', 'trouble-reply-error', { ...tapData, message: (err as Error).message });
             pacing.onCheckinDeferred();
             return false;
         }
@@ -753,8 +762,8 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                 fake.tick(Math.min(POLL_STEP_SEC, target - now()));
                 // troubleReplyOwed, troubleReplyPending and the check-in poll
                 // in the view: a trouble note waiting for a reply brings one
-                // after TROUBLE_REPLY_AFTER_SEC whatever the setting, until the
-                // streak cap, and a timer notice waits for it.
+                // after troubleReplyOwedAfterSec whatever the setting, until
+                // the streak cap, and a timer notice waits for it.
                 const owed =
                     smartCheckinStreak < SMART_CHECKIN_MAX_STREAK && troubleNoteUnanswered(session.state!.exchanges);
                 const replyPending = owed && !silenceMode;
@@ -766,7 +775,8 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                     if (notice.spoke) break;
                     continue;
                 }
-                if (!silenceMode && pacing.shouldRespond(owed ? TROUBLE_REPLY_AFTER_SEC : undefined) === TurnDecision.CheckIn) {
+                const owedAfter = owed ? troubleReplyOwedAfterSec(session.state!.exchanges) : undefined;
+                if (!silenceMode && pacing.shouldRespond(owedAfter) === TurnDecision.CheckIn) {
                     const spoke = await runCheckin();
                     facilitatorSpoke = facilitatorSpoke || spoke;
                     if (spoke) break;

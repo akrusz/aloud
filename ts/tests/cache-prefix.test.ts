@@ -22,6 +22,7 @@ import {
     COMMAND_ANSWER_NOTE,
     LateTroubleNote,
     STEPPING_OUT_LATE_NOTE,
+    STEPPING_OUT_NOTE,
     SessionManager,
     type Exchange,
     appControlsChangeNote,
@@ -30,6 +31,7 @@ import {
     isSyntheticEventTurn,
     parseTurnSignals,
     runCheckinReply,
+    troubleNoteAfterTheirWords,
     troubleNoteUnanswered,
     turnSignalNames,
 } from '../src/facilitation/index.js';
@@ -396,6 +398,49 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('a check-in afte
         expect(asked.slice(note + 1).map((m) => m.text)).toEqual([buildCheckinReplyEvent(300)]);
         const last = bodies[3]!.messages.map(plain);
         expect(last.slice(note + 1).map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
+    });
+});
+
+/**
+ * A frightened turn whose reply came back blank: the note is right behind the
+ * meditator's words, and the reply is asked for again with the log as it
+ * stands, no event (troubleNoteAfterTheirWords; checkInWithReply in
+ * views/session.ts). The request is the turn's own again, well formed, and
+ * the one after the reply extends it.
+ */
+describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('a frightened turn asked again (%s)', (model) => {
+    const frightened = "I feel like I'm disappearing and it's scaring me.";
+    async function runAgain(): Promise<WireBody[]> {
+        const { provider, bodies } = recordingFacilitator(model, {
+            turns: ['Welcome.', '', 'I am here. Open your eyes and look around the room.', 'Good.'],
+            checkins: [],
+        });
+        const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        session.startSession();
+        const system = 'You are a meditation facilitator.';
+        session.addControlMessage('user', 'Open the session.', 'opener');
+        session.addAssistantMessage((await provider.complete(session.getContextMessages(), { system })).text);
+        session.addUserMessage(frightened);
+        session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
+        expect((await provider.complete(session.getContextMessages(), { system })).text).toBe('');
+        expect(troubleNoteAfterTheirWords(session.state!.exchanges)).toBe(true);
+        const { reply } = await runCheckinReply(provider, session.getContextMessages(), { system });
+        session.addAssistantMessage(reply.cleanText);
+        session.addUserMessage('Okay, I can see the room.');
+        session.addAssistantMessage((await provider.complete(session.getContextMessages(), { system })).text);
+        return bodies;
+    }
+
+    it('sends the turn again, ending in their words and the note, and the next request extends it', async () => {
+        const bodies = (await runAgain()).map((b) => b.messages.map(plain));
+        expect(bodies.length).toBe(4);
+        expect(bodies[2]).toEqual(bodies[1]);
+        const end = bodies[2]!.slice(-2);
+        expect(end[0]).toEqual({ role: 'user', text: frightened });
+        expect(end[1]!.text).toContain(STEPPING_OUT_NOTE);
+        expect(end[1]!.role).toBe(supportsMidConversationSystem(model) ? 'system' : 'user');
+        expect(startsWith(bodies[3]!, bodies[2]!)).toBe(true);
+        expect(bodies[3]!.slice(bodies[2]!.length).map((m) => m.role)).toEqual(['assistant', 'user']);
     });
 });
 

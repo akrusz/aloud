@@ -50,12 +50,13 @@ Two guards (`views/session.ts`):
 
 One check-in comes whatever the setting: while a trouble note is the log's
 last entry, a reply falls due after `TROUBLE_REPLY_AFTER_SEC` (30s) of quiet,
-check-ins off included (`shouldRespond`'s `owedAfterSec`; the check-in poll
-runs in every session for it). It asks for an ordinary reply, not a check-in
-line, and a timer notice waits for it: [stepping-out.md](stepping-out.md),
-rule 5. Bringing it forward stops at the streak cap on every setting
-(`troubleReplyOwed` in `views/session.ts`); nothing about the ordinary
-interval changes.
+or `TROUBLE_REPLY_SOON_SEC` (5s) when nothing was said after the meditator's
+words, check-ins off included (`troubleReplyOwedAfterSec`, `shouldRespond`'s
+`owedAfterSec`; the check-in poll runs in every session for it). It asks for
+an ordinary reply, not a check-in line, and a timer notice waits for it:
+[stepping-out.md](stepping-out.md), rule 5. Bringing it forward stops at the
+streak cap on every setting (`troubleReplyOwed` in `views/session.ts`);
+nothing about the ordinary interval changes.
 
 A pass leaves no trace in the conversation, so the event turn is all the model
 knows about the stretch, and it has to be true. A pass restarts the wait but not

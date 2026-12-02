@@ -38,11 +38,12 @@ import {
     withOneRetry,
     LateTroubleNote,
     TROUBLE_GRACE_MS,
-    TROUBLE_REPLY_AFTER_SEC,
     STEPPING_OUT_NOTE,
     UtterancePrefetch,
     stoppableAsk,
     troubleNoteUnanswered,
+    troubleNoteAfterTheirWords,
+    troubleReplyOwedAfterSec,
     type TroubleAnswer,
     type TroubleVerdict,
     type ClassifyResumeIntentOptions,
@@ -2968,14 +2969,28 @@ export async function mountSessionView(
                 // an error toast - their words shouldn't land in dead air, and
                 // the next turn is a fresh request anyway. The operator sees
                 // it in the admin incident log instead.
+                //
+                // Not to someone frightened: with the trouble note last, "Keep
+                // going." would stand as the reply to it. Nothing is said or
+                // logged, the note stays last, and the check-in poll asks for
+                // the reply again within seconds (troubleReplyOwedAfterSec).
+                const withheld = troubleNoteUnanswered(session.state?.exchanges ?? []);
                 tapEvent('error', 'empty-completion-fallback', {
                     finish: finishReason ?? 'null',
                     ...(reasoning && { reasoning: true }),
+                    ...(withheld && { withheld: true }),
                 });
                 reportCloudIncident('client_llm_empty_fallback', {
                     detail: `finish=${finishReason ?? 'null'}${reasoning ? ' reasoning' : ''}`,
                     model: setup.model,
                 });
+                if (withheld) {
+                    bubble.discard();
+                    hideTyping();
+                    pacing.onResponseEnd();
+                    setStatus(idleStatus());
+                    return;
+                }
                 const pool = localizePool(EMPTY_REPLY_FALLBACKS, sessionLanguageOf(sessionLanguage));
                 const line = pool[Math.floor(Math.random() * pool.length)]!;
                 session.addAssistantMessage(line, undefined, usage);
@@ -3891,14 +3906,14 @@ export async function mountSessionView(
     /** A trouble note is the log's last entry and the streak cap still lets
      *  the check-in poll bring its reply forward. Past the cap only the
      *  ordinary interval asks (fixed timing), or nobody until the meditator
-     *  speaks: an always-empty reply must not be asked every half minute. */
+     *  speaks: an always-empty reply must not be asked every few seconds. */
     const troubleReplyOwed = (): boolean =>
         smartCheckinStreak < SMART_CHECKIN_MAX_STREAK && troubleNoteUnanswered(session.state?.exchanges ?? []);
 
     // Background check-in loop, polling the PacingController for when it's been
     // quiet long enough. Off in silence mode. It runs with check-ins off too:
     // a trouble note waiting for a reply brings one after
-    // TROUBLE_REPLY_AFTER_SEC whatever the setting (respondWithSmartCheckIn
+    // troubleReplyOwedAfterSec whatever the setting (respondWithSmartCheckIn
     // routes it to checkInWithReply).
     const CHECK_IN_POLL_MS = 10_000;
     const checkInTimer = setInterval(() => {
@@ -3907,7 +3922,7 @@ export async function mountSessionView(
         // tell the user is mid-ramble. Without this guard a long
         // utterance gets a check-in spoken over it.
         if (stt?.userSpeechActive) return;
-        const owed = troubleReplyOwed() ? TROUBLE_REPLY_AFTER_SEC : undefined;
+        const owed = troubleReplyOwed() ? troubleReplyOwedAfterSec(session.state?.exchanges ?? []) : undefined;
         if (pacing.shouldRespond(owed) !== TurnDecision.CheckIn) return;
         void respondWithSmartCheckIn();
     }, CHECK_IN_POLL_MS);
@@ -4252,9 +4267,14 @@ export async function mountSessionView(
      * A check-in due while a trouble note is still the log's last entry (core
      * troubleNoteUnanswered): an ordinary reply, not a check-in line. No
      * one-sentence ask, no [PASS], no length cap, so the step-out the note asks
-     * for is not passed over or cut to a sentence; spoken and recorded like a
-     * spoken check-in. A failed or empty reply records nothing and speaks no
-     * canned line, so the note stays last and the next check-in asks again.
+     * for is not passed over or cut to a sentence. Behind a reply (a late
+     * note) it is asked with a check-in event and spoken and recorded like a
+     * spoken check-in. Right behind the meditator's words (core
+     * troubleNoteAfterTheirWords) it is their turn asked again, with no event,
+     * and recorded as the reply to it: not a spoken check-in, though it counts
+     * toward the streak so the tries stay bounded. A failed or empty reply
+     * records nothing and speaks no canned line, so the note stays last and the
+     * next check-in asks again.
      */
     async function checkInWithReply(): Promise<void> {
         checkinInFlight = true;
@@ -4262,13 +4282,18 @@ export async function mountSessionView(
         const myAbort = new AbortController();
         activeFullAbort = myAbort;
         const keepAliveTicket = cacheKeepAlive?.begin();
+        smartCheckinStreak++;
+        const turnAgain = troubleNoteAfterTheirWords(session.state?.exchanges ?? []);
+        const tapData = { streak: smartCheckinStreak, ...(turnAgain && { turnAgain }) };
         try {
-            smartCheckinStreak++;
             const silenceSec = pacing.getSilenceDuration();
-            const eventText = buildCheckinReplyEvent(silenceSec);
-            debugLog(`trouble reply asked (silence ${Math.round(silenceSec)}s)`);
+            const eventText = turnAgain ? null : buildCheckinReplyEvent(silenceSec);
+            debugLog(`trouble reply asked${turnAgain ? ' (their turn again)' : ''} (silence ${Math.round(silenceSec)}s)`);
             const start = Date.now();
-            const messages: Message[] = [...session.getContextMessages(), { role: 'user', content: eventText }];
+            const messages: Message[] = [
+                ...session.getContextMessages(),
+                ...(eventText === null ? [] : [{ role: 'user' as const, content: eventText }]),
+            ];
             const system = systemPrompt();
             const { reply, usage } = await runCheckinReply(provider, messages, { system, signal: myAbort.signal });
             tapCall('checkin', Date.now() - start);
@@ -4278,7 +4303,7 @@ export async function mountSessionView(
                 keepAliveTicket?.end();
                 debugLog('→ trouble reply empty');
                 tapEvent('checkin', 'trouble-reply-empty', {
-                    streak: smartCheckinStreak,
+                    ...tapData,
                     ...(reply.reasoning && { reasoning: true }),
                 });
                 pacing.onCheckinDeferred();
@@ -4290,19 +4315,26 @@ export async function mountSessionView(
             }
             if (reply.hold) tapEvent('note', 'stepping-out', { when: 'hold-bid-dropped' });
             smartCheckinPasses = 0;
-            smartCheckinSpoken++;
             smartCheckinPassedAtSec = null;
             debugLog(`→ trouble reply "${reply.cleanText.slice(0, 40)}"`);
-            tapEvent('checkin', 'trouble-reply', { streak: smartCheckinStreak });
-            session.addControlMessage('user', eventText, 'event');
+            tapEvent('checkin', 'trouble-reply', tapData);
+            if (eventText !== null) {
+                smartCheckinSpoken++;
+                session.addControlMessage('user', eventText, 'event');
+                tapTurn('user', 'event', eventText);
+            }
             keepAliveTicket?.end({ messages, options: { system } });
-            tapTurn('user', 'event', eventText);
-            await respondWithFacilitatorLine(reply.cleanText, 'checkin', undefined, turnSignalNames(reply));
+            await respondWithFacilitatorLine(
+                reply.cleanText,
+                eventText === null ? 'reply' : 'checkin',
+                undefined,
+                turnSignalNames(reply)
+            );
         } catch (err) {
             keepAliveTicket?.end();
             if (!torn && myGen === turnGen && !busy && !stt?.userSpeechActive) {
                 debugLog('→ trouble reply error');
-                tapEvent('checkin', 'trouble-reply-error', { streak: smartCheckinStreak, message: (err as Error).message });
+                tapEvent('checkin', 'trouble-reply-error', { ...tapData, message: (err as Error).message });
                 pacing.onCheckinDeferred();
             }
         } finally {

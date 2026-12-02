@@ -83,9 +83,10 @@ export const TROUBLE_GRACE_MS = 400;
 
 /**
  * How long a quiet meditator waits for the reply a trouble note asks for while
- * the note is the log's last entry (troubleNoteUnanswered): counted on the
- * check-in clock, from the end of the last reply's playback, whatever the
- * check-in setting (Off included), or sooner if a check-in falls due first.
+ * the note is the log's last entry behind a reply they heard (a late note;
+ * TROUBLE_REPLY_SOON_SEC otherwise): counted on the check-in clock, from the
+ * end of the last reply's playback, whatever the check-in setting (Off
+ * included), or sooner if a check-in falls due first.
  *
  * The trade: someone whose frightened line was met with an ordinary reply
  * should not wait minutes for the step-out (the next check-in is 12 minutes off
@@ -95,16 +96,53 @@ export const TROUBLE_GRACE_MS = 400;
 export const TROUBLE_REPLY_AFTER_SEC = 30;
 
 /**
+ * How long a quiet meditator waits instead when the note follows their own
+ * words (troubleNoteAfterTheirWords): they heard nothing at all after saying
+ * they were frightened, so half a minute of quiet would be half a minute of
+ * dead air. With the view's 10s check-in poll the reply is asked 5 to 15s on.
+ */
+export const TROUBLE_REPLY_SOON_SEC = 5;
+
+/**
  * Is a trouble note the log's last entry, so that no reply has answered it
  * yet? Behind a reply it is a late yes, waiting for the reply after it; behind
- * the meditator's words, a turn that ended without one (it failed, or the
- * reply was only turn signals). A check-in falls due after
- * TROUBLE_REPLY_AFTER_SEC of quiet whatever the setting, and asks for an
- * ordinary reply (buildCheckinReplyEvent, smart-checkin.ts), not one short
- * line it may pass on.
+ * the meditator's words, a turn that ended without one (it failed, it came
+ * back blank, or the reply was only turn signals). A check-in falls due after
+ * troubleReplyOwedAfterSec of quiet whatever the setting, and asks for an
+ * ordinary reply, not one short line it may pass on.
  */
 export function troubleNoteUnanswered(exchanges: ReadonlyArray<Pick<Exchange, 'kind'>>): boolean {
     return exchanges[exchanges.length - 1]?.kind === 'trouble';
+}
+
+/**
+ * Is the unanswered trouble note right behind the meditator's own words, with
+ * only other notes between? Then no reply was spoken to their turn, and the
+ * request for one is that turn again, the context as it stands (it ends in
+ * their words and the note, as the turn's own request did). Behind a reply it
+ * is a late note, and the request needs a check-in event
+ * (buildCheckinReplyEvent, smart-checkin.ts) to say why the model speaks.
+ */
+export function troubleNoteAfterTheirWords(exchanges: ReadonlyArray<Pick<Exchange, 'role' | 'kind'>>): boolean {
+    if (!troubleNoteUnanswered(exchanges)) return false;
+    for (let i = exchanges.length - 2; i >= 0; i--) {
+        const entry = exchanges[i]!;
+        if (entry.role !== 'system') return entry.role === 'user' && entry.kind === undefined;
+    }
+    return false;
+}
+
+/**
+ * Seconds of quiet after which the reply an unanswered trouble note asks for
+ * is owed (PacingController.shouldRespond's owedAfterSec), or undefined when
+ * none is. TROUBLE_REPLY_AFTER_SEC behind a reply the meditator heard;
+ * TROUBLE_REPLY_SOON_SEC when they heard nothing after their words.
+ */
+export function troubleReplyOwedAfterSec(
+    exchanges: ReadonlyArray<Pick<Exchange, 'role' | 'kind'>>
+): number | undefined {
+    if (!troubleNoteUnanswered(exchanges)) return undefined;
+    return troubleNoteAfterTheirWords(exchanges) ? TROUBLE_REPLY_SOON_SEC : TROUBLE_REPLY_AFTER_SEC;
 }
 
 /** One check's answer, a failed check kept apart from a no (classifyTroubleVerdict). */

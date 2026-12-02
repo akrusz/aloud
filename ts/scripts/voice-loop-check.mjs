@@ -130,7 +130,8 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     // come true before the turn it was said of. So is the closing word, asked
     // for as the end question starts (core closing-word.ts): `closings`, its
     // reply `closingReply`, held back `closingDelayMs`. A check's answer is
-    // held back `checkDelayMs`; `checksAnswered` counts the ones sent.
+    // held back `checkDelayMs`; `checksAnswered` counts the ones sent. The next
+    // `blankNoted` requests that end in the trouble note get a blank reply.
     const model = {
         calls: 0,
         checks: 0,
@@ -139,6 +140,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         closings: 0,
         closingReply: 'Rest well.',
         closingDelayMs: 0,
+        blankNoted: 0,
         requests: [],
     };
     await context.route('https://api.openai.com/**', async (route) => {
@@ -182,11 +184,15 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         // A stand-in that bids for silence the way a model does: rightly when
         // asked for quiet, wrongly when someone says they can't breathe.
         const recent = JSON.stringify((body.messages ?? []).slice(-3));
-        const text = /need some quiet/i.test(recent)
-            ? '[HOLD] Would you like me to be quiet for a bit?'
-            : /can't breathe/i.test(recent)
-              ? '[HOLD] Are you safe right now?'
-              : `Model reply ${model.calls}.`;
+        const blank = model.blankNoted > 0 && /sounds like they are frightened/.test(JSON.stringify(sent[sent.length - 1] ?? ''));
+        if (blank) model.blankNoted--;
+        const text = blank
+            ? ''
+            : /need some quiet/i.test(recent)
+              ? '[HOLD] Would you like me to be quiet for a bit?'
+              : /can't breathe/i.test(recent)
+                ? '[HOLD] Are you safe right now?'
+                : `Model reply ${model.calls}.`;
         if (!body.stream) {
             return route.fulfill({
                 status: 200,
@@ -580,6 +586,31 @@ try {
         );
         check('and offers no pass', asked && !sent.slice(eventAt).includes('[PASS]'));
         check('and its reply is spoken', await s.shown(new RegExp(`Model reply ${s.model.calls}\\.`)));
+        await s.context.close();
+    }
+
+    // ---- stepping out: a frightened turn whose reply came back blank -------------
+    // The note is right behind their words and nothing was said after it, so
+    // the reply is owed after TROUBLE_REPLY_SOON_SEC (5s): with the 10s poll,
+    // 5 to 15s on, as the turn's own request again with no check-in event
+    // (troubleNoteAfterTheirWords). On a meditator's own key the blank shows
+    // its toast first; aloud cloud's withheld stock line is not reached here.
+    {
+        const s = await open({ setupVoice: false, checkinTiming: 'none' });
+        await s.setup();
+        await s.begin();
+        await s.until(s.inSession);
+        s.model.blankNoted = 1;
+        await s.say("Everything is falling apart and I'm frightened.");
+        const blank = await s.until(() => s.model.blankNoted === 0, 20_000);
+        const blankAt = Date.now();
+        const calls = s.model.calls;
+        const asked = blank && (await s.until(() => s.model.calls > calls, 30_000));
+        const waited = Date.now() - blankAt;
+        const [first, again] = s.model.requests.slice(-2);
+        check('a blank reply to a frightened turn is asked again within seconds', asked && waited < 20_000, `(${waited}ms)`);
+        check('as the same request, with no check-in event', asked && again === first && !again.includes('[Check-in:'));
+        check('and its reply is spoken', asked && (await s.shown(new RegExp(`Model reply ${s.model.calls}\\.`))));
         await s.context.close();
     }
 

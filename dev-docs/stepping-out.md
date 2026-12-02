@@ -210,9 +210,22 @@ machine.
    (`troubleReplyPending` in `views/session.ts`), so its line cannot stand as
    the answer to the note; it is said at the next poll after. The question
    that ends the session cannot be open with the note last: asking it logs the
-   meditator's words behind the note. The same goes for `STEPPING_OUT_NOTE`
-   left last by a turn that ended with no reply. Tapped as `checkin` /
-   `trouble-reply`, `trouble-reply-empty` or `trouble-reply-error`.
+   meditator's words behind the note. Tapped as `checkin` / `trouble-reply`,
+   `trouble-reply-empty` or `trouble-reply-error`.
+
+   All of this goes for `STEPPING_OUT_NOTE` left last by a turn that ended
+   with no reply (it failed, came back blank, or was only turn signals), with
+   two differences, since the meditator heard nothing after their words
+   (`troubleNoteAfterTheirWords`). The reply falls due after
+   `TROUBLE_REPLY_SOON_SEC` (5s, so 5 to 15s with the poll;
+   `troubleReplyOwedAfterSec` picks), and it is asked as their turn again:
+   the log as it stands, no event, the same request the turn sent. Its reply
+   is logged as the reply to that turn, not as a spoken check-in, though each
+   try counts toward the streak cap; its taps carry `turnAgain`. On aloud
+   cloud a reply blank twice running gets a stock line
+   (`EMPTY_REPLY_FALLBACKS`), except with the note last: then nothing is said
+   or logged (`empty-completion-fallback` tapped with `withheld`) and the
+   reply is asked again this way.
 
    Each outcome is tapped as `stepping-out` with its own `when`:
    `late-noted`, `late-dropped`, `late-no`, `late-called-off` (rule 3),
@@ -253,7 +266,9 @@ and the turn after is an ordinary one. It also holds one verdict back past the
 grace: the reply goes out as written, and the late note is in the next
 request between that reply and the new words. A second scenario stays quiet
 after such a yes with check-ins off: half a minute on, the request goes right
-behind the late note, offers no pass, and its reply is spoken. The replaced
+behind the late note, offers no pass, and its reply is spoken. A third has
+the reply to a frightened turn come back blank: seconds later the same
+request goes again, with no event, and its reply is spoken. The replaced
 reply (rule 2, a yes inside the grace) is not reached there.
 
 ## When it sounds serious
@@ -295,9 +310,6 @@ quiet.
   the mic muted, or past the streak cap it is asked as a timer notice
   (`respondWithTimerNotice`), and its line, which may be a pass or a canned
   one, then stands as the reply to the note.
-- A blank reply to a frightened turn on aloud cloud, twice running, gets the
-  canned acknowledgement (`EMPTY_REPLY_FALLBACKS`), which then stands as the
-  reply to `STEPPING_OUT_NOTE`.
 - `STEPPING_OUT_LATE_NOTE` is a draft, not yet run on a model, and so is the
   check-in event that asks for the reply after it.
 - zh is covered by the Jev examples and two corpus lines, no more.

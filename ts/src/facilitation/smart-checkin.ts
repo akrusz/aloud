@@ -151,11 +151,12 @@ export function buildSmartCheckinEvent(
 
 /**
  * The event for a check-in that falls due while a trouble note is the log's
- * last entry (troubleNoteUnanswered, stepping-out.ts): only the opening of
- * buildSmartCheckinEvent, which says why the model is asked to speak with no
- * new words from the meditator. None of a check-in's asks: the note asks for a
- * step-out, and one short sentence or a [PASS] would answer it with less.
- * Asked with runCheckinReply.
+ * last entry behind a reply (troubleNoteUnanswered, stepping-out.ts): only the
+ * opening of buildSmartCheckinEvent, which says why the model is asked to
+ * speak with no new words from the meditator. None of a check-in's asks: the
+ * note asks for a step-out, and one short sentence or a [PASS] would answer it
+ * with less. Asked with runCheckinReply. A note right behind the meditator's
+ * words is asked with no event (troubleNoteAfterTheirWords).
  */
 export function buildCheckinReplyEvent(silenceSec: number): string {
     return `${quietFor(silenceSec)}]`;
