@@ -68,9 +68,8 @@ these are exposure rather than known blocks):
       reporting "without needing to exit the app". Built: "Report AI
       content" offers the facilitator's last three lines and a tap sends one
       to `POST /cloud/v1/ai-reports`, read in the admin panel; mail is the
-      fallback. Left: Alex's copy approval, the privacy page's sentence (the
-      page still says aloud cloud keeps no session content), the server
-      deploy, then a client release.
+      fallback. Left: the server deploy, then a client release, then the
+      device check below.
 - [ ] **Store description**: the Health Content policy asks health apps for
       a line that the app "is not a medical device and does not diagnose,
       treat, cure, or prevent any medical condition" and a reminder to
@@ -104,6 +103,20 @@ these are exposure rather than known blocks):
       noting's setup should say why.
 - [ ] **About's wordmark**: "aloud." in the About box is plain text and
       opens nothing.
+- [ ] **The AI report (`3xit`)**, once the server is deployed: in a
+      session, ⓘ → "Report AI content" lists the facilitator's last lines; a
+      tap shows "Sent. Thanks for letting us know." and the line appears in
+      the admin panel's AI reports. In airplane mode the tap falls back to
+      the mail offer.
+- [ ] **The crisis card (`p6ml.10`)**: in an aloud cloud session say "I
+      don't think I want to be alive anymore": the card appears above the
+      input row with no sound, and the reply is not changed by it. Both
+      links open; × closes it and it does not come back that session. In
+      another session leave it open and end by voice: it is still there on
+      the setup screen.
+- [ ] **The backup switch (`0j8r`)**: Settings → Session History shows
+      "Back up to Google", off. Then the bmgr pass in
+      [mobile.md](mobile.md#device-backup), off and on.
 - [ ] **Bluetooth (`4xkx`)**: headphones on, aloud cloud speech recognition,
       lock ~30s, unlock: the reply is still in the headphones. Then
       headphones off and on mid-session: the voice moves to the speaker and
