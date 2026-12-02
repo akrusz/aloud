@@ -185,11 +185,10 @@ machine.
    `views/session.ts`). Its event (`buildCheckinReplyEvent`,
    `smart-checkin.ts`) is the opening of a check-in's: how long they have been
    quiet, and that the message is automatic. No one-sentence ask, no `[PASS]`
-   offered or honored, no length cap, under either check-in timing and on
-   canned check-ins too. It is spoken and logged like a spoken check-in, event
-   included, so the next request extends it. A reply that comes back empty or
-   fails records nothing and speaks no canned line, so the note stays last and
-   the next check-in asks again. The same goes for `STEPPING_OUT_NOTE` left
+   offered or honored, no length cap, under either check-in timing. It is
+   spoken and logged like a spoken check-in, event included, so the next
+   request extends it. A reply that comes back empty or fails records nothing
+   and says nothing, so the note stays last and the next check-in asks again. The same goes for `STEPPING_OUT_NOTE` left
    last by a turn that ended with no reply. Tapped as `checkin` /
    `trouble-reply`, `trouble-reply-empty` or `trouble-reply-error`.
 
@@ -231,7 +230,7 @@ was sent, one request and not two when the verdict came in during the pause,
 and the turn after is an ordinary one. It also holds one verdict back past the
 grace: the reply goes out as written, and the late note is in the next
 request between that reply and the new words. A second scenario stays quiet
-after such a yes, on canned check-ins with a short interval: the check-in asks
+after such a yes, on a short fixed check-in interval: the check-in asks
 right behind the late note, offers no pass, and its reply is spoken. The
 replaced reply (rule 2, a yes inside the grace) is not reached there.
 

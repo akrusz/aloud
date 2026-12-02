@@ -109,10 +109,9 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
     const mode = getMode(scenario.modeId) ?? EXPLORATION_MODE;
     const directiveness = scenario.directiveness ?? 2;
     const silenceModeEnabled = scenario.silenceModeEnabled ?? true;
-    // checkinPaceSlider modes own their check-ins: timing smart, content smart
-    // (views/session.ts does the same off SessionSetup.feltSenseCheckins).
+    // checkinPaceSlider modes own their check-ins: timing smart (views/session.ts
+    // does the same off SessionSetup.feltSenseCheckins).
     const checkinTiming = mode.checkinPaceSlider ? 'smart' : (scenario.checkinTiming ?? 'smart');
-    const checkinContent = mode.checkinPaceSlider ? 'smart' : (scenario.checkinContent ?? 'smart');
     // The app's one language setting, as views/session.ts hands it on: to
     // the prompt builder (its zh fragment and canned pools) and to the timer's
     // fallback pool. The classifiers take no language.
@@ -425,7 +424,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         recordTurnGap();
     }
 
-    /** respondWithSmartCheckIn, including the canned-content path. */
+    /** respondWithSmartCheckIn: true when something was said. */
     async function runCheckin(): Promise<boolean> {
         if (smartCheckinStreak >= SMART_CHECKIN_MAX_STREAK) {
             event('checkin', 'skipped-streak-cap');
@@ -433,29 +432,17 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             return false;
         }
         if (troubleNoteUnanswered(session.state!.exchanges)) return checkInWithReply();
-        if (checkinContent === 'canned') {
-            smartCheckinStreak++;
-            event('checkin', 'canned');
-            speakCannedLine('checkin-canned', builder.getCheckInPrompt());
-            return true;
-        }
-        if (smartCheckinPasses >= SMART_CHECKIN_MAX_PASSES) {
-            smartCheckinStreak++;
-            smartCheckinPasses = 0;
-            smartCheckinSpoken++;
-            smartCheckinPassedAtSec = null;
-            event('checkin', 'canned-pass-budget');
-            speakCannedLine('checkin-canned', builder.getCheckInPrompt());
-            return true;
-        }
         smartCheckinStreak++;
         const smartTiming = checkinTiming === 'smart';
+        const offerPass = smartTiming && smartCheckinPasses < SMART_CHECKIN_MAX_PASSES;
         const silenceSec = pacing.getSilenceDuration();
         const eventText = buildSmartCheckinEvent(silenceSec, smartCheckinSpoken + 1, {
             passedSecAgo: smartCheckinPassedAtSec === null ? null : silenceSec - smartCheckinPassedAtSec,
             withWaitHint: smartTiming,
             suggestion: checkinSuggestionFor(directiveness),
+            offerPass,
         });
+        const tapData = { streak: smartCheckinStreak, ...(!offerPass && { passOffered: false }) };
         try {
             const t0 = Date.now();
             const { reply, usage } = await runSmartCheckin(
@@ -465,14 +452,20 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             );
             calls.push({ kind: 'checkin', latencyMs: Date.now() - t0, model: facilitator.model, ...fromLlmUsage(usage) });
             session.recordLlmUsage(usage);
-            if (smartTiming && reply.kind !== 'fallback' && reply.waitSec !== null) {
+            if (reply.kind === 'fallback' || (reply.kind === 'pass' && !offerPass)) {
+                event('checkin', 'unusable', { ...tapData, reply: reply.kind });
+                log(`${mmss()} [check-in: unusable, nothing said]`);
+                pacing.onCheckinDeferred();
+                return false;
+            }
+            if (smartTiming && reply.waitSec !== null) {
                 pacing.setCheckinInterval(reply.waitSec);
                 event('signal', 'wait', { requestedSec: reply.waitSec, effectiveSec: pacing.getCheckinInterval() });
             }
             if (reply.kind === 'pass') {
                 smartCheckinPasses++;
                 smartCheckinPassedAtSec = silenceSec;
-                event('checkin', 'pass', { streak: smartCheckinStreak });
+                event('checkin', 'pass', tapData);
                 log(`${mmss()} [check-in: pass]`);
                 pacing.onCheckinDeferred();
                 return false;
@@ -480,20 +473,15 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             smartCheckinPasses = 0;
             smartCheckinSpoken++;
             smartCheckinPassedAtSec = null;
-            if (reply.kind === 'speak') {
-                event('checkin', 'speak', { streak: smartCheckinStreak });
-                session.addControlMessage('user', eventText, 'event');
-                record('user', 'event', eventText);
-                speakCannedLine('checkin', reply.text);
-            } else {
-                event('checkin', 'fallback', { streak: smartCheckinStreak });
-                speakCannedLine('checkin-canned', builder.getCheckInPrompt());
-            }
+            event('checkin', 'speak', tapData);
+            session.addControlMessage('user', eventText, 'event');
+            record('user', 'event', eventText);
+            speakCannedLine('checkin', reply.text);
             return true;
         } catch (err) {
-            event('checkin', 'error-fallback', { message: (err as Error).message });
-            speakCannedLine('checkin-canned', builder.getCheckInPrompt());
-            return true;
+            event('checkin', 'error', { streak: smartCheckinStreak, message: (err as Error).message });
+            pacing.onCheckinDeferred();
+            return false;
         }
     }
 

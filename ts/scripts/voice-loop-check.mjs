@@ -67,7 +67,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         provider: 'openai', model: '${process.env.CHECK_MODEL ?? 'gpt-5-nano'}' });
     merge('preview:setup', ${JSON.stringify(setupPatch)});
     merge('app:settings', Object.assign({ defaultProvider: 'openai', defaultModel: '${process.env.CHECK_MODEL ?? 'gpt-5-nano'}', sttEngine: 'web-speech',
-        ttsEngine: 'browser', defaultVoice: 'browser:Samantha', checkinTiming: 'fixed', checkinContent: 'canned', silenceCheckinSec: 600,
+        ttsEngine: 'browser', defaultVoice: 'browser:Samantha', checkinTiming: 'fixed', silenceCheckinSec: 600,
         silenceModeEnabled: true, sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
         showAllModels: true, enableByok: true, voiceCommandsViaCloud: false }, ${JSON.stringify(settings)}));
     localStorage.setItem(P + 'apikey:openai', 'sk-test-not-real');
@@ -553,8 +553,8 @@ try {
 
     // ---- stepping out: a quiet meditator after a late yes ------------------------
     // The check-in that falls due while the late note is the log's last entry
-    // asks for an ordinary reply, even on canned check-ins (checkInWithReply).
-    // A short interval keeps the wait to about half a minute.
+    // asks for an ordinary reply (checkInWithReply). A short interval keeps the
+    // wait to about half a minute.
     {
         const s = await open({ setupVoice: false, silenceCheckinSec: 12 });
         await s.setup();

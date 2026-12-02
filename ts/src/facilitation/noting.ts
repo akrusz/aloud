@@ -12,7 +12,6 @@ import type { LLMProvider, Message } from '../llm/index.js';
 import { llmUsageOf, type LlmUsage } from './session.js';
 import {
     registerZhPool,
-    ZH_NOTING_CHECK_IN_PROMPTS,
     ZH_NOTING_STATIC_OPENERS,
     type SessionLanguage,
 } from './language.js';
@@ -35,15 +34,6 @@ You are having a real-time voice conversation. Respond naturally as you would sp
 export const NOTING_OPENER_PROMPT =
     'Generate a short introduction with the same meaning as the following: ' +
     `"On your turn, just say one or two words that describe something in your awareness. Let's begin."`;
-
-export const NOTING_CHECK_IN_PROMPTS: readonly string[] = [
-    'Still here with you.',
-    'Just keep noting whatever comes up.',
-    "I'm here.",
-    "What's arising now?",
-    'Still with you.',
-    'No rush.',
-];
 
 export const NOTING_LABEL_SYSTEM_PROMPT = `You are a real person sitting in a noting meditation circle. When it's your turn, generate a noting label naming a sensory or mental experience you are noticing right now.
 
@@ -187,5 +177,4 @@ export async function generateNotingLabel(
 }
 
 // zh twins (language.ts registry; owner-registered).
-registerZhPool(NOTING_CHECK_IN_PROMPTS, ZH_NOTING_CHECK_IN_PROMPTS);
 registerZhPool(NOTING_STATIC_OPENERS, ZH_NOTING_STATIC_OPENERS);

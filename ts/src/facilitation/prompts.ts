@@ -14,7 +14,6 @@ import {
     localizePool,
     registerZhPool,
     ZH_LANGUAGE_FRAGMENT,
-    ZH_CHECK_IN_PROMPTS,
     ZH_EMPTY_REPLY_FALLBACKS,
     ZH_RESUME_FALLBACKS,
     ZH_CLAUDE_STALLED_APOLOGIES,
@@ -448,21 +447,6 @@ Feel free to offer slightly longer reflections when insightful,
 but still prioritize brevity over elaboration.
 `,
 };
-
-export const CHECK_IN_PROMPTS: readonly string[] = [
-    'Still here with you.',
-    "I'm here whenever you're ready.",
-    'Take all the time you need.',
-    'No rush.',
-    "I'm here.",
-    'Still with you.',
-    "How's it going?",
-    'No hurry.',
-    'Take your time.',
-    'What are you noticing?',
-    'Still here.',
-    'Plenty of time.',
-];
 
 /** Spoken when the model returns nothing twice in a row (a blanked turn,
  *  meditation-pal-yi02): a brief acknowledgement so the meditator's words
@@ -988,13 +972,6 @@ export class PromptBuilder {
         return parts.join(' ');
     }
 
-    getCheckInPrompt(): string {
-        return choice(
-            this.localized(this.mode?.checkIns?.length ? this.mode.checkIns : CHECK_IN_PROMPTS),
-            this.random
-        );
-    }
-
     /** Pick the line spoken while dropping straight back into a silence. */
     getHoldReentryLine(): string {
         return choice(this.localized(HOLD_REENTRY_LINES), this.random);
@@ -1003,7 +980,6 @@ export class PromptBuilder {
 
 // zh twins for this module's pools (language.ts registry; owner-registered so
 // the pairing can't race initialization).
-registerZhPool(CHECK_IN_PROMPTS, ZH_CHECK_IN_PROMPTS);
 registerZhPool(EMPTY_REPLY_FALLBACKS, ZH_EMPTY_REPLY_FALLBACKS);
 registerZhPool(RESUME_FALLBACKS, ZH_RESUME_FALLBACKS);
 registerZhPool(CLAUDE_STALLED_APOLOGIES, ZH_CLAUDE_STALLED_APOLOGIES);

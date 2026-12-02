@@ -47,7 +47,6 @@ function inputs(over: Partial<ConversationRunInputs> = {}): ConversationRunInput
         language: 'en',
         continuedFrom: null,
         checkinTiming: 'smart',
-        checkinContent: 'smart',
         checkinWaitSec: 180,
         voiceCommands: 'hosted',
         silenceBaseMs: 3000,

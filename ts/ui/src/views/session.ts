@@ -420,17 +420,12 @@ export async function mountSessionView(
     const directiveness = mode.checkinPaceSlider ? setup.feltSensePace : setup.directiveness;
     // Those modes also own their check-ins entirely: their setup panel has its
     // own toggle + pace slider, so the Settings-page Check-In radios (which the
-    // panel can't show) don't apply. Content is always smart there - a line
-    // generated under the mode's own prompt stays in-stance in a way the canned
-    // pool can't, and it degrades to that pool on any failure anyway.
+    // panel can't show) don't apply.
     const checkinTiming: AppSettings['checkinTiming'] = mode.checkinPaceSlider
         ? setup.feltSenseCheckins
             ? 'smart'
             : 'none'
         : appSettings.checkinTiming;
-    const checkinContent: AppSettings['checkinContent'] = mode.checkinPaceSlider
-        ? 'smart'
-        : appSettings.checkinContent;
     // A continued session keeps the language it began in (its transcript and
     // its meditator are already in it); the setup pick applies to fresh sits.
     const sessionLanguage = continueFrom?.language ?? setup.language;
@@ -447,7 +442,7 @@ export async function mountSessionView(
             // Set for real once the judge gate is known (below).
             appControls: 'screen',
             // zh sessions: respond-in-Chinese fragment + zh canned pools
-            // (openers, check-ins, hold re-entry). meditation-pal-c3a0.3.
+            // (openers, hold re-entry). meditation-pal-c3a0.3.
             language: sessionLanguageOf(sessionLanguage),
         },
         mode,
@@ -1826,7 +1821,7 @@ export async function mountSessionView(
     let smartCheckinStreak = 0;
     /** Consecutive [PASS] replies in this silence stretch. A user who asked for
      *  check-ins shouldn't get silence because the model keeps declining, so
-     *  past the budget the next one speaks a canned line instead of asking. */
+     *  past the budget the next one is asked with no pass offered. */
     let smartCheckinPasses = 0;
     /** What the next check-in event tells the model about this stretch
      *  (buildSmartCheckinEvent): how many check-ins were spoken, and how far
@@ -1869,7 +1864,7 @@ export async function mountSessionView(
                 ? `re-entry ${Math.ceil((HOLD_REENTRY_GRACE_MS - sinceHold) / 1000)}s`
                 : 'off';
         debugPanel.textContent = [
-            `timing ${checkinTiming} · content ${checkinContent} · hold ${hold}`,
+            `timing ${checkinTiming} · hold ${hold}`,
             `interval ${pacing.getCheckinInterval()}s${over} · next ${Math.round(
                 pacing.getCheckinEtaSec()
             )}s · streak ${smartCheckinStreak}/${SMART_CHECKIN_MAX_STREAK} · pass ${smartCheckinPasses}/${SMART_CHECKIN_MAX_PASSES}`,
@@ -3713,7 +3708,6 @@ export async function mountSessionView(
                 language: sessionLanguage,
                 continuedFrom: continueFrom?.sessionId ?? null,
                 checkinTiming,
-                checkinContent,
                 checkinWaitSec: checkinTiming === 'smart' ? builder.checkinWaitSeconds() : null,
                 voiceCommands: judgeAccess,
                 silenceBaseMs,
@@ -3902,16 +3896,7 @@ export async function mountSessionView(
               if (stt?.userSpeechActive) return;
               const decision = pacing.shouldRespond();
               if (decision !== TurnDecision.CheckIn) return;
-              // A trouble note still waiting for a reply gets one whatever
-              // the content setting: a canned line would be heard in place of
-              // the step-out it asks for (respondWithSmartCheckIn).
-              if (checkinContent === 'smart' || troubleNoteUnanswered(session.state?.exchanges ?? [])) {
-                  void respondWithSmartCheckIn();
-              } else {
-                  debugLog('canned check-in');
-                  tapEvent('checkin', 'canned');
-                  void respondWithFacilitatorLine(builder.getCheckInPrompt());
-              }
+              void respondWithSmartCheckIn();
           }, CHECK_IN_POLL_MS)
         : null;
 
@@ -3931,10 +3916,11 @@ export async function mountSessionView(
     }, TIMER_POLL_MS);
 
     /**
-     * Speak the timer's approach notice or closing word. Same shape as a smart
-     * check-in (event turn → model → canned fallback), with two differences:
-     * completion may not [PASS], and neither notice is subject to the check-in
-     * streak cap, since the user explicitly asked to be told.
+     * Speak the timer's approach notice or closing word. Same shape as a
+     * check-in (event turn → model), with three differences: an unusable reply
+     * speaks a canned line, completion may not [PASS], and neither notice is
+     * subject to the check-in streak cap, since the user explicitly asked to be
+     * told.
      */
     async function respondWithTimerNotice(kind: 'approach' | 'completion'): Promise<void> {
         if (timerNoticeInFlight || busy) return;
@@ -4084,7 +4070,7 @@ export async function mountSessionView(
      */
     async function respondWithFacilitatorLine(
         text: string,
-        kind: TurnKind = 'checkin-canned',
+        kind: TurnKind,
         onLogged?: () => void,
         signals?: readonly string[]
     ): Promise<void> {
@@ -4123,10 +4109,12 @@ export async function mountSessionView(
     }
 
     /**
-     * Smart check-in: ask the model for a line that fits the session, or for
-     * permission to keep quiet (contract in facilitation/smart-checkin.ts). Any
-     * failure degrades to a canned line, so this is never worse than the simple
-     * check-in.
+     * A check-in: ask the model for a line that fits the session (contract in
+     * facilitation/smart-checkin.ts). On smart timing it may keep quiet with
+     * [PASS], up to SMART_CHECKIN_MAX_PASSES in a row; on fixed timing, and past
+     * that budget, no pass is offered. A reply that cannot be spoken says
+     * nothing: the wait restarts and the next due check-in asks again, which
+     * the streak cap bounds.
      */
     async function respondWithSmartCheckIn(): Promise<void> {
         if (checkinInFlight || busy) return;
@@ -4142,19 +4130,6 @@ export async function mountSessionView(
             await checkInWithReply();
             return;
         }
-        // Spent the pass budget: speak a canned line rather than give the model
-        // another chance to stay quiet. Still counts as a check-in (streak), so
-        // the cap above remains the walk-away backstop.
-        if (smartCheckinPasses >= SMART_CHECKIN_MAX_PASSES) {
-            smartCheckinStreak++;
-            smartCheckinPasses = 0;
-            smartCheckinSpoken++;
-            smartCheckinPassedAtSec = null;
-            debugLog('canned check-in (pass budget)');
-            tapEvent('checkin', 'canned-pass-budget');
-            await respondWithFacilitatorLine(builder.getCheckInPrompt());
-            return;
-        }
         checkinInFlight = true;
         // Don't own the turn (no turnGen bump): a real utterance arriving
         // mid-call must win. Registering our abort as the active one lets
@@ -4167,6 +4142,9 @@ export async function mountSessionView(
         try {
             smartCheckinStreak++;
             const smartTiming = checkinTiming === 'smart';
+            // Someone who picked an interval expects to hear something each
+            // time, and past the budget the model has had its quiet.
+            const offerPass = smartTiming && smartCheckinPasses < SMART_CHECKIN_MAX_PASSES;
             const silenceSec = pacing.getSilenceDuration();
             const eventText = buildSmartCheckinEvent(
                 silenceSec,
@@ -4181,6 +4159,7 @@ export async function mountSessionView(
                     // modes the line is generated under the mode's own system
                     // prompt, so it stays in-stance.
                     suggestion: checkinSuggestionFor(directiveness),
+                    offerPass,
                 }
             );
             debugLog(`event #${smartCheckinStreak} sent (silence ${Math.round(silenceSec)}s)`);
@@ -4195,55 +4174,51 @@ export async function mountSessionView(
             if (torn || myGen !== turnGen || busy || stt?.userSpeechActive) return;
             // The call happened whether or not anything gets spoken; tally it.
             session.recordLlmUsage(usage);
+            const tapData = { streak: smartCheckinStreak, ...(!offerPass && { passOffered: false }) };
+            if (reply.kind === 'fallback' || (reply.kind === 'pass' && !offerPass)) {
+                keepAliveTicket?.end();
+                debugLog(`→ unusable (${reply.kind}), nothing said`);
+                tapEvent('checkin', 'unusable', { ...tapData, reply: reply.kind });
+                pacing.onCheckinDeferred();
+                return;
+            }
             // A check-in reply can also carry [WAIT:Nm] ("not now, ask again in
             // 15 minutes"), honored under smart timing.
-            if (smartTiming && reply.kind !== 'fallback' && reply.waitSec !== null) {
+            if (smartTiming && reply.waitSec !== null) {
                 pacing.setCheckinInterval(reply.waitSec);
                 tapEvent('signal', 'wait', {
                     requestedSec: reply.waitSec,
                     effectiveSec: pacing.getCheckinInterval(),
                 });
             }
-            const waitNote =
-                reply.kind !== 'fallback' && reply.waitSec !== null
-                    ? ` [WAIT] ${reply.waitSec}s`
-                    : '';
+            const waitNote = reply.waitSec !== null ? ` [WAIT] ${reply.waitSec}s` : '';
             if (reply.kind === 'pass') {
                 smartCheckinPasses++;
                 smartCheckinPassedAtSec = silenceSec;
                 debugLog(`→ pass${waitNote}`);
-                tapEvent('checkin', 'pass', { streak: smartCheckinStreak });
+                tapEvent('checkin', 'pass', tapData);
                 pacing.onCheckinDeferred();
                 return;
             }
             smartCheckinPasses = 0;
             smartCheckinSpoken++;
             smartCheckinPassedAtSec = null;
-            if (reply.kind === 'speak') {
-                debugLog(`→ speak "${reply.text.slice(0, 40)}"${waitNote}`);
-                tapEvent('checkin', 'speak', { streak: smartCheckinStreak });
-                // Event turn enters history only when the model speaks, so
-                // the next turn's model sees why the facilitator piped up.
-                session.addControlMessage('user', eventText, 'event');
-                keepAliveTicket?.end({ messages, options: { system } });
-                tapTurn('user', 'event', eventText);
-                await respondWithFacilitatorLine(reply.text, 'checkin', undefined, turnSignalNames(reply));
-            } else {
-                keepAliveTicket?.end();
-                debugLog('→ fallback (canned)');
-                tapEvent('checkin', 'fallback', { streak: smartCheckinStreak });
-                await respondWithFacilitatorLine(builder.getCheckInPrompt());
-            }
-        } catch {
+            debugLog(`→ speak "${reply.text.slice(0, 40)}"${waitNote}`);
+            tapEvent('checkin', 'speak', tapData);
+            // Event turn enters history only when the model speaks, so
+            // the next turn's model sees why the facilitator piped up.
+            session.addControlMessage('user', eventText, 'event');
+            keepAliveTicket?.end({ messages, options: { system } });
+            tapTurn('user', 'event', eventText);
+            await respondWithFacilitatorLine(reply.text, 'checkin', undefined, turnSignalNames(reply));
+        } catch (err) {
             keepAliveTicket?.end();
-            // Provider hiccup, or aborted by a real turn: canned fallback unless
-            // a real turn took over.
+            // Provider hiccup, or aborted by a real turn: nothing said, and the
+            // next due check-in asks again, unless a real turn took over.
             if (!torn && myGen === turnGen && !busy && !stt?.userSpeechActive) {
-                smartCheckinSpoken++;
-                smartCheckinPassedAtSec = null;
-                debugLog('→ error (canned)');
-                tapEvent('checkin', 'error-fallback', { streak: smartCheckinStreak });
-                await respondWithFacilitatorLine(builder.getCheckInPrompt());
+                debugLog('→ error, nothing said');
+                tapEvent('checkin', 'error', { streak: smartCheckinStreak, message: (err as Error).message });
+                pacing.onCheckinDeferred();
             }
         } finally {
             keepAliveTicket?.end();

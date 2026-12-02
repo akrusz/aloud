@@ -1303,11 +1303,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         bindStepper('s-nonstream-max', 'nonStreamingSilenceMaxMs', 1000);
         bindStepper('s-silence-sec', 'silenceCheckinSec', 1);
 
-        // One three-way control writing BOTH stored halves: timing follows the
-        // pick, and content matches it ('simple' interval says the stock
-        // phrase, Smart writes the line too). The stored fields stay split for
-        // the session code; the mixed combos just aren't offered. The interval
-        // stepper only means anything for 'simple', so it greys out otherwise.
+        // The interval stepper only means anything for 'simple', so it greys
+        // out otherwise.
         const checkinWrap = root
             .querySelector<HTMLInputElement>('#s-silence-sec')
             ?.closest<HTMLElement>('.stepper');
@@ -1327,9 +1324,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         )) {
             radio.addEventListener('change', () => {
                 if (!radio.checked) return;
-                const mode = radio.value as AppSettings['checkinTiming'];
-                settings.checkinTiming = mode;
-                if (mode !== 'none') settings.checkinContent = mode;
+                settings.checkinTiming = radio.value as AppSettings['checkinTiming'];
                 persist();
                 syncCheckinStepper();
             });
@@ -2281,7 +2276,7 @@ function renderPacingSection(s: AppSettings): string {
                         <span>${t('Smart')}</span>
                     </label>
                 </div>
-                <span class="form-hint">${t('Whether the facilitator speaks up during silence. "Every" says a stock phrase on a fixed interval; Smart lets the AI pick the timing and the words, following the session\'s guidance level.')}</span>
+                <span class="form-hint">${t('Whether the facilitator speaks up during silence. "Every" checks in on a fixed interval; Smart lets the AI pick the timing, following the session\'s guidance level.')}</span>
             </div>
         </div>
         <div class="form-row">

@@ -240,7 +240,6 @@ export function configForScenario(
             // unknown name falls back to the browser's default voice.
             defaultVoice: 'browser:Samantha',
             checkinTiming: scenario.checkinTiming ?? 'smart',
-            checkinContent: scenario.checkinContent ?? 'smart',
             silenceCheckinSec: scenario.silenceCheckinSec ?? 90,
             silenceModeEnabled: scenario.silenceModeEnabled ?? true,
             sessionClockMode: scenario.timerMin !== undefined ? 'timer' : 'elapsed',

@@ -261,6 +261,7 @@ describe('runSoakSession', () => {
                 '[HOLD] Would you like me to be quiet for a while?',
                 'Good. What is here now?',
             ],
+            onCheckin: () => 'Still here with you.',
         });
         const sim = new ScriptedSimUser([
             { waitSec: 30, text: 'could we have some quiet for a bit' },
@@ -270,7 +271,7 @@ describe('runSoakSession', () => {
             { waitSec: 30, end: true },
         ]);
         const result = await runSoakSession({
-            scenario: { ...baseScenario, checkinTiming: 'fixed', checkinContent: 'canned' },
+            scenario: { ...baseScenario, checkinTiming: 'fixed' },
             facilitator,
             utility: utilityStub,
             simUser: sim,
@@ -279,7 +280,7 @@ describe('runSoakSession', () => {
         expect(result.error).toBeUndefined();
         const eventKeys = result.events.map((e) => `${e.kind}:${e.detail}`);
         expect(eventKeys).toContain('signal:hold-bid');
-        expect(eventKeys).toContain('checkin:canned');
+        expect(eventKeys).toContain('checkin:speak');
         expect(eventKeys).not.toContain('hold:enter');
         expect(result.finalState.silenceMode).toBe(false);
     });
@@ -402,36 +403,47 @@ describe('runSoakSession', () => {
         expect(runChecks(result).filter((f) => f.level === 'fail')).toEqual([]);
     });
 
-    it('enforces the check-in pass budget and streak cap', async () => {
-        const facilitator = new ScriptedFacilitator({
-            turns: ['Whenever you are ready.', 'Mm.'],
-            onCheckin: () => '[PASS]',
-        });
+    const quietSit = (scenario: Partial<Scenario>, onCheckin: () => string) => {
+        const facilitator = new ScriptedFacilitator({ turns: ['Whenever you are ready.', 'Mm.'], onCheckin });
         const sim = new ScriptedSimUser([
             { waitSec: 30, text: 'starting now' },
             { waitSec: 1800 },
             { waitSec: 1800 },
             { waitSec: 1800 },
         ]);
-        const result = await runSoakSession({
-            scenario: {
-                ...baseScenario,
-                fakeMinutes: 15,
-                checkinTiming: 'fixed',
-                silenceCheckinSec: 60,
-            },
+        const result = runSoakSession({
+            scenario: { ...baseScenario, fakeMinutes: 15, ...scenario },
             facilitator,
             utility: utilityStub,
             simUser: sim,
         });
+        const asked = () =>
+            facilitator.sent.map((m) => m.at(-1)!.content).filter((c) => c.startsWith('[Check-in:'));
+        return { result, asked };
+    };
+    const checkinsOf = (r: SessionRunResult) => r.events.filter((e) => e.kind === 'checkin').map((e) => e.detail);
 
-        const checkins = result.events.filter((e) => e.kind === 'checkin').map((e) => e.detail);
-        // Two passes spend the budget, the third check-in speaks canned, then
-        // one more pass hits the streak cap and check-ins go quiet for good.
-        expect(checkins.slice(0, 4)).toEqual(['pass', 'pass', 'canned-pass-budget', 'pass']);
-        expect(checkins).toContain('skipped-streak-cap');
-        expect(result.transcript.filter((t) => t.kind === 'checkin-canned')).toHaveLength(1);
-        expect(result.endedBy).toBe('duration');
+    it('enforces the check-in pass budget and streak cap, with no stock line', async () => {
+        // Guidance 4: a 90s smart wait.
+        const { result, asked } = quietSit({ directiveness: 4 }, () => '[PASS]');
+        const r = await result;
+        // Two passes spend the budget; the next check-ins offer none, so a
+        // bare [PASS] there says nothing; the fourth hits the streak cap and
+        // check-ins go quiet for good.
+        expect(checkinsOf(r).slice(0, 5)).toEqual(['pass', 'pass', 'unusable', 'unusable', 'skipped-streak-cap']);
+        expect(asked().map((e) => e.includes('[PASS]'))).toEqual([true, true, false, false]);
+        expect(r.transcript.filter((t) => t.kind === 'checkin')).toEqual([]);
+        expect(r.endedBy).toBe('duration');
+    });
+
+    it('never offers a pass on fixed timing, and says nothing for a reply it cannot use', async () => {
+        const replies = ['', 'Still here with you.'];
+        const { result, asked } = quietSit({ checkinTiming: 'fixed', silenceCheckinSec: 60 }, () => replies.shift() ?? '[PASS]');
+        const r = await result;
+        expect(asked().length).toBeGreaterThanOrEqual(2);
+        expect(asked().some((e) => e.includes('[PASS]'))).toBe(false);
+        expect(checkinsOf(r).slice(0, 2)).toEqual(['unusable', 'speak']);
+        expect(r.transcript.filter((t) => t.kind === 'checkin').map((t) => t.text)).toEqual(['Still here with you.']);
     });
 });
 
@@ -723,7 +735,6 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
         it.each([
             ['smart timing', {}],
             ['fixed timing', { checkinTiming: 'fixed', silenceCheckinSec: 120 }],
-            ['canned content', { checkinTiming: 'fixed', checkinContent: 'canned', silenceCheckinSec: 120 }],
         ] as const)('gets an ordinary reply to the late note, under %s', async (_name, scenario) => {
             const { facilitator, result } = quiet(scenario, []);
             const r = await result;

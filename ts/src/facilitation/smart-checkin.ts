@@ -1,22 +1,24 @@
 /**
- * Smart check-ins: LLM-generated, context-sensitive lines for long silences.
+ * Check-ins: the model's own line for a long silence. There is no stock phrase.
  *
- * Where a simple check-in speaks a stock phrase unconditionally, this sends the
- * session so far plus a synthetic bracketed "event" turn describing the silence,
- * and the model either offers one short line or replies [PASS]. The [PASS] option
- * is why this exists: a model with context can respect "I'm going to sit with my
- * breath for ten minutes now" where a canned phrase would barge in.
+ * The model gets the session so far plus a synthetic bracketed "event" turn
+ * describing the silence, and offers one short line or, where the event offers
+ * it, replies [PASS]. The pass is offered on smart timing only, and only up to
+ * the view's pass budget: a model with context can respect "I'm going to sit
+ * with my breath for ten minutes now", but someone who picked a fixed interval
+ * expects to hear something each time.
  *
- * A reply that is empty, unparseable, or too long falls back to the canned pool,
- * so weak models degrade to the simple behavior.
+ * A reply that is empty, unparseable, or too long even cut to its first
+ * sentence is not spoken: nothing is said or recorded, and the next check-in
+ * asks again.
  *
  * Not while a trouble note waits for a reply: that check-in asks for an
  * ordinary one (buildCheckinReplyEvent, runCheckinReply).
  *
  * On a spoken check-in the caller records BOTH the event turn and the reply: the
  * event keeps user/assistant alternation valid for strict providers and tells
- * later turns why the facilitator spoke unprompted. A pass or fallback records
- * nothing. isSmartCheckinEvent lets transcript views skip event turns.
+ * later turns why the facilitator spoke unprompted. A pass or an unusable reply
+ * records nothing. isSmartCheckinEvent lets transcript views skip event turns.
  */
 
 import type { LLMProvider, Message } from '../llm/index.js';
@@ -33,8 +35,9 @@ export const PASS_PREFIX = '[PASS]';
 export const SMART_CHECKIN_EVENT_PREFIX = '[Check-in:';
 
 /** Longest reply (after token stripping) still spoken as a check-in. Beyond
- *  this: try the first sentence, then the canned pool. A paragraph mid-silence
- *  is a weak model rambling, not a check-in. */
+ *  this the first sentence is spoken, and failing that nothing (a timer notice
+ *  speaks its canned line). A paragraph mid-silence is a weak model rambling,
+ *  not a check-in. */
 export const SMART_CHECKIN_MAX_CHARS = 240;
 
 /** Generation cap. Roomy enough for open-weights models that spend tokens in
@@ -59,6 +62,10 @@ export interface SmartCheckinEventOptions {
     /** The model answered the previous check-in with [PASS], this many seconds
      *  ago. Null or omitted when it spoke, and on the first of a stretch. */
     passedSecAgo?: number | null;
+    /** Offer [PASS] (default true). Off on fixed timing, and once the pass
+     *  budget is spent: the event is the same with the pass sentence and the
+     *  bar for a second pass left out. */
+    offerPass?: boolean;
 }
 
 export type CheckinSuggestion = 'none' | 'offered' | 'expected';
@@ -110,6 +117,7 @@ export function buildSmartCheckinEvent(
     checkinIndex: number,
     opts: SmartCheckinEventOptions = {}
 ): string {
+    const offerPass = opts.offerPass ?? true;
     const prior =
         checkinIndex > 1
             ? ` You have checked in ${checkinIndex - 1} time${checkinIndex > 2 ? 's' : ''} already with no reply.`
@@ -119,19 +127,16 @@ export function buildSmartCheckinEvent(
         passed = ` You stayed quiet at the last check-in, ${aboutMinutes(opts.passedSecAgo)} ago`;
         // After an unanswered spoken check-in, quiet is a fair reading again.
         passed +=
-            checkinIndex > 1
+            checkinIndex > 1 || !offerPass
                 ? '.'
                 : ', so nothing has been said since your last reply. Stay quiet again only if they asked for silence or for space.';
     }
     const ask = SUGGESTION_ASKS[opts.suggestion ?? 'none'];
+    const pass = offerPass ? ` If staying quiet serves them better, reply with exactly ${PASS_PREFIX}.` : '';
     const waitHint = opts.withWaitHint
-        ? ' Either way you may prefix [WAIT:Nm] to set when the next check-in may happen.'
+        ? ` ${offerPass ? 'Either way you' : 'You'} may prefix [WAIT:Nm] to set when the next check-in may happen.`
         : '';
-    return (
-        `${quietFor(silenceSec)}${prior}${passed} ` +
-        `${ask} ` +
-        `If staying quiet serves them better, reply with exactly ${PASS_PREFIX}.${waitHint}]`
-    );
+    return `${quietFor(silenceSec)}${prior}${passed} ${ask}${pass}${waitHint}]`;
 }
 
 /**
@@ -151,7 +156,8 @@ export type SmartCheckinReply =
     | { kind: 'speak'; text: string; waitSec: number | null }
     /** The model chose silence: say nothing, record nothing. */
     | { kind: 'pass'; waitSec: number | null }
-    /** Unusable reply: speak a canned line instead, record nothing. */
+    /** Unusable reply: record nothing. A check-in says nothing; a timer notice
+     *  speaks its canned line. */
     | { kind: 'fallback' };
 
 /**
@@ -206,7 +212,7 @@ export interface SmartCheckinResult {
  * caller passes `messages` WITH the event turn already appended (it decides
  * whether to persist it) and the session's normal system prompt, so mode,
  * phase, and qualities shape the line and the cached prefix is reused. Throws
- * what the provider throws; callers treat any error as 'fallback'.
+ * what the provider throws; callers treat any error as a 'fallback' reply.
  */
 export async function runSmartCheckin(
     provider: LLMProvider,

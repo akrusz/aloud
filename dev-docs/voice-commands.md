@@ -1041,7 +1041,7 @@ and its note; `tests/command-answer-note.test.ts` pins that every
 - No API takes a system message straight after an assistant turn, so every
   provider sends either note as user text, the same way on every request
   (`tests/cache-prefix.test.ts`).
-- Not noted: canned check-ins, timer fallbacks and the hold re-entry line
+- Not noted: timer fallbacks and the hold re-entry line
   (`HOLD_REENTRY_LINES`), which say what a facilitator would and which nothing
   in the prompt contradicts. The silence offer is the model's own `[HOLD]`
   reply. A noting circle logs its end question too, but no facilitator reads

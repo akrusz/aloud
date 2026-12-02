@@ -48,7 +48,6 @@ export interface ConversationRunInputs {
     language: string;
     continuedFrom: string | null;
     checkinTiming: string;
-    checkinContent: string;
     checkinWaitSec: number | null;
     voiceCommands: string;
     silenceBaseMs: number;
@@ -78,8 +77,9 @@ export type ConversationRunSettings = {
     firstSit: boolean;
     appControls: string;
     voiceNote: string;
+    /** Records saved before every check-in was the model's also carry
+     *  checkinContent ('simple' was a stock phrase); readers must not need it. */
     checkinTiming: string;
-    checkinContent: string;
     /** Smart timing's wait before the model's first [WAIT]; null off smart. */
     checkinWaitSec: number | null;
     silenceCheckinSec: number;
@@ -122,7 +122,6 @@ export function conversationRunSettings(i: ConversationRunInputs): ConversationR
         appControls: prompt.appControls,
         voiceNote: prompt.voiceNote,
         checkinTiming: i.checkinTiming,
-        checkinContent: i.checkinContent,
         checkinWaitSec: i.checkinWaitSec,
         silenceCheckinSec: appSettings.silenceCheckinSec,
         silenceMode: appSettings.silenceModeEnabled,

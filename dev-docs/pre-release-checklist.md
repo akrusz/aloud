@@ -111,7 +111,7 @@ check each of these still reflects reality:
   file; if `bd` regenerates an `AGENTS.md`, that's tool scaffolding, not a
   surface to keep in sync.
 - **App UI text** - settings labels and hints, the tour/onboarding wizard,
-  check-in prompts, welcome/empty-state copy.
+  welcome/empty-state copy.
 - **`ts/ui/src/i18n/zh.ts`** and **`ts/src/facilitation/language.ts`** - the
   Chinese UI catalog and the zh twins of every canned pool. The catalog is
   keyed on the English string, so rewording English reverts it to English

@@ -62,7 +62,6 @@ export interface Scenario {
     verbosity?: Verbosity;
     intention?: string;
     checkinTiming?: 'fixed' | 'smart' | 'none';
-    checkinContent?: 'canned' | 'smart';
     silenceModeEnabled?: boolean;
     /** Fixed-timing check-in interval, seconds. */
     silenceCheckinSec?: number;
@@ -88,7 +87,6 @@ export type TurnKind =
     | 'opener'
     | 'reply'
     | 'checkin'
-    | 'checkin-canned'
     | 'timer-approach'
     | 'timer-completion'
     | 'closing-word'
