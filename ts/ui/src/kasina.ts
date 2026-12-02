@@ -10,7 +10,7 @@
  */
 
 import { markEggFound } from './eggs.js';
-import { setRainbow } from './embers.js';
+import { setGazeOrb, setRainbow } from './embers.js';
 
 export interface KasinaOptions {
     /** The breathing orb (id="orb"), nav-anchored at rest. */
@@ -127,6 +127,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             orb.classList.remove('orb-grown', 'orb-breathing', 'orb-nav');
             orb.classList.add('orb-kasina');
             document.body.appendChild(orb);
+            setGazeOrb(orb);
             sessionContainer?.classList.add('kasina-active');
             const currentTheme = document.documentElement.getAttribute('data-theme');
             if (currentTheme !== 'dark') {
@@ -138,6 +139,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             const wasRainbow = orbRainbow;
             orbRainbow = false;
             if (wasRainbow) setRainbow(null);
+            setGazeOrb(null);
             orb.classList.add('orb-breathing', 'orb-nav');
             orb.style.left = '';
             orb.style.top = '';
