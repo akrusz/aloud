@@ -37,6 +37,9 @@ import { errorJson } from '../http.js';
 import { apiError } from '../contract.js';
 import { MIN_CLIENT_VERSION } from '../min-client-version.js';
 
+/** Rows one /ai-reports answer carries; `total` still counts the window. */
+const MAX_AI_REPORTS_LISTED = 500;
+
 function tokenOk(provided: string | undefined, expected: string): boolean {
     if (!provided) return false;
     const a = Buffer.from(provided);
@@ -242,6 +245,17 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
                     : { ...r, account: label.get(r.accountId) ?? r.accountId.slice(0, 8) }
             ),
         });
+    });
+
+    // AI content reports (meditation-pal-3xit): facilitator lines flagged from
+    // the app, newest first. Unlinked to any account by construction, but the
+    // line is session content, so the read token sees that reports came in and
+    // where from, never what they say.
+    app.get('/ai-reports', readable, async (c) => {
+        const sinceTs = windowStart(c, Date.now() / 1000, 720);
+        const rows = await deps.store.aiReportsSince(sinceTs);
+        const reports = byReadToken(c) ? rows.map((r) => ({ ...r, text: '', redacted: true })) : rows;
+        return c.json({ sinceTs, total: rows.length, reports: reports.slice(0, MAX_AI_REPORTS_LISTED) });
     });
 
     // Cost attribution (meditation-pal-rvy): per-service split, cache-hit ratio,

@@ -15,6 +15,7 @@
 
 import type { UsageEvent } from './usage.js';
 import type { Incident } from './incidents.js';
+import type { AiReport } from './ai-reports.js';
 import type { ClientPlatform } from '../contract.js';
 
 export type LedgerKind =
@@ -287,6 +288,16 @@ export interface CreditsStore {
     appendIncident(incident: Incident): Promise<void>;
     /** Incidents at or after `sinceTs`, newest first. */
     incidentsSince(sinceTs: number): Promise<Incident[]>;
+
+    // ---- AI content reports (meditation-pal-3xit) ---------------------------
+    // Facilitator lines flagged from the app, unlinked to any account or
+    // session (ai-reports.ts). Pruned by deleteAiReportsBefore.
+
+    appendAiReport(report: AiReport): Promise<void>;
+    /** Reports at or after `sinceTs`, newest first. */
+    aiReportsSince(sinceTs: number): Promise<AiReport[]>;
+    /** Delete every report taken before `cutoff`. Returns rows removed. */
+    deleteAiReportsBefore(cutoff: number): Promise<number>;
 
     // ---- Operator settings (durable runtime config) -------------------------
     // Key→value store for operator-tunable knobs (free-credit grant, hourly

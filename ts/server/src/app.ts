@@ -26,6 +26,7 @@ import { voiceCreditsPerHourTypical } from './pricing/estimate.js';
 import { billingRoutes } from './routes/billing.js';
 import { giftRoutes } from './routes/gifts.js';
 import { incidentRoutes } from './routes/incidents.js';
+import { aiReportRoutes } from './routes/ai-reports.js';
 import { adminRoutes } from './routes/admin.js';
 import { appBackendRoutes } from './routes/app.js';
 import { MARK_TIMES_HEADER, apiError, type CloudVoice, type ConfigResponse } from './contract.js';
@@ -166,6 +167,7 @@ export function createApp(deps: Deps): Hono {
     app.route('/cloud/v1/billing', billingRoutes(deps));
     app.route('/cloud/v1/gifts', giftRoutes(deps));
     app.route('/cloud/v1/incidents', incidentRoutes(deps));
+    app.route('/cloud/v1/ai-reports', aiReportRoutes(deps));
     app.route('/cloud/v1/admin', adminRoutes(deps));
 
     // The app's own backend for the web build (desktop serves these natively).

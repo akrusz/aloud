@@ -19,6 +19,7 @@ import type {
 } from './store.js';
 import type { UsageEvent } from './usage.js';
 import type { Incident } from './incidents.js';
+import type { AiReport } from './ai-reports.js';
 import { normalizeEmail } from '../auth/email-key.js';
 
 const idKey = (provider: IdentityProvider, sub: string): string => `${provider}\0${sub}`;
@@ -31,6 +32,7 @@ export class MemoryCreditsStore implements CreditsStore {
     private settings = new Map<string, string>();
     private usage: UsageEvent[] = [];
     private incidents: Incident[] = [];
+    private aiReports: AiReport[] = [];
     private grantKeys = new Set<string>(); // email grant keys ever granted
     private retreatPasses = new Map<string, RetreatPass>(); // keyed by id
     private retreatMembers: RetreatMembership[] = [];
@@ -248,6 +250,23 @@ export class MemoryCreditsStore implements CreditsStore {
 
     async incidentsSince(sinceTs: number): Promise<Incident[]> {
         return this.incidents.filter((i) => i.ts >= sinceTs).sort((a, b) => b.ts - a.ts);
+    }
+
+    async appendAiReport(report: AiReport): Promise<void> {
+        this.aiReports.push({ ...report });
+    }
+
+    async aiReportsSince(sinceTs: number): Promise<AiReport[]> {
+        return this.aiReports
+            .filter((r) => r.ts >= sinceTs)
+            .sort((a, b) => b.ts - a.ts)
+            .map((r) => ({ ...r }));
+    }
+
+    async deleteAiReportsBefore(cutoff: number): Promise<number> {
+        const before = this.aiReports.length;
+        this.aiReports = this.aiReports.filter((r) => r.ts >= cutoff);
+        return before - this.aiReports.length;
     }
 
     async getSetting(key: string): Promise<string | undefined> {

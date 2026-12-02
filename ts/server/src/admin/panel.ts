@@ -102,6 +102,7 @@ ${ADMIN_STYLE}</style>
 <body class="hide-help compact">
   <nav id="quickNav" class="hidden" aria-label="Sections">
     <a href="#sec-spend">Spend &amp; abuse</a>
+    <a href="#sec-reports">AI reports</a>
     <a href="#sec-cost">Cost attribution</a>
     <a href="#sec-history">Over time</a>
     <a href="#sec-free">Free credits</a>
@@ -161,6 +162,28 @@ ${ADMIN_STYLE}</style>
         </table>
       </div>
       <div id="incidentPager" class="pager"></div>
+    </div>
+
+    <h2 id="sec-reports">AI reports
+      <span class="controls">
+        <select id="reportWindow">
+          <option value="168">last 7d</option>
+          <option value="720" selected>last 30d</option>
+          <option value="2160">last 90d</option>
+        </select>
+        <button class="ghost" id="refreshReports">refresh</button>
+      </span>
+    </h2>
+    <p class="sub help-text" style="margin:-4px 0 10px">Facilitator lines people flagged with "Report AI content" in a session. No account or session is attached, so a row can't be traced to anyone. <b>Source</b> is the session's LLM source as the app names it: <b>aloud</b> is aloud cloud; anything else (an own key, Ollama, the Claude subscription) is the person's own provider, where only the prompt is ours to change. Rows are deleted after 90 days.</p>
+    <div class="card">
+      <div class="pills" id="reportStats"><span class="muted">Connect to load.</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Line</th><th>Source</th><th>Model</th><th>Mode</th><th>Lang</th><th>App</th></tr></thead>
+          <tbody id="reportRows"><tr><td colspan="7" class="muted">Connect to load.</td></tr></tbody>
+        </table>
+      </div>
+      <div id="reportPager" class="pager"></div>
     </div>
 
     <h2 id="sec-cost">Cost attribution
@@ -509,8 +532,38 @@ ${ADMIN_STYLE}</style>
     });
   }
 
+  // ---- AI reports --------------------------------------------------------
+  // Facilitator lines flagged in the app, newest first, paged like incidents.
+  // The line wraps in full: reading it is the point of the section.
+  var REPORTS = [];
+  var reportPage = 0;
+
+  function renderReports() {
+    var p = paginate(REPORTS, reportPage, incidentPageSize(), 'reportPager', function (n) {
+      reportPage = n;
+      renderReports();
+    });
+    reportPage = p.page;
+    $('reportRows').innerHTML = p.rows.map(function (r) {
+      var app = [r.version, r.platform].filter(Boolean).join(' ');
+      return '<tr><td class="muted" style="white-space:nowrap">' + dateTime(r.ts) + '</td><td class="wrap" style="min-width:16em;white-space:pre-wrap">' +
+        (r.redacted ? '<span class="muted">(withheld)</span>' : esc(r.text)) + '</td><td>' + esc(r.provider) +
+        '</td><td style="white-space:nowrap"><code>' + esc(r.model) + '</code></td><td>' + esc(r.mode) + '</td><td>' + esc(r.language) +
+        '</td><td class="muted" style="white-space:nowrap">' + esc(app) + '</td></tr>';
+    }).join('') || '<tr><td colspan="7" class="muted">No reports in this window.</td></tr>';
+  }
+
+  function loadReports(keepPage) {
+    return api('/ai-reports?sinceHours=' + $('reportWindow').value).then(function (r) {
+      $('reportStats').innerHTML = '<span class="lead ' + (r.total > 0 ? 'bad' : '') + '">' + int(r.total) + ' report' + (r.total === 1 ? '' : 's') + '</span>';
+      REPORTS = r.reports || [];
+      if (!keepPage) reportPage = 0;
+      renderReports();
+    });
+  }
+
   // ---- cost attribution --------------------------------------------------
-  var SVC = { llm: 'LLM', stt: 'STT', tts: 'TTS' };
+  var SVC ={ llm: 'LLM', stt: 'STT', tts: 'TTS' };
   // "omit admin" - one logical toggle rendered in both usage headers. Checking
   // either box syncs the other and refetches both sections without usage from
   // ALOUD_ADMIN_EMAILS accounts, so operator testing doesn't pollute the
@@ -1224,7 +1277,7 @@ ${ADMIN_STYLE}</style>
   var autoTimer = null;
   function autoTick() {
     if (document.hidden || $('app').classList.contains('hidden')) return;
-    Promise.all([loadMetrics(), loadUsage(), loadUsageHistory(true), loadAccounts(), loadIncidents(true)])
+    Promise.all([loadMetrics(), loadUsage(), loadUsageHistory(true), loadAccounts(), loadIncidents(true), loadReports(true)])
       .catch(function () {});
   }
   function setAuto(on) {
@@ -1243,7 +1296,7 @@ ${ADMIN_STYLE}</style>
       setMsg($('authMsg'), 'Connected.', 'ok');
       setConnected(true);
       $('app').classList.remove('hidden');
-      return Promise.all([loadAccounts(), loadConfig(), loadUsage(), loadUsageHistory(), loadRetreats(), loadIncidents()]);
+      return Promise.all([loadAccounts(), loadConfig(), loadUsage(), loadUsageHistory(), loadRetreats(), loadIncidents(), loadReports()]);
     }).catch(function (e) {
       setMsg($('authMsg'), 'Failed: ' + e.message, 'err');
       setConnected(false);
@@ -1315,6 +1368,8 @@ ${ADMIN_STYLE}</style>
   $('refreshHistory').onclick = reload(loadUsageHistory);
   $('refreshIncidents').onclick = reload(loadIncidents);
   $('incidentWindow').addEventListener('change', reload(loadIncidents));
+  $('refreshReports').onclick = reload(loadReports);
+  $('reportWindow').addEventListener('change', reload(loadReports));
   each(document, '.omitAdmin', function (cb) {
     cb.addEventListener('change', function () {
       each(document, '.omitAdmin', function (o) { o.checked = cb.checked; });
@@ -1362,6 +1417,7 @@ ${ADMIN_STYLE}</style>
       // The history table pages by view size.
       if (typeof HISTORY !== 'undefined' && HISTORY.length) { historyPage = 0; renderHistory(); }
       if (INCIDENTS.length) { incidentPage = 0; renderIncidents(); }
+      if (REPORTS.length) { reportPage = 0; renderReports(); }
     });
     if (loadPrefs().compact === false) document.body.classList.remove('compact');
     sync();
@@ -1371,7 +1427,7 @@ ${ADMIN_STYLE}</style>
   // auto-connect below so the restored selections drive the initial loads.
   (function () {
     var prefs = loadPrefs();
-    ['metricsWindow', 'usageWindow', 'realSit', 'historyMetric', 'historyDays'].forEach(function (id) {
+    ['metricsWindow', 'usageWindow', 'realSit', 'historyMetric', 'historyDays', 'reportWindow'].forEach(function (id) {
       var el = $(id);
       if (prefs[id] != null) {
         var prev = el.value;

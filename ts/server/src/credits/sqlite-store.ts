@@ -33,6 +33,7 @@ import type {
     RetreatPassStatus,
 } from './store.js';
 import type { Incident, IncidentKind } from './incidents.js';
+import type { AiReport } from './ai-reports.js';
 import type { UsageEvent, UsageKind, UsagePurpose } from './usage.js';
 import type { ClientPlatform } from '../contract.js';
 import { normalizeEmail } from '../auth/email-key.js';
@@ -171,6 +172,21 @@ CREATE TABLE IF NOT EXISTS incidents (
     detail     TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_incidents_ts ON incidents(ts);
+-- AI content reports (meditation-pal-3xit): a facilitator line flagged from the
+-- app. No account, session or IP column on purpose (credits/ai-reports.ts);
+-- rows older than AI_REPORT_RETENTION_DAYS are deleted by the hourly sweep.
+CREATE TABLE IF NOT EXISTS ai_reports (
+    id       TEXT PRIMARY KEY,
+    ts       REAL NOT NULL,
+    text     TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    model    TEXT NOT NULL,
+    mode     TEXT NOT NULL,
+    language TEXT NOT NULL,
+    version  TEXT NOT NULL,
+    platform TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ai_reports_ts ON ai_reports(ts);
 -- NOTE: idx_usage_pass (on the pass_id column) is created in the constructor
 -- AFTER migrateAddUsagePassId(), not here. On a DB created before retreat passes
 -- the usage_events table predates pass_id, so indexing it inside SCHEMA (which
@@ -287,6 +303,20 @@ function rowToIncident(r: Row): Incident {
         provider: String(r['provider']),
         model: String(r['model']),
         detail: String(r['detail']),
+    };
+}
+
+function rowToAiReport(r: Row): AiReport {
+    return {
+        id: String(r['id']),
+        ts: Number(r['ts']),
+        text: String(r['text']),
+        provider: String(r['provider']),
+        model: String(r['model']),
+        mode: String(r['mode']),
+        language: String(r['language']),
+        version: String(r['version']),
+        platform: String(r['platform']),
     };
 }
 
@@ -905,6 +935,33 @@ export class SqliteCreditsStore implements CreditsStore {
 
     async incidentsSince(sinceTs: number): Promise<Incident[]> {
         return this.many('SELECT * FROM incidents WHERE ts >= ? ORDER BY ts DESC', rowToIncident, sinceTs);
+    }
+
+    async appendAiReport(report: AiReport): Promise<void> {
+        this.db
+            .prepare(
+                `INSERT INTO ai_reports (id, ts, text, provider, model, mode, language, version, platform)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            )
+            .run(
+                report.id,
+                report.ts,
+                report.text,
+                report.provider,
+                report.model,
+                report.mode,
+                report.language,
+                report.version,
+                report.platform
+            );
+    }
+
+    async aiReportsSince(sinceTs: number): Promise<AiReport[]> {
+        return this.many('SELECT * FROM ai_reports WHERE ts >= ? ORDER BY ts DESC', rowToAiReport, sinceTs);
+    }
+
+    async deleteAiReportsBefore(cutoff: number): Promise<number> {
+        return Number(this.db.prepare('DELETE FROM ai_reports WHERE ts < ?').run(cutoff).changes);
     }
 
     async getSetting(key: string): Promise<string | undefined> {

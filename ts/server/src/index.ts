@@ -15,6 +15,7 @@ import { createApp } from './app.js';
 import { reconcileExpiredGifts } from './credits/gifts.js';
 import { recordIncident } from './credits/incidents.js';
 import { ageOutSignupIps } from './auth/identity.js';
+import { ageOutAiReports } from './credits/ai-reports.js';
 import { assertSolvent, PACK_MARKUP } from './pricing/meter.js';
 import { loadRuntimeOverrides } from './admin/runtime-config.js';
 import { CREDIT_PACKS } from './billing/stripe.js';
@@ -84,12 +85,14 @@ async function main(): Promise<void> {
         log.info('serving static UI', { uiDir: root, spaFallback: indexHtml !== null });
     }
 
-    // Hourly housekeeping, once at boot then on an interval. All three jobs are
+    // Hourly housekeeping, once at boot then on an interval. Every job is
     // idempotent, so overlapping/extra runs are harmless:
     //   - gift expiry: return clouds from gifts left unaccepted past their
     //     expiry to the buyer (meditation-pal-bd5);
     //   - signup-IP ageing: scrub IPs past the retention window
     //     (meditation-pal-9rkg);
+    //   - AI report ageing: delete reports past AI_REPORT_RETENTION_DAYS
+    //     (meditation-pal-3xit);
     //   - model liveness: zero-token metadata probes so /me/models drops any
     //     allowlisted model its provider has retired (pricing/liveness.ts,
     //     fail-open on probe errors).
@@ -102,6 +105,9 @@ async function main(): Promise<void> {
             .catch((err: unknown) => log.error('gift expiry sweep failed', { err: String(err) }));
         void ageOutSignupIps(deps, Date.now() / 1000).catch((err: unknown) =>
             log.error('signup IP ageing failed', { err: String(err) })
+        );
+        void ageOutAiReports(deps.store, Date.now() / 1000).catch((err: unknown) =>
+            log.error('AI report ageing failed', { err: String(err) })
         );
         void deps.liveness
             .sweep()

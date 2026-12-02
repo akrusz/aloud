@@ -34,6 +34,8 @@ const ROUTES: Record<string, Decision> = {
     [`GET ${ADMIN}/usage/history`]: 'readable',
     [`GET ${ADMIN}/usage/provider-daily`]: 'readable',
     [`GET ${ADMIN}/incidents`]: 'readable',
+    // The line itself is withheld (tests/ai-reports.test.ts).
+    [`GET ${ADMIN}/ai-reports`]: 'readable',
     [`GET ${ADMIN}/sessions`]: 'readable',
     [`GET ${ADMIN}/sessions/:id`]: 'readable',
     [`GET ${ADMIN}/config`]: 'readable',

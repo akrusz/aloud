@@ -238,6 +238,24 @@ export type MinVersionPlatform = 'desktop' | 'android' | 'ios';
 /** Where a client runs, as it names itself on GET /cloud/v1/me. */
 export type ClientPlatform = MinVersionPlatform | 'web';
 
+/** POST /cloud/v1/ai-reports, public: a facilitator line flagged from a
+ *  session (meditation-pal-3xit). 204 when kept. Carries no account or
+ *  session id, and the server ignores a bearer token, so a report stays
+ *  unlinked. */
+export interface AiReportRequest {
+    /** The line as shown. Required; the server keeps at most 2000 characters. */
+    text: string;
+    /** The session's LLM source as the app names it, and its model. */
+    provider?: string;
+    model?: string;
+    /** Mode id, and the session language. */
+    mode?: string;
+    language?: string;
+    /** The build, as on GET /cloud/v1/me; dropped unless both parse. */
+    version?: string;
+    platform?: ClientPlatform;
+}
+
 /** Public, read before sign-in. */
 export interface ConfigResponse {
     googleClientId: string;
