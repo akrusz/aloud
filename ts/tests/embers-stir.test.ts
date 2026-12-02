@@ -97,22 +97,22 @@ describe('the ebb before a timer ends', () => {
         expect(emberEbbShare(120, 1200)).toBe(1);
     });
 
-    it('thins them over the last two minutes, the last one out a flight before the end', () => {
-        expect(emberEbbShare(75, 1200)).toBeCloseTo(0.5, 5);
-        expect(emberEbbShare(30, 1200)).toBe(0);
+    it('thins them over the last two minutes, the last one out a few seconds before the end', () => {
+        expect(emberEbbShare(62.5, 1200)).toBeCloseTo(0.5, 5);
+        expect(emberEbbShare(5, 1200)).toBe(0);
         expect(emberEbbShare(0, 1200)).toBe(0);
         expect(emberEbbShare(-300, 1200)).toBe(0);
     });
 
     it('takes a quarter of a short countdown at most', () => {
         expect(emberEbbShare(16, 60)).toBe(1);
-        expect(emberEbbShare(15, 60)).toBe(1);
-        expect(emberEbbShare(7.5, 60)).toBe(0);
+        expect(emberEbbShare(10, 60)).toBeCloseTo(0.5, 5);
+        expect(emberEbbShare(5, 60)).toBe(0);
     });
 
     it('comes back when the countdown is extended', () => {
-        expect(emberEbbShare(20, 1200)).toBe(0);
-        expect(emberEbbShare(320, 1500)).toBe(1);
+        expect(emberEbbShare(3, 1200)).toBe(0);
+        expect(emberEbbShare(303, 1500)).toBe(1);
     });
 });
 

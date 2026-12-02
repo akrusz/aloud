@@ -1,7 +1,7 @@
 import './style.css';
 import { bootApp } from './app.js';
 import { applyTheme, initThemeToggle, resolveTheme, watchSystemTheme } from './theme.js';
-import { regenerateEmbers } from './embers.js';
+import { recolorEmbers } from './embers.js';
 import { initAbout } from './about.js';
 import { isTauri, capacitorPlatform, isIosWeb } from './is-desktop.js';
 import { initTauriWindowDrag } from './tauri-chrome.js';
@@ -101,7 +101,7 @@ if (isTauri()) {
 applyTheme(resolveTheme());
 initSystemBarsTheme();
 // Embers are session-only (the session view mounts the container).
-// regenerateEmbers is a no-op with no active session, so the theme toggle
+// recolorEmbers is a no-op with no active session, so the theme toggle
 // handler below is safe to call it.
 
 /**
@@ -130,7 +130,7 @@ function setupGlobalChrome(): void {
     initExternalLinks();
     // Follow OS-level theme flips (e.g. macOS Auto at sunset) without a
     // refresh. The watcher respects Settings/sticky and recent manual toggles.
-    watchSystemTheme(() => regenerateEmbers());
+    watchSystemTheme(() => recolorEmbers());
     syncTopChromeMid();
     // Re-measure once the brand webfont has loaded (its metrics move the midline)
     // and on viewport changes (rotation, browser chrome show/hide).
@@ -143,12 +143,12 @@ if (document.readyState === 'loading') {
     setupGlobalChrome();
 }
 
-// The ember palette differs between light/dark, so regenerate on a theme flip
-// instead of waiting for the current particles to expire.
+// The ember palette differs between light/dark, so the ones in flight are
+// recolored on a theme flip.
 document.addEventListener('click', (e) => {
     if ((e.target as HTMLElement).closest('[data-theme-toggle]')) {
         // initThemeToggle has already changed the theme.
-        regenerateEmbers();
+        recolorEmbers();
     }
 });
 

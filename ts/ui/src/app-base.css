@@ -3449,12 +3449,19 @@ body::before {
 .ember {
     position: absolute;
     bottom: -10px;
-    border-radius: 50%;
     opacity: 0;
 }
 
+/* What shows of an ember; the .ember around it only flies (emberSpan). */
+.ember-dot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+
 /* Light mode: stronger glow so embers read against bright bg */
-[data-theme="light"] .ember {
+[data-theme="light"] .ember-dot {
     box-shadow: 0 0 6px 2px rgba(200, 130, 50, 0.5) !important;
 }
 
