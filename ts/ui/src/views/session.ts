@@ -44,6 +44,8 @@ import {
     troubleNoteUnanswered,
     troubleNoteAfterTheirWords,
     troubleReplyOwedAfterSec,
+    CrisisCardFlag,
+    SharedTroubleAsks,
     type TroubleAnswer,
     type TroubleVerdict,
     type ClassifyResumeIntentOptions,
@@ -56,6 +58,7 @@ import {
     steppedPause,
     COMMAND_LINES,
     type DetectedCommand,
+    type JudgeAnswers,
     type JudgeBefore,
     type VoiceCommandId,
     type SessionLanguage,
@@ -123,6 +126,7 @@ import { recentFacilitatorLines } from '../ai-report.js';
 import { CloudLlmProvider, onCloudLlmRetry, type CloudProviderId } from '../adapters/cloud-llm.js';
 import { CloudJudge, type RemoteJudge } from '../adapters/cloud-judge.js';
 import { OwnKeyJudge } from '../adapters/own-key-judge.js';
+import { dismissCrisisCard, parkCrisisCard, raiseCrisisCard } from '../crisis-card.js';
 import { downloadSttClips } from '../stt-clip-recorder.js';
 import { downloadSessionFile } from '../session-file-log.js';
 import {
@@ -209,7 +213,7 @@ import { alertDialog, confirmDialog } from '../dialog.js';
 import { showBuyCreditsModal } from '../buy-credits-modal.js';
 import { purchaseChannel, topUpHint } from '../purchase-channel.js';
 import { playCannedApology } from '../canned-apology.js';
-import { reportCloudIncident, isCloudTtsError } from '../cloud-incidents.js';
+import { reportCloudIncident, isCloudTtsError, countCrisisCard } from '../cloud-incidents.js';
 import { outOfCreditsNotice, BILLING_PAUSED_FINISH } from '../billing-messages.js';
 import { startMicMeter, type MicMeter } from '../mic-meter.js';
 import { isCapacitor, isIosWeb, isSingleOwnerMicPlatform } from '../is-desktop.js';
@@ -414,6 +418,7 @@ export async function mountSessionView(
     continueFrom: SessionState | null = null
 ): Promise<SessionViewHandle> {
     root.innerHTML = renderSessionHTML();
+    dismissCrisisCard();
 
     const mode = getMode(setup.meditationType) ?? EXPLORATION_MODE;
     // Loaded before the prompt builder because smart check-in timing rides on
@@ -1962,7 +1967,8 @@ export async function mountSessionView(
         onUsage: (u) => session.recordLlmUsage(u),
     };
     function attachJudge(judge: RemoteJudge): void {
-        classifierOptions.judge = judge;
+        // Shared with the crisis card's asks, below.
+        classifierOptions.judge = new SharedTroubleAsks(judge);
         classifierOptions.judgeMode = jevMode === 'on' ? 'decide' : 'shadow';
         classifierOptions.onJudged = (report) => {
             // No utterance in the report, so this is safe in a console that bug
@@ -2063,6 +2069,38 @@ export async function mountSessionView(
         const exchanges = session.state?.exchanges;
         return exchanges?.[exchanges.length - 1] ?? null;
     };
+
+    // The crisis card (core crisis-card.ts), aloud cloud sessions only: every
+    // utterance goes to the trouble judge, asked during the recognizer's pause
+    // like the check above and never awaited by a turn. Its answer can only
+    // raise the card: nothing goes into the log, a note or the reply.
+    const crisisJudge =
+        judgeAccess === 'hosted' ? (classifierOptions.judge ?? new SharedTroubleAsks(new CloudJudge())) : null;
+    const crisisFlag = new CrisisCardFlag();
+    const crisisPrefetch = crisisJudge
+        ? new UtterancePrefetch(
+              (text) => crisisJudge.judge('trouble', text),
+              undefined,
+              (text) => !crisisFlag.shown && !isMuteCommand(text) && !isEndCommand(text)
+          )
+        : null;
+    /** A final utterance: its card verdict, asked once more if it failed. */
+    function watchForCrisis(text: string): void {
+        const early = crisisPrefetch?.take(text) ?? null;
+        if (!crisisJudge || crisisFlag.shown || isEndCommand(text)) return;
+        const ask = (): Promise<JudgeAnswers> => crisisJudge.judge('trouble', text);
+        void (early ?? ask())
+            .catch(ask)
+            .then((answers) => {
+                if (!crisisFlag.take(answers)) return;
+                // Ended meanwhile: straight to the page that follows.
+                raiseCrisisCard(torn ? null : root.querySelector<HTMLElement>('#crisis-card-slot'));
+                countCrisisCard();
+                diag('[crisis-card] shown');
+                tapEvent('note', 'crisis-card');
+            })
+            .catch(() => undefined);
+    }
 
     /** The info panel's "Off" row on a BYOK/local sit: say what turning it on
      *  sends where, then switch it on for this sit and the ones after. */
@@ -3254,6 +3292,7 @@ export async function mountSessionView(
                             if (!preview.partial(event.text, previewIsEcho(event.text, event.startedDuringTts))) continue;
                             commandPrefetch?.note(event.text);
                             if (troubleOnTurns || silenceMode) troublePrefetch.note(event.text);
+                            crisisPrefetch?.note(event.text);
                         } else if (event.type === 'final') {
                             finalText = event.text;
                             finalStartedDuringTts = event.startedDuringTts;
@@ -3320,6 +3359,7 @@ export async function mountSessionView(
                     troubleAsked = earlyTrouble
                         ? trackTrouble(text, earlyTrouble.result, earlyTrouble.startedAt, earlyTrouble.cancel)
                         : null;
+                    watchForCrisis(text);
                     if (Date.now() < endConfirmUntil) {
                         // The open end question takes the reply, judge or not.
                         if (await handleEndConfirm(text)) continue;
@@ -4411,6 +4451,9 @@ export async function mountSessionView(
     ): Promise<void> {
         if (torn) return;
         torn = true;
+        // Before anything awaits: a teardown from the nav mounts the next view
+        // over this one right away.
+        parkCrisisCard();
         const autosaveSettled = autosave.close();
         cacheKeepAlive?.stop();
         unwatchHeadphones();
@@ -4642,6 +4685,7 @@ function renderSessionHTML(): string {
         </div>
 
         <div class="input-area">
+            <div id="crisis-card-slot"></div>
             <!-- Persistent STT-outage banner. Hidden until a run of failed
                  transcriptions (renderSttTrouble); cleared on the next success.
                  Unlike the status line, it stays put so a user can't talk into

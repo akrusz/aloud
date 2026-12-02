@@ -2327,6 +2327,45 @@ body:has(.session-container) {
     background: color-mix(in srgb, var(--warm) 32%, transparent);
 }
 
+/* The crisis card (crisis-card.ts): the trouble banner's colors, as a card.
+   In a session it sits in #crisis-card-slot above the banners; after the
+   session it moves to .crisis-card-page, just above the routed view, which is
+   hidden on the session pages, whose .main has no padding to clear the nav. */
+.crisis-card {
+    position: relative;
+    margin: 0 0 0.75rem;
+    padding: 0.75rem 2.5rem 0.8rem 1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--warm);
+    background: color-mix(in srgb, var(--warm) 14%, transparent);
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+.crisis-card-heading {
+    margin: 0 0 0.3rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+.crisis-card p {
+    margin: 0.2rem 0 0;
+}
+.crisis-card a {
+    color: var(--text-primary);
+}
+.crisis-card .continue-banner-close {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.5rem;
+}
+.crisis-card-page .crisis-card {
+    margin-bottom: 1.25rem;
+}
+.main:has(.session-container, .noting-container) > .crisis-card-page {
+    display: none;
+}
+
 .voice-status {
     flex: 1;
     min-width: 0;

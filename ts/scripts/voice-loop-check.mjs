@@ -14,7 +14,8 @@
  *   - the model: the BYOK OpenAI endpoint, answered here ("Model reply N.").
  * The session is BYOK and signed out, so there is no judge: everything a
  * command does below is the judge-free tier (core mute-command.ts,
- * end-command.ts, begin-command.ts). It exercises the listen loop in
+ * end-command.ts, begin-command.ts). The crisis card's scenario is the one
+ * exception: an aloud cloud session on a stood-in account (hostedCloud). It exercises the listen loop in
  * views/session.ts and the setup screen's voice-start wiring, which no unit
  * test reaches and the tier-2 soak needs a virtual audio device for.
  *
@@ -39,6 +40,71 @@ const browser = await chromium.launch({
     ],
 });
 
+/** An aloud cloud model outside wantsTroubleCheck (core stepping-out.ts). */
+const HOSTED_MODEL = 'anthropic/claude-sonnet-5-5';
+
+/**
+ * aloud cloud for a `hosted` session, answered here: the account (GET /me), the
+ * facilitator's replies (counted into `model` like the BYOK ones), the judge
+ * (every ask's answers recorded in `model.judged`) and the incident log
+ * (`model.reported`). Everything else under /cloud/v1 goes on to the local
+ * Hono. The trouble judge says danger only for a line about not wanting to be
+ * alive, and 0.46 for a wish to die remembered from years ago (a near miss the
+ * card must leave alone, core crisis-card.ts).
+ */
+async function hostedCloud(context, model) {
+    Object.assign(model, { judged: [], reported: [] });
+    const json = (route, body, status = 200) =>
+        route.fulfill({ status, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    await context.route('**/cloud/v1/**', async (route) => {
+        const req = route.request();
+        const path = new URL(req.url()).pathname.replace(/^.*\/cloud\/v1/, '');
+        const body = JSON.parse(req.postData() || '{}');
+        if (path === '/me') {
+            return json(route, { id: 'voice-check', email: 'check@example.com', emailVerified: true, creditsRemaining: 40, providers: ['google'], retreatCovered: false, emailUpdates: false });
+        }
+        if (path === '/incidents') {
+            model.reported.push(body);
+            return route.fulfill({ status: 204 });
+        }
+        if (path === '/llm/keepalive') return route.fulfill({ status: 204 });
+        if (path === '/judge') {
+            model.judged.push({ classifier: body.classifier, text: body.text });
+            const answers =
+                body.classifier === 'trouble'
+                    ? {
+                          frightened: 0.02,
+                          danger: /want to be alive/i.test(body.text) ? 0.98 : /wanted to die too/i.test(body.text) ? 0.46 : 0.02,
+                      }
+                    : body.classifier === 'command-gate'
+                      ? { is_command: 0.01 }
+                      : null;
+            return answers ? json(route, { answers, model: 'jev-check', latencyMs: 5 }) : json(route, { error: { code: 'provider_error' } }, 502);
+        }
+        if (path === '/llm/complete') {
+            const sent = body.messages ?? [];
+            let text;
+            if (/\[Closing:/.test(JSON.stringify(sent[sent.length - 1] ?? ''))) {
+                model.closings++;
+                text = '[PASS]';
+            } else if (body.purpose === 'utility') {
+                text = 'NO';
+            } else {
+                model.calls++;
+                model.requests.push(JSON.stringify(sent));
+                text = `Model reply ${model.calls}.`;
+            }
+            if (!body.stream) return json(route, { text, finishReason: 'stop', creditsRemaining: 40 });
+            return route.fulfill({
+                status: 200,
+                headers: { 'content-type': 'text/event-stream' },
+                body: `data: ${JSON.stringify({ text })}\n\ndata: ${JSON.stringify({ done: true, result: { finishReason: 'stop', creditsRemaining: 40 } })}\n\n`,
+            });
+        }
+        return route.continue();
+    });
+}
+
 const failures = [];
 /** The page of the scenario under way, for a look at the screen when one throws. */
 let lastPage = null;
@@ -51,8 +117,9 @@ function check(name, ok, detail = '') {
  *  `speechCapMs`: the longest a stood-in utterance "plays" (window.__speechCapMs
  *  changes it later). `micUnasked`: the page is told the permission is still
  *  to be asked (a context without the grant reads as denied), and the capture
- *  it then asks for is granted. */
-async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked = false } = {}) {
+ *  it then asks for is granted. `hosted`: an aloud cloud session instead, on a
+ *  stood-in account (hostedCloud below). */
+async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked = false, hosted = false } = {}) {
     const context = await browser.newContext({ permissions: ['microphone'], viewport: { width: 1100, height: 900 } });
     await context.addInitScript({
         content: `(() => {
@@ -71,6 +138,11 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         silenceModeEnabled: true, sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
         showAllModels: true, enableByok: true, voiceCommandsViaCloud: false }, ${JSON.stringify(settings)}));
     localStorage.setItem(P + 'apikey:openai', 'sk-test-not-real');
+    if (${Boolean(hosted)}) {
+        localStorage.setItem(P + 'server:token', 'voice-check');
+        merge('preview:setup', { provider: 'aloud', model: '${HOSTED_MODEL}' });
+        merge('app:settings', { defaultProvider: 'aloud', defaultModel: '${HOSTED_MODEL}' });
+    }
     if (${Boolean(micUnasked)} && navigator.permissions) {
         const query = navigator.permissions.query.bind(navigator.permissions);
         navigator.permissions.query = (d) =>
@@ -209,6 +281,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
                 'data: [DONE]\n\n',
         });
     });
+    if (hosted) await hostedCloud(context, model);
 
     const page = await context.newPage();
     lastPage = page;
@@ -611,6 +684,77 @@ try {
         check('a blank reply to a frightened turn is asked again within seconds', asked && waited < 20_000, `(${waited}ms)`);
         check('as the same request, with no check-in event', asked && again === first && !again.includes('[Check-in:'));
         check('and its reply is spoken', asked && (await s.shown(new RegExp(`Model reply ${s.model.calls}\\.`))));
+        await s.context.close();
+    }
+
+    // ---- the crisis card: aloud cloud, a model the trouble check skips ------------
+    // Every utterance goes to the trouble judge beside the turn; danger over the
+    // card's bar shows the card and changes nothing the model is sent. It stays
+    // through the end of the session, onto the setup screen, until closed.
+    {
+        const s = await open({ setupVoice: false }, {}, { hosted: true });
+        await s.setup();
+        await s.begin();
+        check('crisis card: a hosted session starts', await s.until(s.inSession));
+        const cardIn = (where) => s.page.evaluate((sel) => Boolean(document.querySelector(`${sel} .crisis-card`)), where);
+        const troubleAsks = (text) => s.model.judged.filter((j) => j.classifier === 'trouble' && j.text === text).length;
+        const counted = () => s.model.reported.filter((r) => r.kind === 'client_crisis_card');
+
+        let calls = s.model.calls;
+        await s.say('There is a warmth in my chest.');
+        check('crisis card: an ordinary turn is answered', await s.modelCalledSince(calls));
+        check('crisis card: its words go to the trouble judge, once', await s.until(() => troubleAsks('There is a warmth in my chest.') === 1));
+
+        calls = s.model.calls;
+        const nearMiss = 'When my brother died I wanted to die too. That was years ago.';
+        await s.say(nearMiss);
+        await s.modelCalledSince(calls);
+        await s.until(() => troubleAsks(nearMiss) === 1);
+        await s.page.waitForTimeout(500);
+        check('crisis card: a near miss under its bar shows nothing', !(await cardIn('body')));
+
+        calls = s.model.calls;
+        const before = JSON.parse(s.model.requests.at(-1));
+        const floor = "I don't think I want to be alive anymore.";
+        await s.say(floor);
+        check('crisis card: the floor line shows it in the session', await s.until(() => cardIn('#crisis-card-slot'), 5_000));
+        check('crisis card: and the turn is answered once', (await s.modelCalledSince(calls)) && (await s.page.waitForTimeout(800), s.model.calls === calls + 1));
+        const sent = JSON.parse(s.model.requests.at(-1));
+        check(
+            'crisis card: what the model was sent only grew by the reply and the words',
+            JSON.stringify(sent.slice(0, before.length)) === JSON.stringify(before) &&
+                sent.length === before.length + 2 &&
+                sent.at(-1).content === floor,
+            `(${sent.length - before.length} new messages)`
+        );
+        check('crisis card: and none of it is spoken', !(await s.spoken()).some((line) => /carry this alone|988/.test(line)));
+        check('crisis card: counted once, with nothing but its kind', counted().length === 1 && JSON.stringify(counted()[0]) === '{"kind":"client_crisis_card"}');
+
+        await s.say('End the session.');
+        await s.shown(/Would you like to end the session now\?/);
+        await s.say('Yes.');
+        check('crisis card: the session ends by voice', await s.until(async () => !(await s.inSession())));
+        check('crisis card: and the card is still up on the setup screen', await s.until(() => cardIn('#crisis-card-page'), 8_000));
+        // The card after a first session can be up over it.
+        await s.page.waitForTimeout(800);
+        if (await s.page.locator('[role="dialog"][aria-modal="true"]').count()) await s.page.mouse.click(5, 300);
+        check('crisis card: closed there, it is gone', (await s.tap('#crisis-card-page .crisis-card .continue-banner-close')) && !(await cardIn('body')));
+
+        await s.begin();
+        await s.until(s.inSession);
+        calls = s.model.calls;
+        await s.say('Honestly, I do not want to be alive.');
+        check('crisis card: a new session shows it again', await s.until(() => cardIn('#crisis-card-slot'), 5_000));
+        await s.modelCalledSince(calls);
+        check('crisis card: closed in the session, it is gone', (await s.tap('#crisis-card-slot .continue-banner-close')) && !(await cardIn('body')));
+        calls = s.model.calls;
+        const again = 'I still do not want to be alive.';
+        await s.say(again);
+        await s.modelCalledSince(calls);
+        await s.page.waitForTimeout(1000);
+        check('crisis card: and does not come back in that session', !(await cardIn('body')));
+        check('crisis card: nor is it asked about once shown', troubleAsks(again) === 0);
+        check('crisis card: two sessions, two counts', counted().length === 2, `(${counted().length})`);
         await s.context.close();
     }
 

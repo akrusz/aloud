@@ -55,6 +55,28 @@ export function reportCloudIncident(kind: CloudIncidentKind, extra: CloudInciden
     })();
 }
 
+/**
+ * Count one crisis card shown (meditation-pal-p6ml.10), for the yearly number
+ * p6ml.13 needs: the kind alone, no session id, no detail. Best-effort like
+ * the rest: a server that predates the kind answers 400, and that is dropped.
+ */
+export function countCrisisCard(): void {
+    void (async () => {
+        try {
+            const token = await getCloudToken();
+            if (!token) return;
+            await fetch(cloudUrl(ENDPOINT), {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+                body: JSON.stringify({ kind: 'client_crisis_card' }),
+                keepalive: true,
+            });
+        } catch {
+            /* a count, nothing more */
+        }
+    })();
+}
+
 function firstLine(s: string): string {
     return s.split('\n')[0]!.slice(0, 240);
 }
