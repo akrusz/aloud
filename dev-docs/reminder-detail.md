@@ -8,7 +8,7 @@ A 中文 session on Kimi opened in English on his wife's phone (`meditation-pal-
 
 ## 2026-11-30: Waiting on Alex
 
-Alex ran a 56-minute Sonnet session on v2.23.0 and called it great. Waiting on him from the night's work, all local and unpublished: which real-session opening replaces the screenshot sample text (four rendered drafts in `.probe-data/screenshot-drafts-2026-11-30/`, README there; the pick is B) and what to do about the subscription path taking his turn after about 2 s of quiet (`meditation-pal-nt3s`: five cut-ins, three replies played over him). The stored voice previews are on `main` and need a server deploy (`meditation-pal-bgkh`). What the session taught about the prompt is appended to `meditation-pal-ki3v`.
+Alex ran a 56-minute Sonnet session on v2.23.0 and called it great. Waiting on him from the night's work, all local and unpublished: which real-session opening replaces the screenshot sample text (four rendered drafts in `.probe-data/screenshot-drafts-2026-11-30/`, README there; the pick is B) and what to do about the subscription path taking his turn after about 2 s of quiet (`meditation-pal-nt3s`: five cut-ins, three replies played over him). What the session taught about the prompt is appended to `meditation-pal-ki3v`.
 
 ## 2026-11-25: After v2.22.0
 

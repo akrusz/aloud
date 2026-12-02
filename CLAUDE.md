@@ -74,5 +74,4 @@ Feel free to be creative or playful when talking with the developer, and to take
 
 **Open reminders** - raise these at the start of a session, and delete each once it's done. Keep this list to a handful of one-liners: anything waiting on the mobile release goes into `meditation-pal-7hmr`, not here.
 - **Before the mobile release, give Alex one checklist**, highest priority first, of everything in flight he has not seen, heard or decided: `meditation-pal-7hmr` holds the list and says how to build it.
-- (2026-12-01) Still waiting on a server deploy, checked live: the stored voice previews (`meditation-pal-bgkh`) and Kimi off the 中文 shortlist (`meditation-pal-c3vd`).
 - (2026-12-01) Owed by Alex: his read of every eval criterion on one page, `ts/evals/out/eval-criteria.md`, and the rubric changes it proposes (`meditation-pal-dgrb`).
