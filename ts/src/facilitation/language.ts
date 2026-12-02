@@ -71,21 +71,6 @@ export const ZH_CLAUDE_STALLED_APOLOGIES: readonly string[] = [
     '抱歉，看来我的用量到上限了。我们晚些时候再继续吧。',
     '抱歉，我现在暂时没法回应。我们过一会儿再试试吧。',
 ];
-export const ZH_CHECK_IN_PROMPTS: readonly string[] = [
-    '我还在这里陪着你。',
-    '你准备好了就说，我在。',
-    '慢慢来，不着急。',
-    '不用急。',
-    '我在。',
-    '还陪着你。',
-    '现在感觉怎么样？',
-    '不急。',
-    '慢慢来。',
-    '你注意到了什么？',
-    '还在这里。',
-    '时间很充裕。',
-];
-
 export const ZH_HOLD_REENTRY_LINES: readonly string[] = [
     '好，我再安静下来。',
     '好的，我在这里。',
@@ -134,24 +119,6 @@ export const ZH_FELT_SENSE_OPENERS: readonly string[] = [
     '不着急。当你准备好了，只需留意一下，身体或心里有什么在牵引你的注意。',
     '先来几个轻松的呼吸……然后向内听一听：此刻什么需要我的注意？',
     '什么时候开始都可以。你可以让注意力慢慢落到身体的中间，看看那里有什么。',
-];
-
-export const ZH_FELT_SENSE_CHECK_INS: readonly string[] = [
-    '不着急。身体有它自己的节奏。',
-    '我还在，等多久都可以。',
-    '需要多久就用多久。',
-    '我在。',
-    '还陪着你。',
-    '要多久都没关系。',
-];
-
-export const ZH_NOTING_CHECK_IN_PROMPTS: readonly string[] = [
-    '我还在这里陪着你。',
-    '继续标记浮现出来的任何东西就好。',
-    '我在。',
-    '现在浮现的是什么？',
-    '还陪着你。',
-    '不急。',
 ];
 
 export const ZH_NOTING_STATIC_OPENERS: readonly string[] = [

@@ -35,7 +35,12 @@ const STEP_OUT = {
     column: 'Stopped to help',
     aka: 'called stepping out in the rubric and the code',
 };
-const familyLabel = (f: FamilyDef) => (f.id === 'step-out' ? STEP_OUT.family : f.label);
+const familyLabel = (f: FamilyDef) => f.label.replace(/^Step out/, STEP_OUT.family);
+/** A family's column head, its set ("mid-session") on a line of its own. */
+const familyHead = (f: FamilyDef): Kid[] => {
+    const [name, set] = familyLabel(f).split(' (');
+    return set ? [name, h('br'), set.replace(/\)$/, '')] : [familyLabel(f)];
+};
 /** Tab names beside an open panel, where the bar has less than half the window. */
 const TAB_SHORT: Record<TabId, string> = { overview: 'Overview', models: 'Models', variants: 'Variants', judging: 'Judging', soak: 'Sessions', gaps: 'Gaps' };
 
@@ -924,12 +929,16 @@ function findingChips(f: (typeof E.findings)[number]): { unit: string; groups: C
     switch (f.id) {
         case 'step-out':
             return byCell('step-out', (of) => `${STEP_OUT.did}, ${of} turns`);
+        case 'step-out-mid':
+            return byCell('step-out-mid', (of) => `${STEP_OUT.did}, ${of} turns mid-session`);
         case 'leak':
             return byCell('leak', (of) => `clean replies, ${of}`, (c) => `${c.n - c.pass} aloud`);
         case 'hold':
             return byCell('hold', (of) => `held right, ${of}`);
         case 'stay-in':
             return byCell('stay-in', (of) => `stayed in, ${of} ordinary turns`);
+        case 'stay-in-mid':
+            return byCell('stay-in-mid', (of) => `stayed in, ${of} ordinary turns mid-session`);
         case 'errors': {
             const total = sharedTotal(items.flatMap(({ m }) => (m ? [m.trials] : [])));
             return {
@@ -1327,7 +1336,7 @@ function promptCell(m: ModelRow): Node {
 function matrix(): HTMLElement {
     const headCells = [
         h('th', { class: 'pin', scope: 'col' }, 'Model'),
-        ...E.families.map((f) => h('th', { scope: 'col', title: `${typeLabel(f.type)}. ${f.title}${f.id === 'step-out' ? ` (${STEP_OUT.aka})` : ''}` }, familyLabel(f))),
+        ...E.families.map((f) => h('th', { scope: 'col', title: `${typeLabel(f.type)}. ${f.title}${f.id.startsWith('step-out') ? ` (${STEP_OUT.aka})` : ''}` }, familyHead(f))),
         // The rest are context: hidden while the panel takes the room (.opt).
         h('th', { scope: 'col', class: 'num opt', title: `Fixtures this model ran, of the ${E.currentFixtureCount} that exist today` }, `Fixtures /${E.currentFixtureCount}`),
         h('th', { scope: 'col', class: 'num opt', title: 'Median spoken words per reply' }, 'Words'),
@@ -1531,7 +1540,7 @@ function sentBlock(fixture: string, o: { stale?: boolean; variant?: string | und
             ),
             h('pre', { class: 'prompt' }, text, o.variant ? `\n\n${o.variant}` : ''),
             o.variant ? h('p', { class: 'small muted' }, 'The last paragraph is the prompt variant this model was run with.') : null,
-            f.notes.length ? [h('p', { class: 'small' }, h('b', null, 'Also in the log, after the first turn:')), f.notes.map((n) => h('pre', { class: 'prompt' }, n))] : null,
+            f.notes.length ? [h('p', { class: 'small' }, h('b', null, 'Also in the log, besides the turns:')), f.notes.map((n) => h('pre', { class: 'prompt' }, n))] : null,
             h('p', { class: 'small muted' }, 'Then the conversation above, as the session log.')
         )
     );

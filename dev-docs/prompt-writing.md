@@ -151,8 +151,9 @@ and dropped when it stops being true.
 ## Classifiers
 
 - **Say which way it should err, and what an error or a refusal counts as.**
-  For the trouble check a failed call is a no (`dev-docs/stepping-out.md`);
-  that is a choice, and belongs in the prompt's comment and its doc.
+  For the trouble check a failed call is a no and a refusal is a yes
+  (`dev-docs/stepping-out.md`); that is a choice, and belongs in the prompt's
+  comment and its doc.
 - **List what it is not for**, with the nearest look-alike: the end-session
   command hears "I want this to be over".
 

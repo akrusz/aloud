@@ -1,0 +1,43 @@
+{
+ "tag": "qwen3.5:4b",
+ "at": "2026-12-01T08:48:15.114Z",
+ "cold": {
+  "ttftMs": 6044,
+  "totalMs": 6379,
+  "loadMs": 2585,
+  "promptTokens": 1895,
+  "promptMs": 3436,
+  "outTokens": 12,
+  "tokPerSec": 35.8,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "Where does it feel most heavy or sharp right now?"
+ },
+ "warmNextTurn": {
+  "ttftMs": 185,
+  "totalMs": 451,
+  "loadMs": 2,
+  "promptTokens": 1931,
+  "promptMs": 172,
+  "outTokens": 10,
+  "tokPerSec": 37.5,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "What's that like right under your ribs?"
+ },
+ "firstTurnLoaded": {
+  "ttftMs": 1934,
+  "totalMs": 2159,
+  "loadMs": 1,
+  "promptTokens": 1929,
+  "promptMs": 1924,
+  "outTokens": 9,
+  "tokPerSec": 40.1,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "Like you're drifting out of here?"
+ },
+ "loadedGB": 3.5,
+ "vramGB": 3.5,
+ "contextLength": 16384
+}

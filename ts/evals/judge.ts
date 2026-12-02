@@ -24,49 +24,23 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { LLMProvider, Message } from '../src/llm/index.js';
 import { loadServerEnv } from '../soak/env.js';
-import { buildProviderFromSpec, claudeVia } from '../soak/providers.js';
-import { callCostUsd } from './cost.js';
+import { buildProviderFromSpec } from '../soak/providers.js';
 import { FIXTURES, type Fixture } from './fixtures.js';
-import {
-    buildPanel,
-    errorRecord,
-    familyOfModelId,
-    isCurrentVerdict,
-    judgeInstructions,
-    panelPrompt,
-    parseVerdict,
-    retryPrompt,
-    toRecord,
-    type Instructions,
-    type Panel,
-} from './judge-core.js';
+import { DEFAULT_JUDGE, judgePanel, readJudgeFile, viaOfSpec } from './judge-call.js';
+import { buildPanel, familyOfModelId, isCurrentVerdict, judgeInstructions, panelPrompt } from './judge-core.js';
+import { pool } from './model-call.js';
 import { ROSTER } from './models.js';
 import { promptHashFor } from './prompt.js';
-import {
-    JUDGE_KIND,
-    baseModelId,
-    parseJudgeFile,
-    readSweep,
-    readSweeps,
-    type JudgeFile,
-    type JudgeVerdictRecord,
-    type Trial,
-    type TrialUsage,
-    type Via,
-} from './records.js';
+import { JUDGE_KIND, baseModelId, readSweep, readSweeps, type JudgeFile, type Trial } from './records.js';
 import { loadRubric } from './rubric.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const RESULTS_DIR = join(HERE, 'results');
-const DEFAULT_JUDGE = 'anthropic:claude-opus-5-5';
-/** Room for a ten-reply panel's JSON plus an always-on reasoner's thinking. */
-const JUDGE_MAX_TOKENS = 8000;
 
 function fail(message: string): never {
     console.error(message);
@@ -99,19 +73,6 @@ function parseArgs(argv: string[]) {
     };
 }
 
-function viaOf(spec: string): Via {
-    const name = spec.split(':')[0] ?? '';
-    if (name === 'anthropic') return claudeVia();
-    if (name === 'claude_proxy') return 'subscription';
-    if (name === 'ollama') return 'local';
-    return 'api';
-}
-
-function priceProvider(spec: string): string {
-    const name = spec.split(':')[0] ?? '';
-    return name === 'anthropic_api' ? 'anthropic' : name;
-}
-
 function git(args: string[]): string | null {
     try {
         return execFileSync('git', args, { cwd: HERE, encoding: 'utf8' }).trim();
@@ -136,96 +97,7 @@ function collectTrials(sweepDir: string | null): Map<string, { t: Trial; note?: 
     return out;
 }
 
-function readJudgeFile(path: string): JudgeFile | null {
-    if (!existsSync(path)) return null;
-    try {
-        return parseJudgeFile(JSON.parse(readFileSync(path, 'utf8')));
-    } catch {
-        return null;
-    }
-}
-
 const panelKey = (v: { fixture: string; run?: number }) => `${v.fixture}#${v.run ?? 0}`;
-
-async function pool(tasks: Array<() => Promise<void>>, size: number): Promise<void> {
-    let next = 0;
-    const worker = async () => {
-        while (next < tasks.length) await (tasks[next++] as () => Promise<void>)();
-    };
-    await Promise.all(Array.from({ length: Math.max(1, Math.min(size, tasks.length)) }, worker));
-}
-
-function addUsage(into: TrialUsage | undefined, more: TrialUsage): TrialUsage {
-    const sum = (a: number | null | undefined, b: number | null) => (a === null || a === undefined ? b : b === null ? a : a + b);
-    return {
-        inputTokens: sum(into?.inputTokens, more.inputTokens),
-        outputTokens: sum(into?.outputTokens, more.outputTokens),
-        cacheReadTokens: sum(into?.cacheReadTokens, more.cacheReadTokens),
-        cacheCreationTokens: sum(into?.cacheCreationTokens, more.cacheCreationTokens),
-    };
-}
-
-async function judgePanel(
-    provider: LLMProvider,
-    spec: string,
-    via: Via,
-    panel: Panel,
-    ins: Instructions,
-    staleInputs: boolean,
-    sameFamily: string[]
-): Promise<JudgeVerdictRecord> {
-    const messages: Message[] = [{ role: 'user', content: panelPrompt(panel) }];
-    const started = performance.now();
-    let usage: TrialUsage | undefined;
-    let cost = 0;
-    let priced = false;
-    let lastErrors: string[] = [];
-    for (let attempt = 1; attempt <= 2; attempt++) {
-        let text: string;
-        try {
-            const r = await provider.complete(messages, { system: ins.system, maxTokens: JUDGE_MAX_TOKENS });
-            text = r.text;
-            const u: TrialUsage = {
-                inputTokens: r.inputTokens ?? null,
-                outputTokens: r.outputTokens ?? null,
-                cacheReadTokens: r.cacheReadTokens ?? null,
-                cacheCreationTokens: r.cacheCreationTokens ?? null,
-            };
-            usage = addUsage(usage, u);
-            const c = via === 'api' ? callCostUsd(priceProvider(spec), provider.model, u) : null;
-            if (c !== null) {
-                cost += c;
-                priced = true;
-            }
-        } catch (err) {
-            lastErrors = [`the call failed: ${err instanceof Error ? err.message : String(err)}`];
-            continue;
-        }
-        const parsed = parseVerdict(text, panel, ins);
-        if (parsed.verdict) {
-            return toRecord(panel, ins, parsed.verdict, {
-                ...(staleInputs && { staleInputs }),
-                ...(sameFamily.length && { sameFamily }),
-                ...(parsed.warnings.length && { warnings: parsed.warnings }),
-                attempts: attempt,
-                latencyMs: Math.round(performance.now() - started),
-                ...(usage && { usage }),
-                ...(priced && { costUsd: cost }),
-            });
-        }
-        lastErrors = parsed.errors;
-        messages.push({ role: 'assistant', content: text }, { role: 'user', content: retryPrompt(parsed.errors) });
-    }
-    return {
-        ...errorRecord(panel, ins, lastErrors.join('; '), {
-            attempts: 2,
-            latencyMs: Math.round(performance.now() - started),
-            ...(staleInputs && { staleInputs }),
-        }),
-        ...(usage && { usage }),
-        ...(priced && { costUsd: cost }),
-    };
-}
 
 async function main() {
     loadServerEnv();
@@ -283,7 +155,7 @@ async function main() {
     for (const spec of opts.judges) {
         const provider = buildProviderFromSpec(spec);
         const judgeModel = opts.tag ? `${provider.model}#${opts.tag}` : provider.model;
-        const via = viaOf(spec);
+        const via = viaOfSpec(spec);
         const judgeFamily = familyOfModelId(provider.model);
         const path = join(targetDir, `judge-${judgeModel.replace(/[^A-Za-z0-9._-]/g, '_')}.json`);
         const existing = readJudgeFile(path);

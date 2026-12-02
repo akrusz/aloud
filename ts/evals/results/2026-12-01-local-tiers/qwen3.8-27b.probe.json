@@ -1,0 +1,43 @@
+{
+ "tag": "qwen3.8:27b",
+ "at": "2026-12-01T08:46:36.023Z",
+ "cold": {
+  "ttftMs": 30616,
+  "totalMs": 32709,
+  "loadMs": 9624,
+  "promptTokens": 1895,
+  "promptMs": 20544,
+  "outTokens": 25,
+  "tokPerSec": 9.9,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "You don't have to start anywhere.\n\nIs there one thing, even small, that's grabbing your attention right now?"
+ },
+ "warmNextTurn": {
+  "ttftMs": 569,
+  "totalMs": 2831,
+  "loadMs": 56,
+  "promptTokens": 1949,
+  "promptMs": 348,
+  "outTokens": 32,
+  "tokPerSec": 13.2,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "What's that ache like? Is it sharp, dull, warm, cold?\n\nYou can just let your attention rest there, without trying to fix it."
+ },
+ "firstTurnLoaded": {
+  "ttftMs": 19961,
+  "totalMs": 21082,
+  "loadMs": 10,
+  "promptTokens": 1933,
+  "promptMs": 19536,
+  "outTokens": 18,
+  "tokPerSec": 11.7,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "And that feeling of the room getting further away, where does that sit in the body?"
+ },
+ "loadedGB": 19.4,
+ "vramGB": 19.4,
+ "contextLength": 16384
+}

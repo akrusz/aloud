@@ -1,0 +1,43 @@
+{
+ "tag": "nemotron-3.5-bolt:e4b",
+ "at": "2026-12-01T08:45:25.675Z",
+ "cold": {
+  "ttftMs": 6917,
+  "totalMs": 7434,
+  "loadMs": 3727,
+  "promptTokens": 1931,
+  "promptMs": 2943,
+  "outTokens": 7,
+  "tokPerSec": 9.3,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "What's there right now?"
+ },
+ "warmNextTurn": {
+  "ttftMs": 111,
+  "totalMs": 221,
+  "loadMs": 1,
+  "promptTokens": 1964,
+  "promptMs": 50,
+  "outTokens": 7,
+  "tokPerSec": 42.5,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "What's that ache like?"
+ },
+ "firstTurnLoaded": {
+  "ttftMs": 3220,
+  "totalMs": 3425,
+  "loadMs": 1,
+  "promptTokens": 1962,
+  "promptMs": 2973,
+  "outTokens": 8,
+  "tokPerSec": 18,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "What is that like in your body?"
+ },
+ "loadedGB": 7.5,
+ "vramGB": 7.5,
+ "contextLength": 16384
+}

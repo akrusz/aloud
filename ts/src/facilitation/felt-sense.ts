@@ -18,7 +18,7 @@
  */
 
 import type { ModePhase, ModeSpec } from './modes.js';
-import { registerZhPool, ZH_FELT_SENSE_OPENERS, ZH_FELT_SENSE_CHECK_INS } from './language.js';
+import { registerZhPool, ZH_FELT_SENSE_OPENERS } from './language.js';
 import {
     VOICE_STYLE_FRAGMENT,
     HOLD_SIGNAL_FRAGMENT,
@@ -167,17 +167,6 @@ export const FELT_SENSE_OPENER_ANGLES: readonly string[] = [
     'For the invitation, keep it open: just settling, letting their attention settle down into the body, trusting something will come in its own time. No question needed yet.',
 ];
 
-/** Long-silence check-ins, more patient than the exploration pool: here a long
- *  silence usually means it's working. */
-export const FELT_SENSE_CHECK_INS: readonly string[] = [
-    'No rush. The body takes its time.',
-    'Still here, whenever something comes.',
-    'Take all the time it needs.',
-    "I'm here.",
-    'Still with you.',
-    'However long it takes is fine.',
-];
-
 /** The protocol defines attention, tone, guidance, and brevity itself, so no
  *  exploration dimension composes (the setup UI hides those controls here).
  *  Check-in timing is the one surviving knob: the "Check-in pace" slider
@@ -191,11 +180,9 @@ export const FELT_SENSE_MODE: ModeSpec = {
     openers: FELT_SENSE_OPENERS,
     openerPrompt: FELT_SENSE_OPENER_PROMPT,
     openerAngles: FELT_SENSE_OPENER_ANGLES,
-    checkIns: FELT_SENSE_CHECK_INS,
     phases: FELT_SENSE_PHASES,
     checkinPaceSlider: true,
 };
 
 // zh twins (language.ts registry; owner-registered).
 registerZhPool(FELT_SENSE_OPENERS, ZH_FELT_SENSE_OPENERS);
-registerZhPool(FELT_SENSE_CHECK_INS, ZH_FELT_SENSE_CHECK_INS);

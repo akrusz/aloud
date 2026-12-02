@@ -1,0 +1,43 @@
+{
+ "tag": "nemotron-3-nano:4b",
+ "at": "2026-12-01T08:45:01.176Z",
+ "cold": {
+  "ttftMs": 5069,
+  "totalMs": 5224,
+  "loadMs": 1320,
+  "promptTokens": 1891,
+  "promptMs": 3630,
+  "outTokens": 6,
+  "tokPerSec": 33.5,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "What's there right now?"
+ },
+ "warmNextTurn": {
+  "ttftMs": 139,
+  "totalMs": 342,
+  "loadMs": 16,
+  "promptTokens": 1925,
+  "promptMs": 83,
+  "outTokens": 8,
+  "tokPerSec": 34.9,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "That ache? Where is it now?"
+ },
+ "firstTurnLoaded": {
+  "ttftMs": 2989,
+  "totalMs": 3216,
+  "loadMs": 18,
+  "promptTokens": 1928,
+  "promptMs": 2918,
+  "outTokens": 9,
+  "tokPerSec": 35.4,
+  "thinkingChars": 0,
+  "thinkTagInText": false,
+  "text": "Floating, and the room further away."
+ },
+ "loadedGB": 3.5,
+ "vramGB": 3.5,
+ "contextLength": 16384
+}

@@ -2,8 +2,8 @@
  * Meditation modes as data, not forks: the ModeSpec registry.
  *
  * A mode bundles what the engine needs to run a different facilitation flow:
- * base system prompt, which user-tunable dimensions still compose, opener and
- * check-in pools, and for staged modes an ordered phase list. The session view
+ * base system prompt, which user-tunable dimensions still compose, opener
+ * pools, and for staged modes an ordered phase list. The session view
  * looks the spec up by id; the rest of the engine stays mode-agnostic.
  *
  * Staged modes put a small state machine on top of the LLM: the whole arc sits
@@ -17,11 +17,7 @@
  */
 
 import { BASE_SYSTEM_PROMPT } from './prompts.js';
-import {
-    NOTING_SYSTEM_PROMPT,
-    NOTING_CHECK_IN_PROMPTS,
-    NOTING_STATIC_OPENERS,
-} from './noting.js';
+import { NOTING_SYSTEM_PROMPT, NOTING_STATIC_OPENERS } from './noting.js';
 import { FELT_SENSE_MODE } from './felt-sense.js';
 import { isReasoningAloud, stripReasoning } from './reasoning.js';
 
@@ -70,8 +66,6 @@ export interface ModeSpec {
      *  sessions don't all begin the same way. Each must be a faithful doorway
      *  into the mode. Only used alongside openerPrompt. */
     openerAngles?: readonly string[];
-    /** Check-in pool for long silences. Omitted = CHECK_IN_PROMPTS. */
-    checkIns?: readonly string[];
     /** Ordered phases, present only for staged modes. */
     phases?: readonly ModePhase[];
     /** The mode doesn't compose directiveness but still shows the slider as a
@@ -439,7 +433,6 @@ export const NOTING_MODE: ModeSpec = {
     basePrompt: NOTING_SYSTEM_PROMPT,
     composes: { focuses: false, qualities: false, directiveness: false, verbosity: false, custom: false },
     openers: NOTING_STATIC_OPENERS,
-    checkIns: NOTING_CHECK_IN_PROMPTS,
     sparseSpeech: true,
 };
 

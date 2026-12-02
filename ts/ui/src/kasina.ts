@@ -41,7 +41,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
         if (rainbowCooldownUntil && now < rainbowCooldownUntil) return;
         orbRainbow = !orbRainbow;
         orb.classList.toggle('orb-rainbow', orbRainbow);
-        setRainbow(orbRainbow);
+        setRainbow(orbRainbow ? orb : null);
         rainbowCooldownUntil = now + 2000;
     }
 
@@ -135,7 +135,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             orb.classList.remove('orb-kasina', 'orb-rainbow');
             const wasRainbow = orbRainbow;
             orbRainbow = false;
-            if (wasRainbow) setRainbow(false);
+            if (wasRainbow) setRainbow(null);
             orb.classList.add('orb-breathing', 'orb-nav');
             orb.style.left = '';
             orb.style.top = '';

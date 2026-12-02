@@ -10,19 +10,25 @@ which nobody hears: [ts-server.md](ts-server.md#prompt-cache-keep-alive).
 
 ## Check-ins
 
-Content and timing are separate settings (`checkinContent`, `checkinTiming`).
-
-**Content** is a canned (non-LLM) phrase, or "smart" (`smart-checkin.ts`): the
-LLM gets the session plus a bracketed silence-event turn and offers one short
-line in context, or replies `[PASS]` to keep quiet. Unusable replies fall back
-to the canned pool. How much the line may steer follows the guidance slider
+Every check-in is written by the model; there is no stock phrase and no
+fallback pool (`smart-checkin.ts`). The LLM gets the session plus a bracketed
+silence-event turn (`buildSmartCheckinEvent`) and offers one short line in
+context. How much the line may steer follows the guidance slider
 (`CheckinSuggestion`): presence only at Following; from Somewhat following
 through Somewhat directing the model's call, presence or a suggestion (the way
 in for someone who doesn't know what to do; check-ins are minutes apart, so
 it isn't overbearing); at Directing a suggestion or observation is expected.
-The canned pool is presence only at every level.
 
-**Timing** is a fixed interval, or "smart": the LLM prefixes `[WAIT:Nm]`
+A reply that cannot be spoken says nothing: empty, the model's reasoning, too
+long even cut to its first sentence (`SMART_CHECKIN_MAX_CHARS`), a failed
+request, or a bare `[PASS]` where none was offered. Nothing is logged, the
+wait restarts (`PacingController.onCheckinDeferred`), and the next due
+check-in asks again. Each one counts toward the streak cap below.
+
+The one setting is **timing** (`checkinTiming`): Off, a fixed interval, or
+"smart". On a fixed interval the event offers no `[PASS]`: someone who picked
+one expects to hear something each time. On smart timing it does, and the
+LLM prefixes `[WAIT:Nm]`
 (parsed with the other turn signals) to set how long the next silence stays
 protected, clamped and held by `PacingController.setCheckinInterval`. The
 default wait is biased by the guidance slider (`waitBiasFragment` /
@@ -31,12 +37,22 @@ so high guidance means short waits. The default only seeds
 the model's `[WAIT]`s: the model scales its own off it and usually sets a
 longer one when it passes.
 
-Two guards on the smart path (`views/session.ts`):
+Two guards (`views/session.ts`):
 
 - After `SMART_CHECKIN_MAX_PASSES` (2) consecutive `[PASS]`es, the next due
-  check-in speaks a canned line instead of giving the model another chance to
-  stay quiet.
-- The streak cap (`SMART_CHECKIN_MAX_STREAK`) remains the walk-away backstop.
+  check-ins are asked with no pass offered (`offerPass`, the same event as
+  fixed timing) until one is spoken.
+- The streak cap (`SMART_CHECKIN_MAX_STREAK`, 4 check-ins asked in one quiet
+  stretch, spoken or not) remains the walk-away backstop, on either timing.
+  Each check-in is a model call, so a fixed interval stops after four too;
+  before every check-in was the model's, canned ones went on until auto-quit.
+
+One check-in comes whatever the setting: while a trouble note is the log's
+last entry, a reply falls due after `TROUBLE_REPLY_AFTER_SEC` (30s) of quiet,
+check-ins off included (`shouldRespond`'s `owedAfterSec`; the check-in poll
+runs in every session for it). It asks for an ordinary reply, not a check-in
+line, and a timer notice waits for it: [stepping-out.md](stepping-out.md),
+rule 5. Nothing about the ordinary interval changes.
 
 A pass leaves no trace in the conversation, so the event turn is all the model
 knows about the stretch, and it has to be true. A pass restarts the wait but not
@@ -58,8 +74,8 @@ meditator who simply trailed off gets one pass and then a short line.
 
 A `checkinPaceSlider` mode (felt sense) has its own toggle and pace slider in
 the setup panel (`SessionSetup.feltSenseCheckins`, default on). `views/session.ts`
-derives timing from those (`smart` / `none`) and forces content to `smart`,
-ignoring the app-level `checkinTiming` / `checkinContent`. The pace
+derives timing from those (`smart` / `none`), ignoring the app-level
+`checkinTiming`. The pace
 (`SessionSetup.feltSensePace`, 1 to 5 like the guidance level) also stands in
 for directiveness in those modes, since the guidance slider is hidden.
 
@@ -69,8 +85,11 @@ for directiveness in those modes, since the guidance slider is hidden.
 countdown is UI; what makes it a *meditation* timer is that the facilitator
 speaks it naturally.
 
-Two synthetic `[Timer: …]` event turns go through the smart-check-in path (event turn
-→ one short reply → canned fallback):
+Two synthetic `[Timer: …]` event turns go through the check-in path (event
+turn → one short reply), except that an unusable reply or a failed request
+speaks a canned line of their own (`TIMER_APPROACH_FALLBACKS`,
+`TIMER_COMPLETION_FALLBACKS`, and `TIMER_CLOSE_FALLBACKS` when the timer ends
+the session):
 
 - **Approach notice.** Its lead (`timerApproachLeadSec`) scales with the sit
   and with the running average turn length (at least 1.3 turns, at most a
@@ -85,7 +104,8 @@ hold back afterwards (`restoreHoldAfterNotice`), since silence mode must not be
 able to suppress the timer. In a hold the approach notice can still `[PASS]`;
 the completion notice always speaks.
 
-Both wait for a turn boundary rather than barging in. Pacing only sees finished
+Both wait for a turn boundary rather than barging in, and for the reply a
+trouble note still waits for (above). Pacing only sees finished
 turns, so a check-in or notice also holds while the recognizer reports the
 meditator mid-turn (`SttEngine.userSpeechActive`: live speech on the PCM
 engines, local Whisper and aloud cloud; unsubmitted text on Web Speech and the
@@ -110,6 +130,9 @@ Settings: `sessionClockMode`, `sessionTimerMin`, `showSessionClock`,
 `endSessionOnTimer`. Hiding the readout never disarms the timer, and
 `endSessionOnTimer` (default off) ends the sit only *after* the closing word
 has been spoken.
+
+The embers follow the countdown too, going out over its last two minutes:
+[style.md](style.md#embers), `emberEbbShare`.
 
 ## First sit
 

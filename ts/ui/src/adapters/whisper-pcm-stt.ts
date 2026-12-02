@@ -107,6 +107,14 @@ const KEEP_MIC_CAP_MS = 60_000;
 // canceller up, and words said then are lost. Live room tone measured 7e-5 and
 // up on a MacBook (saved clips, 2026-11-18).
 const SILENT_FRAME_RMS = 1e-5;
+// A turn whose loudest speech frame is under this is not sent. Silero's flag
+// comes up a frame late, so a faint blip (a breath at 0.008) can leave the
+// empty frame after it as the turn's only speech; the transcriber then gets
+// near-silence and may write a word for it ("Okay.", "Yep."), answered aloud
+// in a silence. Not a loudness floor, and not to be raised into one: the same
+// lag makes the peak under-read anything short (a hummed "Mm." logged 0.003,
+// a one-frame "Yes." 0.014). meditation-pal-gxk8.
+const EMPTY_TURN_PEAK = 5e-4;
 // The longest a capture opened cold counts as settling (coldOpening), from
 // asking for it. The built-in mic sent silence for about 2s after one; a
 // Bluetooth headset first brings its call link up, which takes 1 to 3s.
@@ -1748,7 +1756,8 @@ export class WhisperPcmSttEngine implements SttEngine {
                         silence >= specAfterMs &&
                         !this.specInFlight &&
                         this.lastSpeechMs !== lastSpecSpeechMs &&
-                        specPasses < MAX_SPECULATIVE_PASSES
+                        specPasses < MAX_SPECULATIVE_PASSES &&
+                        this.peakEnergy >= EMPTY_TURN_PEAK
                     ) {
                         this.specInFlight = true;
                         specPasses += 1;
@@ -1810,6 +1819,10 @@ export class WhisperPcmSttEngine implements SttEngine {
                     return; // user explicitly stopped before end-of-speech
                 }
                 if (!this.speechStarted) return;
+                if (this.peakEnergy < EMPTY_TURN_PEAK) {
+                    diag(`[vad] empty turn not sent: peak=${this.peakEnergy.toFixed(4)}`);
+                    return;
+                }
 
                 const speechDuration = this.lastSpeechMs - this.speechStartMs;
                 const minSpeechMs = this.startedWhileTtsActive

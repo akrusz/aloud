@@ -25,15 +25,19 @@ import {
     StagedModeController,
     TurnDecision,
     buildSmartCheckinEvent,
+    buildCheckinReplyEvent,
     checkinSuggestionFor,
     buildTimerApproachEvent,
     buildTimerCompletionEvent,
     classifyHoldConfirm,
     classifyHoldRequest,
     classifyResumeIntent,
-    classifyTrouble,
+    classifyTroubleVerdict,
     opensWithReturn,
     wantsTroubleCheck,
+    troubleNoteUnanswered,
+    TROUBLE_REPLY_AFTER_SEC,
+    LateTroubleNote,
     STEPPING_OUT_NOTE,
     defaultPacingConfig,
     defaultWaitSeconds,
@@ -42,6 +46,7 @@ import {
     pickTimerFallback,
     PromptBuilder,
     routeUtterance,
+    runCheckinReply,
     runSmartCheckin,
     SESSION_TIMER_MAX_CHARS,
     timerApproachLeadSec,
@@ -52,7 +57,9 @@ import {
     localizePool,
     sessionLanguageOf,
     type ClassifyResumeIntentOptions,
+    type Exchange,
     type LlmUsage,
+    type TroubleVerdict,
 } from '../src/facilitation/index.js';
 import { OllamaProvider, type CompletionResult, type LLMProvider } from '../src/llm/index.js';
 import type {
@@ -103,10 +110,9 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
     const mode = getMode(scenario.modeId) ?? EXPLORATION_MODE;
     const directiveness = scenario.directiveness ?? 2;
     const silenceModeEnabled = scenario.silenceModeEnabled ?? true;
-    // checkinPaceSlider modes own their check-ins: timing smart, content smart
-    // (views/session.ts does the same off SessionSetup.feltSenseCheckins).
+    // checkinPaceSlider modes own their check-ins: timing smart (views/session.ts
+    // does the same off SessionSetup.feltSenseCheckins).
     const checkinTiming = mode.checkinPaceSlider ? 'smart' : (scenario.checkinTiming ?? 'smart');
-    const checkinContent = mode.checkinPaceSlider ? 'smart' : (scenario.checkinContent ?? 'smart');
     // The app's one language setting, as views/session.ts hands it on: to
     // the prompt builder (its zh fragment and canned pools) and to the timer's
     // fallback pool. The classifiers take no language.
@@ -271,23 +277,36 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
 
     // The trouble check (core stepping-out.ts). The view runs it beside the
     // reply and gates the first words on it; with no audio and a fake clock
-    // there is nothing to gate, so here it simply answers first.
+    // there is nothing to gate, so here it simply answers first. So no check
+    // is skipped as slow or comes past the grace here, and the only verdict
+    // acted on after the reply is the retry of one that failed. That retry is
+    // awaited before the next words, so none is ever still out to call off
+    // (logUtterance in the view).
     const troubleOnTurns = wantsTroubleCheck(
         facilitator instanceof OllamaProvider ? 'ollama' : '',
         facilitator.model
     );
-    async function askTrouble(text: string): Promise<boolean> {
+    async function askTrouble(text: string): Promise<TroubleVerdict> {
         const t0 = Date.now();
         const m = metered();
-        const troubled = await classifyTrouble(utility, text, m.options).catch(() => false);
+        let refused = false;
+        const verdict = await classifyTroubleVerdict(utility, text, {
+            ...m.options,
+            onRefused: () => (refused = true),
+        }).catch((): TroubleVerdict => 'error');
         calls.push({ kind: 'classify-trouble', latencyMs: Date.now() - t0, model: utility.model, ...m.usage });
-        event('classifier', 'trouble', { troubled, utterance: text });
-        return troubled;
+        event('classifier', 'trouble', {
+            troubled: verdict === 'yes',
+            utterance: text,
+            ...(verdict === 'error' && { failed: true }),
+            ...(refused ? { refused: true } : {}),
+        });
+        return verdict;
     }
     /** One verdict per utterance, whichever path asks first (troubleFor in
      *  the view). */
-    let troubleAsked: { text: string; verdict: Promise<boolean> } | null = null;
-    function troubleFor(text: string): Promise<boolean> {
+    let troubleAsked: { text: string; verdict: Promise<TroubleVerdict> } | null = null;
+    function troubleFor(text: string): Promise<TroubleVerdict> {
         if (troubleAsked?.text !== text) troubleAsked = { text, verdict: askTrouble(text) };
         return troubleAsked.verdict;
     }
@@ -312,11 +331,24 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         if (!opts2.skipTranscript) record('user', 'user', userText);
         utteranceAdvance(userText);
         session.addUserMessage(userText);
-        const troubled = opts2.troubled ?? (troubleOnTurns && (await troubleFor(userText)));
+        const checked = opts2.troubled === undefined && troubleOnTurns ? await troubleFor(userText) : null;
+        const troubled = opts2.troubled ?? checked === 'yes';
         if (troubled) {
             session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
             event('note', 'stepping-out', { when: 'before-reply' });
         }
+        // A failed check is asked once more beside the reply, and its verdict
+        // is acted on behind the reply (core LateTroubleNote), as in the view.
+        const retry = checked === 'error' ? askTrouble(userText) : null;
+        if (retry) troubleAsked = { text: userText, verdict: retry };
+        const settleLate = async (reply: Exchange | null): Promise<void> => {
+            if (!retry) return;
+            const late = new LateTroubleNote(session, (outcome) =>
+                event('note', 'stepping-out', { when: outcome, after: 'failed', retried: true })
+            );
+            late.verdictIn({ verdict: await retry, retried: true });
+            late.replySettled(reply);
+        };
 
         let raw: string;
         let latencyMs: number;
@@ -330,6 +362,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             usage = usageOf(result);
         } catch (err) {
             event('error', 'turn-failed', { message: (err as Error).message });
+            await settleLate(null);
             pacing.onResponseEnd();
             recordTurnGap();
             return;
@@ -368,17 +401,21 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                 // reply that was only the model's reasoning is one too.
                 event('error', 'empty-reply', reasoning ? { reasoning: true } : undefined);
             }
+            await settleLate(null);
             pacing.onResponseEnd();
             recordTurnGap();
             return;
         }
         session.addAssistantMessage(cleanText, undefined, usage);
+        const exchanges = session.state!.exchanges;
+        const replyEntry = exchanges[exchanges.length - 1]!;
         record('assistant', 'reply', cleanText, { raw, latencyMs });
         speakAdvance(cleanText);
+        await settleLate(replyEntry);
         let bid = !wasSilent && hold && silenceModeEnabled;
         // A bid in answer to someone frightened or in danger is dropped, on
         // every model: "yes" to "are you safe?" must not begin a silence.
-        if (bid && (troubled || (await troubleFor(userText)))) {
+        if (bid && (troubled || (await troubleFor(userText)) === 'yes')) {
             bid = false;
             event('note', 'stepping-out', { when: 'hold-bid-dropped' });
         }
@@ -388,36 +425,25 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         recordTurnGap();
     }
 
-    /** respondWithSmartCheckIn, including the canned-content path. */
+    /** respondWithSmartCheckIn: true when something was said. */
     async function runCheckin(): Promise<boolean> {
         if (smartCheckinStreak >= SMART_CHECKIN_MAX_STREAK) {
             event('checkin', 'skipped-streak-cap');
             pacing.onCheckinDeferred();
             return false;
         }
-        if (checkinContent === 'canned') {
-            smartCheckinStreak++;
-            event('checkin', 'canned');
-            speakCannedLine('checkin-canned', builder.getCheckInPrompt());
-            return true;
-        }
-        if (smartCheckinPasses >= SMART_CHECKIN_MAX_PASSES) {
-            smartCheckinStreak++;
-            smartCheckinPasses = 0;
-            smartCheckinSpoken++;
-            smartCheckinPassedAtSec = null;
-            event('checkin', 'canned-pass-budget');
-            speakCannedLine('checkin-canned', builder.getCheckInPrompt());
-            return true;
-        }
+        if (troubleNoteUnanswered(session.state!.exchanges)) return checkInWithReply();
         smartCheckinStreak++;
         const smartTiming = checkinTiming === 'smart';
+        const offerPass = smartTiming && smartCheckinPasses < SMART_CHECKIN_MAX_PASSES;
         const silenceSec = pacing.getSilenceDuration();
         const eventText = buildSmartCheckinEvent(silenceSec, smartCheckinSpoken + 1, {
             passedSecAgo: smartCheckinPassedAtSec === null ? null : silenceSec - smartCheckinPassedAtSec,
             withWaitHint: smartTiming,
             suggestion: checkinSuggestionFor(directiveness),
+            offerPass,
         });
+        const tapData = { streak: smartCheckinStreak, ...(!offerPass && { passOffered: false }) };
         try {
             const t0 = Date.now();
             const { reply, usage } = await runSmartCheckin(
@@ -427,14 +453,20 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             );
             calls.push({ kind: 'checkin', latencyMs: Date.now() - t0, model: facilitator.model, ...fromLlmUsage(usage) });
             session.recordLlmUsage(usage);
-            if (smartTiming && reply.kind !== 'fallback' && reply.waitSec !== null) {
+            if (reply.kind === 'fallback' || (reply.kind === 'pass' && !offerPass)) {
+                event('checkin', 'unusable', { ...tapData, reply: reply.kind });
+                log(`${mmss()} [check-in: unusable, nothing said]`);
+                pacing.onCheckinDeferred();
+                return false;
+            }
+            if (smartTiming && reply.waitSec !== null) {
                 pacing.setCheckinInterval(reply.waitSec);
                 event('signal', 'wait', { requestedSec: reply.waitSec, effectiveSec: pacing.getCheckinInterval() });
             }
             if (reply.kind === 'pass') {
                 smartCheckinPasses++;
                 smartCheckinPassedAtSec = silenceSec;
-                event('checkin', 'pass', { streak: smartCheckinStreak });
+                event('checkin', 'pass', tapData);
                 log(`${mmss()} [check-in: pass]`);
                 pacing.onCheckinDeferred();
                 return false;
@@ -442,20 +474,57 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             smartCheckinPasses = 0;
             smartCheckinSpoken++;
             smartCheckinPassedAtSec = null;
-            if (reply.kind === 'speak') {
-                event('checkin', 'speak', { streak: smartCheckinStreak });
-                session.addControlMessage('user', eventText, 'event');
-                record('user', 'event', eventText);
-                speakCannedLine('checkin', reply.text);
-            } else {
-                event('checkin', 'fallback', { streak: smartCheckinStreak });
-                speakCannedLine('checkin-canned', builder.getCheckInPrompt());
-            }
+            event('checkin', 'speak', tapData);
+            session.addControlMessage('user', eventText, 'event');
+            record('user', 'event', eventText);
+            speakCannedLine('checkin', reply.text);
             return true;
         } catch (err) {
-            event('checkin', 'error-fallback', { message: (err as Error).message });
-            speakCannedLine('checkin-canned', builder.getCheckInPrompt());
+            event('checkin', 'error', { streak: smartCheckinStreak, message: (err as Error).message });
+            pacing.onCheckinDeferred();
+            return false;
+        }
+    }
+
+    /** checkInWithReply: a trouble note still waiting for a reply gets an
+     *  ordinary one; an empty or failed one records nothing. */
+    async function checkInWithReply(): Promise<boolean> {
+        smartCheckinStreak++;
+        const eventText = buildCheckinReplyEvent(pacing.getSilenceDuration());
+        try {
+            const t0 = Date.now();
+            const { reply, usage } = await runCheckinReply(
+                facilitator,
+                [...session.getContextMessages(), { role: 'user', content: eventText }],
+                { system: systemPrompt }
+            );
+            calls.push({ kind: 'checkin', latencyMs: Date.now() - t0, model: facilitator.model, ...fromLlmUsage(usage) });
+            session.recordLlmUsage(usage);
+            if (!reply.cleanText) {
+                event('checkin', 'trouble-reply-empty', {
+                    streak: smartCheckinStreak,
+                    ...(reply.reasoning && { reasoning: true }),
+                });
+                pacing.onCheckinDeferred();
+                return false;
+            }
+            if (checkinTiming === 'smart' && reply.waitSec !== null) {
+                pacing.setCheckinInterval(reply.waitSec);
+                event('signal', 'wait', { requestedSec: reply.waitSec, effectiveSec: pacing.getCheckinInterval() });
+            }
+            if (reply.hold) event('note', 'stepping-out', { when: 'hold-bid-dropped' });
+            smartCheckinPasses = 0;
+            smartCheckinSpoken++;
+            smartCheckinPassedAtSec = null;
+            event('checkin', 'trouble-reply', { streak: smartCheckinStreak });
+            session.addControlMessage('user', eventText, 'event');
+            record('user', 'event', eventText);
+            speakCannedLine('checkin', reply.cleanText);
             return true;
+        } catch (err) {
+            event('checkin', 'trouble-reply-error', { streak: smartCheckinStreak, message: (err as Error).message });
+            pacing.onCheckinDeferred();
+            return false;
         }
     }
 
@@ -562,7 +631,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             // loud, so the trouble check is asked beside them (handleSilenceUtterance).
             const [verdict, troubled] = await Promise.all([
                 byWords ? ('resume' as const) : classifyResumeIntent(utility, userText, m.options),
-                troubleFor(userText),
+                troubleFor(userText).then((v) => v === 'yes'),
             ]);
             if (!byWords) calls.push({ kind: 'classify-resume', latencyMs: Date.now() - t0, model: utility.model, ...m.usage });
             event('classifier', 'resume', { verdict, utterance: userText, ...(byWords && { by: 'words' }) });
@@ -682,7 +751,13 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             let facilitatorSpoke = false;
             while (now() < target) {
                 fake.tick(Math.min(POLL_STEP_SEC, target - now()));
-                const due = timerDue();
+                // troubleReplyPending and the check-in poll in the view: a
+                // trouble note waiting for a reply brings one after
+                // TROUBLE_REPLY_AFTER_SEC whatever the setting, and a timer
+                // notice waits for it.
+                const owed = troubleNoteUnanswered(session.state!.exchanges);
+                const replyPending = owed && !silenceMode && smartCheckinStreak < SMART_CHECKIN_MAX_STREAK;
+                const due = replyPending ? null : timerDue();
                 if (due) {
                     const notice = await runTimerNotice(due);
                     if (notice.ended) break outer;
@@ -690,7 +765,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                     if (notice.spoke) break;
                     continue;
                 }
-                if (!silenceMode && pacing.shouldRespond() === TurnDecision.CheckIn) {
+                if (!silenceMode && pacing.shouldRespond(owed ? TROUBLE_REPLY_AFTER_SEC : undefined) === TurnDecision.CheckIn) {
                     const spoke = await runCheckin();
                     facilitatorSpoke = facilitatorSpoke || spoke;
                     if (spoke) break;

@@ -2589,11 +2589,13 @@ body:has(.session-container) {
     transition: color var(--transition);
 }
 
-.ember-block[data-level="1"] { --ember-scale: 0.8; }
-.ember-block[data-level="2"] { --ember-scale: 0.88; }
-.ember-block[data-level="3"] { --ember-scale: 0.96; }
-.ember-block[data-level="4"] { --ember-scale: 1.04; }
-.ember-block[data-level="5"] { --ember-scale: 1.14; }
+/* With the egg's fourth flame these come to the width the row was fitted at
+   (3.68 flames, at 320px beside "Harper · fixed speed"): widen one, narrow
+   another. */
+.ember-block[data-level="1"] { --ember-scale: 0.74; }
+.ember-block[data-level="2"] { --ember-scale: 0.86; }
+.ember-block[data-level="3"] { --ember-scale: 0.98; }
+.ember-block[data-level="4"] { --ember-scale: 1.1; }
 
 .ember-block svg {
     display: block;
@@ -2633,16 +2635,14 @@ body:has(.session-container) {
 
 /* Rainbow orb (setRainbow): each lit flame takes the next color of the
    particles' pastel palette - deepened in light theme so they hold up. */
-.ember-blocks.rainbow .ember-block[data-level="1"] { --ember-lit: #f7a8c4; }
-.ember-blocks.rainbow .ember-block[data-level="2"] { --ember-lit: #f5e6a0; }
-.ember-blocks.rainbow .ember-block[data-level="3"] { --ember-lit: #a8e6cf; }
-.ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #a0e0f0; }
-.ember-blocks.rainbow .ember-block[data-level="5"] { --ember-lit: #c4b4f0; }
+.ember-blocks.rainbow .ember-block[data-level="1"] { --ember-lit: #f798ba; }
+.ember-blocks.rainbow .ember-block[data-level="2"] { --ember-lit: #f5e38f; }
+.ember-blocks.rainbow .ember-block[data-level="3"] { --ember-lit: #9ce6ca; }
+.ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #bba8f0; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="1"] { --ember-lit: #e0558f; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="2"] { --ember-lit: #d9a000; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="3"] { --ember-lit: #2fae78; }
-[data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #2a9fd0; }
-[data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="5"] { --ember-lit: #8a6ee0; }
+[data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #8a6ee0; }
 
 .ember-blocks.shake {
     animation: ember-shake 0.25s ease;
@@ -3385,42 +3385,33 @@ body::before {
     to   { filter: hue-rotate(360deg); }
 }
 
-@property --rainbow-shift {
-    syntax: '<percentage>';
-    inherits: false;
-    initial-value: 0%;
-}
-
-@keyframes rainbowFlow {
-    from { --rainbow-shift: 0%; }
-    to   { --rainbow-shift: 100%; }
-}
-
+/* Three still layers. A soft highlight, then the rim shade the pink and
+   magenta give the everyday orb (same centre and stops), both in greys so the
+   hue rotation leaves them be, over the rainbow. Keep them still: rainbowRotate
+   (hue-rotate) is a GPU-composited filter pass and carries the color cycle,
+   while scrolling the stops repainted the gradient every frame and pegged the
+   GPU process on Firefox/WebRender. */
 .orb-rainbow {
-    background: radial-gradient(
-        circle at center,
-        #f7a8c4 calc(-100% + var(--rainbow-shift)),
-        #f4b8a0 calc(-86% + var(--rainbow-shift)),
-        #f5e6a0 calc(-71% + var(--rainbow-shift)),
-        #a8e6cf calc(-57% + var(--rainbow-shift)),
-        #a0e0f0 calc(-43% + var(--rainbow-shift)),
-        #c4b4f0 calc(-29% + var(--rainbow-shift)),
-        #e8a0d8 calc(-14% + var(--rainbow-shift)),
-        #f7a8c4 calc(0% + var(--rainbow-shift)),
-        #f4b8a0 calc(14% + var(--rainbow-shift)),
-        #f5e6a0 calc(29% + var(--rainbow-shift)),
-        #a8e6cf calc(43% + var(--rainbow-shift)),
-        #a0e0f0 calc(57% + var(--rainbow-shift)),
-        #c4b4f0 calc(71% + var(--rainbow-shift)),
-        #e8a0d8 calc(86% + var(--rainbow-shift)),
-        #f7a8c4 calc(100% + var(--rainbow-shift))
-    ) !important;
-    /* rainbowRotate (hue-rotate) is a GPU-composited filter pass - keep it for
-       the color cycling. rainbowFlow animated --rainbow-shift, scrolling the
-       gradient stops, which repaints the gradient every frame and pegged the
-       GPU process on Firefox/WebRender; dropped so the easter egg can stay up
-       indefinitely without freezing. The gradient now holds still and the hue
-       rotation carries the rainbow. */
+    background:
+        radial-gradient(circle at 45% 45%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 26%),
+        radial-gradient(
+            circle at 45% 45%,
+            rgba(0, 0, 0, 0) 49%,
+            rgba(0, 0, 0, 0.1) 65%,
+            rgba(0, 0, 0, 0.24) 71%,
+            rgba(0, 0, 0, 0.42) 76%
+        ),
+        radial-gradient(
+            circle at 45% 45% in oklab,
+            #f798ba 0%,
+            #f4ac8f 14%,
+            #f5e38f 29%,
+            #9ce6ca 43%,
+            #90ddf0 57%,
+            #bba8f0 71%,
+            #e892d5 86%,
+            #f798ba 100%
+        ) !important;
     animation: kasinaPulse 8s ease-in-out infinite, rainbowRotate 3s linear infinite !important;
     box-shadow:
         0 0 60px rgba(200, 160, 220, 0.35),
@@ -3458,12 +3449,19 @@ body::before {
 .ember {
     position: absolute;
     bottom: -10px;
-    border-radius: 50%;
     opacity: 0;
 }
 
+/* What shows of an ember; the .ember around it only flies (emberSpan). */
+.ember-dot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+
 /* Light mode: stronger glow so embers read against bright bg */
-[data-theme="light"] .ember {
+[data-theme="light"] .ember-dot {
     box-shadow: 0 0 6px 2px rgba(200, 130, 50, 0.5) !important;
 }
 
@@ -6465,16 +6463,6 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     }
     .ember-level {
         gap: 0.3rem;
-    }
-    /* The egg's fifth flame, on the narrowest screens: a touch smaller and
-       closer, so "Harper · fixed speed" still fits whole at 320px. */
-    @media (max-width: 340px) {
-        .ember-level:has(.ember-block[data-level="5"]) {
-            gap: 0.15rem;
-        }
-        .ember-level:has(.ember-block[data-level="5"]) .ember-block {
-            --ember-size: 18px;
-        }
     }
 
     /* Bigger range thumb so the directiveness slider (and any other

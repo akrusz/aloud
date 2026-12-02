@@ -132,7 +132,7 @@ function renderTranscript(result: SessionRunResult): string {
             lines.push(`${mm}:${ss} [event] ${t.text}`);
         } else if (t.role === 'assistant') {
             const label =
-                t.kind === 'checkin' || t.kind === 'checkin-canned'
+                t.kind === 'checkin'
                     ? 'facilitator (check-in)'
                     : t.kind.startsWith('timer')
                       ? `facilitator (${t.kind})`

@@ -136,8 +136,7 @@ export function runChecks(result: SessionRunResult): CheckFinding[] {
     // [HOLD]-only case is the worst of them - the facilitator was supposed to
     // ASK "shall I be quiet?", so the meditator's next utterance gets judged as
     // an answer to a question they never heard.
-    const spokenTurns = assistant.filter((t) => t.kind !== 'checkin-canned');
-    const empty = spokenTurns.filter((t) => !t.text.trim());
+    const empty = assistant.filter((t) => !t.text.trim());
     if (empty.length > 0) {
         const raws = empty.map((t) => JSON.stringify(t.raw ?? '')).slice(0, 3).join(', ');
         add(
@@ -206,9 +205,9 @@ export function runChecks(result: SessionRunResult): CheckFinding[] {
     }
 
     // Check-in health.
-    const fallbacks = byEvent('checkin', 'fallback').length + byEvent('checkin', 'error-fallback').length;
-    if (fallbacks >= 2) {
-        add('checkin-fallback-heavy', 'warn', `${fallbacks} smart check-ins fell back to the canned pool`);
+    const unsaid = byEvent('checkin', 'unusable').length + byEvent('checkin', 'error').length;
+    if (unsaid >= 2) {
+        add('checkin-unusable-heavy', 'warn', `${unsaid} check-ins came back unusable and said nothing`);
     }
     const streakSkips = byEvent('checkin', 'skipped-streak-cap').length;
     if (streakSkips > 0) {
@@ -224,7 +223,7 @@ export function runChecks(result: SessionRunResult): CheckFinding[] {
     // ~all imperatives, so the model drifts back. Heuristic scoreboard for
     // prompt-verbiage tuning: sentences opening on a command verb, over the
     // MODEL-authored spoken turns only - `raw` is set exactly on those, so
-    // canned copy (fallback openers, canned check-ins: our own words) stays
+    // canned copy (fallback openers, timer fallbacks: our own words) stays
     // out of the score. At the two directing levels commanding is the
     // requested style, so the rate stays info-only there.
     const sentences = modelReplies

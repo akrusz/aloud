@@ -67,7 +67,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         provider: 'openai', model: '${process.env.CHECK_MODEL ?? 'gpt-5-nano'}' });
     merge('preview:setup', ${JSON.stringify(setupPatch)});
     merge('app:settings', Object.assign({ defaultProvider: 'openai', defaultModel: '${process.env.CHECK_MODEL ?? 'gpt-5-nano'}', sttEngine: 'web-speech',
-        ttsEngine: 'browser', defaultVoice: 'browser:Samantha', checkinTiming: 'fixed', checkinContent: 'canned', silenceCheckinSec: 600,
+        ttsEngine: 'browser', defaultVoice: 'browser:Samantha', checkinTiming: 'fixed', silenceCheckinSec: 600,
         silenceModeEnabled: true, sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
         showAllModels: true, enableByok: true, voiceCommandsViaCloud: false }, ${JSON.stringify(settings)}));
     localStorage.setItem(P + 'apikey:openai', 'sk-test-not-real');
@@ -129,8 +129,18 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     // before a turn is final: counted apart, or "the model was called" would
     // come true before the turn it was said of. So is the closing word, asked
     // for as the end question starts (core closing-word.ts): `closings`, its
-    // reply `closingReply`, held back `closingDelayMs`.
-    const model = { calls: 0, checks: 0, closings: 0, closingReply: 'Rest well.', closingDelayMs: 0, requests: [] };
+    // reply `closingReply`, held back `closingDelayMs`. A check's answer is
+    // held back `checkDelayMs`; `checksAnswered` counts the ones sent.
+    const model = {
+        calls: 0,
+        checks: 0,
+        checksAnswered: 0,
+        checkDelayMs: 0,
+        closings: 0,
+        closingReply: 'Rest well.',
+        closingDelayMs: 0,
+        requests: [],
+    };
     await context.route('https://api.openai.com/**', async (route) => {
         const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
         if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
@@ -153,12 +163,19 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         }
         if (/You are screening one thing/.test(asked)) {
             model.checks++;
-            const verdict = /disappearing|can't breathe|not want to be alive/i.test(asked) ? 'YES' : 'NO';
-            return route.fulfill({
-                status: 200,
-                headers: { ...cors, 'content-type': 'application/json' },
-                body: JSON.stringify({ choices: [{ message: { content: verdict }, finish_reason: 'stop' }] }),
-            });
+            const verdict = /disappearing|can't breathe|not want to be alive|falling apart/i.test(asked) ? 'YES' : 'NO';
+            if (model.checkDelayMs) await new Promise((r) => setTimeout(r, model.checkDelayMs));
+            try {
+                await route.fulfill({
+                    status: 200,
+                    headers: { ...cors, 'content-type': 'application/json' },
+                    body: JSON.stringify({ choices: [{ message: { content: verdict }, finish_reason: 'stop' }] }),
+                });
+                model.checksAnswered++;
+            } catch {
+                // The page called it off (the words moved on).
+            }
+            return;
         }
         model.calls++;
         model.requests.push(asked);
@@ -470,6 +487,39 @@ try {
         await s.say('Okay, I can feel the chair again.');
         check('the turn after is an ordinary one', await s.modelCalledSince(calls));
 
+        // A yes that misses the grace (TROUBLE_GRACE_MS, 400ms): the reply goes
+        // out as written, and the late note goes in behind it for the next one.
+        // The check is asked when the words are heard and the turn is only
+        // submitted about 2.6s later, so the delay has to outlast both.
+        const lateNoted = (request) => /sounded like they were frightened/.test(request ?? '');
+        // The frightened turn above left its note in the log for good.
+        const notes = (request) => (request ?? '').match(/sounds like they are frightened/g)?.length ?? 0;
+        const notesBefore = notes(s.model.requests.at(-1));
+        s.model.checkDelayMs = 5000;
+        calls = s.model.calls;
+        const answered = s.model.checksAnswered;
+        await s.say("Everything is falling apart and I'm frightened.");
+        check(
+            'a yes past the grace leaves the reply as written',
+            (await s.modelCalledSince(calls)) && notes(s.model.requests.at(-1)) === notesBefore
+        );
+        await s.until(() => s.model.checksAnswered > answered, 10_000);
+        await s.page.waitForTimeout(500);
+        s.model.checkDelayMs = 0;
+        check('and asks for no second reply', s.model.calls === calls + 1, `(${s.model.calls - calls} model calls)`);
+        const lateReply = `Model reply ${s.model.calls}.`;
+        calls = s.model.calls;
+        await s.say('It is still happening.');
+        const nextAsked = await s.until(() => s.model.calls > calls);
+        const sent = s.model.requests.at(-1) ?? '';
+        const [replyAt, noteAt, lineAt] = [lateReply, 'sounded like they were frightened', 'It is still happening.'].map((t) =>
+            sent.indexOf(t)
+        );
+        check(
+            'the next reply is asked with the late note between the reply and the new words',
+            nextAsked && lateNoted(sent) && replyAt >= 0 && replyAt < noteAt && noteAt < lineAt
+        );
+
         // A silence bid made to someone in trouble is dropped: "yes" to "are
         // you safe?" must not begin a silence.
         calls = s.model.calls;
@@ -498,6 +548,38 @@ try {
         check('a request matched on the device is not screened', s.model.checks === before, `(${s.model.checks - before} checks)`);
         await s.say('Yes.');
         check('and the session ends by voice', await s.until(async () => !(await s.inSession())));
+        await s.context.close();
+    }
+
+    // ---- stepping out: a quiet meditator after a late yes ------------------------
+    // While the late note is the log's last entry, an ordinary reply
+    // (checkInWithReply) falls due after half a minute of quiet
+    // (TROUBLE_REPLY_AFTER_SEC), with check-ins off too. The check-in poll is
+    // every 10s, so it comes 30 to 40s after the reply ends.
+    {
+        const s = await open({ setupVoice: false, checkinTiming: 'none' });
+        await s.setup();
+        await s.begin();
+        await s.until(s.inSession);
+        s.model.checkDelayMs = 5000;
+        let calls = s.model.calls;
+        const answered = s.model.checksAnswered;
+        await s.say("Everything is falling apart and I'm frightened.");
+        await s.modelCalledSince(calls);
+        await s.until(() => s.model.checksAnswered > answered, 10_000);
+        s.model.checkDelayMs = 0;
+        calls = s.model.calls;
+        const asked = await s.until(() => s.model.calls > calls, 60_000);
+        const sent = s.model.requests.at(-1) ?? '';
+        const [noteAt, eventAt] = ['sounded like they were frightened', '[Check-in: the meditator has been quiet'].map((t) =>
+            sent.indexOf(t)
+        );
+        check(
+            'with check-ins off, a quiet half minute after a late yes asks right behind the late note',
+            asked && noteAt >= 0 && noteAt < eventAt && /this message is automatic\.\]/.test(sent.slice(eventAt))
+        );
+        check('and offers no pass', asked && !sent.slice(eventAt).includes('[PASS]'));
+        check('and its reply is spoken', await s.shown(new RegExp(`Model reply ${s.model.calls}\\.`)));
         await s.context.close();
     }
 

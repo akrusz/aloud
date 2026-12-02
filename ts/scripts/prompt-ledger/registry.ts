@@ -26,7 +26,7 @@ import {
     FELT_SENSE_SYSTEM_PROMPT,
 } from '../../src/facilitation/felt-sense.js';
 import { StagedModeController } from '../../src/facilitation/modes.js';
-import { buildSmartCheckinEvent } from '../../src/facilitation/smart-checkin.js';
+import { buildCheckinReplyEvent, buildSmartCheckinEvent } from '../../src/facilitation/smart-checkin.js';
 import { buildTimerApproachEvent, buildTimerCompletionEvent } from '../../src/facilitation/session-timer.js';
 import { buildClosingWordEvent } from '../../src/facilitation/closing-word.js';
 import { generateSessionSummary } from '../../src/facilitation/summary.js';
@@ -131,6 +131,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         'WAIT_SIGNAL_FRAGMENT',
         'DIMENSIONS_PREAMBLE',
         'STEPPING_OUT_NOTE',
+        'STEPPING_OUT_LATE_NOTE',
     ] as const) {
         add('session', PROMPTS, `prompts/${name}`, prompts[name]);
     }
@@ -196,7 +197,13 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         buildSmartCheckinEvent(300, 1),
         buildSmartCheckinEvent(600, 2, { suggestion: 'offered', withWaitHint: true, passedSecAgo: 300 }),
         buildSmartCheckinEvent(60, 3, { suggestion: 'expected', passedSecAgo: 120 }),
-        buildSmartCheckinEvent(900, 1, { suggestion: 'expected', passedSecAgo: 60 })
+        buildSmartCheckinEvent(900, 1, { suggestion: 'expected', passedSecAgo: 60 }),
+        buildSmartCheckinEvent(300, 1, { offerPass: false }),
+        buildSmartCheckinEvent(780, 1, { suggestion: 'offered', withWaitHint: true, passedSecAgo: 300, offerPass: false })
+    ));
+    add('session', 'ts/src/facilitation/smart-checkin.ts', 'smart-checkin/buildCheckinReplyEvent', variants(
+        buildCheckinReplyEvent(60),
+        buildCheckinReplyEvent(300)
     ));
     const TIMER = 'ts/src/facilitation/session-timer.ts';
     add('session', TIMER, 'session-timer/approach', variants(buildTimerApproachEvent(180, 30), buildTimerApproachEvent(60, 10, { staged: true })));

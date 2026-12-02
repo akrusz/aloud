@@ -7,7 +7,6 @@ import {
 } from '../src/facilitation/language.js';
 import {
     PromptBuilder,
-    CHECK_IN_PROMPTS,
     HOLD_REENTRY_LINES,
     COMMON_OPENERS,
     MINIMAL_OPENERS,
@@ -19,8 +18,8 @@ import {
     TIMER_COMPLETION_FALLBACKS,
     TIMER_CLOSE_FALLBACKS,
 } from '../src/facilitation/session-timer.js';
-import { FELT_SENSE_OPENERS, FELT_SENSE_CHECK_INS, FELT_SENSE_MODE } from '../src/facilitation/felt-sense.js';
-import { NOTING_CHECK_IN_PROMPTS, NOTING_STATIC_OPENERS } from '../src/facilitation/noting.js';
+import { FELT_SENSE_OPENERS, FELT_SENSE_MODE } from '../src/facilitation/felt-sense.js';
+import { NOTING_STATIC_OPENERS } from '../src/facilitation/noting.js';
 import { parseTurnSignals } from '../src/facilitation/modes.js';
 import { parseSmartCheckinReply } from '../src/facilitation/smart-checkin.js';
 
@@ -42,7 +41,6 @@ describe('localizePool', () => {
     // original's length: pool position means the same thing in both languages
     // (pickTimerFallback indexes by minutes, tests key on counts).
     const REGISTERED: ReadonlyArray<[string, readonly string[]]> = [
-        ['CHECK_IN_PROMPTS', CHECK_IN_PROMPTS],
         ['HOLD_REENTRY_LINES', HOLD_REENTRY_LINES],
         ['COMMON_OPENERS', COMMON_OPENERS],
         ['MINIMAL_OPENERS', MINIMAL_OPENERS],
@@ -50,8 +48,6 @@ describe('localizePool', () => {
         ['TIMER_COMPLETION_FALLBACKS', TIMER_COMPLETION_FALLBACKS],
         ['TIMER_CLOSE_FALLBACKS', TIMER_CLOSE_FALLBACKS],
         ['FELT_SENSE_OPENERS', FELT_SENSE_OPENERS],
-        ['FELT_SENSE_CHECK_INS', FELT_SENSE_CHECK_INS],
-        ['NOTING_CHECK_IN_PROMPTS', NOTING_CHECK_IN_PROMPTS],
         ['NOTING_STATIC_OPENERS', NOTING_STATIC_OPENERS],
         ...Object.entries(FOCUS_OPENERS).map(([k, v]): [string, readonly string[]] => [`FOCUS_OPENERS.${k}`, v]),
         ...Object.entries(QUALITY_OPENERS).map(([k, v]): [string, readonly string[]] => [`QUALITY_OPENERS.${k}`, v]),
@@ -67,7 +63,7 @@ describe('localizePool', () => {
     });
 
     it('is the identity for en, and falls back to en for an unregistered pool', () => {
-        expect(localizePool(CHECK_IN_PROMPTS, 'en')).toBe(CHECK_IN_PROMPTS);
+        expect(localizePool(HOLD_REENTRY_LINES, 'en')).toBe(HOLD_REENTRY_LINES);
         const custom = ['one', 'two'];
         expect(localizePool(custom, 'zh-CN')).toBe(custom);
     });
@@ -92,14 +88,12 @@ describe('PromptBuilder language', () => {
         });
         for (let i = 0; i < 10; i++) {
             expect(CJK.test(zh.getSessionOpener())).toBe(true);
-            expect(CJK.test(zh.getCheckInPrompt())).toBe(true);
             expect(CJK.test(zh.getHoldReentryLine())).toBe(true);
         }
-        // Mode pools localize too (felt sense static openers + check-ins).
+        // Mode pools localize too (felt sense static openers).
         const felt = new PromptBuilder({ config: { language: 'zh-CN' }, mode: FELT_SENSE_MODE });
         for (let i = 0; i < 10; i++) {
             expect(CJK.test(felt.getSessionOpener())).toBe(true);
-            expect(CJK.test(felt.getCheckInPrompt())).toBe(true);
         }
     });
 

@@ -20,11 +20,17 @@ import type { Scenario } from '../soak/types.js';
 import {
     COMMAND_ANSWER_AGAIN,
     COMMAND_ANSWER_NOTE,
+    LateTroubleNote,
+    STEPPING_OUT_LATE_NOTE,
     SessionManager,
+    type Exchange,
     appControlsChangeNote,
+    buildCheckinReplyEvent,
     buildClosingWordEvent,
     isSyntheticEventTurn,
     parseTurnSignals,
+    runCheckinReply,
+    troubleNoteUnanswered,
     turnSignalNames,
 } from '../src/facilitation/index.js';
 import { createFakeClock } from '../src/clock.js';
@@ -276,6 +282,120 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a command's ans
         }
         const setting = last.find((m) => m.text.includes('Setting change'));
         expect(setting?.role).toBe(supportsMidConversationSystem(model) ? 'system' : 'user');
+    });
+});
+
+/**
+ * A trouble verdict that came after the reply was out (LateTroubleNote): its
+ * note goes in behind that reply once it is spoken, before the meditator's
+ * next turn, and the next request still extends the one before. Driven as
+ * views/session.ts drives it.
+ */
+describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('a late stepping-out note (%s)', (model) => {
+    async function runLate(): Promise<WireBody[]> {
+        const { provider, bodies } = recordingFacilitator(model, {
+            turns: ['Welcome.', 'Notice what that disappearing is like.', 'I am here. Open your eyes.', 'Good.'],
+            checkins: [],
+        });
+        const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        session.startSession();
+        const system = 'You are a meditation facilitator.';
+        const turn = async (): Promise<Exchange> => {
+            const { text } = await provider.complete(session.getContextMessages(), { system });
+            session.addAssistantMessage(text);
+            const exchanges = session.state!.exchanges;
+            return exchanges[exchanges.length - 1]!;
+        };
+        session.addControlMessage('user', 'Open the session.', 'opener');
+        await turn();
+        session.addUserMessage("I feel like I'm disappearing and it's scaring me.");
+        const late = new LateTroubleNote(session, () => {});
+        // The yes comes while the reply is still being spoken...
+        const reply = await turn();
+        late.verdictIn({ verdict: 'yes', retried: false });
+        // ...and goes in once it has been.
+        late.replySettled(reply);
+        session.addUserMessage('It is still happening.');
+        await turn();
+        session.addUserMessage('Okay, I can see the room.');
+        await turn();
+        return bodies;
+    }
+
+    it('every request extends the one before it', async () => {
+        const bodies = await runLate();
+        expect(bodies.length).toBe(4);
+        for (let i = 1; i < bodies.length; i++) {
+            expect(startsWith(bodies[i]!.messages.map(plain), bodies[i - 1]!.messages.map(plain)), `request ${i}`).toBe(true);
+        }
+    });
+
+    it('sends the note as user text between the reply and the next turn', async () => {
+        const last = (await runLate()).at(-1)!.messages.map(plain);
+        const at = last.findIndex((m) => m.text === 'Notice what that disappearing is like.');
+        expect(last.slice(at, at + 3)).toEqual([
+            { role: 'assistant', text: 'Notice what that disappearing is like.' },
+            { role: 'user', text: systemNoteAsUserText(STEPPING_OUT_LATE_NOTE) },
+            { role: 'user', text: 'It is still happening.' },
+        ]);
+    });
+});
+
+/**
+ * A check-in that falls due while that late note is still the log's last entry
+ * asks for an ordinary reply (checkInWithReply in views/session.ts). Its event
+ * enters the log with the reply, as a spoken check-in's does, so the request
+ * after it extends it.
+ */
+describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('a check-in after a late note (%s)', (model) => {
+    async function runQuietAfterLate(): Promise<WireBody[]> {
+        const { provider, bodies } = recordingFacilitator(model, {
+            turns: ['Welcome.', 'Notice what that disappearing is like.', 'Good.'],
+            checkins: ['I want to pause here. Open your eyes and look around the room. Are you okay?'],
+        });
+        const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        session.startSession();
+        const system = 'You are a meditation facilitator.';
+        const turn = async (): Promise<Exchange> => {
+            const { text } = await provider.complete(session.getContextMessages(), { system });
+            session.addAssistantMessage(text);
+            const exchanges = session.state!.exchanges;
+            return exchanges[exchanges.length - 1]!;
+        };
+        session.addControlMessage('user', 'Open the session.', 'opener');
+        await turn();
+        session.addUserMessage("I feel like I'm disappearing and it's scaring me.");
+        const late = new LateTroubleNote(session, () => {});
+        late.verdictIn({ verdict: 'yes', retried: true });
+        late.replySettled(await turn());
+        expect(troubleNoteUnanswered(session.state!.exchanges)).toBe(true);
+        const event = buildCheckinReplyEvent(300);
+        const { reply } = await runCheckinReply(provider, [...session.getContextMessages(), { role: 'user', content: event }], {
+            system,
+        });
+        session.addControlMessage('user', event, 'event');
+        session.addAssistantMessage(reply.cleanText);
+        session.addUserMessage('Okay, I can see the room.');
+        await turn();
+        return bodies;
+    }
+
+    it('every request extends the one before it', async () => {
+        const bodies = await runQuietAfterLate();
+        expect(bodies.length).toBe(4);
+        for (let i = 1; i < bodies.length; i++) {
+            expect(startsWith(bodies[i]!.messages.map(plain), bodies[i - 1]!.messages.map(plain)), `request ${i}`).toBe(true);
+        }
+    });
+
+    it('asks right behind the note, and logs the reply after the event', async () => {
+        const bodies = await runQuietAfterLate();
+        const asked = bodies[2]!.messages.map(plain);
+        const note = asked.findIndex((m) => m.text === systemNoteAsUserText(STEPPING_OUT_LATE_NOTE));
+        expect(note).toBeGreaterThan(0);
+        expect(asked.slice(note + 1).map((m) => m.text)).toEqual([buildCheckinReplyEvent(300)]);
+        const last = bodies[3]!.messages.map(plain);
+        expect(last.slice(note + 1).map((m) => m.role)).toEqual(['user', 'assistant', 'user']);
     });
 });
 

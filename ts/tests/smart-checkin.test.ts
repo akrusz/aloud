@@ -1,16 +1,19 @@
 import { describe, it, expect } from 'vitest';
 
 import {
+    buildCheckinReplyEvent,
     buildSmartCheckinEvent,
     checkinSuggestionFor,
     isSmartCheckinEvent,
     parseSmartCheckinReply,
+    runCheckinReply,
     runSmartCheckin,
     PASS_PREFIX,
     SMART_CHECKIN_EVENT_PREFIX,
     SMART_CHECKIN_MAX_CHARS,
     SMART_CHECKIN_MAX_TOKENS,
 } from '../src/facilitation/smart-checkin.js';
+import { isSyntheticEventTurn } from '../src/facilitation/session-timer.js';
 import type { LLMProvider, CompletionResult, Message, CompletionOptions } from '../src/llm/index.js';
 
 class StubProvider implements LLMProvider {
@@ -100,6 +103,27 @@ describe('buildSmartCheckinEvent', () => {
     it('round-trips through isSmartCheckinEvent', () => {
         expect(isSmartCheckinEvent(buildSmartCheckinEvent(300, 1))).toBe(true);
         expect(isSmartCheckinEvent('I feel some tightness')).toBe(false);
+    });
+
+    // Fixed timing, and past the pass budget: the same event, minus the pass.
+    it('leaves out the pass sentence, and the bar for a second pass, when no pass is offered', () => {
+        expect(buildSmartCheckinEvent(300, 1, { offerPass: false })).toBe(
+            '[Check-in: the meditator has been quiet for about 5 minutes. They have not spoken; this message is ' +
+                'automatic. If a brief word would support their practice right now, reply with one short sentence.]'
+        );
+        const offered = buildSmartCheckinEvent(780, 1, { passedSecAgo: 600, suggestion: 'offered', withWaitHint: true });
+        const none = buildSmartCheckinEvent(780, 1, {
+            passedSecAgo: 600,
+            suggestion: 'offered',
+            withWaitHint: true,
+            offerPass: false,
+        });
+        expect(none).not.toContain(PASS_PREFIX);
+        expect(none).not.toContain('Stay quiet again');
+        expect(none).toContain('You stayed quiet at the last check-in, about 10 minutes ago.');
+        expect(none).toContain(' You may prefix [WAIT:Nm] to set when the next check-in may happen.]');
+        expect(offered).toContain('Either way you may prefix [WAIT:Nm]');
+        expect(buildSmartCheckinEvent(600, 2, { offerPass: false })).toContain('1 time already with no reply.');
     });
 });
 
@@ -230,5 +254,74 @@ describe('runSmartCheckin', () => {
     it('propagates provider errors (caller falls back)', async () => {
         const provider = new StubProvider(new Error('boom'));
         await expect(runSmartCheckin(provider, messages)).rejects.toThrow('boom');
+    });
+});
+
+/**
+ * A check-in due while a trouble note waits for a reply (troubleNoteUnanswered,
+ * stepping-out.ts) asks for an ordinary reply: the note's step-out must not be
+ * passed over or cut to one sentence.
+ */
+describe('buildCheckinReplyEvent', () => {
+    it("is the check-in event's opening and nothing more", () => {
+        const text = buildCheckinReplyEvent(300);
+        expect(text).toBe(
+            '[Check-in: the meditator has been quiet for about 5 minutes. They have not spoken; this message is automatic.]'
+        );
+        expect(buildSmartCheckinEvent(300, 1).startsWith(text.slice(0, -1))).toBe(true);
+        expect(buildCheckinReplyEvent(60)).toContain('about a minute');
+    });
+
+    it('offers no pass, asks for no single sentence and gives no wait hint', () => {
+        const text = buildCheckinReplyEvent(300);
+        expect(text).not.toContain(PASS_PREFIX);
+        expect(text).not.toContain('sentence');
+        expect(text).not.toContain('[WAIT');
+    });
+
+    it('is skipped by transcript views like any check-in event', () => {
+        expect(isSmartCheckinEvent(buildCheckinReplyEvent(300))).toBe(true);
+        expect(isSyntheticEventTurn(buildCheckinReplyEvent(300))).toBe(true);
+    });
+});
+
+describe('runCheckinReply', () => {
+    const messages: Message[] = [
+        { role: 'user', content: "I feel like I'm disappearing and it's scaring me." },
+        { role: 'assistant', content: 'Notice what that disappearing is like.' },
+        { role: 'user', content: buildCheckinReplyEvent(300) },
+    ];
+    const stepOut =
+        'I want to pause the meditation here. If your eyes are closed, open them and look around the room. ' +
+        'Feel your feet on the floor, and move your hands a little. Are you okay to keep going? ' +
+        "If you'd rather stop for now, that's completely fine, and we can just talk.";
+
+    it('asks with no generation cap of its own and keeps a long reply whole', async () => {
+        expect(stepOut.length).toBeGreaterThan(SMART_CHECKIN_MAX_CHARS);
+        const provider = new StubProvider(stepOut);
+        const { reply, usage } = await runCheckinReply(provider, messages, { system: 'sys' });
+        expect(reply.cleanText).toBe(stepOut);
+        expect(provider.seenMaxTokens).toBeUndefined();
+        expect(provider.seenSystem).toBe('sys');
+        expect(provider.seenMessages).toHaveLength(3);
+        expect(usage).toMatchObject({ tokensIn: 120, tokensOut: 8, cacheRead: 100 });
+    });
+
+    it('never takes [PASS] or [HOLD] as staying quiet: the words after them are the reply', async () => {
+        const { reply: passed } = await runCheckinReply(new StubProvider(`[PASS] ${stepOut}`), messages);
+        expect(passed.cleanText).toBe(stepOut);
+        const { reply: held } = await runCheckinReply(new StubProvider(`[HOLD] ${stepOut}`), messages);
+        expect(held).toMatchObject({ hold: true, cleanText: stepOut });
+        const { reply: bare } = await runCheckinReply(new StubProvider('[PASS]'), messages);
+        expect(bare.cleanText).toBe('');
+    });
+
+    it('reads [WAIT:Nm] as a turn does', async () => {
+        const { reply } = await runCheckinReply(new StubProvider(`[WAIT:5m] ${stepOut}`), messages);
+        expect(reply).toMatchObject({ waitSec: 300, cleanText: stepOut });
+    });
+
+    it('propagates provider errors', async () => {
+        await expect(runCheckinReply(new StubProvider(new Error('boom')), messages)).rejects.toThrow('boom');
     });
 });

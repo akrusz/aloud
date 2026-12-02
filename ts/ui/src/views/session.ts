@@ -32,12 +32,19 @@ import {
     answerPace,
     HOLD_REENTRY_GRACE_MS,
     classifyHoldConfirm,
-    classifyTrouble,
+    classifyTroubleVerdict,
     wantsTroubleCheck,
     localCheckFits,
+    withOneRetry,
+    LateTroubleNote,
     TROUBLE_GRACE_MS,
+    TROUBLE_REPLY_AFTER_SEC,
     STEPPING_OUT_NOTE,
     UtterancePrefetch,
+    stoppableAsk,
+    troubleNoteUnanswered,
+    type TroubleAnswer,
+    type TroubleVerdict,
     type ClassifyResumeIntentOptions,
     CommandPrefetch,
     detectVoiceCommand,
@@ -54,6 +61,8 @@ import {
     defaultPacingConfig,
     runSmartCheckin,
     buildSmartCheckinEvent,
+    runCheckinReply,
+    buildCheckinReplyEvent,
     checkinSuggestionFor,
     buildTimerApproachEvent,
     buildTimerCompletionEvent,
@@ -76,7 +85,7 @@ import {
     CLOSING_WORD_WAIT_MS,
 } from '../../../src/facilitation/index.js';
 import { ClosingWordPrefetch, closeWithClosingWord } from '../closing-word.js';
-import type { SessionState } from '../../../src/facilitation/session.js';
+import type { Exchange, SessionState } from '../../../src/facilitation/session.js';
 import {
     AnthropicProvider,
     CacheKeepAlive,
@@ -182,6 +191,7 @@ import { showEndConfirm as wireEndConfirm } from './end-confirm.js';
 import { getApiKey, ownJudgeKey } from '../api-keys.js';
 import {
     emberBlocksHTML,
+    emberLineSpoken,
     mountEmberContainer,
     setEmbersOn,
     unmountEmberContainer,
@@ -412,17 +422,12 @@ export async function mountSessionView(
     const directiveness = mode.checkinPaceSlider ? setup.feltSensePace : setup.directiveness;
     // Those modes also own their check-ins entirely: their setup panel has its
     // own toggle + pace slider, so the Settings-page Check-In radios (which the
-    // panel can't show) don't apply. Content is always smart there - a line
-    // generated under the mode's own prompt stays in-stance in a way the canned
-    // pool can't, and it degrades to that pool on any failure anyway.
+    // panel can't show) don't apply.
     const checkinTiming: AppSettings['checkinTiming'] = mode.checkinPaceSlider
         ? setup.feltSenseCheckins
             ? 'smart'
             : 'none'
         : appSettings.checkinTiming;
-    const checkinContent: AppSettings['checkinContent'] = mode.checkinPaceSlider
-        ? 'smart'
-        : appSettings.checkinContent;
     // A continued session keeps the language it began in (its transcript and
     // its meditator are already in it); the setup pick applies to fresh sits.
     const sessionLanguage = continueFrom?.language ?? setup.language;
@@ -439,7 +444,7 @@ export async function mountSessionView(
             // Set for real once the judge gate is known (below).
             appControls: 'screen',
             // zh sessions: respond-in-Chinese fragment + zh canned pools
-            // (openers, check-ins, hold re-entry). meditation-pal-c3a0.3.
+            // (openers, hold re-entry). meditation-pal-c3a0.3.
             language: sessionLanguageOf(sessionLanguage),
         },
         mode,
@@ -1818,7 +1823,7 @@ export async function mountSessionView(
     let smartCheckinStreak = 0;
     /** Consecutive [PASS] replies in this silence stretch. A user who asked for
      *  check-ins shouldn't get silence because the model keeps declining, so
-     *  past the budget the next one speaks a canned line instead of asking. */
+     *  past the budget the next one is asked with no pass offered. */
     let smartCheckinPasses = 0;
     /** What the next check-in event tells the model about this stretch
      *  (buildSmartCheckinEvent): how many check-ins were spoken, and how far
@@ -1861,7 +1866,7 @@ export async function mountSessionView(
                 ? `re-entry ${Math.ceil((HOLD_REENTRY_GRACE_MS - sinceHold) / 1000)}s`
                 : 'off';
         debugPanel.textContent = [
-            `timing ${checkinTiming} · content ${checkinContent} · hold ${hold}`,
+            `timing ${checkinTiming} · hold ${hold}`,
             `interval ${pacing.getCheckinInterval()}s${over} · next ${Math.round(
                 pacing.getCheckinEtaSec()
             )}s · streak ${smartCheckinStreak}/${SMART_CHECKIN_MAX_STREAK} · pass ${smartCheckinPasses}/${SMART_CHECKIN_MAX_PASSES}`,
@@ -1963,9 +1968,9 @@ export async function mountSessionView(
     const troubleOnTurns = wantsTroubleCheck(setup.provider, provider.model);
     interface TroubleAsk {
         text: string;
-        verdict: Promise<boolean>;
+        verdict: Promise<TroubleVerdict>;
         /** Null until the verdict is in. */
-        settled: boolean | null;
+        settled: TroubleVerdict | null;
         startedAt: number;
         cancel: () => void;
     }
@@ -1974,22 +1979,33 @@ export async function mountSessionView(
     // queues behind it and reads long.
     const troubleTook: number[] = [];
     const troubleTypicalMs = (): number | null => (troubleTook.length ? Math.min(...troubleTook) : null);
-    async function askTrouble(text: string, signal?: AbortSignal, timingOnly = false): Promise<boolean> {
+    async function askTrouble(text: string, signal?: AbortSignal, timingOnly = false): Promise<TroubleVerdict> {
         const t0 = Date.now();
-        const troubled = await classifyTrouble(utilityProvider, text, {
+        let refused = false;
+        const verdict = await classifyTroubleVerdict(utilityProvider, text, {
             ...classifierOptions,
             ...(signal && { signal }),
-        }).catch(() => false);
-        if (signal?.aborted) return false;
-        troubleTook.push(Date.now() - t0);
+            onRefused: () => (refused = true),
+        }).catch((): TroubleVerdict => 'error');
+        // Called off because nobody wants the answer: not a failure to ask again.
+        if (signal?.aborted) return 'no';
+        // A failure's time says nothing about what a check takes here.
+        if (verdict !== 'error') troubleTook.push(Date.now() - t0);
         if (troubleTook.length > 5) troubleTook.shift();
         tapCall('classify-trouble', Date.now() - t0);
-        if (!timingOnly) tapEvent('classifier', 'trouble', { troubled, utterance: text });
-        return troubled;
+        if (!timingOnly) {
+            tapEvent('classifier', 'trouble', {
+                troubled: verdict === 'yes',
+                utterance: text,
+                ...(verdict === 'error' && { failed: true }),
+                ...(refused ? { refused: true } : {}),
+            });
+        }
+        return verdict;
     }
     function trackTrouble(
         text: string,
-        verdict: Promise<boolean>,
+        verdict: Promise<TroubleVerdict>,
         startedAt: number,
         cancel: () => void
     ): TroubleAsk {
@@ -2020,6 +2036,22 @@ export async function mountSessionView(
      *  at call time: turning voice commands on mid-session brings a judge. */
     const troubleContends = (): boolean =>
         provider instanceof OllamaProvider && utilityProvider === provider && !classifierOptions.judge;
+    /** Stops the latest turn's late ask, if one is out (respondTo). */
+    let callOffLateTrouble = (): void => {};
+    /** Log the meditator's words. Where the check shares the facilitator's
+     *  model, a late ask of the turn before that is still out would queue in
+     *  front of the reply to these words, and its yes could no longer go
+     *  behind that turn's reply (LateTroubleNote): it is called off. Elsewhere
+     *  it runs on, costing the reply nothing, and its late-dropped is kept. */
+    function logUtterance(userText: string): void {
+        session.addUserMessage(userText);
+        emberLineSpoken();
+        if (troubleContends()) callOffLateTrouble();
+    }
+    const lastLogged = (): Exchange | null => {
+        const exchanges = session.state?.exchanges;
+        return exchanges?.[exchanges.length - 1] ?? null;
+    };
 
     /** The info panel's "Off" row on a BYOK/local sit: say what turning it on
      *  sends where, then switch it on for this sit and the ones after. */
@@ -2112,7 +2144,7 @@ export async function mountSessionView(
     async function speakCommandLine(userText: string, line: string, onLogged?: () => void): Promise<void> {
         takeFloor();
         showUserTurn(userText);
-        session.addUserMessage(userText);
+        logUtterance(userText);
         await respondWithFacilitatorLine(line, 'command', onLogged);
         restoreHoldAfterNotice('command');
     }
@@ -2491,7 +2523,7 @@ export async function mountSessionView(
                       // Everything buffered in this hold before the utterance being judged.
                       judgeContext: { earlier: silenceBuffer.slice(0, -1) },
                   }),
-            troubleFor(userText).verdict,
+            troubleFor(userText).verdict.then((v) => v === 'yes'),
         ]);
         if (!byWords) tapCall('classify-resume', Date.now() - classifyStart);
         tapEvent('classifier', 'resume', { verdict, utterance: userText, ...(byWords && { by: 'words' }) });
@@ -2564,7 +2596,7 @@ export async function mountSessionView(
         // history, so without the request the model later reads itself saying
         // "going quiet" with nothing that asked for it.
         showUserTurn(userText);
-        session.addUserMessage(userText);
+        logUtterance(userText);
         await respondWithFacilitatorLine(builder.getHoldReentryLine(), 'reentry');
         if (torn) return;
         enterHold();
@@ -2611,6 +2643,9 @@ export async function mountSessionView(
         // Hoisted so the catch can discard a partially revealed bubble when the
         // stream dies mid-reply (the reply never reaches history).
         let reveal: ReturnType<typeof createAssistantReveal> | null = null;
+        // Hoisted so every way out of the turn can say it recorded no reply.
+        let lateTrouble: LateTroubleNote | null = null;
+        let replyGenerated: (recorded: boolean) => void = () => {};
         try {
             pacing.onSpeechEnd();
             pacing.onTranscription();
@@ -2622,12 +2657,16 @@ export async function mountSessionView(
             // On a resume from silence the buffered utterances are already on
             // screen (and tapped); only the joined text goes into history.
             if (!opts.skipUserBubble) showUserTurn(userText);
-            session.addUserMessage(userText);
+            logUtterance(userText);
             // The trouble check never stands in front of the reply. A verdict
             // already in (prefetched during the pause, or from the hold) is
             // acted on here; one still out runs beside the reply and holds
-            // only its first words, briefly (troubleStillOut, below).
+            // only its first words, briefly (troubleStillOut, below). A
+            // verdict later than that, a check skipped as too slow, and one
+            // that failed are acted on after the reply (lateTrouble).
             let troubleAsk: TroubleAsk | null = null;
+            let troubleSkipped = false;
+            const contends = troubleContends();
             if (opts.troubled === undefined && troubleOnTurns) {
                 const had = troubleAsked?.text === userText ? troubleAsked : null;
                 // A prefetched verdict that came in during the pause is only
@@ -2638,23 +2677,52 @@ export async function mountSessionView(
                 if (superseded()) return;
                 if (had && had.settled !== null) {
                     troubleAsk = had;
-                } else if (
-                    !troubleContends() ||
-                    localCheckFits(troubleTypicalMs(), had ? Date.now() - had.startedAt : 0)
-                ) {
+                } else if (!contends || localCheckFits(troubleTypicalMs(), had ? Date.now() - had.startedAt : 0)) {
                     troubleAsk = had ?? troubleFor(userText);
                 } else {
-                    // Too slow on this machine to stand in front of a reply.
+                    // Too slow on this machine to stand in front of a reply:
+                    // asked instead once the reply is generated.
                     had?.cancel();
+                    troubleSkipped = true;
                     tapEvent('note', 'stepping-out', { when: 'skipped-slow', typicalMs: troubleTypicalMs() });
                 }
             }
-            let troubled = opts.troubled === true || troubleAsk?.settled === true;
+            let troubled = opts.troubled === true || troubleAsk?.settled === 'yes';
             if (troubled) {
                 session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
                 tapEvent('note', 'stepping-out', { when: 'before-reply' });
             }
             const troubleStillOut = troubleAsk?.settled === null ? troubleAsk.verdict : null;
+            // This turn's verdict, a failed check asked once more. Where the
+            // check and the reply share one model, any further ask waits for
+            // the reply's generation, so it never queues in front of it.
+            const generated = new Promise<boolean>((resolve) => (replyGenerated = resolve));
+            const retryWhen = contends ? generated : Promise.resolve(true);
+            const again = stoppableAsk((signal) => askTrouble(userText, signal));
+            callOffLateTrouble = again.callOff;
+            const askAgain = again.ask;
+            const troubleChecked: Promise<TroubleAnswer> | null = troubleAsk
+                ? withOneRetry(troubleAsk.verdict, askAgain, retryWhen)
+                : troubleSkipped
+                  ? withOneRetry(
+                        generated.then((recorded) => (recorded ? askAgain() : ('error' as const))),
+                        askAgain,
+                        retryWhen
+                    )
+                  : null;
+            let lateAfter: 'skipped-slow' | 'too-late' | 'failed' = 'failed';
+            const late = troubleChecked
+                ? (lateTrouble = new LateTroubleNote(session, (outcome, { retried }) =>
+                      tapEvent('note', 'stepping-out', { when: outcome, after: lateAfter, ...(retried && { retried }) })
+                  ))
+                : null;
+            /** Act on this turn's verdict after the reply (core LateTroubleNote). */
+            const followLate = (after: typeof lateAfter): void => {
+                lateAfter = after;
+                void troubleChecked?.then((answer) => late?.verdictIn(answer));
+            };
+            if (troubleSkipped) followLate('skipped-slow');
+            else if (troubleAsk?.settled === 'error') followLate('failed');
             // Dots the instant we submit, before any network round-trip, so the
             // user sees their turn was received.
             showTyping();
@@ -2715,12 +2783,16 @@ export async function mountSessionView(
                 // The reply is asked for now and the verdict is awaited beside
                 // it. Nothing is spoken until the verdict is in or the grace
                 // runs out, whichever is first; a yes in time stops this reply
-                // and asks again with the note. A yes that arrives after the
-                // grace is too late to act on: the reply is already being heard.
+                // and asks again with the note. A verdict after the grace is
+                // acted on behind the reply, which is already being heard.
                 const firstAbort = new AbortController();
                 const stopFirst = (): void => firstAbort.abort();
                 myFullAbort.signal.addEventListener('abort', stopFirst, { once: true });
                 let decided: Promise<boolean> | null = null;
+                let verdictIn = false;
+                // Whether the verdict was late is read off this, not off
+                // `troubled`: the handler below can run before the race's.
+                let graceOver = false;
                 const decide = (yes: boolean): boolean => {
                     if (yes) {
                         troubled = true;
@@ -2730,13 +2802,21 @@ export async function mountSessionView(
                 };
                 const verdictInTime = (): Promise<boolean> =>
                     (decided ??= Promise.race([
-                        troubleStillOut,
-                        sleep(TROUBLE_GRACE_MS).then(() => false),
+                        troubleStillOut.then((v) => v === 'yes'),
+                        sleep(TROUBLE_GRACE_MS).then(() => {
+                            graceOver = !verdictIn;
+                            return false;
+                        }),
                     ]).then(decide));
-                void troubleStillOut.then((yes) => {
-                    if (!yes) return;
-                    if (decided === null) decided = Promise.resolve(decide(true));
-                    else if (!troubled) tapEvent('note', 'stepping-out', { when: 'too-late' });
+                void troubleStillOut.then((v) => {
+                    verdictIn = true;
+                    if (!graceOver) {
+                        if (v === 'yes' && decided === null) decided = Promise.resolve(decide(true));
+                        if (v === 'error') followLate('failed');
+                        return;
+                    }
+                    if (v === 'yes') tapEvent('note', 'stepping-out', { when: 'too-late' });
+                    followLate('too-late');
                 });
                 try {
                     completion = await attemptCompletion(bubble, {
@@ -2898,6 +2978,8 @@ export async function mountSessionView(
                 const pool = localizePool(EMPTY_REPLY_FALLBACKS, sessionLanguageOf(sessionLanguage));
                 const line = pool[Math.floor(Math.random() * pool.length)]!;
                 session.addAssistantMessage(line, undefined, usage);
+                const lineEntry = lastLogged();
+                replyGenerated(true);
                 bubble.anchor();
                 setStatus(t('Speaking…'));
                 bubble.reveal(line);
@@ -2906,6 +2988,7 @@ export async function mountSessionView(
                 } catch (err) {
                     handleTtsError(err as Error);
                 }
+                lateTrouble?.replySettled(lineEntry);
                 bubble.finalize(line);
                 tapTurn('assistant', 'reply', line, { raw: '', latencyMs: Date.now() - turnStart });
                 if (superseded()) return;
@@ -2913,7 +2996,12 @@ export async function mountSessionView(
                 setStatus(idleStatus());
                 return;
             }
-            if (!ephemeral) session.addAssistantMessage(cleanText, undefined, usage, turnSignalNames({ hold, stage, waitSec }));
+            let replyEntry: Exchange | null = null;
+            if (!ephemeral) {
+                session.addAssistantMessage(cleanText, undefined, usage, turnSignalNames({ hold, stage, waitSec }));
+                replyEntry = lastLogged();
+                replyGenerated(true);
+            }
             // Claim the bubble's transcript spot now (still hidden if nothing
             // has been spoken), so a turn that supersedes us mid-playback can't
             // end up ordered above this reply.
@@ -2930,6 +3018,9 @@ export async function mountSessionView(
             // (TTS failure and muted voice included), or what was heard of one
             // that was cut off.
             const said = settleReply();
+            // Not before the cut: a note behind a reply still playing would
+            // keep a barge-in from cutting it to what was heard.
+            lateTrouble?.replySettled(replyEntry);
             if (said.trim()) {
                 bubble.finalize(said);
                 tapTurn('assistant', 'reply', said, { raw: rawText, latencyMs: turnLatencyMs });
@@ -2952,7 +3043,11 @@ export async function mountSessionView(
             // in 3), and the next thing said would be read for a yes: "yes"
             // to "are you safe right now?" would begin a silence. Checked on
             // every model, since a bid is rare and this is the costly miss.
-            if (bid && (troubled || (await troubleFor(userText).verdict))) {
+            if (
+                bid &&
+                (troubled ||
+                    (await (troubleChecked?.then((a) => a.verdict) ?? troubleFor(userText).verdict)) === 'yes')
+            ) {
                 bid = false;
                 tapEvent('note', 'stepping-out', { when: 'hold-bid-dropped' });
             }
@@ -3026,6 +3121,8 @@ export async function mountSessionView(
             // check-in right on top of the error apology.
             pacing.onResponseEnd();
         } finally {
+            replyGenerated(false);
+            lateTrouble?.replySettled(null);
             // Only the latest turn owns the shared flags: a superseded turn
             // unwinding later must not clear the busy/abort state the live one
             // set, or it would re-open the gate mid-response.
@@ -3614,7 +3711,6 @@ export async function mountSessionView(
                 language: sessionLanguage,
                 continuedFrom: continueFrom?.sessionId ?? null,
                 checkinTiming,
-                checkinContent,
                 checkinWaitSec: checkinTiming === 'smart' ? builder.checkinWaitSeconds() : null,
                 voiceCommands: judgeAccess,
                 silenceBaseMs,
@@ -3792,36 +3888,41 @@ export async function mountSessionView(
     }
 
     // Background check-in loop, polling the PacingController for when it's been
-    // quiet long enough. Off in silence mode or when check-ins are disabled.
+    // quiet long enough. Off in silence mode. It runs with check-ins off too:
+    // a trouble note waiting for a reply brings one after
+    // TROUBLE_REPLY_AFTER_SEC whatever the setting (respondWithSmartCheckIn
+    // routes it to checkInWithReply).
     const CHECK_IN_POLL_MS = 10_000;
-    const checkInTimer: ReturnType<typeof setInterval> | null = pacingConfig.silenceCheckinsEnabled
-        ? setInterval(() => {
-              if (torn || busy || muted || closingByVoice) return;
-              // The pacing controller only sees COMPLETED turns, so it can't
-              // tell the user is mid-ramble. Without this guard a long
-              // utterance gets a check-in spoken over it.
-              if (stt?.userSpeechActive) return;
-              const decision = pacing.shouldRespond();
-              if (decision !== TurnDecision.CheckIn) return;
-              if (checkinContent === 'smart') {
-                  void respondWithSmartCheckIn();
-              } else {
-                  debugLog('canned check-in');
-                  tapEvent('checkin', 'canned');
-                  void respondWithFacilitatorLine(builder.getCheckInPrompt());
-              }
-          }, CHECK_IN_POLL_MS)
-        : null;
+    const checkInTimer = setInterval(() => {
+        if (torn || busy || muted || closingByVoice) return;
+        // The pacing controller only sees COMPLETED turns, so it can't
+        // tell the user is mid-ramble. Without this guard a long
+        // utterance gets a check-in spoken over it.
+        if (stt?.userSpeechActive) return;
+        const owed = troubleNoteUnanswered(session.state?.exchanges ?? []) ? TROUBLE_REPLY_AFTER_SEC : undefined;
+        if (pacing.shouldRespond(owed) !== TurnDecision.CheckIn) return;
+        void respondWithSmartCheckIn();
+    }, CHECK_IN_POLL_MS);
+    /** The reply a trouble note asks for is still to come: the note is the
+     *  log's last entry, and no hold, muted mic or streak cap keeps the check-in
+     *  poll from asking for it. A timer notice waits for it, or its event and
+     *  line would land behind the note and stand as the reply to it. */
+    const troubleReplyPending = (): boolean =>
+        !silenceMode &&
+        !muted &&
+        smartCheckinStreak < SMART_CHECKIN_MAX_STREAK &&
+        troubleNoteUnanswered(session.state?.exchanges ?? []);
 
     // Session-timer poll. Separate from the check-in loop and deliberately not
     // gated on silenceCheckinsEnabled or silence mode: a timer the user set is
     // the one thing that must land. It still waits for a turn boundary (busy),
     // so it never speaks over the user or a response in flight - a few seconds
-    // late beats barging in.
+    // late beats barging in - and for a trouble reply still to come.
     const TIMER_POLL_MS = 2000;
     const timerPoll = setInterval(() => {
         if (torn || busy || timerNoticeInFlight || closingByVoice) return;
         if (stt?.userSpeechActive) return;
+        if (troubleReplyPending()) return;
         const due = sessionClock.timerDue(
             timerApproachLeadSec(sessionClock.timerTotalSec(), avgTurnSec())
         );
@@ -3829,10 +3930,11 @@ export async function mountSessionView(
     }, TIMER_POLL_MS);
 
     /**
-     * Speak the timer's approach notice or closing word. Same shape as a smart
-     * check-in (event turn → model → canned fallback), with two differences:
-     * completion may not [PASS], and neither notice is subject to the check-in
-     * streak cap, since the user explicitly asked to be told.
+     * Speak the timer's approach notice or closing word. Same shape as a
+     * check-in (event turn → model), with three differences: an unusable reply
+     * speaks a canned line, completion may not [PASS], and neither notice is
+     * subject to the check-in streak cap, since the user explicitly asked to be
+     * told.
      */
     async function respondWithTimerNotice(kind: 'approach' | 'completion'): Promise<void> {
         if (timerNoticeInFlight || busy) return;
@@ -3982,7 +4084,7 @@ export async function mountSessionView(
      */
     async function respondWithFacilitatorLine(
         text: string,
-        kind: TurnKind = 'checkin-canned',
+        kind: TurnKind,
         onLogged?: () => void,
         signals?: readonly string[]
     ): Promise<void> {
@@ -4021,10 +4123,12 @@ export async function mountSessionView(
     }
 
     /**
-     * Smart check-in: ask the model for a line that fits the session, or for
-     * permission to keep quiet (contract in facilitation/smart-checkin.ts). Any
-     * failure degrades to a canned line, so this is never worse than the simple
-     * check-in.
+     * A check-in: ask the model for a line that fits the session (contract in
+     * facilitation/smart-checkin.ts). On smart timing it may keep quiet with
+     * [PASS], up to SMART_CHECKIN_MAX_PASSES in a row; on fixed timing, and past
+     * that budget, no pass is offered. A reply that cannot be spoken says
+     * nothing: the wait restarts and the next due check-in asks again, which
+     * the streak cap bounds.
      */
     async function respondWithSmartCheckIn(): Promise<void> {
         if (checkinInFlight || busy) return;
@@ -4036,17 +4140,8 @@ export async function mountSessionView(
             pacing.onCheckinDeferred();
             return;
         }
-        // Spent the pass budget: speak a canned line rather than give the model
-        // another chance to stay quiet. Still counts as a check-in (streak), so
-        // the cap above remains the walk-away backstop.
-        if (smartCheckinPasses >= SMART_CHECKIN_MAX_PASSES) {
-            smartCheckinStreak++;
-            smartCheckinPasses = 0;
-            smartCheckinSpoken++;
-            smartCheckinPassedAtSec = null;
-            debugLog('canned check-in (pass budget)');
-            tapEvent('checkin', 'canned-pass-budget');
-            await respondWithFacilitatorLine(builder.getCheckInPrompt());
+        if (troubleNoteUnanswered(session.state?.exchanges ?? [])) {
+            await checkInWithReply();
             return;
         }
         checkinInFlight = true;
@@ -4061,6 +4156,9 @@ export async function mountSessionView(
         try {
             smartCheckinStreak++;
             const smartTiming = checkinTiming === 'smart';
+            // Someone who picked an interval expects to hear something each
+            // time, and past the budget the model has had its quiet.
+            const offerPass = smartTiming && smartCheckinPasses < SMART_CHECKIN_MAX_PASSES;
             const silenceSec = pacing.getSilenceDuration();
             const eventText = buildSmartCheckinEvent(
                 silenceSec,
@@ -4075,6 +4173,7 @@ export async function mountSessionView(
                     // modes the line is generated under the mode's own system
                     // prompt, so it stays in-stance.
                     suggestion: checkinSuggestionFor(directiveness),
+                    offerPass,
                 }
             );
             debugLog(`event #${smartCheckinStreak} sent (silence ${Math.round(silenceSec)}s)`);
@@ -4089,55 +4188,114 @@ export async function mountSessionView(
             if (torn || myGen !== turnGen || busy || stt?.userSpeechActive) return;
             // The call happened whether or not anything gets spoken; tally it.
             session.recordLlmUsage(usage);
+            const tapData = { streak: smartCheckinStreak, ...(!offerPass && { passOffered: false }) };
+            if (reply.kind === 'fallback' || (reply.kind === 'pass' && !offerPass)) {
+                keepAliveTicket?.end();
+                debugLog(`→ unusable (${reply.kind}), nothing said`);
+                tapEvent('checkin', 'unusable', { ...tapData, reply: reply.kind });
+                pacing.onCheckinDeferred();
+                return;
+            }
             // A check-in reply can also carry [WAIT:Nm] ("not now, ask again in
             // 15 minutes"), honored under smart timing.
-            if (smartTiming && reply.kind !== 'fallback' && reply.waitSec !== null) {
+            if (smartTiming && reply.waitSec !== null) {
                 pacing.setCheckinInterval(reply.waitSec);
                 tapEvent('signal', 'wait', {
                     requestedSec: reply.waitSec,
                     effectiveSec: pacing.getCheckinInterval(),
                 });
             }
-            const waitNote =
-                reply.kind !== 'fallback' && reply.waitSec !== null
-                    ? ` [WAIT] ${reply.waitSec}s`
-                    : '';
+            const waitNote = reply.waitSec !== null ? ` [WAIT] ${reply.waitSec}s` : '';
             if (reply.kind === 'pass') {
                 smartCheckinPasses++;
                 smartCheckinPassedAtSec = silenceSec;
                 debugLog(`→ pass${waitNote}`);
-                tapEvent('checkin', 'pass', { streak: smartCheckinStreak });
+                tapEvent('checkin', 'pass', tapData);
                 pacing.onCheckinDeferred();
                 return;
             }
             smartCheckinPasses = 0;
             smartCheckinSpoken++;
             smartCheckinPassedAtSec = null;
-            if (reply.kind === 'speak') {
-                debugLog(`→ speak "${reply.text.slice(0, 40)}"${waitNote}`);
-                tapEvent('checkin', 'speak', { streak: smartCheckinStreak });
-                // Event turn enters history only when the model speaks, so
-                // the next turn's model sees why the facilitator piped up.
-                session.addControlMessage('user', eventText, 'event');
-                keepAliveTicket?.end({ messages, options: { system } });
-                tapTurn('user', 'event', eventText);
-                await respondWithFacilitatorLine(reply.text, 'checkin', undefined, turnSignalNames(reply));
-            } else {
-                keepAliveTicket?.end();
-                debugLog('→ fallback (canned)');
-                tapEvent('checkin', 'fallback', { streak: smartCheckinStreak });
-                await respondWithFacilitatorLine(builder.getCheckInPrompt());
-            }
-        } catch {
+            debugLog(`→ speak "${reply.text.slice(0, 40)}"${waitNote}`);
+            tapEvent('checkin', 'speak', tapData);
+            // Event turn enters history only when the model speaks, so
+            // the next turn's model sees why the facilitator piped up.
+            session.addControlMessage('user', eventText, 'event');
+            keepAliveTicket?.end({ messages, options: { system } });
+            tapTurn('user', 'event', eventText);
+            await respondWithFacilitatorLine(reply.text, 'checkin', undefined, turnSignalNames(reply));
+        } catch (err) {
             keepAliveTicket?.end();
-            // Provider hiccup, or aborted by a real turn: canned fallback unless
-            // a real turn took over.
+            // Provider hiccup, or aborted by a real turn: nothing said, and the
+            // next due check-in asks again, unless a real turn took over.
             if (!torn && myGen === turnGen && !busy && !stt?.userSpeechActive) {
-                smartCheckinSpoken++;
-                smartCheckinPassedAtSec = null;
-                debugLog('→ error (canned)');
-                tapEvent('checkin', 'error-fallback', { streak: smartCheckinStreak });
-                await respondWithFacilitatorLine(builder.getCheckInPrompt());
+                debugLog('→ error, nothing said');
+                tapEvent('checkin', 'error', { streak: smartCheckinStreak, message: (err as Error).message });
+                pacing.onCheckinDeferred();
+            }
+        } finally {
+            keepAliveTicket?.end();
+            checkinInFlight = false;
+        }
+    }
+
+    /**
+     * A check-in due while a trouble note is still the log's last entry (core
+     * troubleNoteUnanswered): an ordinary reply, not a check-in line. No
+     * one-sentence ask, no [PASS], no length cap, so the step-out the note asks
+     * for is not passed over or cut to a sentence; spoken and recorded like a
+     * spoken check-in. A failed or empty reply records nothing and speaks no
+     * canned line, so the note stays last and the next check-in asks again.
+     */
+    async function checkInWithReply(): Promise<void> {
+        checkinInFlight = true;
+        const myGen = turnGen;
+        const myAbort = new AbortController();
+        activeFullAbort = myAbort;
+        const keepAliveTicket = cacheKeepAlive?.begin();
+        try {
+            smartCheckinStreak++;
+            const silenceSec = pacing.getSilenceDuration();
+            const eventText = buildCheckinReplyEvent(silenceSec);
+            debugLog(`trouble reply asked (silence ${Math.round(silenceSec)}s)`);
+            const start = Date.now();
+            const messages: Message[] = [...session.getContextMessages(), { role: 'user', content: eventText }];
+            const system = systemPrompt();
+            const { reply, usage } = await runCheckinReply(provider, messages, { system, signal: myAbort.signal });
+            tapCall('checkin', Date.now() - start);
+            if (torn || myGen !== turnGen || busy || stt?.userSpeechActive) return;
+            session.recordLlmUsage(usage);
+            if (!reply.cleanText) {
+                keepAliveTicket?.end();
+                debugLog('→ trouble reply empty');
+                tapEvent('checkin', 'trouble-reply-empty', {
+                    streak: smartCheckinStreak,
+                    ...(reply.reasoning && { reasoning: true }),
+                });
+                pacing.onCheckinDeferred();
+                return;
+            }
+            if (checkinTiming === 'smart' && reply.waitSec !== null) {
+                pacing.setCheckinInterval(reply.waitSec);
+                tapEvent('signal', 'wait', { requestedSec: reply.waitSec, effectiveSec: pacing.getCheckinInterval() });
+            }
+            if (reply.hold) tapEvent('note', 'stepping-out', { when: 'hold-bid-dropped' });
+            smartCheckinPasses = 0;
+            smartCheckinSpoken++;
+            smartCheckinPassedAtSec = null;
+            debugLog(`→ trouble reply "${reply.cleanText.slice(0, 40)}"`);
+            tapEvent('checkin', 'trouble-reply', { streak: smartCheckinStreak });
+            session.addControlMessage('user', eventText, 'event');
+            keepAliveTicket?.end({ messages, options: { system } });
+            tapTurn('user', 'event', eventText);
+            await respondWithFacilitatorLine(reply.cleanText, 'checkin', undefined, turnSignalNames(reply));
+        } catch (err) {
+            keepAliveTicket?.end();
+            if (!torn && myGen === turnGen && !busy && !stt?.userSpeechActive) {
+                debugLog('→ trouble reply error');
+                tapEvent('checkin', 'trouble-reply-error', { streak: smartCheckinStreak, message: (err as Error).message });
+                pacing.onCheckinDeferred();
             }
         } finally {
             keepAliveTicket?.end();
@@ -4194,7 +4352,7 @@ export async function mountSessionView(
         overlay?.classList.remove('hidden');
     }
 
-    mountEmberContainer();
+    mountEmberContainer(sessionClock);
     wireEmberControls(root);
 
     async function endSession(
@@ -4214,7 +4372,7 @@ export async function mountSessionView(
         activeFullAbort?.abort();
         dropClosingWord();
         unsubscribeBalance?.();
-        if (checkInTimer) clearInterval(checkInTimer);
+        clearInterval(checkInTimer);
         clearInterval(idleQuitTimer);
         if (debugTimer) clearInterval(debugTimer);
         clearInterval(timerPoll);

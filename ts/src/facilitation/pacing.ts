@@ -9,8 +9,8 @@
  * - End of sharing: silence past the response delay. The facilitator's turn.
  * - Contemplative drop: they've gone inward and stopped talking. Interrupting
  *   defeats the practice, so nothing fires until silenceCheckinSec passes, then
- *   a gentle check-in confirms presence and the timer resets. Its content is the
- *   caller's choice: a canned phrase, or a smart one (smart-checkin.ts).
+ *   a gentle check-in confirms presence and the timer resets. The model writes
+ *   it (smart-checkin.ts).
  * - Requested silence: the LLM prefixed [HOLD], so even check-ins stay quiet.
  *   Any new speech exits, subject to the upstream resume-intent classifier.
  */
@@ -154,8 +154,15 @@ export class PacingController {
         }
     }
 
-    /** Timing-based decision, called periodically during silence. */
-    shouldRespond(): TurnDecision {
+    /**
+     * Timing-based decision, called periodically during silence. `owedAfterSec`:
+     * a reply is owed (a trouble note waiting for one, stepping-out.ts), so a
+     * check-in is due after that much quiet since the last response, whatever
+     * the check-in setting, or at the ordinary interval if that comes first. A
+     * hold still holds. Nothing is kept: once nothing is owed, the ordinary
+     * interval is back as it was.
+     */
+    shouldRespond(owedAfterSec?: number): TurnDecision {
         const now = this.clock();
 
         if (this._silenceModeStart !== null) {
@@ -170,10 +177,11 @@ export class PacingController {
             }
         }
 
+        const quiet = now - this._lastResponseTime;
         if (
             this._hasSpoken &&
-            this.config.silenceCheckinsEnabled &&
-            now - this._lastResponseTime >= this.getCheckinInterval()
+            ((this.config.silenceCheckinsEnabled && quiet >= this.getCheckinInterval()) ||
+                (owedAfterSec !== undefined && quiet >= owedAfterSec))
         ) {
             return TurnDecision.CheckIn;
         }

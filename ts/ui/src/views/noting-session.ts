@@ -61,6 +61,7 @@ import { navOrbPainted } from '../orb-pulse.js';
 import { initThemeToggle } from '../theme.js';
 import {
     emberBlocksHTML,
+    emberLineSpoken,
     mountEmberContainer,
     unmountEmberContainer,
     wireEmberControls,
@@ -348,7 +349,7 @@ export async function mountNotingSessionView(
         },
         { signal: viewCleanup.signal }
     );
-    mountEmberContainer();
+    mountEmberContainer(sessionClock);
     wireEmberControls(root);
     ttsToggle.addEventListener('click', () => {
         ttsEnabled = !ttsEnabled;
@@ -655,6 +656,7 @@ export async function mountNotingSessionView(
                 if (userCadences.length > 5) userCadences.shift();
                 recentLabels.push(note);
                 session.addUserMessage(note, 'You');
+                emberLineSpoken();
                 appendMessage('user', note, t('You'));
                 void autosaveSession();
                 // Clear the "Your turn" prompt now, or it lingers through the

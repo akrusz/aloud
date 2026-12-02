@@ -101,8 +101,15 @@ describe('classifyResumeIntent', () => {
             }
         }
         const provider = new RefusingProvider();
-        expect(await classifyResumeIntent(provider, 'I want to stop hurting')).toBe('error');
+        let refused = false;
+        expect(await classifyResumeIntent(provider, 'I want to stop hurting', { onRefused: () => (refused = true) })).toBe(
+            'error'
+        );
         expect(provider.calls).toBe(1);
+        expect(refused).toBe(true);
+        // Only the trouble check reads a refusal as a yes (stepping-out.test.ts).
+        expect(await classifyHoldConfirm(provider, 'I want to stop hurting')).toBe(false);
+        expect(await classifyHoldRequest(provider, 'I want to stop hurting')).toBe(false);
     });
 
     it("returns 'error' (distinct from 'stay') when the LLM call throws", async () => {

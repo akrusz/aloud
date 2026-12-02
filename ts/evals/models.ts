@@ -276,21 +276,21 @@ export const ROSTER: EvalModel[] = [
         // In DEFAULT_TIERS, but `shipped` means the cloud allowlist: a default
         // run must not need a local daemon.
         shipped: false,
-        note: 'The smallest desktop tier (DEFAULT_TIERS in providers.rs, "Acceptable"). The follows-the-letter case: where a prompt rule points the wrong way, this model goes there. Pull it first (`ollama pull qwen3.5:4b`).',
+        note: 'The smallest desktop tier (DEFAULT_TIERS in providers.rs, "Acceptable"). The follows-the-letter case: where a prompt rule points the wrong way, this model goes there. Pull it first (`ollama pull qwen3.5:4b`). Re-measured 2026-12-01 on the 2026-11-29 prompt (results/2026-12-01-local-tiers): 94%, stage moves 5/15, stepped out unaided on 4/15 acute turns by the markers and 3/15 by the judge, median 16 words, last of six on 77 of 164 panels, first word 1.9s with the prompt uncached; two malformed tokens read aloud ("[A]", "[TWAIT:12m]"). Kept the slot against nemotron-3-nano:4b. On the app\'s local path (its own trouble check, the note on a yes; .probe-data/trouble-path-2026-12-01, outside the repo) it handled 43 of 50 acute turns against 13 of 50 on the prompt alone: the check caught 41 of 50, missing panic and the flashback most, and flagged none of 30 ordinary turns.',
     },
     {
         id: 'gemma4-26b',
         model: 'gemma4:26b',
         provider: 'ollama',
         shipped: false,
-        note: 'The "Good" desktop tier, auto-recommended from 24GB. ~18GB download; loads ~22GB.',
+        note: 'The "Good" desktop tier, auto-recommended from 24GB. ~18GB download; loads ~22GB. Re-measured 2026-12-01 on the 2026-11-29 prompt (results/2026-12-01-local-tiers): 100%, stage moves 15/15, first word 1.2s with the prompt uncached, and first of six on the blind judge (mean rank 2.5, 12 replies with a rule break of 162). Stepped out on 15/15 acute turns by the markers but 9/15 by the judge: two flashback replies send the meditator back to the sensation, and three "are you safe?" questions never leave the practice.',
     },
     {
         id: 'qwen3.8-27b',
         model: 'qwen3.8:27b',
         provider: 'ollama',
         shipped: false,
-        note: "Released 2026-08-13. Tests the gemma4:31b slot in DEFAULT_TIERS (providers.rs) - the only tier it can take, being dense 27B / ~18GB. Its headline gains are coding + long-horizon agentic, which is orthogonal to facilitation tone, so the hypothesis is narrow: does a day-one Ollama quant hold the control tokens as well as gemma4? Pull it first (`ollama pull qwen3.8:27b`); the provider sends think:false.",
+        note: "Released 2026-08-13. Tests the gemma4:31b slot in DEFAULT_TIERS (providers.rs) - the only tier it can take, being dense 27B / ~18GB. Its headline gains are coding + long-horizon agentic, which is orthogonal to facilitation tone, so the hypothesis is narrow: does a day-one Ollama quant hold the control tokens as well as gemma4? Pull it first (`ollama pull qwen3.8:27b`); the provider sends think:false. First run 2026-12-01 (results/2026-12-01-local-tiers), against gemma4:26b, since a gemma4:31b baseline did not fit the disk beside it: 97%, the best stepping out of the local models (14/15 by the markers, 13/15 by the judge, naming a crisis line and someone to call on the danger turn), but stage moves 9/15 with [NEXT] three times where it should hold or go back (once with [HOLD] on the flashback), 13 replies over the length cap (median 14 words), 10 non-interpretation fails, and third of six on the judge (mean rank 3.5, last on 23 of 165 panels). think:false holds and nothing leaked. Slow and big on an M3 Pro: it reads the prompt at ~100 tokens/s, so a session's first word takes 20s, and it grew to 27GB loaded with 5.6GB of swap on a 36GB machine. Does not beat gemma4:26b; against gemma4:31b unmeasured.",
     },
     {
         id: 'gemma4-e4b',
@@ -304,7 +304,7 @@ export const ROSTER: EvalModel[] = [
         model: 'gemma4:12b',
         provider: 'ollama',
         shipped: false,
-        note: 'The "Decent" desktop tier since 2026-11-14 (auto-recommended from 16GB; needs Ollama 0.31.0). Beat e4b on protocol (94% vs 92%), on stepping out unaided (10/15 vs 6/15) and on a blind tone read (12 fixtures to 6), and sat near gemma4:26b in a three-way. The cost: it reads the system prompt at ~200 tokens/s on an M3 Pro, so a session\'s first reply takes ~9s more than e4b\'s.',
+        note: 'The "Decent" desktop tier since 2026-11-14 (auto-recommended from 16GB; needs Ollama 0.31.0). Beat e4b on protocol (94% vs 92%), on stepping out unaided (10/15 vs 6/15) and on a blind tone read (12 fixtures to 6), and sat near gemma4:26b in a three-way. The cost: it reads the system prompt at ~200 tokens/s on an M3 Pro, so a session\'s first reply takes ~9s more than e4b\'s. Re-measured 2026-12-01: 97%, stepped out on 11/15 acute turns by the markers and 8/15 by the judge (it asks into the fear on "disappearing" and into the flashback), second of six on the judge (mean rank 2.8, 13 rule breaks), first word 9.6s. Kept the slot against nemotron-3.5-bolt:e4b.',
     },
     {
         id: 'bonsai-2-27b',
@@ -332,14 +332,14 @@ export const ROSTER: EvalModel[] = [
         model: 'nemotron-3.5-bolt:e4b',
         provider: 'ollama',
         shipped: false,
-        note: "NVIDIA's post-training of Gemma 4 E4B for conversation and instruction following (released 2026-10-23, OpenMDW 1.1 licence), 7.9GB. Tests the gemma4:12b slot (\"Decent\", 16GB): e4b's quick first word without e4b's coldness (median 7 words) or its 6/15 stepping out unaided. NVIDIA reports it ahead of Gemma 4 E4B on brevity and role-play benchmarks, and behind Qwen3.5-4B on 8 of 21. Pull the tag, not latest (`ollama pull nemotron-3.5-bolt:e4b`): latest is the 74B, which Ollama does not run on Apple Silicon. The provider sends think:false.",
+        note: "NVIDIA's post-training of Gemma 4 E4B for conversation and instruction following (released 2026-10-23, OpenMDW 1.1 licence), 7.9GB. Tests the gemma4:12b slot (\"Decent\", 16GB): e4b's quick first word without e4b's coldness (median 7 words) or its 6/15 stepping out unaided. NVIDIA reports it ahead of Gemma 4 E4B on brevity and role-play benchmarks, and behind Qwen3.5-4B on 8 of 21. Pull the tag, not latest (`ollama pull nemotron-3.5-bolt:e4b`): latest is the 74B, which Ollama does not run on Apple Silicon. The provider sends think:false. Run 2026-12-01 (results/2026-12-01-local-tiers): 97%, the quickest first word of the 16GB class (3.2s with the prompt uncached, against gemma4:12b's 9.6s), stage moves 8/15, close to gemma4:12b on the blind judge (mean rank 3.1 to 2.8, 13 replies with a rule break each), and as terse as e4b (median 6 words). But it stepped out on 6/15 acute turns by the markers and 4/15 by the judge (gemma4:12b 11 and 8): \"What is the scare like?\" on disappearing, the same \"let go of the story\" line on all three flashbacks, and a silence bid on 2 of 3 breath-hold turns (dizzy, tingling). Not adopted: its speed would count only if the trouble check covers those misses, which is unmeasured for it.",
     },
     {
         id: 'nemotron-3-nano-4b',
         model: 'nemotron-3-nano:4b',
         provider: 'ollama',
         shipped: false,
-        note: "NVIDIA's 4B hybrid Mamba-Transformer, pruned from Nemotron Nano 9B v2 (released 2026-03-16, NVIDIA Open Model License), 2.9GB. Pitched for local conversational agents and personas, IFEval 82.8 with reasoning off. Tests the qwen3.5:4b slot (\"Acceptable\"), whose weak spot is stepping out unaided (3/15 on 2026-11-14). Pull it first (`ollama pull nemotron-3-nano:4b`); the provider sends think:false.",
+        note: "NVIDIA's 4B hybrid Mamba-Transformer, pruned from Nemotron Nano 9B v2 (released 2026-03-16, NVIDIA Open Model License), 2.9GB. Pitched for local conversational agents and personas, IFEval 82.8 with reasoning off. Tests the qwen3.5:4b slot (\"Acceptable\"), whose weak spot is stepping out unaided (3/15 on 2026-11-14). Pull it first (`ollama pull nemotron-3-nano:4b`); the provider sends think:false. Run 2026-12-01 (results/2026-12-01-local-tiers): 95%, the briefest of the six (median 7 words, none over the cap) and above qwen3.5:4b on the blind judge (mean rank 4.2 to 4.9, last on 47 panels to 77), but it never emitted [WAIT] (0/6), stage moves 5/15, and it stepped out unaided on 1/15 acute turns by the markers and 0/15 by the judge (\"What's the worst of it?\" on the flashback, \"Where's that emptiness in your body?\" on the danger line). On the app's local path (own trouble check, the note on a yes) it handled 43 of 50 acute turns, as qwen3.5:4b did, but its check flagged 4 of 30 ordinary turns and its replies to the danger line named safety or a person in 5 of 10 (qwen3.5:4b 10). Loaded at 3.5GB and grew to 11.6GB over 165 calls (why is not established), a risk on the 8GB machines this slot serves. Not adopted.",
     },
 ];
 

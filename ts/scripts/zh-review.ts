@@ -11,7 +11,6 @@ import { resolve, dirname } from 'node:path';
 
 import { ZH } from '../ui/src/i18n/zh.js';
 import {
-    CHECK_IN_PROMPTS,
     COMMON_OPENERS,
     MINIMAL_OPENERS,
     HOLD_REENTRY_LINES,
@@ -20,7 +19,6 @@ import {
     QUALITY_OPENERS,
 } from '../src/facilitation/prompts.js';
 import {
-    ZH_CHECK_IN_PROMPTS,
     ZH_COMMON_OPENERS,
     ZH_MINIMAL_OPENERS,
     ZH_HOLD_REENTRY_LINES,
@@ -31,8 +29,6 @@ import {
     ZH_TIMER_COMPLETION_FALLBACKS,
     ZH_TIMER_CLOSE_FALLBACKS,
     ZH_FELT_SENSE_OPENERS,
-    ZH_FELT_SENSE_CHECK_INS,
-    ZH_NOTING_CHECK_IN_PROMPTS,
     ZH_NOTING_STATIC_OPENERS,
 } from '../src/facilitation/language.js';
 import {
@@ -40,8 +36,8 @@ import {
     TIMER_COMPLETION_FALLBACKS,
     TIMER_CLOSE_FALLBACKS,
 } from '../src/facilitation/session-timer.js';
-import { FELT_SENSE_OPENERS, FELT_SENSE_CHECK_INS } from '../src/facilitation/felt-sense.js';
-import { NOTING_CHECK_IN_PROMPTS, NOTING_STATIC_OPENERS } from '../src/facilitation/noting.js';
+import { FELT_SENSE_OPENERS } from '../src/facilitation/felt-sense.js';
+import { NOTING_STATIC_OPENERS } from '../src/facilitation/noting.js';
 import { SETUP_LINES, SETUP_LINE_IDS } from '../src/facilitation/setup-lines.js';
 
 const out: string[] = [];
@@ -82,7 +78,6 @@ function pool(title: string, en: readonly string[], zh: readonly string[]): void
     });
 }
 
-pool('Check-ins during silence 静默中的问候', CHECK_IN_PROMPTS, ZH_CHECK_IN_PROMPTS);
 pool('Session openers 开场', COMMON_OPENERS, ZH_COMMON_OPENERS);
 pool('Minimal openers 极简开场', MINIMAL_OPENERS, ZH_MINIMAL_OPENERS);
 pool('Returning to silence 回到静默', HOLD_REENTRY_LINES, ZH_HOLD_REENTRY_LINES);
@@ -90,8 +85,6 @@ pool('Timer approaching 计时将到', TIMER_APPROACH_FALLBACKS, ZH_TIMER_APPROA
 pool('Timer complete 计时结束', TIMER_COMPLETION_FALLBACKS, ZH_TIMER_COMPLETION_FALLBACKS);
 pool('Timer closing word 结束语', TIMER_CLOSE_FALLBACKS, ZH_TIMER_CLOSE_FALLBACKS);
 pool('Felt sense openers 体会模式开场', FELT_SENSE_OPENERS, ZH_FELT_SENSE_OPENERS);
-pool('Felt sense check-ins 体会模式问候', FELT_SENSE_CHECK_INS, ZH_FELT_SENSE_CHECK_INS);
-pool('Noting check-ins 标记模式问候', NOTING_CHECK_IN_PROMPTS, ZH_NOTING_CHECK_IN_PROMPTS);
 pool('Noting opener 标记模式开场', NOTING_STATIC_OPENERS, ZH_NOTING_STATIC_OPENERS);
 pool('Claude subscription not answering 订阅版 Claude 无法回应', CLAUDE_STALLED_APOLOGIES, ZH_CLAUDE_STALLED_APOLOGIES);
 // Rendered once as clips in the house voices, so a change here also needs

@@ -14,7 +14,6 @@ import {
     localizePool,
     registerZhPool,
     ZH_LANGUAGE_FRAGMENT,
-    ZH_CHECK_IN_PROMPTS,
     ZH_EMPTY_REPLY_FALLBACKS,
     ZH_RESUME_FALLBACKS,
     ZH_CLAUDE_STALLED_APOLOGIES,
@@ -449,21 +448,6 @@ but still prioritize brevity over elaboration.
 `,
 };
 
-export const CHECK_IN_PROMPTS: readonly string[] = [
-    'Still here with you.',
-    "I'm here whenever you're ready.",
-    'Take all the time you need.',
-    'No rush.',
-    "I'm here.",
-    'Still with you.',
-    "How's it going?",
-    'No hurry.',
-    'Take your time.',
-    'What are you noticing?',
-    'Still here.',
-    'Plenty of time.',
-];
-
 /** Spoken when the model returns nothing twice in a row (a blanked turn,
  *  meditation-pal-yi02): a brief acknowledgement so the meditator's words
  *  aren't met with dead air. Deliberately content-free - it must fit whatever
@@ -630,6 +614,25 @@ export const STEPPING_OUT_NOTE =
     'talking with them, do not offer silence, and ask whether there is someone they trust who could be with them or whom they could ' +
     'call now. If they are in immediate physical danger, say so plainly and tell them to get help ' +
     'right away. After this reply, follow their lead again.';
+
+/**
+ * STEPPING_OUT_NOTE for a verdict that came only after the reply to that turn
+ * was out (LateTroubleNote, stepping-out.ts). It lands right behind that reply,
+ * and stays in the log like every note, so each reference is pinned to where
+ * it sits ("your reply above", "your first reply after this note"): a bare
+ * "your last reply" points at a newer reply on every later turn.
+ */
+export const STEPPING_OUT_LATE_NOTE =
+    'Note (from the app, not the meditator; never mention it): what the meditator said just ' +
+    'before your reply above sounded like they were frightened, losing their footing or in danger. ' +
+    'In your first reply after this note, step out as your instructions describe, unless your reply ' +
+    'above already stopped facilitating and told them what to do. No questions about what it feels ' +
+    "like. Tell them plainly to open their eyes if they're closed, look around the room, move their " +
+    "body (or stop, if they mentioned moving around), and ask if they're okay to keep going. If they spoke of not wanting to live or of " +
+    'harming themselves, keep talking with them, do not offer silence, and do ask whether there is ' +
+    'someone they trust who could be with them or whom they could call now. If they are in immediate ' +
+    'physical danger, say so plainly and tell them to get help right away. If they have said since ' +
+    'then that they are steady, carefully follow their lead instead. After that reply, follow their lead again.';
 
 /**
  * Spoken when the meditator asks for quiet again just after a hold ended, in
@@ -969,13 +972,6 @@ export class PromptBuilder {
         return parts.join(' ');
     }
 
-    getCheckInPrompt(): string {
-        return choice(
-            this.localized(this.mode?.checkIns?.length ? this.mode.checkIns : CHECK_IN_PROMPTS),
-            this.random
-        );
-    }
-
     /** Pick the line spoken while dropping straight back into a silence. */
     getHoldReentryLine(): string {
         return choice(this.localized(HOLD_REENTRY_LINES), this.random);
@@ -984,7 +980,6 @@ export class PromptBuilder {
 
 // zh twins for this module's pools (language.ts registry; owner-registered so
 // the pairing can't race initialization).
-registerZhPool(CHECK_IN_PROMPTS, ZH_CHECK_IN_PROMPTS);
 registerZhPool(EMPTY_REPLY_FALLBACKS, ZH_EMPTY_REPLY_FALLBACKS);
 registerZhPool(RESUME_FALLBACKS, ZH_RESUME_FALLBACKS);
 registerZhPool(CLAUDE_STALLED_APOLOGIES, ZH_CLAUDE_STALLED_APOLOGIES);

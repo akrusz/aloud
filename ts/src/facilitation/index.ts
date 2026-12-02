@@ -38,8 +38,28 @@ export {
     type ResumeMessage,
     type ResumeContextOptions,
 } from './resume.js';
-export { classifyResumeIntent, classifyHoldConfirm, classifyHoldRequest, classifyTrouble } from './resume-intent.js';
-export { wantsTroubleCheck, localCheckFits, TROUBLE_GRACE_MS, TROUBLE_LOCAL_BUDGET_MS } from './stepping-out.js';
+export {
+    classifyResumeIntent,
+    classifyHoldConfirm,
+    classifyHoldRequest,
+    classifyTrouble,
+    classifyTroubleVerdict,
+} from './resume-intent.js';
+export {
+    wantsTroubleCheck,
+    localCheckFits,
+    withOneRetry,
+    stoppableAsk,
+    troubleNoteUnanswered,
+    LateTroubleNote,
+    TROUBLE_GRACE_MS,
+    TROUBLE_LOCAL_BUDGET_MS,
+    TROUBLE_REPLY_AFTER_SEC,
+    type LateTroubleOutcome,
+    type LateTroubleVerdict,
+    type TroubleAnswer,
+    type TroubleVerdict,
+} from './stepping-out.js';
 export { UtterancePrefetch } from './utterance-prefetch.js';
 export type { ClassifyResumeIntentOptions } from './resume-intent.js';
 export {
@@ -140,8 +160,10 @@ export {
 export type { SessionLanguage } from './language.js';
 export {
     runSmartCheckin,
+    runCheckinReply,
     parseSmartCheckinReply,
     buildSmartCheckinEvent,
+    buildCheckinReplyEvent,
     checkinSuggestionFor,
     isSmartCheckinEvent,
     PASS_PREFIX,
@@ -194,7 +216,6 @@ export {
     generateNotingLabel,
     NOTING_SYSTEM_PROMPT,
     NOTING_OPENER_PROMPT,
-    NOTING_CHECK_IN_PROMPTS,
     NOTING_LABEL_SYSTEM_PROMPT,
     NOTING_STATIC_OPENER,
     NOTING_STATIC_OPENERS,
@@ -235,7 +256,6 @@ export {
     FELT_SENSE_PHASES,
     FELT_SENSE_OPENERS,
     FELT_SENSE_OPENER_ANGLES,
-    FELT_SENSE_CHECK_INS,
 } from './felt-sense.js';
 
 export {
@@ -262,7 +282,6 @@ export {
     QUALITY_PROMPTS,
     DIRECTIVENESS_ADDITIONS,
     VERBOSITY_ADDITIONS,
-    CHECK_IN_PROMPTS,
     EMPTY_REPLY_FALLBACKS,
     RESUME_FALLBACKS,
     CLAUDE_STALLED_APOLOGIES,
@@ -270,6 +289,7 @@ export {
     HOLD_REQUEST_SYSTEM_PROMPT,
     TROUBLE_SYSTEM_PROMPT,
     STEPPING_OUT_NOTE,
+    STEPPING_OUT_LATE_NOTE,
     HOLD_REENTRY_LINES,
     type PromptConfig,
     type PromptBuilderOptions,

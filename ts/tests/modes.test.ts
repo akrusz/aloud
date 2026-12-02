@@ -429,10 +429,9 @@ describe('PromptBuilder with a mode', () => {
         expect(prompt.indexOf('felt-sense session')).toBeLessThan(prompt.indexOf('Session arc'));
     });
 
-    it('mode pools drive the opener and check-ins', () => {
+    it('mode pools drive the opener', () => {
         const builder = new PromptBuilder({ mode: FELT_SENSE_MODE, random: () => 0 });
         expect(FELT_SENSE_MODE.openers).toContain(builder.getSessionOpener());
-        expect(FELT_SENSE_MODE.checkIns).toContain(builder.getCheckInPrompt());
         const openerPrompt = builder.buildOpenerPrompt('the job decision');
         expect(openerPrompt).toContain(FELT_SENSE_MODE.openerPrompt as string);
         expect(openerPrompt).toContain('the job decision');

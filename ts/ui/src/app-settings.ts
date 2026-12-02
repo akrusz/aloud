@@ -34,11 +34,9 @@ export type SttEngineChoice = 'whisper' | 'web-speech' | HostedSttChoice | 'capa
 
 /** When the facilitator checks in during silence: never, after a fixed
  *  interval (silenceCheckinSec), or model-set ('smart': the LLM prefixes
- *  [WAIT:Nm] to say how long the next silence stays protected). */
+ *  [WAIT:Nm] to say how long the next silence stays protected, and may stay
+ *  quiet). The model writes every check-in either way. */
 export type CheckinTiming = 'none' | 'simple' | 'smart';
-/** What a check-in says: a stock phrase, or an LLM line generated from the
- *  session so far (which may choose to stay quiet). */
-export type CheckinContent = 'simple' | 'smart';
 
 /** What the session clock reads out: time since the session started, the time
  *  of day, or a countdown to a set duration ('timer'). Tapping the clock opens
@@ -153,7 +151,6 @@ export interface AppSettings {
     nonStreamingSilenceMaxMs: number;
     silenceCheckinSec: number;
     checkinTiming: CheckinTiming;
-    checkinContent: CheckinContent;
     silenceModeEnabled: boolean;
     /** Spoken commands on sessions that don't run on aloud cloud (BYOK, local):
      *  sends utterances to /cloud/v1/judge, which those sessions otherwise
@@ -208,10 +205,9 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     nonStreamingSilenceBaseMs: 2500,
     nonStreamingSilenceMaxMs: 4000,
     silenceCheckinSec: 300,
-    // Smart by default for both halves: the model paces the silences ([WAIT:Nm],
-    // guidance-biased defaults) and writes the line.
+    // Smart by default: the model paces the silences ([WAIT:Nm], guidance-biased
+    // defaults).
     checkinTiming: 'smart',
-    checkinContent: 'smart',
     silenceModeEnabled: true,
     voiceCommandsViaCloud: false,
     setupVoice: true,

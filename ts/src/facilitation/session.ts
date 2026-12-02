@@ -343,6 +343,23 @@ export class SessionManager {
         exchanges.push({ role: 'system', content, kind, timestamp: this.clock() });
     }
 
+    /**
+     * Append a system note right behind `reply`, a facilitator message in the
+     * log, if nothing has come after it; false, and nothing appended, once
+     * anything has (the meditator's next turn, a check-in, a command), or once
+     * the session has ended. For a verdict on the meditator's turn that came
+     * only after the reply to it was out (LateTroubleNote, stepping-out.ts).
+     * Most providers send it as user text, as they do the note behind a
+     * command's answer.
+     */
+    appendNoteAfter(reply: Exchange, content: string, kind: SystemNoteKind): boolean {
+        if (!this.isActive || reply.role !== 'assistant') return false;
+        const exchanges = this._state!.exchanges;
+        if (exchanges[exchanges.length - 1] !== reply) return false;
+        exchanges.push({ role: 'system', content, kind, timestamp: this.clock() });
+        return true;
+    }
+
     private flushSystemNotes(): void {
         if (this.pendingNotes.size === 0) return;
         const exchanges = this.requireActive().exchanges;
