@@ -63,6 +63,7 @@ export {
     type TroubleAnswer,
     type TroubleVerdict,
 } from './stepping-out.js';
+export { CRISIS_CARD_DANGER, crisisCardShows, CrisisCardFlag, SharedTroubleAsks } from './crisis-card.js';
 export { UtterancePrefetch } from './utterance-prefetch.js';
 export type { ClassifyResumeIntentOptions } from './resume-intent.js';
 export {
