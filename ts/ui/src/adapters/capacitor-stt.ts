@@ -104,6 +104,12 @@ const ERR_BUSY = 8;
 // like a busy one. Seen on the setup screen's second start, 19s after a first
 // that was stopped before it came up (Android, 2026-11-19).
 const ERR_SERVER_DISCONNECTED = 11;
+// The on-device recognizer has no model for the language (12: not supported,
+// 13: not downloaded). The patched plugin moves to the system's default
+// recognizer after either, so one relaunch can take; a refusal after that
+// surfaces (stt-errors.ts).
+const ERR_LANGUAGE_NOT_SUPPORTED = 12;
+const ERR_LANGUAGE_UNAVAILABLE = 13;
 // A silence error this soon after a launch belongs to the previous segment:
 // Android needs seconds of quiet to decide it heard nothing. (wlp9: ~12ms.)
 const STALE_SILENCE_GUARD_MS = 300;
@@ -168,14 +174,16 @@ export class CapacitorSttEngine implements SttEngine {
         };
     }
 
-    /** Does this platform actually have speech recognition? Lets app boot pick
-     *  an adapter without paying the import cost on the wrong platform. */
+    /** Does this platform have a speech recognizer at all (stt-picker.ts
+     *  probeNativeStt)? False only when the platform says it has none: a
+     *  failed ask keeps it, since hiding it would turn noting's no-account
+     *  path into a sign-in on a guess. */
     static async isAvailable(): Promise<boolean> {
         try {
             const result = await SpeechRecognition.available();
-            return result.available;
+            return result.available !== false;
         } catch {
-            return false;
+            return true;
         }
     }
 
@@ -281,6 +289,7 @@ export class CapacitorSttEngine implements SttEngine {
         // times we've relaunched a hung start this turn (reset on a real start).
         let started = false;
         let startRetries = 0;
+        let languageRetried = false;
         // True while a relaunch is tearing down/rebinding; error events in that
         // window belong to the dying segment and must not trigger another one.
         let relaunching = false;
@@ -557,6 +566,14 @@ export class CapacitorSttEngine implements SttEngine {
                     code !== undefined
                         ? code === ERR_BUSY || code === ERR_CLIENT || code === ERR_SERVER_DISCONNECTED
                         : /busy|client side/i.test(msg);
+                // Once a turn, on a budget of its own: a 'ready' before the
+                // refusal would refill the busy budget and relaunch forever.
+                if ((code === ERR_LANGUAGE_NOT_SUPPORTED || code === ERR_LANGUAGE_UNAVAILABLE) && !languageRetried) {
+                    languageRetried = true;
+                    diag(`[stt-native] recognizer refused the language "${msg}" - relaunch once`);
+                    void restartSegment();
+                    return;
+                }
                 if (silence) {
                     // Not ours if this segment hasn't come up yet - it's the
                     // previous one's, and acting on it costs each turn its first

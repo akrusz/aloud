@@ -37,7 +37,10 @@ export type MicStatus =
     /** Permission explicitly refused, by the user or by policy. */
     | 'denied'
     /** Present, permitted, and still wouldn't open (in use, hardware fault). */
-    | 'error';
+    | 'error'
+    /** Never asked: the card before the system prompt was dismissed
+     *  (mic-disclosure.ts). The start is called off, with nothing to say. */
+    | 'cancelled';
 
 function hasGetUserMedia(): boolean {
     return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
@@ -150,8 +153,8 @@ export async function probeMic(): Promise<MicStatus> {
  * voice-processing input between concurrent captures, so the session's own
  * engine must never find this one still open.
  */
-export async function acquireMicOnce(): Promise<MicStatus> {
-    const status = await acquireMic();
+export async function acquireMicOnce(beforeAsk?: () => Promise<boolean>): Promise<MicStatus> {
+    const status = await acquireMic(beforeAsk);
     if (status === 'ok') openedThisPage = true;
     return status;
 }
@@ -218,14 +221,14 @@ export const RECENT_CAPTURE_MS = 3000;
  * hidden once a capture has worked), so a lost mic is still caught here and
  * not inside the session, where noting would never say why. The page's first
  * Begin goes to acquireMicOnce. Call it before any await, so a prompt keeps
- * the click's gesture.
+ * the click's gesture. `beforeAsk` as for ensureMicPermission.
  */
-export function micForBegin(): Promise<MicStatus> {
+export function micForBegin(beforeAsk?: () => Promise<boolean>): Promise<MicStatus> {
     // A simulated failure stands in for the hardware, which a capture would
     // otherwise vouch for (acquireMicOnce answers it without opening one).
     if (getSimMic()) return acquireMicOnce();
     if (captureLive() || performance.now() - lastLiveCaptureClosedAt <= RECENT_CAPTURE_MS) return Promise.resolve('ok');
-    return openedThisPage ? probeMic() : acquireMicOnce();
+    return openedThisPage ? probeMic() : acquireMicOnce(beforeAsk);
 }
 
 /**
@@ -281,13 +284,14 @@ export function noteCaptureHearing(): void {
     if (handover) endCaptureHandover();
 }
 
-async function acquireMic(): Promise<MicStatus> {
+async function acquireMic(beforeAsk?: () => Promise<boolean>): Promise<MicStatus> {
     const sim = simulatedMicStatus();
     if (sim) return sim;
     if (!hasGetUserMedia()) return 'no-api';
     // Native Android: the WebView only grants capture when the app already
     // holds RECORD_AUDIO, so ask through the plugin first (no-op elsewhere).
-    const granted = await ensureMicPermission();
+    const granted = await ensureMicPermission(beforeAsk);
+    if (granted === 'cancelled') return 'cancelled';
     // ...and there that grant is the answer, so open no probe stream. One puts
     // the app in call mode, and leaving it a moment later makes Android drop
     // the WebView's audio outputs for ~0.5s, under the opening sound
@@ -305,10 +309,12 @@ async function acquireMic(): Promise<MicStatus> {
     }
 }
 
-/** The user-facing reason, or null when the mic is fine. */
+/** The user-facing reason, or null when there is none to give (the mic is
+ *  fine, or the ask was called off before it was made). */
 export function describeMicProblem(status: MicStatus): string | null {
     switch (status) {
         case 'ok':
+        case 'cancelled':
             return null;
         case 'no-api':
             // Three different causes wear this one status, and only one of them
@@ -328,6 +334,10 @@ export function describeMicProblem(status: MicStatus): string | null {
         case 'no-device':
             return t('No microphone found. Connect one, then reload.');
         case 'denied':
+            // An app has no site to allow or page to reload, and Android never
+            // asks again after a second "Don't allow": the phone's own settings
+            // are the way back (micDeniedRoute).
+            if (isCapacitor()) return t("Microphone access is off. Allow it in your phone's settings.");
             return t('Microphone access is blocked. Allow the mic for this site, then reload.');
         case 'error':
             return t("Couldn't open the microphone. Check that nothing else is using it.");
@@ -338,4 +348,11 @@ export function describeMicProblem(status: MicStatus): string | null {
 export function describeMicRequirement(status: MicStatus): string | null {
     const problem = describeMicProblem(status);
     return problem && t('aloud is voice-based and needs a mic. {problem}', { problem });
+}
+
+/** The button that goes with a mic problem, where there is a place to fix it:
+ *  a denied mic in the phone apps opens the app's page in the phone's
+ *  settings (openAppSettings). Null everywhere else. */
+export function micDeniedRoute(status: MicStatus): { label: string } | null {
+    return status === 'denied' && isCapacitor() ? { label: t('Open phone settings') } : null;
 }

@@ -37,6 +37,7 @@ import {
     describeCloudError,
     type SessionEndDestination,
 } from './session.js';
+import { describeSttError, isRecognizerUnusable } from '../stt-errors.js';
 import { showErrorToast } from '../toast.js';
 import { showEndConfirm as wireEndConfirm } from './end-confirm.js';
 import { loadAppSettings, patchAppSettings } from '../app-settings.js';
@@ -300,8 +301,10 @@ export async function mountNotingSessionView(
 
     // TTS/STT errors are non-fatal to the circle, but hosted billing/auth
     // failures must still be visible, or an out-of-credits voice just goes
-    // silent with no explanation. Toast each distinct cloud condition once -
-    // the circle loops every few seconds, so repeating the same toast is noise.
+    // silent with no explanation. So must a phone recognizer that can't run
+    // here at all, or every turn of the meditator's is silently skipped. Toast
+    // each distinct condition once - the circle loops every few seconds, so
+    // repeating the same toast is noise.
     let lastCloudErrorToast: string | null = null;
     function surfaceCloudError(err: unknown): void {
         if (torn) return;
@@ -312,7 +315,7 @@ export async function mountNotingSessionView(
             if (isCloudTtsError(msg)) reportCloudIncident('client_tts_error', { detail: msg });
             else if (/Whisper endpoint/.test(msg)) reportCloudIncident('client_stt_error', { detail: msg });
         }
-        const described = describeCloudError(msg);
+        const described = describeCloudError(msg) ?? (isRecognizerUnusable(err) ? describeSttError(err) : null);
         if (described && described !== lastCloudErrorToast) {
             lastCloudErrorToast = described;
             showErrorToast(described);

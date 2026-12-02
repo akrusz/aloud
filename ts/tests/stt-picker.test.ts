@@ -27,7 +27,11 @@ import {
     setCloudSttCreditsPerHour,
     setupHostedChoice,
     sttModelForChoice,
+    probeNativeStt,
+    nativeSttMissingHere,
+    createSttForChoice,
 } from '../ui/src/adapters/stt-picker.js';
+import { CapacitorSttEngine } from '../ui/src/adapters/capacitor-stt.js';
 import type { HostedSttChoice, SttEngineChoice } from '../ui/src/app-settings.js';
 import { isTauri, isCapacitor } from '../ui/src/is-desktop.js';
 import { setUiLang } from '../ui/src/i18n.js';
@@ -206,6 +210,55 @@ describe('sttEngineOptions — native mobile (Capacitor)', () => {
     });
     it("maps the 'capacitor' choice to the capacitor backend (non-continuous)", () => {
         expect(sttBackendForChoice('capacitor')).toBe('capacitor');
+    });
+});
+
+describe('a phone with no speech recognizer (meditation-pal-qk5n)', () => {
+    // Some Android phones have no recognition service at all. Built-in
+    // transcription would fail on the first turn, so it is not offered, and
+    // noting's default becomes aloud cloud's, which the start gate signs in for.
+    function onPlatform(platform: 'android' | 'ios'): void {
+        (globalThis as unknown as { window: unknown }).window = {
+            Capacitor: { isNativePlatform: () => true, getPlatform: () => platform },
+        };
+    }
+    beforeEach(() => isCapacitorMock.mockReturnValue(true));
+    afterEach(async () => {
+        vi.spyOn(CapacitorSttEngine, 'isAvailable').mockResolvedValue(true);
+        onPlatform('android');
+        await probeNativeStt();
+        vi.restoreAllMocks();
+        delete (globalThis as unknown as { window?: unknown }).window;
+    });
+
+    it('offers no built-in transcription, so every pick falls to aloud cloud', async () => {
+        onPlatform('android');
+        vi.spyOn(CapacitorSttEngine, 'isAvailable').mockResolvedValue(false);
+        await probeNativeStt();
+        expect(nativeSttMissingHere()).toBe(true);
+        expect(sttEngineOptions(true, 'noting').map((o) => o.value)).toEqual(['aloud-gpt-transcribe']);
+        expect(defaultSttChoice(true, 'noting')).toBe('aloud-gpt-transcribe');
+        expect(resolveSttChoice('capacitor', true, 'noting')).toBe('aloud-gpt-transcribe');
+        expect(sttEngineOptions(true).map((o) => o.value)).toEqual(['aloud-gpt-transcribe']);
+        expect(await createSttForChoice('capacitor')).toBeNull();
+    });
+
+    it('keeps it where the phone has one', async () => {
+        onPlatform('android');
+        vi.spyOn(CapacitorSttEngine, 'isAvailable').mockResolvedValue(true);
+        await probeNativeStt();
+        expect(nativeSttMissingHere()).toBe(false);
+        expect(defaultSttChoice(true, 'noting')).toBe('capacitor');
+    });
+
+    // An iPhone's recognizer can be out for a while (offline), and a reading
+    // kept for the launch would hide it for good.
+    it('asks only on Android', async () => {
+        onPlatform('ios');
+        const asked = vi.spyOn(CapacitorSttEngine, 'isAvailable').mockResolvedValue(false);
+        await probeNativeStt();
+        expect(asked).not.toHaveBeenCalled();
+        expect(defaultSttChoice(true, 'noting')).toBe('capacitor');
     });
 });
 

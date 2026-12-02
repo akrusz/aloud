@@ -18,16 +18,24 @@
  * Never on iOS: there the plugin's permission is Apple's Speech Recognition
  * prompt, which a cloud-STT user doesn't need (a tester took it to mean they
  * were on the built-in recognizer), and WKWebView asks for the mic itself.
+ *
+ * `beforeAsk` runs only when the system dialog is about to show (the grant
+ * neither held nor refused for good) and may call the ask off: 'cancelled'.
+ * Android needs no user gesture for its dialog, so it may wait on a card.
  */
 
 import { capacitorPlatform } from './is-desktop.js';
 
-export async function ensureMicPermission(): Promise<boolean | null> {
+export async function ensureMicPermission(
+    beforeAsk?: () => Promise<boolean>
+): Promise<boolean | 'cancelled' | null> {
     if (capacitorPlatform() !== 'android') return null;
     try {
         const { SpeechRecognition } = await import('@capacitor-community/speech-recognition');
         const perm = await SpeechRecognition.checkPermissions();
         if (perm.speechRecognition === 'granted') return true;
+        // 'denied' is for good (two refusals): the system shows nothing.
+        if (beforeAsk && perm.speechRecognition !== 'denied' && !(await beforeAsk())) return 'cancelled';
         const asked = await SpeechRecognition.requestPermissions();
         return asked.speechRecognition === 'granted';
     } catch {

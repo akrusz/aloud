@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { describeSttError, isConnectionFailure } from '../ui/src/stt-errors.js';
+import { describe, it, expect, afterEach } from 'vitest';
+import { describeSttError, isConnectionFailure, isRecognizerUnusable } from '../ui/src/stt-errors.js';
 
 describe('describeSttError', () => {
     it('surfaces the 503 body detail (loading)', () => {
@@ -73,3 +73,47 @@ describe('isConnectionFailure', () => {
     });
 });
 
+
+describe("describeSttError for a phone's recognizer (meditation-pal-qk5n, sjvu)", () => {
+    function onAndroid(): void {
+        (globalThis as unknown as { window: unknown }).window = {
+            Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' },
+        };
+    }
+    afterEach(() => {
+        delete (globalThis as unknown as { window?: unknown }).window;
+    });
+
+    it('says the phone has no recognizer, not "Mic error", and what to switch to', () => {
+        const line = describeSttError(new Error('Speech recognition service is not available.'));
+        expect(line).not.toMatch(/Mic error/);
+        expect(line).toMatch(/aloud cloud/);
+    });
+
+    it('says the language is missing for both of Android language refusals', () => {
+        for (const raw of ['Language not supported', 'Language unavailable']) {
+            const line = describeSttError(new Error(raw));
+            expect(line).not.toMatch(/Mic error/);
+            expect(line).toMatch(/language/);
+        }
+    });
+
+    it('counts only those as a recognizer that cannot run here', () => {
+        expect(isRecognizerUnusable(new Error('Speech recognition service is not available.'))).toBe(true);
+        expect(isRecognizerUnusable(new Error('Language unavailable'))).toBe(true);
+        expect(isRecognizerUnusable(new Error('Network error'))).toBe(false);
+        expect(isRecognizerUnusable(new Error('Speech recognition permission denied'))).toBe(false);
+    });
+
+    // After a second refusal Android never asks again, so "try again" can't work.
+    it("sends a refused mic on Android to the phone's settings, not to try again", () => {
+        onAndroid();
+        const line = describeSttError(new Error('Speech recognition permission denied'));
+        expect(line).toMatch(/phone's settings/);
+        expect(line).not.toMatch(/try again/);
+    });
+
+    it('keeps the old line off Android', () => {
+        expect(describeSttError(new Error('Speech recognition permission denied'))).toMatch(/try again/);
+    });
+});

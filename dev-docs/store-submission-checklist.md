@@ -82,13 +82,24 @@ these are exposure rather than known blocks):
       ([mobile.md](mobile.md#device-backup)). Owed: a bmgr pass on the phone
       (steps there), and the privacy and delete-account lines shipping with
       the release, not before.
-- [ ] **The mic prompt** (`meditation-pal-sjvu`): nothing says where speech
-      goes before the system asks, and a denial has no way back.
-- [ ] **No recognizer on the device** (`meditation-pal-qk5n`): Noting's
-      default path shows a raw error.
 
 **Device checks still owed on a Play build**, none of them blocking:
 
+- [ ] **The mic prompt and a denial (`sjvu`)**: with the app's data cleared,
+      Begin in noting shows the card naming the phone's recognizer (in
+      Exploration, aloud cloud), Continue brings the system dialog, and a tap
+      off the card or back asks nothing and stays on setup. Then "Don't
+      allow" twice, Begin: the dialog says the mic is off and "Open phone
+      settings" lands on aloud's App info page; allow the mic there, come
+      back, Begin works.
+- [ ] **A language the phone's recognizer lacks (`qk5n`)**: 中文 with the
+      on-device Chinese model not downloaded, a noting session: logcat
+      `AloudSTT` says the on-device recognizer refused the language, and the
+      turns are heard all the same. A phone with no recognizer at all is
+      not to hand; there Built-in transcription should not be offered and
+      noting's setup should say why.
+- [ ] **About's wordmark**: "aloud." in the About box is plain text and
+      opens nothing.
 - [ ] **Bluetooth (`4xkx`)**: headphones on, aloud cloud speech recognition,
       lock ~30s, unlock: the reply is still in the headphones. Then
       headphones off and on mid-session: the voice moves to the speaker and
@@ -247,11 +258,6 @@ these are exposure rather than known blocks):
 - [ ] **Tax on web credit sales** (`meditation-pal-ga25`): none is collected
       today. Decide before production; the plan so far is store-billed packs
       on the phones and Stripe Managed Payments on the web.
-- [ ] **About's "aloud." wordmark** opens the landing page in the in-app
-      browser, and that page has the tip buttons and "add prepaid credits".
-      The donate block itself is gone from the phone builds (2026-11-27,
-      "Kind words" with it, since it sat inside). Leave the wordmark, or make
-      it plain on phones.
 - [ ] **SB 243** (`meditation-pal-p6ml.10`, `.11`): the crisis card and the
       published stepping-out protocol were put off until "after the Android
       open beta", which is now. The law has been in force since 2026-01-01.

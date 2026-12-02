@@ -21,6 +21,13 @@ instead, which can see a mic unplugged or blocked since (the device list is no
 longer hidden), so a lost mic is still caught on setup and not inside the
 session, where noting would never say why.
 
+In the phone apps a denied mic says to allow it in the phone's settings and
+offers to open them (`micDeniedRoute`; Android never asks again after a second
+refusal), and on Android the first system prompt follows a card saying where
+speech goes, whose dismissal asks nothing (`discloseMicUse` in
+`mic-disclosure.ts`, [mobile.md](mobile.md)). Both are taps: someone whose mic
+is off can't speak to the app.
+
 Setup holds Begin the same way while local Whisper's model is still downloading
 or loading (`ui/src/whisper-ready.ts` polls the shell's `/stt/whisper/warm`,
 optimistic on any probe failure), so a first-launch session can't start deaf.

@@ -560,6 +560,44 @@ describe('Android native session events', () => {
         await finished;
     });
 
+    it('relaunches once when the recognizer has no model for the language (13), and recovers', async () => {
+        // The patched plugin moves from the on-device recognizer to the
+        // default one after 12 or 13, so the relaunch can take
+        // (meditation-pal-qk5n).
+        const engine = new CapacitorSttEngine(OPTS);
+        const { events } = collect(engine);
+        await vi.advanceTimersByTimeAsync(60);
+        codedError(13, 'Language unavailable');
+        await vi.advanceTimersByTimeAsync(100);
+        expect(H.start).toHaveBeenCalledTimes(2);
+        expect(events.filter((e) => e.type === 'error')).toEqual([]);
+
+        partial('warmth');
+        finalClose();
+        await vi.advanceTimersByTimeAsync(6000);
+        expect(finals(events)).toEqual([{ type: 'final', text: 'warmth' }]);
+    });
+
+    it('surfaces a second language refusal in the same turn, even after a ready', async () => {
+        // A 'ready' refills the busy budget; a refusal must not ride it forever.
+        H.start.mockImplementation(async () => {
+            H.listeners.get('listeningState')?.({ status: 'ready' });
+            return undefined as unknown;
+        });
+        const engine = new CapacitorSttEngine(OPTS);
+        const { events, finished } = collect(engine);
+        await vi.advanceTimersByTimeAsync(60);
+        codedError(12, 'Language not supported');
+        await vi.advanceTimersByTimeAsync(100);
+        expect(H.start).toHaveBeenCalledTimes(2); // its 'ready' came first
+        codedError(12, 'Language not supported');
+        await vi.advanceTimersByTimeAsync(10);
+        const errors = events.filter((e) => e.type === 'error');
+        expect(errors).toHaveLength(1);
+        expect((errors[0] as { error: Error }).error.message).toBe('Language not supported');
+        await finished;
+    });
+
     it("reports the user mid-turn from 'started', through a pause, until the turn submits", async () => {
         const engine = new CapacitorSttEngine(OPTS);
         const { events } = collect(engine);

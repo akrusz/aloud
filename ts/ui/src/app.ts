@@ -18,7 +18,7 @@ import {
 import { mountHistoryView } from './views/history.js';
 import { mountSettingsView } from './views/settings.js';
 import { mountAccountView } from './views/account.js';
-import type { SessionSetup } from './settings.js';
+import type { MeditationType, SessionSetup } from './settings.js';
 import { hasSpokenUserTurn, type SessionState } from '../../src/facilitation/session.js';
 import { applyChromeSettings, loadAppSettings } from './app-settings.js';
 import { detectCapabilities } from './capabilities.js';
@@ -26,12 +26,14 @@ import { isCloudBuild } from './cloud-base.js';
 import { routePath, appPath } from './route-base.js';
 import { ensureCloudAccess } from './cloud-gate.js';
 import { sessionVoice } from './voice-picker.js';
-import { describeMicRequirement, micForBegin } from './mic-check.js';
+import { describeMicRequirement, micDeniedRoute, micForBegin } from './mic-check.js';
+import { openAppSettings } from './output-volume.js';
+import { discloseMicUse } from './mic-disclosure.js';
 import { primeAudioPlayback } from './audio-unlock.js';
 import { diag } from './diag.js';
 import { preloadOpening, resolveSignatureSound } from './signature-sound.js';
 import { navOrbPainted } from './orb-pulse.js';
-import { alertDialog } from './dialog.js';
+import { alertDialog, confirmDialog } from './dialog.js';
 import { consumePurchaseReturn } from './cloud-billing.js';
 import { checkAndShowGifts } from './gift-modal.js';
 import { showErrorToast, showSuccessToast } from './toast.js';
@@ -43,6 +45,8 @@ import { bootAgeTier, isBlockingTier } from './age-tier.js';
 import { mountAgeBlockView } from './views/age-block.js';
 import { blockIfOutdatedAtBoot, updateBlockAtBegin } from './update-gate.js';
 import { trackOverlay } from './overlay-stack.js';
+import { probeNativeStt } from './adapters/stt-picker.js';
+import { withTimeout } from './net-timeout.js';
 
 type View = 'setup' | 'session' | 'history' | 'settings' | 'account';
 
@@ -106,6 +110,12 @@ export async function bootApp(): Promise<void> {
     }
 
     wireLanguageChange();
+
+    // Android: whether the phone has a speech recognizer at all, before any
+    // view resolves a speech recognition pick (stt-picker.ts probeNativeStt).
+    // A native call that answers at once; one that doesn't leaves Built-in
+    // transcription offered, as before.
+    await withTimeout(probeNativeStt(), 1000, 'native STT probe timed out').catch(() => undefined);
 
     // Read (and clear) any `?purchase=` Stripe appended on return from checkout,
     // before the router normalizes the URL. The toast waits until a view is
@@ -479,7 +489,7 @@ async function goSession(
     setActiveNav('setup'); // session is still under Setup tab conceptually
     const outdated = updateBlockAtBegin(root);
     if (outdated && (await outdated)) return;
-    if (!(await ensureMicAvailable())) return;
+    if (!(await ensureMicAvailable(setup.meditationType))) return;
     // A voice nobody picked is never stored (app-settings.ts fieldsToStore),
     // and resolved by the setup screen once its catalog loads; a Begin before
     // that resolves it here, ahead of the sign-in check that asks about it.
@@ -513,15 +523,25 @@ async function goSession(
  * and runs before the first await in the start path so the permission prompt
  * still carries the Begin click's user gesture (WebKit requires it).
  */
-async function ensureMicAvailable(): Promise<boolean> {
+async function ensureMicAvailable(mode: MeditationType): Promise<boolean> {
     // Same gesture, same reason: the shared <audio> element only earns Safari's
     // playback permission if it is played from the click itself, and the first
     // spoken sentence is many awaits away (audio-unlock.ts).
     primeAudioPlayback();
     diag('[signature] begin');
-    const problem = describeMicRequirement(await micForBegin());
+    // Android's first ask comes after a card saying where speech goes.
+    const status = await micForBegin(() => discloseMicUse(mode));
+    if (status === 'cancelled') return false;
+    const problem = describeMicRequirement(status);
     if (!problem) return true;
-    await alertDialog(problem);
+    const route = micDeniedRoute(status);
+    if (!route) {
+        await alertDialog(problem);
+        return false;
+    }
+    if (await confirmDialog(problem, { okLabel: route.label, cancelLabel: t('Close') })) {
+        void openAppSettings();
+    }
     return false;
 }
 
@@ -529,7 +549,7 @@ async function goNotingSession(root: HTMLElement, setup: SessionSetup): Promise<
     setActiveNav('setup');
     const outdated = updateBlockAtBegin(root);
     if (outdated && (await outdated)) return;
-    if (!(await ensureMicAvailable())) return;
+    if (!(await ensureMicAvailable('noting'))) return;
     setup.voice = await sessionVoice(setup.voice, setup.language);
     // Same sign-in pre-flight as goSession; 'noting' so participant voices
     // count toward the cloud-usage decision.

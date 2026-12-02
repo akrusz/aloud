@@ -68,6 +68,7 @@ import { mountModelPicker, cloudUtilityCreditsPerHour } from '../model-picker.js
 import {
     sttEngineOptions,
     sttChoiceForMode,
+    nativeSttMissingHere,
     sttSettingKey,
     isHostedSttChoice,
     sttBackendForChoice,
@@ -124,12 +125,15 @@ import {
     acquireMicOnce,
     describeMicProblem,
     describeMicRequirement,
+    micDeniedRoute,
     endCaptureHandover,
     holdCaptureForSession,
     probeMic,
     type MicStatus,
 } from '../mic-check.js';
 import { waitForClose } from '../signature-sound.js';
+import { openAppSettings } from '../output-volume.js';
+import { discloseMicUse } from '../mic-disclosure.js';
 import { diag } from '../diag.js';
 import { watchWhisperReady, describeWhisperWait, whisperNotice, type WhisperStatus } from '../whisper-ready.js';
 import { t } from '../i18n.js';
@@ -355,6 +359,12 @@ export async function mountSetupView(
         root.querySelector<HTMLElement>('#setup-stt-quality-note')?.classList.toggle(
             'hidden',
             choice !== 'capacitor' || setup.meditationType === 'noting'
+        );
+        // Noting is free with no account where the phone has a recognizer;
+        // where it has none, say why it is on aloud cloud.
+        root.querySelector<HTMLElement>('#setup-stt-none-note')?.classList.toggle(
+            'hidden',
+            !nativeSttMissingHere() || setup.meditationType !== 'noting'
         );
         // aloud cloud barges in on iOS only with headphones (session.ts,
         // meditation-pal-hi6f), so the iOS app says so for its pick too.
@@ -1179,12 +1189,16 @@ export async function mountSetupView(
             // The one place this feature may raise the permission prompt: a
             // tap that asked for it. Called before any await, like Begin's
             // own, so the gesture is still behind it.
-            void acquireMicOnce().then((status) => {
+            void acquireMicOnce(() => discloseMicUse(setup.meditationType)).then((status) => {
                 if (status === 'ok') mic = 'granted';
                 else if (status === 'denied') mic = 'denied';
                 else return paintVoiceMic('ask', describeMicProblem(status) ?? undefined);
                 void syncVoiceStart();
             });
+        });
+        root.querySelector('#setup-no-mic-settings')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            void openAppSettings();
         });
         const beginBtn = root.querySelector<HTMLButtonElement>('#begin-btn')!;
         beginBtn.addEventListener('click', beginNow);
@@ -2185,7 +2199,10 @@ export async function mountSetupView(
             voiceStartClosed = false;
             setSetupVoice(true);
             // Before any await, like Begin's own: the gesture is still behind it.
-            const asked = mic === 'granted' ? Promise.resolve('ok' as const) : acquireMicOnce();
+            const asked =
+                mic === 'granted'
+                    ? Promise.resolve('ok' as const)
+                    : acquireMicOnce(() => discloseMicUse(setup.meditationType));
             return asked.then(async (status) => {
                 if (status === 'ok') mic = 'granted';
                 else if (status === 'denied') mic = 'denied';
@@ -2275,6 +2292,7 @@ export async function mountSetupView(
             banner.classList.toggle('hidden', !problem);
             text.textContent = problem ?? '';
         }
+        root.querySelector('#setup-no-mic-route')?.classList.toggle('hidden', !micDeniedRoute(micStatus));
         updateBeginButton();
     }
 
@@ -3181,6 +3199,9 @@ function renderSetupHTML(
                 <p id="setup-stt-quality-note" class="credit-rate-legend hidden">
                     ${t("Quality varies by device, and speaking won't interrupt the facilitator. aloud cloud is recommended.")}
                 </p>
+                <p id="setup-stt-none-note" class="credit-rate-legend hidden">
+                    ${t('This phone has no speech recognizer of its own, so aloud cloud transcribes.')}
+                </p>
                 <p id="setup-stt-iphone-note" class="credit-rate-legend hidden">
                     ${t("On iOS, speaking interrupts the facilitator only with headphones. We hope to fix this before launch.")}
                 </p>
@@ -3191,6 +3212,7 @@ function renderSetupHTML(
              Begin's acquireMicOnce is the definitive check. -->
         <div id="setup-no-mic" class="no-voices-banner inline hidden" role="alert">
             <p id="setup-no-mic-text"></p>
+            <p id="setup-no-mic-route" class="hidden"><a href="#" id="setup-no-mic-settings">${t('Open phone settings')}</a></p>
         </div>
         <div id="setup-whisper-wait" class="no-voices-banner inline hidden" role="status">
             <p id="setup-whisper-wait-text"></p>

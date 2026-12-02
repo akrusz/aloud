@@ -1,8 +1,8 @@
 diff --git a/node_modules/@capacitor-community/speech-recognition/android/src/main/java/com/getcapacitor/community/speechrecognition/SpeechRecognition.java b/node_modules/@capacitor-community/speech-recognition/android/src/main/java/com/getcapacitor/community/speechrecognition/SpeechRecognition.java
-index a99ea69..db0b412 100644
+index a99ea69..225a4c0 100644
 --- a/node_modules/@capacitor-community/speech-recognition/android/src/main/java/com/getcapacitor/community/speechrecognition/SpeechRecognition.java
 +++ b/node_modules/@capacitor-community/speech-recognition/android/src/main/java/com/getcapacitor/community/speechrecognition/SpeechRecognition.java
-@@ -39,6 +39,34 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -39,6 +39,40 @@ public class SpeechRecognition extends Plugin implements Constants {
  
      private final ReentrantLock lock = new ReentrantLock();
      private boolean listening = false;
@@ -15,6 +15,12 @@ index a99ea69..db0b412 100644
 +    private SpeechRecognitionListener recognitionListener;
 +    private boolean sessionActive = false;
 +    private boolean recognizerBroken = false;
++    // aloud patch: the on-device recognizer has refused a language it has no
++    // model for (12 LANGUAGE_NOT_SUPPORTED, 13 LANGUAGE_UNAVAILABLE: not
++    // downloaded), so the default service, which usually has it online, is
++    // used for the rest of the process (meditation-pal-qk5n).
++    private boolean onDeviceRefused = false;
++    private boolean usingOnDevice = false;
 +    // A start() that arrived while a session was still open. The framework
 +    // rejects startListening right after cancel() with ERROR_CLIENT, so
 +    // instead the live session is asked to finish (stopListening) and this
@@ -37,7 +43,7 @@ index a99ea69..db0b412 100644
  
      private JSONArray previousPartialResults = new JSONArray();
  
-@@ -48,9 +76,7 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -48,9 +82,7 @@ public class SpeechRecognition extends Plugin implements Constants {
          bridge
              .getWebView()
              .post(() -> {
@@ -48,7 +54,7 @@ index a99ea69..db0b412 100644
                  Logger.info(getLogTag(), "Instantiated SpeechRecognizer in load()");
              });
      }
-@@ -81,7 +107,8 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -81,7 +113,8 @@ public class SpeechRecognition extends Plugin implements Constants {
          String prompt = call.getString("prompt", null);
          boolean partialResults = call.getBoolean("partialResults", false);
          boolean popup = call.getBoolean("popup", false);
@@ -58,7 +64,7 @@ index a99ea69..db0b412 100644
      }
  
      @PluginMethod
-@@ -157,6 +184,7 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -157,6 +190,7 @@ public class SpeechRecognition extends Plugin implements Constants {
          String prompt,
          final boolean partialResults,
          boolean showPopup,
@@ -66,7 +72,7 @@ index a99ea69..db0b412 100644
          PluginCall call
      ) {
          Logger.info(getLogTag(), "Beginning to listen for audible speech");
-@@ -169,6 +197,31 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -169,6 +203,31 @@ public class SpeechRecognition extends Plugin implements Constants {
          intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, partialResults);
          intent.putExtra("android.speech.extra.DICTATION_MODE", partialResults);
  
@@ -98,7 +104,7 @@ index a99ea69..db0b412 100644
          if (prompt != null) {
              intent.putExtra(RecognizerIntent.EXTRA_PROMPT, prompt);
          }
-@@ -182,19 +235,20 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -182,19 +241,20 @@ public class SpeechRecognition extends Plugin implements Constants {
                      try {
                          SpeechRecognition.this.lock.lock();
  
@@ -131,7 +137,7 @@ index a99ea69..db0b412 100644
                          if (partialResults) {
                              call.resolve();
                          }
-@@ -213,10 +267,17 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -213,10 +273,17 @@ public class SpeechRecognition extends Plugin implements Constants {
              .post(() -> {
                  try {
                      SpeechRecognition.this.lock.lock();
@@ -151,7 +157,7 @@ index a99ea69..db0b412 100644
                  } catch (Exception ex) {
                      throw ex;
                  } finally {
-@@ -225,6 +286,108 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -225,6 +292,110 @@ public class SpeechRecognition extends Plugin implements Constants {
              });
      }
  
@@ -242,7 +248,9 @@ index a99ea69..db0b412 100644
 +        // (Google app) service plays a start tone that its own endpointer
 +        // then hears as speech - a no-match restart loop with a beep every
 +        // few seconds on the OnePlus 13 (meditation-pal-lbl5).
-+        if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(bridge.getActivity())) {
++        usingOnDevice =
++            !onDeviceRefused && Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(bridge.getActivity());
++        if (usingOnDevice) {
 +            speechRecognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(bridge.getActivity());
 +            android.util.Log.d("AloudSTT", "using on-device recognizer");
 +        } else {
@@ -260,7 +268,7 @@ index a99ea69..db0b412 100644
      private class SpeechRecognitionListener implements RecognitionListener {
  
          private PluginCall call;
-@@ -239,7 +402,15 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -239,7 +410,15 @@ public class SpeechRecognition extends Plugin implements Constants {
          }
  
          @Override
@@ -277,7 +285,7 @@ index a99ea69..db0b412 100644
  
          @Override
          public void onBeginningOfSpeech() {
-@@ -262,6 +433,7 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -262,6 +441,7 @@ public class SpeechRecognition extends Plugin implements Constants {
  
          @Override
          public void onEndOfSpeech() {
@@ -285,7 +293,7 @@ index a99ea69..db0b412 100644
              bridge
                  .getWebView()
                  .post(() -> {
-@@ -280,37 +452,88 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -280,37 +460,94 @@ public class SpeechRecognition extends Plugin implements Constants {
  
          @Override
          public void onError(int error) {
@@ -301,6 +309,12 @@ index a99ea69..db0b412 100644
 +                error == SpeechRecognizer.ERROR_AUDIO ||
 +                error == 11
 +            ) {
++                SpeechRecognition.this.recognizerBroken = true;
++                SpeechRecognition.this.pendingIntent = null;
++            }
++            if ((error == 12 || error == 13) && SpeechRecognition.this.usingOnDevice) {
++                android.util.Log.d("AloudSTT", "on-device recognizer refused the language; using the default one");
++                SpeechRecognition.this.onDeviceRefused = true;
 +                SpeechRecognition.this.recognizerBroken = true;
 +                SpeechRecognition.this.pendingIntent = null;
 +            }
@@ -377,7 +391,7 @@ index a99ea69..db0b412 100644
              ArrayList<String> matches = partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
              JSArray matchesJSON = new JSArray(matches);
  
-@@ -358,6 +581,20 @@ public class SpeechRecognition extends Plugin implements Constants {
+@@ -358,6 +595,20 @@ public class SpeechRecognition extends Plugin implements Constants {
              case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
                  message = "No speech input";
                  break;

@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-const micPermission = vi.hoisted(() => ({ granted: null as boolean | null }));
+const micPermission = vi.hoisted(() => ({ granted: null as boolean | 'cancelled' | null }));
 vi.mock('../ui/src/mic-permission.js', () => ({
     ensureMicPermission: vi.fn(async () => micPermission.granted),
 }));
@@ -17,6 +17,8 @@ import {
     acquireMicOnce,
     adoptSimMicParam,
     describeMicProblem,
+    describeMicRequirement,
+    micDeniedRoute,
 } from '../ui/src/mic-check.js';
 
 type NavStub = {
@@ -170,6 +172,18 @@ describe('acquireMicOnce - definitive, and releases what it opens', () => {
         expect(await acquireMicOnce()).toBe('ok');
         micPermission.granted = false;
         expect(await acquireMicOnce()).toBe('denied');
+        expect(getUserMedia).not.toHaveBeenCalled();
+    });
+
+    it("calls the ask off, with nothing to say, when the card before Android's prompt is dismissed", async () => {
+        const getUserMedia = vi.fn(async () => ({ getTracks: () => [] }));
+        stubNavigator({ mediaDevices: { getUserMedia } });
+        vi.stubGlobal('window', {
+            Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' },
+        });
+        micPermission.granted = 'cancelled';
+        expect(await acquireMicOnce(async () => false)).toBe('cancelled');
+        expect(describeMicRequirement('cancelled')).toBeNull();
         expect(getUserMedia).not.toHaveBeenCalled();
     });
 });
@@ -387,5 +401,26 @@ describe('describeMicProblem', () => {
         for (const status of ['no-api', 'no-device', 'denied', 'error'] as const) {
             expect(describeMicProblem(status)).toBeTruthy();
         }
+    });
+
+    // An app has no site to allow and no page to reload, and Android stops
+    // asking after a second refusal: the phone's settings are the way back.
+    it('sends a phone to its own settings for a denied mic, with a button there', () => {
+        for (const platform of ['android', 'ios']) {
+            vi.stubGlobal('window', {
+                isSecureContext: true,
+                Capacitor: { isNativePlatform: () => true, getPlatform: () => platform },
+            });
+            expect(describeMicProblem('denied')).toMatch(/phone's settings/);
+            expect(describeMicProblem('denied')).not.toMatch(/site|reload/);
+            expect(micDeniedRoute('denied')).not.toBeNull();
+            expect(micDeniedRoute('no-device')).toBeNull();
+        }
+    });
+
+    it('keeps the browser line and no button in a browser', () => {
+        vi.stubGlobal('window', { isSecureContext: true });
+        expect(describeMicProblem('denied')).toMatch(/this site/);
+        expect(micDeniedRoute('denied')).toBeNull();
     });
 });

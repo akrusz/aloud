@@ -43,18 +43,39 @@ export const LOW_SHOWN_MS = 10_000;
 
 interface OutputVolumePlugin {
     level(): Promise<Partial<VolumeReading>>;
+    openAppSettings(): Promise<void>;
 }
 
 // Never `await` or resolve a promise with this: a Capacitor plugin proxy
 // answers every property read, `then` included (screen-dim.ts).
 let plugin: OutputVolumePlugin | null = null;
 
+async function nativePlugin(): Promise<boolean> {
+    if (capacitorPlatform() === 'web') return false;
+    plugin ??= (await import('@capacitor/core')).registerPlugin<OutputVolumePlugin>('OutputVolume');
+    return true;
+}
+
+/**
+ * Open this app's page in the phone's settings, where a denied mic is allowed
+ * again (mic-check.ts). The same native plugin as the volume reading. False
+ * where there is no such page to open, or it would not open.
+ */
+export async function openAppSettings(): Promise<boolean> {
+    try {
+        if (!(await nativePlugin())) return false;
+        await plugin!.openAppSettings();
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /** Null wherever the volume can't be read. */
 export async function readOutputVolume(): Promise<VolumeReading | null> {
     try {
-        if (capacitorPlatform() === 'web') return null;
-        plugin ??= (await import('@capacitor/core')).registerPlugin<OutputVolumePlugin>('OutputVolume');
-        const reading = await plugin.level();
+        if (!(await nativePlugin())) return null;
+        const reading = await plugin!.level();
         if (typeof reading.level !== 'number') return null;
         return { level: reading.level, muted: reading.muted === true, headphones: reading.headphones === true };
     } catch {

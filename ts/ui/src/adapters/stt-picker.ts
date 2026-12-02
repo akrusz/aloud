@@ -34,7 +34,7 @@ import {
 } from './web-speech-stt.js';
 import { cloudUrl } from '../cloud-base.js';
 import { ensureCloudToken, clearCloudToken } from '../cloud-auth.js';
-import { isTauri, isCapacitor } from '../is-desktop.js';
+import { isTauri, isCapacitor, capacitorPlatform } from '../is-desktop.js';
 import { appUrl } from '../app-base.js';
 import { simulateSttFault } from '../dev-sim.js';
 import { isDevMode, isSttFullPassesDebug } from '../dev-mode.js';
@@ -311,6 +311,29 @@ function webSpeechOpts(vadOpts: VadOpts): WebSpeechSttEngineOptions {
     return opts;
 }
 
+// The platform said it has no speech recognizer at all (probeNativeStt).
+let nativeSttMissing = false;
+
+/**
+ * Ask Android whether it has a speech recognition service at all
+ * (SpeechRecognizer.isRecognitionAvailable): some phones have none. There
+ * Built-in transcription is not offered, so every pick resolves to aloud
+ * cloud's default and noting asks for a sign-in rather than failing on its
+ * first turn (meditation-pal-qk5n). Once per launch, before the first view
+ * mounts (app.ts bootApp). Not on iOS, whose recognizer can be out for a
+ * while (offline, for a language without an on-device model), which a
+ * reading kept for the launch would turn into gone.
+ */
+export async function probeNativeStt(): Promise<void> {
+    if (capacitorPlatform() !== 'android') return;
+    nativeSttMissing = !(await CapacitorSttEngine.isAvailable());
+}
+
+/** Whether this phone has no speech recognizer of its own (probeNativeStt). */
+export function nativeSttMissingHere(): boolean {
+    return isCapacitor() && nativeSttMissing;
+}
+
 function capacitorOpts(vadOpts: VadOpts): CapacitorSttEngineOptions {
     const opts: CapacitorSttEngineOptions = submitWindowOpts(vadOpts);
     if (vadOpts.language) opts.language = sttLangTag(vadOpts.language);
@@ -351,7 +374,7 @@ async function buildSttForChoice(
         case 'capacitor':
             // Native app only; a stale stored pick outside it gets the honest
             // mic-unavailable state, not a plugin that throws at start().
-            return isCapacitor() ? new CapacitorSttEngine(capacitorOpts(vadOpts)) : null;
+            return isCapacitor() && !nativeSttMissing ? new CapacitorSttEngine(capacitorOpts(vadOpts)) : null;
         case 'aloud-gpt-transcribe':
         case 'aloud-hybrid':
         case 'aloud-parakeet':
@@ -479,7 +502,8 @@ export function sttEngineOptions(
     const out: Array<{ value: SttEngineChoice; label: string }> = [];
     const native = { value: 'capacitor' as const, label: 'Built-in transcription' };
     const sparse = sparseSpeech(mode);
-    if (isCapacitor() && sparse) out.push(native);
+    const hasNative = isCapacitor() && !nativeSttMissing;
+    if (hasNative && sparse) out.push(native);
     // Local Whisper exists only in the desktop (Tauri) Rust shell: Hono doesn't
     // serve the /app whisper route, and the desktop's loopback backend isn't
     // reachable from a separate browser, so offering it on the web gives a dead
@@ -510,8 +534,9 @@ export function sttEngineOptions(
     // facilitator's voice from the speaker, and hosted STT's echo-cancelled
     // capture does both. A sparse mode has no facilitator to talk over and
     // (noting) must run with no account, as the store listings promise, so
-    // there it leads.
-    if (isCapacitor() && !sparse) out.push(native);
+    // there it leads. A phone with no recognizer at all (probeNativeStt) is
+    // offered none.
+    if (hasNative && !sparse) out.push(native);
     return out;
 }
 

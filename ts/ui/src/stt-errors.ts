@@ -6,7 +6,25 @@
  */
 
 import { t } from './i18n.js';
+import { capacitorPlatform } from './is-desktop.js';
 import { purchaseChannel } from './purchase-channel.js';
+
+/** The phone's speech plugin, refusing to start where the platform has no
+ *  recognition service at all. */
+const RECOGNIZER_MISSING = 'Speech recognition service is not available.';
+/** Android's recognizer, for a language it has no model for (errors 12 and 13
+ *  as the patched plugin words them: not supported, or not downloaded). */
+const LANGUAGE_MISSING = ['Language not supported', 'Language unavailable'];
+
+/**
+ * A recognizer that can't run here at all, rather than one that failed once:
+ * no recognition service, or none for this language. Noting, which lets a
+ * passing recognizer fault go by as silence, says so for these.
+ */
+export function isRecognizerUnusable(err: unknown): boolean {
+    const msg = err instanceof Error ? err.message : String(err);
+    return msg === RECOGNIZER_MISSING || LANGUAGE_MISSING.includes(msg);
+}
 
 /**
  * Map a hosted-server error to a clear, actionable message. The server returns
@@ -98,7 +116,21 @@ export function describeSttError(err: unknown): string {
             'Microphone access is blocked. Allow the mic for this site (the padlock in the address bar), or switch to aloud cloud speech.'
         );
     }
+    // The phone's recognizer can't run here at all, so no retry will help.
+    if (msg === RECOGNIZER_MISSING) {
+        return t('This phone has no speech recognizer. Switch to aloud cloud in Settings.');
+    }
+    if (LANGUAGE_MISSING.includes(msg)) {
+        return t(
+            "Your phone's speech recognizer doesn't have this language. Add it in your phone's settings, or switch to aloud cloud."
+        );
+    }
     if (/permission/i.test(msg) || /denied/i.test(msg) || /NotAllowed/.test(msg)) {
+        // On Android the recognizer's permission is the mic itself, and after
+        // a second refusal "try again" can't work: Android never asks again.
+        // iOS keeps the old line: there it is usually Speech Recognition that
+        // was refused, not the mic.
+        if (capacitorPlatform() === 'android') return t("Microphone access is off. Allow it in your phone's settings.");
         return t('Mic permission denied. Allow microphone access and try again.');
     }
     // `network` means Web Speech's cloud recognizer was unreachable. Usually a

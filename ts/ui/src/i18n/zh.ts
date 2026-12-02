@@ -905,4 +905,11 @@ export const ZH: Record<string, string> = {
     "Agitate the orb": "搅动光球",
     "Who is Zarvox?": "Zarvox 是谁？",
     "Sit with an alien": "和外星人一起冥想",
+    "Microphone access is off. Allow it in your phone's settings.": "麦克风权限已关闭。请在手机设置里打开。",
+    "Open phone settings": "打开手机设置",
+    "This phone has no speech recognizer. Switch to aloud cloud in Settings.": "这部手机没有语音识别功能。请在设置中切换到 aloud cloud。",
+    "Your phone's speech recognizer doesn't have this language. Add it in your phone's settings, or switch to aloud cloud.": "手机的语音识别还没有这种语言。你可以在手机设置里添加，或切换到 aloud cloud。",
+    "This phone has no speech recognizer of its own, so aloud cloud transcribes.": "这部手机没有自带的语音识别，所以由 aloud cloud 来转写。",
+    "aloud cloud passes what you say to a speech provider to turn into text, and doesn't retain it.": "aloud cloud 会把你说的话交给语音服务商转成文字，不会保留。",
+    "Your phone's speech recognizer turns what you say into text. It may use Google's servers, never aloud's.": "手机自带的语音识别会把你说的话转成文字。它可能会用到 Google 的服务器，但不会用到 aloud 的。",
 };
