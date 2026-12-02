@@ -81,6 +81,18 @@ export function localCheckFits(typicalMs: number | null, elapsedMs: number): boo
  */
 export const TROUBLE_GRACE_MS = 400;
 
+/**
+ * Is a trouble note the log's last entry, so that no reply has answered it
+ * yet? Behind a reply it is a late yes, waiting for the reply after it; behind
+ * the meditator's words, a turn that ended without one (it failed, or the
+ * reply was only turn signals). A check-in that falls due then asks for an
+ * ordinary reply (buildCheckinReplyEvent, smart-checkin.ts), not one short
+ * line it may pass on.
+ */
+export function troubleNoteUnanswered(exchanges: ReadonlyArray<Pick<Exchange, 'kind'>>): boolean {
+    return exchanges[exchanges.length - 1]?.kind === 'trouble';
+}
+
 /** One check's answer, a failed check kept apart from a no (classifyTroubleVerdict). */
 export type TroubleVerdict = 'yes' | 'no' | 'error';
 

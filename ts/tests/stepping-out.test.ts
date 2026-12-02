@@ -8,6 +8,7 @@ import {
     LateTroubleNote,
     localCheckFits,
     stoppableAsk,
+    troubleNoteUnanswered,
     TROUBLE_LOCAL_BUDGET_MS,
     wantsTroubleCheck,
     withOneRetry,
@@ -439,6 +440,43 @@ describe('LateTroubleNote', () => {
         late.verdictIn({ verdict: 'yes', retried: false });
         manager.addUserMessage('Okay.');
         expect(kinds(manager)).toEqual(['user', 'assistant', 'trouble', 'user', 'phase']);
+    });
+});
+
+describe('troubleNoteUnanswered', () => {
+    const started = (): SessionManager => {
+        const manager = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        manager.startSession();
+        return manager;
+    };
+    const unanswered = (manager: SessionManager): boolean => troubleNoteUnanswered(manager.state!.exchanges);
+
+    it('holds while a late note is the last entry, and not once a reply follows it', () => {
+        const manager = started();
+        expect(unanswered(manager)).toBe(false);
+        manager.addUserMessage("I feel like I'm disappearing and it's scaring me.");
+        manager.addAssistantMessage('Notice what that disappearing is like.');
+        expect(unanswered(manager)).toBe(false);
+        manager.appendNoteAfter(manager.state!.exchanges[1]!, STEPPING_OUT_LATE_NOTE, 'trouble');
+        expect(unanswered(manager)).toBe(true);
+        manager.addControlMessage('user', '[Check-in: the meditator has been quiet for about a minute.]', 'event');
+        expect(unanswered(manager)).toBe(false);
+        manager.addAssistantMessage('Open your eyes and look around the room.');
+        expect(unanswered(manager)).toBe(false);
+    });
+
+    it('holds for a note before a reply that never came', () => {
+        const manager = started();
+        manager.addUserMessage("I can't breathe.");
+        manager.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
+        expect(unanswered(manager)).toBe(true);
+    });
+
+    it('ignores every other note', () => {
+        const manager = started();
+        manager.addUserMessage('Put a timer on.');
+        manager.addCommandAnswer('Timer set.', 'command note', 'again');
+        expect(unanswered(manager)).toBe(false);
     });
 });
 

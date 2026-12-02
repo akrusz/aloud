@@ -179,6 +179,20 @@ machine.
    to the meditator if they have since said they are steady. A [HOLD] bid on
    that reply waits for the late verdict, like any bid.
 
+   If the meditator stays quiet, the check-in that falls due while the note is
+   still the log's last entry asks for an ordinary reply, not a check-in line
+   (`troubleNoteUnanswered`, `stepping-out.ts`; `checkInWithReply` in
+   `views/session.ts`). Its event (`buildCheckinReplyEvent`,
+   `smart-checkin.ts`) is the opening of a check-in's: how long they have been
+   quiet, and that the message is automatic. No one-sentence ask, no `[PASS]`
+   offered or honored, no length cap, under either check-in timing and on
+   canned check-ins too. It is spoken and logged like a spoken check-in, event
+   included, so the next request extends it. A reply that comes back empty or
+   fails records nothing and speaks no canned line, so the note stays last and
+   the next check-in asks again. The same goes for `STEPPING_OUT_NOTE` left
+   last by a turn that ended with no reply. Tapped as `checkin` /
+   `trouble-reply`, `trouble-reply-empty` or `trouble-reply-error`.
+
    Each outcome is tapped as `stepping-out` with its own `when`:
    `late-noted`, `late-dropped`, `late-no`, `late-called-off` (rule 3),
    `retry-failed`, and `after`
@@ -207,7 +221,8 @@ theirs to pay for.
 the judge scores them as `stepping_out`. `soak/orchestrator.ts` awaits the
 check before the reply (there is no audio to gate), so rules 2 and 3 never
 happen there; a failed check is retried and its verdict acted on behind the
-reply, as in the view.
+reply, as in the view, and a check-in after its late note asks for an ordinary
+reply.
 
 **Through the real UI**, `scripts/test/check-voice-loop.sh` has a scenario
 for the turn loop itself, on a model that gets the check (its stand-in answers
@@ -215,8 +230,10 @@ the screening prompt YES for a frightened line): the note is in what the model
 was sent, one request and not two when the verdict came in during the pause,
 and the turn after is an ordinary one. It also holds one verdict back past the
 grace: the reply goes out as written, and the late note is in the next
-request between that reply and the new words. The replaced reply (rule 2, a
-yes inside the grace) is not reached there.
+request between that reply and the new words. A second scenario stays quiet
+after such a yes, on canned check-ins with a short interval: the check-in asks
+right behind the late note, offers no pass, and its reply is spoken. The
+replaced reply (rule 2, a yes inside the grace) is not reached there.
 
 ## When it sounds serious
 
@@ -252,9 +269,9 @@ quiet.
   meditator is hearing goes out as written. It is lost when the meditator
   speaks before it arrives, and on a turn whose reply was only turn signals,
   since there is no reply to put it behind.
-- A quiet meditator after a late yes: the next request is a check-in, which
-  asks for one short sentence and offers `[PASS]`, so the note may meet a
-  pass or a reply cut to its first sentence (`buildSmartCheckinEvent`,
-  `smart-checkin.ts`). Not measured.
-- `STEPPING_OUT_LATE_NOTE` is a draft, not yet run on a model.
+- A timer notice that falls due while a trouble note waits for a reply is
+  still asked as one (`respondWithTimerNotice`): the approach notice may pass,
+  and both are cut at `SESSION_TIMER_MAX_CHARS`.
+- `STEPPING_OUT_LATE_NOTE` is a draft, not yet run on a model, and so is the
+  check-in event that asks for the reply after it.
 - zh is covered by the Jev examples and two corpus lines, no more.

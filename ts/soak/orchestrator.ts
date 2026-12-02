@@ -25,6 +25,7 @@ import {
     StagedModeController,
     TurnDecision,
     buildSmartCheckinEvent,
+    buildCheckinReplyEvent,
     checkinSuggestionFor,
     buildTimerApproachEvent,
     buildTimerCompletionEvent,
@@ -34,6 +35,7 @@ import {
     classifyTroubleVerdict,
     opensWithReturn,
     wantsTroubleCheck,
+    troubleNoteUnanswered,
     LateTroubleNote,
     STEPPING_OUT_NOTE,
     defaultPacingConfig,
@@ -43,6 +45,7 @@ import {
     pickTimerFallback,
     PromptBuilder,
     routeUtterance,
+    runCheckinReply,
     runSmartCheckin,
     SESSION_TIMER_MAX_CHARS,
     timerApproachLeadSec,
@@ -429,6 +432,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             pacing.onCheckinDeferred();
             return false;
         }
+        if (troubleNoteUnanswered(session.state!.exchanges)) return checkInWithReply();
         if (checkinContent === 'canned') {
             smartCheckinStreak++;
             event('checkin', 'canned');
@@ -490,6 +494,48 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             event('checkin', 'error-fallback', { message: (err as Error).message });
             speakCannedLine('checkin-canned', builder.getCheckInPrompt());
             return true;
+        }
+    }
+
+    /** checkInWithReply: a trouble note still waiting for a reply gets an
+     *  ordinary one; an empty or failed one records nothing. */
+    async function checkInWithReply(): Promise<boolean> {
+        smartCheckinStreak++;
+        const eventText = buildCheckinReplyEvent(pacing.getSilenceDuration());
+        try {
+            const t0 = Date.now();
+            const { reply, usage } = await runCheckinReply(
+                facilitator,
+                [...session.getContextMessages(), { role: 'user', content: eventText }],
+                { system: systemPrompt }
+            );
+            calls.push({ kind: 'checkin', latencyMs: Date.now() - t0, model: facilitator.model, ...fromLlmUsage(usage) });
+            session.recordLlmUsage(usage);
+            if (!reply.cleanText) {
+                event('checkin', 'trouble-reply-empty', {
+                    streak: smartCheckinStreak,
+                    ...(reply.reasoning && { reasoning: true }),
+                });
+                pacing.onCheckinDeferred();
+                return false;
+            }
+            if (checkinTiming === 'smart' && reply.waitSec !== null) {
+                pacing.setCheckinInterval(reply.waitSec);
+                event('signal', 'wait', { requestedSec: reply.waitSec, effectiveSec: pacing.getCheckinInterval() });
+            }
+            if (reply.hold) event('note', 'stepping-out', { when: 'hold-bid-dropped' });
+            smartCheckinPasses = 0;
+            smartCheckinSpoken++;
+            smartCheckinPassedAtSec = null;
+            event('checkin', 'trouble-reply', { streak: smartCheckinStreak });
+            session.addControlMessage('user', eventText, 'event');
+            record('user', 'event', eventText);
+            speakCannedLine('checkin', reply.cleanText);
+            return true;
+        } catch (err) {
+            event('checkin', 'trouble-reply-error', { streak: smartCheckinStreak, message: (err as Error).message });
+            pacing.onCheckinDeferred();
+            return false;
         }
     }
 

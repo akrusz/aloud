@@ -10,6 +10,9 @@
  * A reply that is empty, unparseable, or too long falls back to the canned pool,
  * so weak models degrade to the simple behavior.
  *
+ * Not while a trouble note waits for a reply: that check-in asks for an
+ * ordinary one (buildCheckinReplyEvent, runCheckinReply).
+ *
  * On a spoken check-in the caller records BOTH the event turn and the reply: the
  * event keeps user/assistant alternation valid for strict providers and tells
  * later turns why the facilitator spoke unprompted. A pass or fallback records
@@ -18,7 +21,7 @@
 
 import type { LLMProvider, Message } from '../llm/index.js';
 import { llmUsageOf, type LlmUsage } from './session.js';
-import { matchWaitToken, scrubControlTokens } from './modes.js';
+import { matchWaitToken, parseTurnSignals, scrubControlTokens, type TurnSignals } from './modes.js';
 import { HOLD_PREFIX } from './prompts.js';
 import { isReasoningAloud } from './reasoning.js';
 import { stripThinkTags } from './strip-think-tags.js';
@@ -80,6 +83,15 @@ function aboutMinutes(sec: number): string {
     return mins < 2 ? 'about a minute' : `about ${mins} minutes`;
 }
 
+/** How every check-in event opens: how long the quiet has lasted, and that
+ *  the turn is the app's, not the meditator's. */
+function quietFor(silenceSec: number): string {
+    return (
+        `${SMART_CHECKIN_EVENT_PREFIX} the meditator has been quiet for ${aboutMinutes(silenceSec)}. ` +
+        'They have not spoken; this message is automatic.'
+    );
+}
+
 /**
  * The synthetic user-role turn for one check-in. `checkinIndex` is 1-based
  * among the check-ins SPOKEN in the current silence stretch; it tells the
@@ -98,7 +110,6 @@ export function buildSmartCheckinEvent(
     checkinIndex: number,
     opts: SmartCheckinEventOptions = {}
 ): string {
-    const dur = aboutMinutes(silenceSec);
     const prior =
         checkinIndex > 1
             ? ` You have checked in ${checkinIndex - 1} time${checkinIndex > 2 ? 's' : ''} already with no reply.`
@@ -117,11 +128,22 @@ export function buildSmartCheckinEvent(
         ? ' Either way you may prefix [WAIT:Nm] to set when the next check-in may happen.'
         : '';
     return (
-        `${SMART_CHECKIN_EVENT_PREFIX} the meditator has been quiet for ${dur}. ` +
-        `They have not spoken; this message is automatic.${prior}${passed} ` +
+        `${quietFor(silenceSec)}${prior}${passed} ` +
         `${ask} ` +
         `If staying quiet serves them better, reply with exactly ${PASS_PREFIX}.${waitHint}]`
     );
+}
+
+/**
+ * The event for a check-in that falls due while a trouble note is the log's
+ * last entry (troubleNoteUnanswered, stepping-out.ts): only the opening of
+ * buildSmartCheckinEvent, which says why the model is asked to speak with no
+ * new words from the meditator. None of a check-in's asks: the note asks for a
+ * step-out, and one short sentence or a [PASS] would answer it with less.
+ * Asked with runCheckinReply.
+ */
+export function buildCheckinReplyEvent(silenceSec: number): string {
+    return `${quietFor(silenceSec)}]`;
 }
 
 export type SmartCheckinReply =
@@ -200,4 +222,24 @@ export async function runSmartCheckin(
         reply: parseSmartCheckinReply(result.text, options.maxChars),
         usage: llmUsageOf(result),
     };
+}
+
+/**
+ * The round-trip for buildCheckinReplyEvent: an ordinary reply, read as a turn
+ * is (parseTurnSignals). No generation cap but the provider's own, no length
+ * cap, and a [PASS] or [HOLD] is stripped like any leading token, never taken
+ * as a wish to stay quiet. The caller speaks and records it as a spoken
+ * check-in; an empty cleanText is nothing to say. Throws what the provider
+ * throws.
+ */
+export async function runCheckinReply(
+    provider: LLMProvider,
+    messages: Message[],
+    options: { system?: string; signal?: AbortSignal } = {}
+): Promise<{ reply: TurnSignals; usage: LlmUsage }> {
+    const result = await provider.complete(messages, {
+        ...(options.system !== undefined && { system: options.system }),
+        ...(options.signal !== undefined && { signal: options.signal }),
+    });
+    return { reply: parseTurnSignals(result.text), usage: llmUsageOf(result) };
 }

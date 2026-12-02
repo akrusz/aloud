@@ -50,6 +50,7 @@ export {
     localCheckFits,
     withOneRetry,
     stoppableAsk,
+    troubleNoteUnanswered,
     LateTroubleNote,
     TROUBLE_GRACE_MS,
     TROUBLE_LOCAL_BUDGET_MS,
@@ -158,8 +159,10 @@ export {
 export type { SessionLanguage } from './language.js';
 export {
     runSmartCheckin,
+    runCheckinReply,
     parseSmartCheckinReply,
     buildSmartCheckinEvent,
+    buildCheckinReplyEvent,
     checkinSuggestionFor,
     isSmartCheckinEvent,
     PASS_PREFIX,

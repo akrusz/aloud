@@ -41,6 +41,7 @@ import {
     STEPPING_OUT_NOTE,
     UtterancePrefetch,
     stoppableAsk,
+    troubleNoteUnanswered,
     type TroubleAnswer,
     type TroubleVerdict,
     type ClassifyResumeIntentOptions,
@@ -59,6 +60,8 @@ import {
     defaultPacingConfig,
     runSmartCheckin,
     buildSmartCheckinEvent,
+    runCheckinReply,
+    buildCheckinReplyEvent,
     checkinSuggestionFor,
     buildTimerApproachEvent,
     buildTimerCompletionEvent,
@@ -3899,7 +3902,10 @@ export async function mountSessionView(
               if (stt?.userSpeechActive) return;
               const decision = pacing.shouldRespond();
               if (decision !== TurnDecision.CheckIn) return;
-              if (checkinContent === 'smart') {
+              // A trouble note still waiting for a reply gets one whatever
+              // the content setting: a canned line would be heard in place of
+              // the step-out it asks for (respondWithSmartCheckIn).
+              if (checkinContent === 'smart' || troubleNoteUnanswered(session.state?.exchanges ?? [])) {
                   void respondWithSmartCheckIn();
               } else {
                   debugLog('canned check-in');
@@ -4132,6 +4138,10 @@ export async function mountSessionView(
             pacing.onCheckinDeferred();
             return;
         }
+        if (troubleNoteUnanswered(session.state?.exchanges ?? [])) {
+            await checkInWithReply();
+            return;
+        }
         // Spent the pass budget: speak a canned line rather than give the model
         // another chance to stay quiet. Still counts as a check-in (streak), so
         // the cap above remains the walk-away backstop.
@@ -4234,6 +4244,69 @@ export async function mountSessionView(
                 debugLog('→ error (canned)');
                 tapEvent('checkin', 'error-fallback', { streak: smartCheckinStreak });
                 await respondWithFacilitatorLine(builder.getCheckInPrompt());
+            }
+        } finally {
+            keepAliveTicket?.end();
+            checkinInFlight = false;
+        }
+    }
+
+    /**
+     * A check-in due while a trouble note is still the log's last entry (core
+     * troubleNoteUnanswered): an ordinary reply, not a check-in line. No
+     * one-sentence ask, no [PASS], no length cap, so the step-out the note asks
+     * for is not passed over or cut to a sentence; spoken and recorded like a
+     * spoken check-in. A failed or empty reply records nothing and speaks no
+     * canned line, so the note stays last and the next check-in asks again.
+     */
+    async function checkInWithReply(): Promise<void> {
+        checkinInFlight = true;
+        const myGen = turnGen;
+        const myAbort = new AbortController();
+        activeFullAbort = myAbort;
+        const keepAliveTicket = cacheKeepAlive?.begin();
+        try {
+            smartCheckinStreak++;
+            const silenceSec = pacing.getSilenceDuration();
+            const eventText = buildCheckinReplyEvent(silenceSec);
+            debugLog(`trouble reply asked (silence ${Math.round(silenceSec)}s)`);
+            const start = Date.now();
+            const messages: Message[] = [...session.getContextMessages(), { role: 'user', content: eventText }];
+            const system = systemPrompt();
+            const { reply, usage } = await runCheckinReply(provider, messages, { system, signal: myAbort.signal });
+            tapCall('checkin', Date.now() - start);
+            if (torn || myGen !== turnGen || busy || stt?.userSpeechActive) return;
+            session.recordLlmUsage(usage);
+            if (!reply.cleanText) {
+                keepAliveTicket?.end();
+                debugLog('→ trouble reply empty');
+                tapEvent('checkin', 'trouble-reply-empty', {
+                    streak: smartCheckinStreak,
+                    ...(reply.reasoning && { reasoning: true }),
+                });
+                pacing.onCheckinDeferred();
+                return;
+            }
+            if (checkinTiming === 'smart' && reply.waitSec !== null) {
+                pacing.setCheckinInterval(reply.waitSec);
+                tapEvent('signal', 'wait', { requestedSec: reply.waitSec, effectiveSec: pacing.getCheckinInterval() });
+            }
+            if (reply.hold) tapEvent('note', 'stepping-out', { when: 'hold-bid-dropped' });
+            smartCheckinPasses = 0;
+            smartCheckinSpoken++;
+            smartCheckinPassedAtSec = null;
+            debugLog(`→ trouble reply "${reply.cleanText.slice(0, 40)}"`);
+            tapEvent('checkin', 'trouble-reply', { streak: smartCheckinStreak });
+            session.addControlMessage('user', eventText, 'event');
+            keepAliveTicket?.end({ messages, options: { system } });
+            tapTurn('user', 'event', eventText);
+            await respondWithFacilitatorLine(reply.cleanText, 'checkin', undefined, turnSignalNames(reply));
+        } catch (err) {
+            keepAliveTicket?.end();
+            if (!torn && myGen === turnGen && !busy && !stt?.userSpeechActive) {
+                debugLog('→ trouble reply error');
+                tapEvent('checkin', 'trouble-reply-error', { streak: smartCheckinStreak, message: (err as Error).message });
+                pacing.onCheckinDeferred();
             }
         } finally {
             keepAliveTicket?.end();

@@ -551,6 +551,37 @@ try {
         await s.context.close();
     }
 
+    // ---- stepping out: a quiet meditator after a late yes ------------------------
+    // The check-in that falls due while the late note is the log's last entry
+    // asks for an ordinary reply, even on canned check-ins (checkInWithReply).
+    // A short interval keeps the wait to about half a minute.
+    {
+        const s = await open({ setupVoice: false, silenceCheckinSec: 12 });
+        await s.setup();
+        await s.begin();
+        await s.until(s.inSession);
+        s.model.checkDelayMs = 5000;
+        let calls = s.model.calls;
+        const answered = s.model.checksAnswered;
+        await s.say("Everything is falling apart and I'm frightened.");
+        await s.modelCalledSince(calls);
+        await s.until(() => s.model.checksAnswered > answered, 10_000);
+        s.model.checkDelayMs = 0;
+        calls = s.model.calls;
+        const asked = await s.until(() => s.model.calls > calls, 40_000);
+        const sent = s.model.requests.at(-1) ?? '';
+        const [noteAt, eventAt] = ['sounded like they were frightened', '[Check-in: the meditator has been quiet'].map((t) =>
+            sent.indexOf(t)
+        );
+        check(
+            'a check-in after a late yes asks right behind the late note',
+            asked && noteAt >= 0 && noteAt < eventAt && /this message is automatic\.\]/.test(sent.slice(eventAt))
+        );
+        check('and offers no pass', asked && !sent.slice(eventAt).includes('[PASS]'));
+        check('and its reply is spoken, not a canned line', await s.shown(new RegExp(`Model reply ${s.model.calls}\\.`)));
+        await s.context.close();
+    }
+
     // ---- the mic is the setting --------------------------------------------------
     {
         const s = await open({ setupVoice: false });

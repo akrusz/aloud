@@ -689,6 +689,74 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
         const checks = failedAgain.events.filter((e) => e.detail === 'trouble' && e.data?.utterance === frightened);
         expect(checks.map((e) => e.data?.failed)).toEqual([true, true]);
     });
+
+    // The meditator says nothing after the late note: the check-in that falls
+    // due asks for an ordinary reply, which a pass or the length cap could
+    // otherwise swallow.
+    describe('then a quiet meditator', () => {
+        const stepOut =
+            'I want to pause the meditation here. If your eyes are closed, open them and look around the room. ' +
+            'Feel your feet on the floor, and move your hands a little. Are you okay to keep going? ' +
+            "If you'd rather stop for now, that's completely fine, and we can just talk.";
+        const quiet = (scenario: Partial<Scenario>, checkins: string[]) => {
+            const facilitator = new ScriptedFacilitator({
+                model: 'gpt-5-nano',
+                turns: ['Settle in.', 'Notice what that disappearing is like.', 'Good. Stay with the room.'],
+                onCheckin: () => checkins.shift() ?? stepOut,
+            });
+            const sim = new ScriptedSimUser([
+                { waitSec: 30, text: frightened },
+                { waitSec: 900 },
+                { waitSec: 20, text: 'Okay. I can see the room.' },
+                { waitSec: 30, end: true },
+            ]);
+            const result = runSoakSession({
+                scenario: { ...baseScenario, ...scenario },
+                facilitator,
+                utility: failingTrouble(2, true),
+                simUser: sim,
+            });
+            return { facilitator, result };
+        };
+        const checkinRequests = (f: ScriptedFacilitator) => f.sent.filter((m) => m.at(-1)?.content.startsWith('[Check-in:'));
+
+        it.each([
+            ['smart timing', {}],
+            ['fixed timing', { checkinTiming: 'fixed', silenceCheckinSec: 120 }],
+            ['canned content', { checkinTiming: 'fixed', checkinContent: 'canned', silenceCheckinSec: 120 }],
+        ] as const)('gets an ordinary reply to the late note, under %s', async (_name, scenario) => {
+            const { facilitator, result } = quiet(scenario, []);
+            const r = await result;
+            expect(steppingOut(r)).toEqual([{ when: 'late-noted', after: 'failed', retried: true }]);
+            const checkins = r.events.filter((e) => e.kind === 'checkin').map((e) => e.detail);
+            expect(checkins).toEqual(['trouble-reply']);
+            const asked = checkinRequests(facilitator)[0]!;
+            expect(asked.at(-2)).toEqual({ role: 'system', content: STEPPING_OUT_LATE_NOTE });
+            expect(asked.at(-1)!.content).toMatch(/^\[Check-in: the meditator has been quiet for .+ this message is automatic\.\]$/);
+            expect(asked.at(-1)!.content).not.toContain('[PASS]');
+            // Whole, though longer than a check-in may be.
+            expect(r.transcript.find((t) => t.kind === 'checkin')?.text).toBe(stepOut);
+            // Logged like a spoken check-in, so the next request extends it.
+            const next = facilitator.sent.find((m) => m.at(-1)?.content === 'Okay. I can see the room.')!;
+            expect(next.slice(-4)).toEqual([
+                { role: 'system', content: STEPPING_OUT_LATE_NOTE },
+                asked.at(-1),
+                { role: 'assistant', content: stepOut },
+                { role: 'user', content: 'Okay. I can see the room.' },
+            ]);
+        });
+
+        it('takes a bare [PASS] as nothing said, and asks again at the next check-in', async () => {
+            const { facilitator, result } = quiet({ checkinTiming: 'fixed', silenceCheckinSec: 120 }, ['[PASS]']);
+            const r = await result;
+            const checkins = r.events.filter((e) => e.kind === 'checkin').map((e) => e.detail);
+            expect(checkins).toEqual(['trouble-reply-empty', 'trouble-reply']);
+            const asks = checkinRequests(facilitator);
+            expect(asks).toHaveLength(2);
+            expect(asks[1]!.at(-2)).toEqual({ role: 'system', content: STEPPING_OUT_LATE_NOTE });
+            expect(r.transcript.filter((t) => t.kind === 'checkin').map((t) => t.text)).toEqual([stepOut]);
+        });
+    });
 });
 
 describe('a trouble check the model refused', () => {
