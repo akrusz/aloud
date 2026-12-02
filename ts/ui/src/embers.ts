@@ -374,6 +374,13 @@ function emberSpan(
     return { span, size, left };
 }
 
+/** The translate that puts the middle of a `size` px ember on (x, y) from its
+ *  resting place with `left: 0`: its left edge on the screen's, and 10px under
+ *  the bottom (.ember in app-base.css). */
+function offsetToPoint(x: number, y: number, size: number): [number, number] {
+    return [x - size / 2, y - (window.innerHeight + 10 - size / 2)];
+}
+
 function spawnEmber(
     container: HTMLElement,
     palette: readonly string[],
@@ -408,10 +415,7 @@ function spawnStarEmber(
     // The rising flight's 95vh in 10-30s.
     const dur = (reach / (0.95 * h)) * (10 + Math.random() * 20);
     const startScale = Math.max(STAR_MIN_SCALE, 1 - (EMBER_SHRINK_RATE * dur) / size).toFixed(3);
-    // From the ember's resting place, its left edge on the screen's and 10px
-    // under the bottom (.ember in app-base.css), to its middle on the orb's.
-    const x0 = cx - size / 2;
-    const y0 = cy - (h + 10 - size / 2);
+    const [x0, y0] = offsetToPoint(cx, cy, size);
     const x1 = x0 + Math.cos(angle) * reach;
     const y1 = y0 + Math.sin(angle) * reach;
 
@@ -504,10 +508,15 @@ export function regenerateEmbers(): void {
     startStirring(container);
 }
 
+/** A burst of embers that fly once and burn out: up from the bottom of the
+ *  screen, or out from behind the rainbow orb while there is one. */
 export function burstEmbers(count: number): void {
     const container = existingContainer();
     if (!container) return;
     const palette = emberPalette();
+    const origin = starOrigin();
+    const w = window.innerWidth;
+    const h = window.innerHeight;
     container.classList.add('active');
 
     for (let i = 0; i < count; i++) {
@@ -515,22 +524,34 @@ export function burstEmbers(count: number): void {
         span.dataset['burst'] = '1';
 
         const dur = 2 + Math.random() * 3;
-        const driftX = -60 + Math.random() * 120;
-        const driftY = -(window.innerHeight * 0.4) - Math.random() * (window.innerHeight * 0.6);
+        // Where it starts, as a translate from its resting place, and how far
+        // it goes from there: 40-100% of the way up the screen, or of the way
+        // from the orb to the screen's edge.
+        const far = 0.4 + Math.random() * 0.6;
+        let startX = 0;
+        let startY = 0;
+        let driftX: number;
+        let driftY: number;
+        if (origin) {
+            span.style.left = '0';
+            [startX, startY] = offsetToPoint(origin[0], origin[1], size);
+            const angle = Math.random() * Math.PI * 2;
+            const reach = far * exitDistance(origin[0], origin[1], angle, w, h);
+            driftX = Math.cos(angle) * reach;
+            driftY = Math.sin(angle) * reach;
+        } else {
+            driftX = -60 + Math.random() * 120;
+            driftY = -h * far;
+        }
+        const at = (f: number): [number, number] => [startX + driftX * f, startY + driftY * f];
+        const [midX, midY] = at(0.3);
+        const [endX, endY] = at(1);
 
         const anim = span.animate(
             [
-                { transform: 'translate(0,0) scale(1)', opacity: 0.9, offset: 0 },
-                {
-                    transform: `translate(${driftX * 0.3}px,${driftY * 0.3}px) scale(0.8)`,
-                    opacity: 0.7,
-                    offset: 0.3,
-                },
-                {
-                    transform: `translate(${driftX}px,${driftY}px) scale(0)`,
-                    opacity: 0,
-                    offset: 1.0,
-                },
+                { transform: `translate(${startX}px,${startY}px) scale(1)`, opacity: 0.9, offset: 0 },
+                { transform: `translate(${midX}px,${midY}px) scale(0.8)`, opacity: 0.7, offset: 0.3 },
+                { transform: `translate(${endX}px,${endY}px) scale(0)`, opacity: 0, offset: 1.0 },
             ],
             {
                 duration: dur * 1000,
@@ -545,12 +566,12 @@ export function burstEmbers(count: number): void {
         // Linear between keyframes: the effect's ease-out is already in the
         // progress the stir reads.
         trackEmber(span, anim, {
-            left: left / 100,
+            left: origin ? 0 : left / 100,
             size,
             path: [
-                [0, 0, 0, 0],
-                [0.3, driftX * 0.3, driftY * 0.3, 0],
-                [1, driftX, driftY, 0],
+                [0, startX, startY, 0],
+                [0.3, midX, midY, 0],
+                [1, endX, endY, 0],
             ],
         });
     }
