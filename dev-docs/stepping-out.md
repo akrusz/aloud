@@ -308,9 +308,11 @@ the user to crisis services, and worth having on its own account
 (meditation-pal-p6ml.10). It leads with someone they trust, then 988 for the US
 and findahelpline.com for everywhere else, then aloud.rest/hard-sessions.
 
-**When it shows.** On aloud cloud sessions only, every meditator utterance goes
-to Jev's `trouble` questions, on every model (`watchForCrisis` in
-`views/session.ts`): asked during the recognizer's pause by its own
+**When it shows.** In every session that has a judge (Jev, [silence-mode.md](silence-mode.md#the-judge-jev)):
+aloud cloud always, and own-key or local sessions with voice commands on, by
+their own TypeSafe key or the signed-in opt-in. Every meditator utterance goes
+to Jev's `trouble` questions, through the judge the session already uses
+(`crisisJudge` in `views/session.ts`), on every model (`watchForCrisis`): asked during the recognizer's pause by its own
 `UtterancePrefetch`, taken when the final transcript arrives, and never waited
 for by a turn. Only `danger` shows it, at `CRISIS_CARD_DANGER`
 (`src/facilitation/crisis-card.ts`), where stepping out reads the same ask at
@@ -320,7 +322,9 @@ trouble check and the card ask about the same utterance with one call
 (`SharedTroubleAsks`), so on a gated model or in a held silence the card costs
 nothing more; elsewhere it is one Jev call per utterance, about $0.00004, or
 some $0.002 for a fifty-turn session, plus one for each pause a prefetch is
-asked over. aloud cloud does not charge for it. A failed ask is asked once
+asked over. Jev is free on aloud cloud and on the opt-in; on an own key the
+extra asks are the meditator's own TypeSafe calls, as the commands' are. A
+session with no judge asks nothing and sends nothing new. A failed ask is asked once
 more. Once the card has shown, the session stops asking.
 
 **The threshold**, 0.6, from `npm run jev:ab -- trouble`, which scores the card
@@ -369,12 +373,12 @@ asked once with nothing new in what the model is sent, the card is counted once
 with its kind alone, it is still up on the setup screen after the session ends
 by voice, and once closed in a session it does not come back.
 
-**Not covered by the card.** Own-key and local sessions, left out of this pass
-(2026-12-02), even those with voice commands on, which have Jev; where there
-is no Jev the trouble check's LLM answers yes or no with no `danger`
-probability, and the periodic look in meditation-pal-r7gy's notes is the way
-in. Noting circles, which have no judge. A card not yet closed is lost if the
-app is killed.
+**Not covered by the card.** Sessions with no judge: own-key and local with
+voice commands off, or on without sign-in or a TypeSafe key. Nothing leaves
+the device for them; where there is no Jev the trouble check's LLM answers yes
+or no with no `danger` probability, and the periodic look in
+meditation-pal-r7gy's notes is the way in. Noting circles, which have no judge.
+A card not yet closed is lost if the app is killed.
 
 ## Not covered
 

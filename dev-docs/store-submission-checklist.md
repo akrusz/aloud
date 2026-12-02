@@ -264,11 +264,12 @@ these are exposure rather than known blocks):
       on the phones and Stripe Managed Payments on the web.
 - [ ] **SB 243** (`meditation-pal-p6ml.10`, `.11`): the law has been in
       force since 2026-01-01. The crisis card is built (2026-12-02;
-      dev-docs/stepping-out.md, "The crisis card"): on aloud cloud sessions,
-      every model, each one counted with no identifiers. Its server part ships
+      dev-docs/stepping-out.md, "The crisis card"): in every session with a
+      judge (aloud cloud, and own-key or local with voice commands on), every
+      model, each one counted with no identifiers. Its server part ships
       ahead of the clients as any release does; on an older server the card
       still shows and only the count is lost. Not yet seen on a phone. Left:
-      own-key and local sessions get no card, and the published page
+      sessions with no judge get no card, and the published page
       (`docs/hard-sessions`, "What aloud does") does not yet say the app
       shows it. Go to production with those as they are on purpose, or do
       them first.

@@ -2070,25 +2070,28 @@ export async function mountSessionView(
         return exchanges?.[exchanges.length - 1] ?? null;
     };
 
-    // The crisis card (core crisis-card.ts), aloud cloud sessions only: every
-    // utterance goes to the trouble judge, asked during the recognizer's pause
-    // like the check above and never awaited by a turn. Its answer can only
-    // raise the card: nothing goes into the log, a note or the reply.
-    const crisisJudge =
-        judgeAccess === 'hosted' ? (classifierOptions.judge ?? new SharedTroubleAsks(new CloudJudge())) : null;
+    // The crisis card (core crisis-card.ts), on every session that has a judge:
+    // aloud cloud always, the rest only with voice commands on (own TypeSafe key
+    // or the signed-in opt-in), through the judge that session already uses.
+    // Every utterance goes to the trouble judge, asked during the recognizer's
+    // pause like the check above and never awaited by a turn. Its answer can
+    // only raise the card: nothing goes into the log, a note or the reply.
+    const hostedCrisisJudge =
+        judgeAccess === 'hosted' && !classifierOptions.judge ? new SharedTroubleAsks(new CloudJudge()) : null;
+    // Read at call time: turning voice commands on mid-session brings a judge.
+    const crisisJudge = (): ClassifyResumeIntentOptions['judge'] => classifierOptions.judge ?? hostedCrisisJudge ?? undefined;
     const crisisFlag = new CrisisCardFlag();
-    const crisisPrefetch = crisisJudge
-        ? new UtterancePrefetch(
-              (text) => crisisJudge.judge('trouble', text),
-              undefined,
-              (text) => !crisisFlag.shown && !isMuteCommand(text) && !isEndCommand(text)
-          )
-        : null;
+    const crisisPrefetch = new UtterancePrefetch(
+        (text) => crisisJudge()!.judge('trouble', text),
+        undefined,
+        (text) => crisisJudge() !== undefined && !crisisFlag.shown && !isMuteCommand(text) && !isEndCommand(text)
+    );
     /** A final utterance: its card verdict, asked once more if it failed. */
     function watchForCrisis(text: string): void {
-        const early = crisisPrefetch?.take(text) ?? null;
-        if (!crisisJudge || crisisFlag.shown || isEndCommand(text)) return;
-        const ask = (): Promise<JudgeAnswers> => crisisJudge.judge('trouble', text);
+        const early = crisisPrefetch.take(text);
+        const judge = crisisJudge();
+        if (!judge || crisisFlag.shown || isEndCommand(text)) return;
+        const ask = (): Promise<JudgeAnswers> => judge.judge('trouble', text);
         void (early ?? ask())
             .catch(ask)
             .then((answers) => {
@@ -3292,7 +3295,7 @@ export async function mountSessionView(
                             if (!preview.partial(event.text, previewIsEcho(event.text, event.startedDuringTts))) continue;
                             commandPrefetch?.note(event.text);
                             if (troubleOnTurns || silenceMode) troublePrefetch.note(event.text);
-                            crisisPrefetch?.note(event.text);
+                            crisisPrefetch.note(event.text);
                         } else if (event.type === 'final') {
                             finalText = event.text;
                             finalStartedDuringTts = event.startedDuringTts;

@@ -30,12 +30,22 @@ function body(code: string, signature: RegExp): string {
 describe('the crisis card in the session view', () => {
     const session = withoutComments(readFileSync(join(UI_SRC, 'views', 'session.ts'), 'utf8'));
 
-    it('asks only on aloud cloud sessions', () => {
-        expect(session).toMatch(/const crisisJudge =\s*judgeAccess === 'hosted' \?/);
+    it('asks through the judge the session already has, on aloud cloud or not', () => {
+        expect(session).toMatch(/const crisisJudge = \(\)[^\n]*=> classifierOptions\.judge \?\?/);
+        // The judge a session already uses is the one asked: the own TypeSafe key's
+        // or the opt-in's (attachJudge), never a new CloudJudge off aloud cloud.
+        expect(session).toMatch(/const hostedCrisisJudge =\s*judgeAccess === 'hosted' && !classifierOptions\.judge \?/);
+        expect(session.match(/new CloudJudge\(\)/g)).toHaveLength(3);
+    });
+
+    it('asks nothing of a session with no judge', () => {
+        expect(session).toMatch(/\(text\) => crisisJudge\(\) !== undefined &&/);
+        const watch = body(session, /function watchForCrisis\(/);
+        expect(watch).toMatch(/if \(!judge \|\|/);
     });
 
     it('asks during the pause on every model, not only the ones the trouble check runs for', () => {
-        expect(session).toMatch(/\n\s*crisisPrefetch\?\.note\(event\.text\);/);
+        expect(session).toMatch(/\n\s*crisisPrefetch\.note\(event\.text\);/);
         expect(session).not.toMatch(/troubleOnTurns[^\n]*crisisPrefetch/);
     });
 
