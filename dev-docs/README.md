@@ -41,7 +41,7 @@ params, gotchas. It's the one to keep open.
 
 | Doc | |
 |---|---|
-| [stepping-out.md](stepping-out.md) | A meditator who is frightened, ungrounded or in danger: the prompt section, the per-utterance trouble check behind it, and what each was measured to do. |
+| [stepping-out.md](stepping-out.md) | A meditator who is frightened, ungrounded or in danger: the prompt section, the per-utterance trouble check behind it, what each was measured to do, and the crisis card. |
 | [silence-mode.md](silence-mode.md) | `[HOLD]` as a bid, the three silence classifiers, and the Jev judge in front of them. |
 | [pacing.md](pacing.md) | Check-ins (always the model's line; fixed vs `[WAIT]` timing), the spoken session timer, what a first sit ("Try right now") overrides, and a noting circle's pace. |
 | [voice-commands.md](voice-commands.md) | Mic pre-flight, the commands that need no judge ("mute", "end the session"), the facilitator's closing word after a spoken end, voice on the setup screen (its requests, judge tier, house-voice clips, the spoken tour), and the judge-backed spoken commands. |

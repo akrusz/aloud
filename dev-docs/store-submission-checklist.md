@@ -262,10 +262,16 @@ these are exposure rather than known blocks):
 - [ ] **Tax on web credit sales** (`meditation-pal-ga25`): none is collected
       today. Decide before production; the plan so far is store-billed packs
       on the phones and Stripe Managed Payments on the web.
-- [ ] **SB 243** (`meditation-pal-p6ml.10`, `.11`): the crisis card and the
-      published stepping-out protocol were put off until "after the Android
-      open beta", which is now. The law has been in force since 2026-01-01.
-      Build them, or go to production without them on purpose.
+- [ ] **SB 243** (`meditation-pal-p6ml.10`, `.11`): the law has been in
+      force since 2026-01-01. The crisis card is built (2026-12-02;
+      dev-docs/stepping-out.md, "The crisis card"): on aloud cloud sessions,
+      every model, each one counted with no identifiers. Its server part ships
+      ahead of the clients as any release does; on an older server the card
+      still shows and only the count is lost. Not yet seen on a phone. Left:
+      own-key and local sessions get no card, and the published page
+      (`docs/hard-sessions`, "What aloud does") does not yet say the app
+      shows it. Go to production with those as they are on purpose, or do
+      them first.
 
 **Optional**: trademark the stylized "aloud." mark (`lkh`), for takedowns
 later, not for approval.
