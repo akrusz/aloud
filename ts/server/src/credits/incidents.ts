@@ -73,7 +73,14 @@ export const CLIENT_INCIDENT_KINDS = [
     'client_stt_error',
     /** The browser refused audio playback, so the voice went unheard. */
     'client_playback_blocked',
+    /** Not a failure: the app showed a crisis card (meditation-pal-p6ml.10),
+     *  counted for the yearly SB 243 report (p6ml.13). Kept with no account,
+     *  session or detail (routes/incidents.ts). */
+    'client_crisis_card',
 ] as const;
+
+/** Client kinds stored as a bare count: nothing that says whose. */
+export const ANONYMOUS_CLIENT_KINDS: ReadonlySet<ClientIncidentKind> = new Set(['client_crisis_card']);
 
 export type ServerIncidentKind = (typeof SERVER_INCIDENT_KINDS)[number];
 export type ClientIncidentKind = (typeof CLIENT_INCIDENT_KINDS)[number];

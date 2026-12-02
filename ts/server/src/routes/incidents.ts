@@ -7,13 +7,14 @@
  *
  * Never carries meditation content: the client sends a kind, an optional
  * one-line detail (an error message), and the provider/model/session ids.
+ * An ANONYMOUS_CLIENT_KINDS row keeps the kind and the time alone.
  */
 
 import { Hono } from 'hono';
 import type { Deps } from '../deps.js';
 import type { AuthVars } from '../auth/middleware.js';
 import { requireAuth } from '../auth/middleware.js';
-import { isClientIncidentKind, recordIncident } from '../credits/incidents.js';
+import { ANONYMOUS_CLIENT_KINDS, isClientIncidentKind, recordIncident } from '../credits/incidents.js';
 import { errorJson, tooManyRequests } from '../http.js';
 
 export interface ClientIncidentRequest {
@@ -38,6 +39,10 @@ export function incidentRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         if (!deps.rateGuard.allow(account.id)) return tooManyRequests(c);
         const body = (await c.req.json().catch(() => ({}))) as Partial<ClientIncidentRequest>;
         if (!isClientIncidentKind(body.kind)) return errorJson(c, 'bad_request', 'unknown incident kind');
+        if (ANONYMOUS_CLIENT_KINDS.has(body.kind)) {
+            await recordIncident(deps.store, { accountId: '', kind: body.kind, source: 'client' });
+            return c.body(null, 204);
+        }
         await recordIncident(deps.store, {
             accountId: account.id,
             kind: body.kind,

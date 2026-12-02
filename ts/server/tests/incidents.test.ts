@@ -248,6 +248,39 @@ describe('incident log - client reports', () => {
         });
     });
 
+    it('keeps a crisis card as a bare count: no account, session or detail, whatever the client sends', async () => {
+        const { deps, app, token } = await setup(emptyForwarder());
+        for (let i = 0; i < 2; i++) {
+            const res = await app.request('/cloud/v1/incidents', {
+                method: 'POST',
+                headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+                body: JSON.stringify({
+                    kind: 'client_crisis_card',
+                    detail: 'I do not want to be alive',
+                    provider: 'aloud',
+                    model: 'm',
+                    sessionId: 'sess-1',
+                }),
+            });
+            expect(res.status).toBe(204);
+        }
+        const rows = await deps.store.incidentsSince(0);
+        expect(rows).toHaveLength(2);
+        for (const row of rows) {
+            expect(row).toMatchObject({
+                kind: 'client_crisis_card',
+                source: 'client',
+                accountId: '',
+                sessionId: null,
+                provider: '',
+                model: '',
+                detail: '',
+            });
+        }
+        const report = buildIncidentReport(rows, 0);
+        expect(report.byKind).toEqual([{ kind: 'client_crisis_card', source: 'client', count: 2, accounts: 0, sessions: 0 }]);
+    });
+
     it('rejects a server-side kind (no spoofing) and an unknown one', async () => {
         const { deps, app, token } = await setup(emptyForwarder());
         for (const kind of ['llm_empty', 'nonsense']) {
