@@ -44,7 +44,9 @@ forced stall on macOS 27, WebKit 22625. Open WebKit bugs: 293296, 276687,
   called inside a user gesture, and the permission survives later src changes.
   The Begin click (`primeAudioPlayback`) and each preview click (`primeSounds`)
   play every idle element once, silently. An element that is sounding is left
-  alone.
+  alone. Not in the Android app, whose WebView needs no gesture and where a
+  prime opens players on the wrong stream (`playersMayOpenEarly` in
+  `sound-player.ts`; Phones, below).
 - **No AudioContext makes sound.** The only contexts are the mic capture
   graphs: `WhisperPcmSttEngine` in `ts/ui/src/adapters/whisper-pcm-stt.ts`, and
   on Web Speech `ts/ui/src/barge-in.ts` and `ts/ui/src/mic-meter.ts`. They
@@ -110,8 +112,8 @@ after the opening muted the first line's first two seconds; a mic closed
 during the close made it waver; a mic closed and reopened at Begin left the
 volume keys on the media stream. On Android a mic that switched call mode on
 holds the opening `CALL_MODE_SETTLE_MS` (2.2 s) instead of `MIC_SETTLE_MS`,
-since the elements primed at the Begin click opened before the switch. On
-macOS the same opens and closes rebuild the audio output (meditation-pal-uz8t).
+for any player still running from before the switch. On macOS the same opens
+and closes rebuild the audio output (meditation-pal-uz8t).
 
 A capture opened beside ours switches no mode, but it starts a player: its
 capture graph's AudioContext plays silence into the destination to keep its
@@ -129,17 +131,25 @@ Read in the WebKit and Chromium sources, partly measured on Android (above):
   slider, the communication route. A chime under aloud cloud STT too. Read off
   a phone (2026-11-19, `dumpsys audio`): elements whose sound has the same
   rate and channels share one output player, which keeps running 10 s past
-  their last sound. So the opening plays on the stereo player the Begin
-  click's prime started (with call usage when Begin came from a listening
-  setup screen), and a close that follows within 10 s on the same one. A
-  capture graph's AudioContext is a player of its own, stopped after 30 s of
-  silence. Inferred from the same log: elements share a player across rates
+  their last sound, with the usage it opened with. An element opens its
+  player when it is given a file, not at its first play. So nothing may open
+  a player between a session's Begin and its mic: the Begin click's prime did
+  (the app's WebView needs none), and the opening and the first line then
+  played at the Media volume and the replies at the Call volume (2026-12-02,
+  `.probe-data/phone-2026-12-02/`). In the Android app nothing is primed, and
+  the opening's element takes its file once the mic is open
+  (`playersMayOpenEarly` in `sound-player.ts`, `playOpening`). Still open: a
+  sound played with no mic open in the 10 s before a session's first sound of
+  the same rate and channels (a preview, a setup clip) lends it a media
+  player. A close that follows the opening within 10 s plays on the opening's
+  player. A capture graph's AudioContext is a player of its own, stopped
+  after 30 s of silence. Inferred from the same log: elements share a player across rates
   too, at the rate of the first sound played on it. The Begin prime's silent
   clip was 8 kHz mono, its player ran until the session ended and 10 s more,
   and no 24 kHz player opened for the greeting, so the voice played
   band-limited to 4 kHz while it lasted. The clip is 48 kHz since
-  (`SILENT_WAV` in `sound-player.ts`); a 48 kHz mono player under the first
-  line on the next phone run confirms it.
+  (`SILENT_WAV` in `sound-player.ts`), and on 2026-12-02 the first line did
+  play on the prime's 48 kHz mono player.
 - **Android, a capture graph closing on the setup screen.** Two setup clips
   that began within a second of the hosted listener's graph closing (and the
   next turn's opening another) lost their first 0.4 to 1.4s, and the same

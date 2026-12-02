@@ -18,7 +18,7 @@
  * only contexts are the mic capture graphs, which make no sound.
  */
 
-import { primeSounds, SILENT_WAV } from './sound-player.js';
+import { primeSounds, playersMayOpenEarly, SILENT_WAV } from './sound-player.js';
 
 let element: HTMLAudioElement | null = null;
 
@@ -66,10 +66,11 @@ export function playbackAudio(): HTMLAudioElement {
  * Grant the voice's element and the sound elements playback permission. MUST
  * be called synchronously from a user gesture (the Begin click) - before any
  * await, exactly like acquireMicOnce - or the gesture is spent and this
- * no-ops silently.
+ * no-ops silently. Does nothing in the Android app (playersMayOpenEarly).
  */
 export function primeAudioPlayback(): void {
     primeSounds();
+    if (!playersMayOpenEarly()) return;
     const audio = playbackAudio();
     // A prime mid-session would cut off the sentence being spoken.
     if (!audio.paused) return;

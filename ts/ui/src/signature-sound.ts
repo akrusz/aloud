@@ -16,7 +16,7 @@ import { pulseNavOrb } from './orb-pulse.js';
 import { assetPath } from './route-base.js';
 import { diag } from './diag.js';
 import { CALL_MODE_SETTLE_MS, captureLive, endCaptureHandover } from './mic-check.js';
-import { playSound, preloadSound, primeSounds, type Sound } from './sound-player.js';
+import { playersMayOpenEarly, playSound, preloadSound, primeSounds, type Sound } from './sound-player.js';
 
 /** [id, label], in menu order. An id names its two files, so renaming one
  *  means renaming them. */
@@ -92,9 +92,15 @@ function objectUrl(url: string): Promise<string> {
 }
 
 /** Fetch a preset's opening ahead of the session, so it starts on the click
- *  and not a round-trip after it. (Its close is fetched as the opening plays.) */
+ *  and not a round-trip after it. (Its close is fetched as the opening plays.)
+ *  The element takes the file now only where that opens no output player
+ *  (playersMayOpenEarly); in the Android app playOpening hands it over once
+ *  the mic is open. */
 export function preloadOpening(sound: SignatureSound): void {
-    if (sound !== 'none') preloadSound('open', objectUrl(fileUrl(sound, 'open')));
+    if (sound === 'none') return;
+    const url = objectUrl(fileUrl(sound, 'open'));
+    if (playersMayOpenEarly()) preloadSound('open', url);
+    else void url.catch(() => {});
 }
 
 interface Sounding {
@@ -188,6 +194,7 @@ export async function playOpening(
     if (micOpening) {
         openingWaiting = mine;
         await waitForMic(micOpening);
+        preloadSound('open', objectUrl(fileUrl(sound, 'open')));
         await sleep(cold && onAndroid() ? CALL_MODE_SETTLE_MS : MIC_SETTLE_MS);
         if (openingWaiting === mine) openingWaiting = 0;
         // Ended (or restarted) while it waited.

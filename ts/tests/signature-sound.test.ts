@@ -242,6 +242,32 @@ describe('the opening, with a mic being opened', () => {
     });
 });
 
+describe('the opening in the Android app', () => {
+    // An element given a file opens an output player, and one opened before
+    // the mic has switched call mode on plays at the Media volume.
+    beforeEach(async () => {
+        vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' } });
+        vi.resetModules();
+        sound = await import('../ui/src/signature-sound.js');
+    });
+
+    it('is fetched ahead of the session, and reaches its element only once the mic is open', async () => {
+        sound.preloadOpening('ripples');
+        await settle();
+        expect(fetched).toEqual(['/audio/signature/ripples-open.mp3']);
+        expect(FakeAudio.made.filter((a) => a.src !== '')).toEqual([]);
+        let micUp = (): void => {};
+        void sound.playOpening('ripples', () => new Promise<void>((r) => (micUp = r)));
+        await vi.advanceTimersByTimeAsync(300);
+        expect(FakeAudio.made.filter((a) => a.src !== '')).toEqual([]);
+        micUp();
+        await settle();
+        const el = FakeAudio.made.find((a) => a.src.startsWith('blob:'))!;
+        expect(blobs.get(el.src)).toBe('/audio/signature/ripples-open.mp3');
+        expect(played()).toEqual([]);
+    });
+});
+
 describe('the opening on Android', () => {
     // The mic opens first there too. An echo-cancelled mic starts call mode,
     // and Android mutes media playback for 2 s as it starts.

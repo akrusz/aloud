@@ -16,13 +16,15 @@
  */
 
 import { diag } from './diag.js';
+import { capacitorPlatform } from './is-desktop.js';
 import { assetPath } from './route-base.js';
 
 /**
  * 8 ms of 8-bit mono silence as a WAV, at 48 kHz and not lower. In the Android
  * WebView elements of the same channel count share one output player, opened
- * at the rate of the first sound played on it, and this is a session's first
- * mono sound (the Begin prime). At 8 kHz the voice joined that player and
+ * at the rate of the first sound played on it, and this can be the first mono
+ * sound (the Begin prime in Chrome, canPlayUntouched in the app). At 8 kHz the
+ * voice joined that player and
  * played band-limited to 4 kHz (inferred from a phone's dumpsys audio,
  * 2026-11-19: dev-docs/audio-output.md).
  */
@@ -313,6 +315,20 @@ export function preloadSound(name: SoundSlot, src: Promise<string>): void {
 }
 
 /**
+ * Whether a sound element may be primed or given its file ahead of the
+ * session's mic. Not in the Android app. Its WebView plays with no gesture
+ * (Capacitor turns mediaPlaybackRequiresUserGesture off), and either one does
+ * harm there: it starts an output player before the mic has switched call mode
+ * on, a player keeps the usage it opened with until it has been silent for
+ * 10 s, and so the opening and the first line played at the Media volume and
+ * every later line at the Call volume (phone, 2026-12-02:
+ * dev-docs/audio-output.md).
+ */
+export function playersMayOpenEarly(): boolean {
+    return capacitorPlatform() !== 'android';
+}
+
+/**
  * Let every sound element play later with no gesture behind the call. MUST
  * run synchronously inside a user gesture (primeAudioPlayback, a preview
  * click): Safari lets an element play only once its play() has been called
@@ -321,6 +337,7 @@ export function preloadSound(name: SoundSlot, src: Promise<string>): void {
  */
 export function primeSounds(): void {
     checkVolume();
+    if (!playersMayOpenEarly()) return;
     for (const name of SLOTS) {
         try {
             const slot = slotFor(name);

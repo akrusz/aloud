@@ -37,6 +37,15 @@ describe('audio playback unlock', () => {
         expect(others.size).toBe(4);
     });
 
+    it('plays nothing in the Android app, where a prime would open media players ahead of call mode', async () => {
+        vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' } });
+        vi.resetModules();
+        const android = await import('../ui/src/audio-unlock.js');
+        android.playbackAudio();
+        android.primeAudioPlayback();
+        expect(FakeAudio.log).toHaveLength(0);
+    });
+
     it('does not interrupt an utterance already playing', () => {
         const el = unlock.playbackAudio() as unknown as FakeAudio;
         el.src = 'blob:sentence';
