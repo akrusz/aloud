@@ -2635,10 +2635,10 @@ body:has(.session-container) {
 
 /* Rainbow orb (setRainbow): each lit flame takes the next color of the
    particles' pastel palette - deepened in light theme so they hold up. */
-.ember-blocks.rainbow .ember-block[data-level="1"] { --ember-lit: #f7a8c4; }
-.ember-blocks.rainbow .ember-block[data-level="2"] { --ember-lit: #f5e6a0; }
-.ember-blocks.rainbow .ember-block[data-level="3"] { --ember-lit: #a8e6cf; }
-.ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #c4b4f0; }
+.ember-blocks.rainbow .ember-block[data-level="1"] { --ember-lit: #f798ba; }
+.ember-blocks.rainbow .ember-block[data-level="2"] { --ember-lit: #f5e38f; }
+.ember-blocks.rainbow .ember-block[data-level="3"] { --ember-lit: #9ce6ca; }
+.ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #bba8f0; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="1"] { --ember-lit: #e0558f; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="2"] { --ember-lit: #d9a000; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="3"] { --ember-lit: #2fae78; }
@@ -3399,21 +3399,21 @@ body::before {
 .orb-rainbow {
     background: radial-gradient(
         circle at center,
-        #f7a8c4 calc(-100% + var(--rainbow-shift)),
-        #f4b8a0 calc(-86% + var(--rainbow-shift)),
-        #f5e6a0 calc(-71% + var(--rainbow-shift)),
-        #a8e6cf calc(-57% + var(--rainbow-shift)),
-        #a0e0f0 calc(-43% + var(--rainbow-shift)),
-        #c4b4f0 calc(-29% + var(--rainbow-shift)),
-        #e8a0d8 calc(-14% + var(--rainbow-shift)),
-        #f7a8c4 calc(0% + var(--rainbow-shift)),
-        #f4b8a0 calc(14% + var(--rainbow-shift)),
-        #f5e6a0 calc(29% + var(--rainbow-shift)),
-        #a8e6cf calc(43% + var(--rainbow-shift)),
-        #a0e0f0 calc(57% + var(--rainbow-shift)),
-        #c4b4f0 calc(71% + var(--rainbow-shift)),
-        #e8a0d8 calc(86% + var(--rainbow-shift)),
-        #f7a8c4 calc(100% + var(--rainbow-shift))
+        #f798ba calc(-100% + var(--rainbow-shift)),
+        #f4ac8f calc(-86% + var(--rainbow-shift)),
+        #f5e38f calc(-71% + var(--rainbow-shift)),
+        #9ce6ca calc(-57% + var(--rainbow-shift)),
+        #90ddf0 calc(-43% + var(--rainbow-shift)),
+        #bba8f0 calc(-29% + var(--rainbow-shift)),
+        #e892d5 calc(-14% + var(--rainbow-shift)),
+        #f798ba calc(0% + var(--rainbow-shift)),
+        #f4ac8f calc(14% + var(--rainbow-shift)),
+        #f5e38f calc(29% + var(--rainbow-shift)),
+        #9ce6ca calc(43% + var(--rainbow-shift)),
+        #90ddf0 calc(57% + var(--rainbow-shift)),
+        #bba8f0 calc(71% + var(--rainbow-shift)),
+        #e892d5 calc(86% + var(--rainbow-shift)),
+        #f798ba calc(100% + var(--rainbow-shift))
     ) !important;
     /* rainbowRotate (hue-rotate) is a GPU-composited filter pass - keep it for
        the color cycling. rainbowFlow animated --rainbow-shift, scrolling the

@@ -31,7 +31,7 @@ const EMBER_RESIZE_SETTLE_MS = 300;
 const EMBER_COLORS_DARK: readonly string[] = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
 const EMBER_COLORS_LIGHT: readonly string[] = ['#fed025', '#f6b818', '#fcc430', '#f0a80e', '#f8c020'];
 const EMBER_COLORS_RAINBOW: readonly string[] = [
-    '#f7a8c4', '#f4b8a0', '#f5e6a0', '#a8e6cf', '#a0e0f0', '#c4b4f0', '#e8a0d8',
+    '#f798ba', '#f4ac8f', '#f5e38f', '#9ce6ca', '#90ddf0', '#bba8f0', '#e892d5',
 ];
 const EMBER_SHRINK_RATE = 0.3; // px/s
 
