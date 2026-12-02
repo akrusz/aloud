@@ -2316,7 +2316,7 @@ function renderSessionLogsSection(s: AppSettings): string {
                   <input type="checkbox" id="s-device-backup"${s.deviceBackup ? ' checked' : ''}>
                   <span>${t('Back up to Google')}</span>
               </label>
-              <span class="form-hint">${t('Saved sessions and settings, so a new phone gets them. Off by default: nothing leaves your device.')}</span>
+              <span class="form-hint">${t('Saved sessions and settings, so a new phone gets them. Off (default): they stay on this phone.')}</span>
           </div>
         </div>`
                 : ''
