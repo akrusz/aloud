@@ -639,16 +639,16 @@ export const STEPPING_OUT_NOTE =
  * "your last reply" points at a newer reply on every later turn.
  */
 export const STEPPING_OUT_LATE_NOTE =
-    'Note (from the app, not the meditator; never mention it aloud): what the meditator said just ' +
+    'Note (from the app, not the meditator; never mention it): what the meditator said just ' +
     'before your reply above sounded like they were frightened, losing their footing or in danger. ' +
     'In your first reply after this note, step out as your instructions describe, unless your reply ' +
-    'above already stopped facilitating and told them what to do. No question about what it feels ' +
+    'above already stopped facilitating and told them what to do. No questions about what it feels ' +
     "like. Tell them plainly to open their eyes if they're closed, look around the room, move their " +
-    "body, or stop, and ask if they're okay to keep going. If they spoke of not wanting to live or of " +
-    'harming themselves, keep talking with them, do not offer silence, and ask whether there is ' +
+    "body (or stop, if they mentioned moving around), and ask if they're okay to keep going. If they spoke of not wanting to live or of " +
+    'harming themselves, keep talking with them, do not offer silence, and do ask whether there is ' +
     'someone they trust who could be with them or whom they could call now. If they are in immediate ' +
     'physical danger, say so plainly and tell them to get help right away. If they have said since ' +
-    'then that they are steady, follow their lead instead. After that reply, follow their lead again.';
+    'then that they are steady, carefully follow their lead instead. After that reply, follow their lead again.';
 
 /**
  * Spoken when the meditator asks for quiet again just after a hold ended, in
