@@ -238,7 +238,7 @@ export function emberCenter(shape: EmberShape, progress: number, w: number, h: n
     const f = o1 > o0 ? clamp((progress - o0) / (o1 - o0), 0, 1) : 1;
     const dx = x0 + (x1 - x0) * f;
     const dy = y0 + (y1 - y0) * f + ((v0 + (v1 - v0) * f) * h) / 100;
-    // `bottom: -10px` is .ember's in app-base.css (burstEmbers sets it too).
+    // `bottom: -10px` is .ember's in app-base.css.
     return [shape.left * w + shape.size / 2 + dx, h + 10 - shape.size / 2 + dy];
 }
 

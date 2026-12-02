@@ -1,6 +1,6 @@
 /**
- * Ember particles - ambient background animation. Easter egg: 4 clicks at level
- * 4 unlocks level 5 with a 100-particle burst.
+ * Ember particles - ambient background animation. Easter egg: four presses of +
+ * at the top level unlock one more, with a 100-particle burst.
  *
  * Renders into a single fixed container at body level so particles persist
  * across view changes. Controls live in views that expose them - currently only
@@ -9,9 +9,17 @@
 
 import { startStirring, stopStirring, trackEmber } from './ember-stir.js';
 
-/** Embers per level at EMBER_REF_WIDTH; other widths scale it (emberCount). */
-const EMBER_COUNTS: readonly number[] = [0, 3, 6, 12, 24, 48];
-/** The width EMBER_COUNTS are for: the desktop window as it is usually sized
+/** The level the control's flames go up to, and the one the easter egg adds. */
+const EMBER_TOP_LEVEL = 3;
+const EMBER_EGG_LEVEL = EMBER_TOP_LEVEL + 1;
+/** Embers at level 1 at EMBER_REF_WIDTH, and what each level up multiplies
+ *  them by (2.83): 3, 8, 24, and 68 for the egg. Other widths scale it
+ *  (emberCount). */
+const EMBER_BASE = 3;
+const EMBER_STEP = 2 * Math.SQRT2;
+/** How far over 2px an ember's size may run, per level. */
+const EMBER_SIZE_RANGE: readonly number[] = [0, 2, 4.25, 6.5, 8];
+/** The width the counts are for: the desktop window as it is usually sized
  *  (about 1140 CSS px wide; it opens at 1000). */
 const EMBER_REF_WIDTH = 1100;
 /** The most and least the width scales a count by: a phone keeps half of
@@ -29,7 +37,7 @@ const EMBER_SHRINK_RATE = 0.3; // px/s
 
 const STORAGE_KEY = 'aloud-embers';
 
-/** The fifth flame's growth (0.4s, ember-block-grow) and time for a run of
+/** The egg flame's growth (0.4s, ember-block-grow) and time for a run of
  *  taps on + to stop (wireEmberControls). */
 const EGG_SETTLE_MS = 1500;
 
@@ -48,9 +56,9 @@ export function emberBlockHTML(level: number, extraClass = ''): string {
     );
 }
 
-/** The four default level flames, for the views' templates. */
+/** The default level flames, for the views' templates. */
 export function emberBlocksHTML(): string {
-    return [1, 2, 3, 4].map((l) => emberBlockHTML(l)).join('');
+    return Array.from({ length: EMBER_TOP_LEVEL }, (_, i) => emberBlockHTML(i + 1)).join('');
 }
 
 /** `?emberRef=<px>` in a dev build stands in for EMBER_REF_WIDTH, to compare
@@ -64,15 +72,15 @@ const refWidth: number = (() => {
 
 /** How many embers a level puts on a screen `width` px wide. */
 export function emberCount(level: number, width: number, ref = refWidth): number {
-    const base = EMBER_COUNTS[level] ?? 0;
-    if (base === 0) return 0;
+    if (level < 1) return 0;
+    const base = EMBER_BASE * EMBER_STEP ** (Math.min(level, EMBER_EGG_LEVEL) - 1);
     const scale = Math.min(EMBER_SCALE_MAX, Math.max(EMBER_SCALE_MIN, width / ref));
     return Math.max(1, Math.round(base * scale));
 }
 
 interface EmberState {
     level: number;
-    /** Whether the level-5 easter egg has been unlocked this session
+    /** Whether the easter egg's level has been unlocked this session
      *  (mountEmberContainer starts each one without it). */
     eggUnlocked: boolean;
     /** Whether the orb is in rainbow mode (changes the palette). */
@@ -125,14 +133,15 @@ export function mountEmberContainer(): void {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved !== null) {
             const parsed = parseInt(saved, 10);
-            if (!Number.isNaN(parsed)) state.level = Math.min(parsed, 4);
+            if (!Number.isNaN(parsed)) state.level = parsed;
         }
         levelLoaded = true;
     }
-    // A new or resumed session draws four flames again, so the level comes
-    // back down with them: left at five, the particles outran the control.
+    // A new or resumed session draws the default flames again, so the level
+    // comes back down with them: left at the egg's, the particles outran the
+    // control.
     state.eggUnlocked = false;
-    state.level = Math.min(state.level, 4);
+    state.level = Math.min(state.level, EMBER_TOP_LEVEL);
     // Always generate, never early-return on an existing container: the views
     // always render one in their template, so bailing meant embers never started
     // on a fresh session until the user nudged the level (meditation-pal-q7bg).
@@ -225,8 +234,12 @@ function emberPalette(): readonly string[] {
     return state.rainbow ? EMBER_COLORS_RAINBOW : isLight ? EMBER_COLORS_LIGHT : EMBER_COLORS_DARK;
 }
 
-function spawnEmber(container: HTMLElement, palette: readonly string[]): void {
-    const sizeRange = [0, 2, 3.5, 5, 6.5, 8][state.level] ?? 0;
+/** One ember's element, sized, colored and set somewhere along the bottom
+ *  (`left` in percent), before it has a flight. */
+function emberSpan(
+    sizeRange: number,
+    palette: readonly string[]
+): { span: HTMLElement; size: number; left: number } {
     const span = document.createElement('span');
     span.className = 'ember';
     const size = 2 + Math.random() * sizeRange;
@@ -238,6 +251,11 @@ function spawnEmber(container: HTMLElement, palette: readonly string[]): void {
     span.style.height = `${size}px`;
     span.style.background = color;
     span.style.boxShadow = `0 0 ${glow}px ${Math.round(size * 0.4)}px ${hexGlow(color)}`;
+    return { span, size, left };
+}
+
+function spawnEmber(container: HTMLElement, palette: readonly string[]): void {
+    const { span, size, left } = emberSpan(EMBER_SIZE_RANGE[state.level] ?? 0, palette);
 
     const dur = 10 + Math.random() * 20; // 10-30s for speed variety
     const drift = Math.round(-30 + Math.random() * 60);
@@ -304,19 +322,8 @@ export function burstEmbers(count: number): void {
     container.classList.add('active');
 
     for (let i = 0; i < count; i++) {
-        const span = document.createElement('span');
-        span.className = 'ember';
+        const { span, size, left } = emberSpan(EMBER_SIZE_RANGE[EMBER_EGG_LEVEL]!, palette);
         span.dataset['burst'] = '1';
-        const size = 2 + Math.random() * 8;
-        const color = palette[Math.floor(Math.random() * palette.length)]!;
-        const glow = Math.round(3 + size);
-        const left = 5 + Math.random() * 90;
-        span.style.left = `${left}%`;
-        span.style.bottom = '-10px';
-        span.style.width = `${size}px`;
-        span.style.height = `${size}px`;
-        span.style.background = color;
-        span.style.boxShadow = `0 0 ${glow}px ${Math.round(size * 0.4)}px ${hexGlow(color)}`;
 
         const dur = 2 + Math.random() * 3;
         const driftX = -60 + Math.random() * 120;
@@ -361,13 +368,30 @@ export function burstEmbers(count: number): void {
     startStirring(container);
 }
 
+function levelCap(): number {
+    return state.eggUnlocked ? EMBER_EGG_LEVEL : EMBER_TOP_LEVEL;
+}
+
+/** Light the flames up to the level, in whichever view shows them. */
+function fillBlocks(root: ParentNode = document): void {
+    root.querySelectorAll<HTMLElement>('.ember-block').forEach((block, i) =>
+        block.classList.toggle('filled', i < state.level)
+    );
+}
+
 export function setEmberLevel(level: number): void {
-    state.level = Math.max(0, Math.min(level, state.eggUnlocked ? 5 : 4));
-    // Re-fill the level blocks if they exist in the current view.
-    document
-        .querySelectorAll<HTMLElement>('.ember-block')
-        .forEach((block, i) => block.classList.toggle('filled', i < state.level));
+    state.level = Math.max(0, Math.min(level, levelCap()));
+    fillBlocks();
     regenerateEmbers();
+}
+
+/** Keep the level for the next session. The egg's is never kept. */
+function saveLevel(): void {
+    try {
+        localStorage.setItem(STORAGE_KEY, String(Math.min(state.level, EMBER_TOP_LEVEL)));
+    } catch {
+        /* ignore */
+    }
 }
 
 /** Embers on or off as a whole (the spoken command). On comes back at the
@@ -377,11 +401,7 @@ export function setEmbersOn(on: boolean): void {
     if (on === state.level > 0) return;
     if (!on) levelBeforeOff = state.level;
     setEmberLevel(on ? Math.max(1, levelBeforeOff) : 0);
-    try {
-        localStorage.setItem(STORAGE_KEY, String(Math.min(state.level, 4)));
-    } catch {
-        /* ignore */
-    }
+    saveLevel();
 }
 
 export function getEmberLevel(): number {
@@ -405,7 +425,7 @@ export function wireEmberControls(root: ParentNode): void {
     if (!minus || !plus || !blocks) return;
 
     let eggClicks: number[] = [];
-    // The fifth flame grows in where + was, pushing + along: a finger still
+    // The egg's flame grows in where + was, pushing + along: a finger still
     // tapping + lands on the new flame, and a tap on the lit top flame turns
     // the embers off. Taps on the flames wait until this time.
     let flamesTakeTapsAt = 0;
@@ -417,48 +437,42 @@ export function wireEmberControls(root: ParentNode): void {
         blocks!.classList.add('shake');
     }
 
-    function addFifthBlock(): void {
-        if (blocks!.querySelector('[data-level="5"]')) return;
-        blocks!.insertAdjacentHTML('beforeend', emberBlockHTML(5, 'growing'));
-    }
+    const eggBlock = (): HTMLElement | null =>
+        blocks.querySelector<HTMLElement>(`[data-level="${EMBER_EGG_LEVEL}"]`);
 
-    function persist(level: number): void {
-        localStorage.setItem(STORAGE_KEY, String(Math.min(level, 4)));
-    }
-
-    function unlockFifth(): void {
+    function unlockEgg(): void {
         state.eggUnlocked = true;
         flamesTakeTapsAt = Date.now() + EGG_SETTLE_MS;
-        addFifthBlock();
+        if (!eggBlock()) {
+            blocks!.insertAdjacentHTML('beforeend', emberBlockHTML(EMBER_EGG_LEVEL, 'growing'));
+        }
         setTimeout(() => {
-            const fifth = blocks!.querySelector<HTMLElement>('[data-level="5"]');
-            if (fifth) fifth.classList.remove('growing');
-            setEmberLevel(5);
-            persist(5);
+            eggBlock()?.classList.remove('growing');
+            setEmberLevel(EMBER_EGG_LEVEL);
+            saveLevel();
             burstEmbers(100);
         }, 400);
     }
 
     minus.addEventListener('click', () => {
-        setEmberLevel(Math.max(0, state.level - 1));
-        persist(state.level);
+        setEmberLevel(state.level - 1);
+        saveLevel();
     });
 
     plus.addEventListener('click', () => {
-        const cap = state.eggUnlocked ? 5 : 4;
-        if (state.level < cap) {
+        if (state.level < levelCap()) {
             setEmberLevel(state.level + 1);
-            persist(state.level);
+            saveLevel();
             return;
         }
-        if (state.level === 4 && !state.eggUnlocked) {
+        if (!state.eggUnlocked) {
             shakeBlocks();
             const now = Date.now();
             eggClicks.push(now);
             eggClicks = eggClicks.filter((t) => now - t < 2500);
             if (eggClicks.length >= 4) {
                 eggClicks = [];
-                unlockFifth();
+                unlockEgg();
             }
         }
     });
@@ -467,14 +481,11 @@ export function wireEmberControls(root: ParentNode): void {
         const block = (e.target as HTMLElement).closest<HTMLElement>('.ember-block');
         if (!block || Date.now() < flamesTakeTapsAt) return;
         const clicked = parseInt(block.dataset['level'] ?? '0', 10);
-        const next = clicked === state.level ? 0 : clicked;
-        setEmberLevel(next);
-        persist(next);
+        setEmberLevel(clicked === state.level ? 0 : clicked);
+        saveLevel();
     });
 
     // Reflect current state on the just-rendered blocks.
     blocks.classList.toggle('rainbow', state.rainbow);
-    blocks
-        .querySelectorAll<HTMLElement>('.ember-block')
-        .forEach((b, i) => b.classList.toggle('filled', i < state.level));
+    fillBlocks(blocks);
 }

@@ -57,23 +57,23 @@ function sweepPast(speed: number, y = 0, b = still()): { rest: number; frames: n
 }
 
 describe('emberCount', () => {
-    it('keeps today\'s counts at the reference width', () => {
-        expect([0, 1, 2, 3, 4, 5].map((l) => emberCount(l, 1100))).toEqual([0, 3, 6, 12, 24, 48]);
+    it('goes up 2.83x a level from three at the reference width', () => {
+        expect([0, 1, 2, 3, 4].map((l) => emberCount(l, 1100))).toEqual([0, 3, 8, 24, 68]);
     });
 
     it('scales with width between the clamps', () => {
-        const at = (w: number) => [0, 1, 2, 3, 4, 5].map((l) => emberCount(l, w));
-        expect(at(390)).toEqual([0, 2, 3, 6, 12, 24]);
-        expect(at(800)).toEqual([0, 2, 4, 9, 17, 35]);
-        expect(at(1280)).toEqual([0, 3, 7, 14, 28, 56]);
-        expect(at(1920)).toEqual([0, 5, 10, 19, 38, 77]);
+        const at = (w: number) => [0, 1, 2, 3, 4].map((l) => emberCount(l, w));
+        expect(at(390)).toEqual([0, 2, 4, 12, 34]);
+        expect(at(800)).toEqual([0, 2, 6, 17, 49]);
+        expect(at(1280)).toEqual([0, 3, 10, 28, 79]);
+        expect(at(1920)).toEqual([0, 5, 14, 38, 109]);
         // Past the top clamp nothing grows, and a phone keeps at least one.
         expect(at(5000)).toEqual(at(1920));
         expect(emberCount(1, 200)).toBeGreaterThanOrEqual(1);
     });
 
     it('never falls as the width grows', () => {
-        for (let level = 0; level <= 5; level++) {
+        for (let level = 0; level <= 4; level++) {
             let prev = 0;
             for (let w = 200; w <= 3000; w += 10) {
                 const n = emberCount(level, w);
@@ -84,8 +84,8 @@ describe('emberCount', () => {
     });
 
     it('takes another reference width', () => {
-        expect(emberCount(4, 1600, 1600)).toBe(24);
-        expect(emberCount(4, 800, 1600)).toBe(12);
+        expect(emberCount(3, 1600, 1600)).toBe(24);
+        expect(emberCount(3, 800, 1600)).toBe(12);
     });
 });
 

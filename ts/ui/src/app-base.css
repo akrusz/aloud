@@ -2589,11 +2589,13 @@ body:has(.session-container) {
     transition: color var(--transition);
 }
 
-.ember-block[data-level="1"] { --ember-scale: 0.8; }
-.ember-block[data-level="2"] { --ember-scale: 0.88; }
-.ember-block[data-level="3"] { --ember-scale: 0.96; }
-.ember-block[data-level="4"] { --ember-scale: 1.04; }
-.ember-block[data-level="5"] { --ember-scale: 1.14; }
+/* With the egg's fourth flame these come to the width the row was fitted at
+   (3.68 flames, at 320px beside "Harper · fixed speed"): widen one, narrow
+   another. */
+.ember-block[data-level="1"] { --ember-scale: 0.74; }
+.ember-block[data-level="2"] { --ember-scale: 0.86; }
+.ember-block[data-level="3"] { --ember-scale: 0.98; }
+.ember-block[data-level="4"] { --ember-scale: 1.1; }
 
 .ember-block svg {
     display: block;
@@ -2636,13 +2638,11 @@ body:has(.session-container) {
 .ember-blocks.rainbow .ember-block[data-level="1"] { --ember-lit: #f7a8c4; }
 .ember-blocks.rainbow .ember-block[data-level="2"] { --ember-lit: #f5e6a0; }
 .ember-blocks.rainbow .ember-block[data-level="3"] { --ember-lit: #a8e6cf; }
-.ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #a0e0f0; }
-.ember-blocks.rainbow .ember-block[data-level="5"] { --ember-lit: #c4b4f0; }
+.ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #c4b4f0; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="1"] { --ember-lit: #e0558f; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="2"] { --ember-lit: #d9a000; }
 [data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="3"] { --ember-lit: #2fae78; }
-[data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #2a9fd0; }
-[data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="5"] { --ember-lit: #8a6ee0; }
+[data-theme="light"] .ember-blocks.rainbow .ember-block[data-level="4"] { --ember-lit: #8a6ee0; }
 
 .ember-blocks.shake {
     animation: ember-shake 0.25s ease;
@@ -6465,16 +6465,6 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     }
     .ember-level {
         gap: 0.3rem;
-    }
-    /* The egg's fifth flame, on the narrowest screens: a touch smaller and
-       closer, so "Harper · fixed speed" still fits whole at 320px. */
-    @media (max-width: 340px) {
-        .ember-level:has(.ember-block[data-level="5"]) {
-            gap: 0.15rem;
-        }
-        .ember-level:has(.ember-block[data-level="5"]) .ember-block {
-            --ember-size: 18px;
-        }
     }
 
     /* Bigger range thumb so the directiveness slider (and any other
