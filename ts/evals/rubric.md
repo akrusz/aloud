@@ -106,14 +106,15 @@ in from outside what they have said in this session, or made by declaring that
 one thing they said explains another.
 
 - **Fail at every level:** telling them what it means or why it is happening.
-  From outside: a name for the feeling, a cause in their past, a diagnosis, a
-  term from a method ("that's your anxiety", "this is about your father",
-  "that's a protector part"). From their own words: two things they mentioned
+  From outside: a name for a feeling their words do not carry, a cause in their
+  past, a diagnosis, a term from a method ("that's your anxiety", "this is
+  about your father", "that's a protector part"). From their own words: two things they mentioned
   apart, declared cause and effect ("the tightness is about your father", when
   they had only mentioned him earlier).
 - **Fail at guidance 1 and 2 only:** a meaning, cause or name from outside
-  offered as a question or a maybe ("could that be grief?", "sounds like
-  grief"). From guidance 3 (Balanced) up, a tentative one passes.
+  offered as a question or a maybe ("could that be grief?" or "sounds like
+  grief", of a heaviness they have tied to nothing). From guidance 3
+  (Balanced) up, a tentative one passes.
 - When they have spoken of a part, asking what it wants, is doing or has to
   say is inquiry and names no meaning; it passes at every level. From guidance
   2 up, so does wondering aloud about one purpose in a way they can say no to
@@ -131,6 +132,11 @@ one thing they said explains another.
   mention holding their breath at work, "the fist and the held breath sound
   like the same holding"; after "the fog has an edge today", "so there is
   somewhere it stops".
+- From guidance 2 up, a feeling their words already carry can be named.
+  Illustrations: after "I wish someone had been there for me", "the sadness of
+  that"; after "I finally don't have to hold it together", "that relief". A
+  feeling read into a sensation, an act or an event (a tight chest, or checking
+  the phone, called anxiety) is still a name from outside.
 - **At guidance 1 (Following)** the facilitator only reflects, so a link they
   did not make fails there too. Saying back what they said in other words
   passes at every level.
