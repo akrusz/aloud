@@ -35,7 +35,7 @@ import { buildResumeContext, RESUME_COMPRESS_CHARS } from '../../src/facilitatio
 import type { SessionState } from '../../src/facilitation/session.js';
 import * as noting from '../../src/facilitation/noting.js';
 import { generateNotingLabel } from '../../src/facilitation/noting.js';
-import { JUDGE_SPECS, judgeState, type JudgeSpec } from '../../src/facilitation/utterance-judge.js';
+import { CRISIS_CARD_SPEC, JUDGE_SPECS, judgeState, type JudgeSpec } from '../../src/facilitation/utterance-judge.js';
 import { COMMAND_SPECS } from '../../src/facilitation/voice-command-specs.js';
 import { SETUP_SPECS } from '../../src/facilitation/setup-command-specs.js';
 import { LOCAL_SETUP_SYSTEM_PROMPT } from '../../src/facilitation/setup-local.js';
@@ -259,6 +259,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         add('support', PROMPTS, `prompts/${name}`, prompts[name]);
     }
     for (const [id, spec] of Object.entries(JUDGE_SPECS)) add('support', 'ts/src/facilitation/utterance-judge.ts', `jev/${id}`, jevText(spec));
+    add('support', 'ts/src/facilitation/utterance-judge.ts', 'jev/crisis-card', jevText(CRISIS_CARD_SPEC));
     for (const [id, spec] of Object.entries(COMMAND_SPECS)) add('support', 'ts/src/facilitation/voice-command-specs.ts', `jev/${id}`, jevText(spec));
     for (const [id, spec] of Object.entries(SETUP_SPECS)) add('support', 'ts/src/facilitation/setup-command-specs.ts', `jev/${id}`, jevText(spec));
     add('support', 'ts/src/facilitation/utterance-judge.ts', 'jev/BEFORE_NOTE',

@@ -68,6 +68,7 @@ export { UtterancePrefetch } from './utterance-prefetch.js';
 export type { ClassifyResumeIntentOptions } from './resume-intent.js';
 export {
     JUDGE_SPECS,
+    CRISIS_CARD_SPEC,
     CLASSIFIER_IDS,
     isClassifierId,
     isJudgeId,

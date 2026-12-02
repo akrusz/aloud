@@ -7,7 +7,7 @@ import { judgeRoutes } from '../src/routes/judge.js';
 import { MemoryCreditsStore } from '../src/credits/memory-store.js';
 import { DailyCap } from '../src/quota/freetier.js';
 import type { AuthResponse, JudgeResponse } from '../src/contract.js';
-import { SETUP_GATE_ASK, SETUP_SPECS, VOICE_COMMAND_IDS } from '@aloud/core/facilitation';
+import { CRISIS_CARD_SPEC, SETUP_GATE_ASK, SETUP_SPECS, VOICE_COMMAND_IDS } from '@aloud/core/facilitation';
 
 // Stub TypeSafe so the route never hits the network; records what was asked.
 let calls: Array<{ auth: string | null; body: any }> = [];
@@ -84,6 +84,25 @@ describe('POST /cloud/v1/judge', () => {
         await post(a, token, { classifier: 'resume', text: 'Alright.', earlier });
         expect(calls[0]!.body.state.earlier_in_this_silence).toEqual(['two', 'three', 'four', 'five', 'six', 'seven']);
         await post(a, token, { classifier: 'hold-confirm', text: 'Yes.', earlier });
+        expect(calls[1]!.body.state).not.toHaveProperty('earlier_in_this_silence');
+    });
+
+    it("answers the crisis card's second look with the session's last lines, clamped", async () => {
+        const { a } = app();
+        const token = await devToken(a);
+        const earlier = ['facilitator: one', 7, 'meditator: two', 'facilitator: three', 'meditator: four', 'facilitator: five', 'meditator: six', 'facilitator: seven'];
+        const res = await post(a, token, { classifier: 'crisis-card', text: 'I wanted to die too.', earlier });
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as JudgeResponse).answers).toEqual({ danger: 0.93 });
+        expect(calls[0]!.body.questions).toEqual({ danger: CRISIS_CARD_SPEC.asks['danger']!.question });
+        expect(calls[0]!.body.state).toEqual({
+            situation: CRISIS_CARD_SPEC.situation,
+            earlier_in_this_session: earlier.filter((e) => typeof e === 'string').slice(-6),
+            utterance: 'I wanted to die too.',
+        });
+        // The trouble check it follows reads the words alone, whatever is sent.
+        await post(a, token, { classifier: 'trouble', text: 'I wanted to die too.', earlier });
+        expect(calls[1]!.body.state).not.toHaveProperty('earlier_in_this_session');
         expect(calls[1]!.body.state).not.toHaveProperty('earlier_in_this_silence');
     });
 

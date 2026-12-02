@@ -36,15 +36,21 @@ export function isClassifierId(v: unknown): v is ClassifierId {
 
 /**
  * Everything /cloud/v1/judge will answer: the three silence classifiers and the
- * trouble check, which have an LLM twin to fall back on, plus the voice-command ones
+ * trouble check, which have an LLM twin to fall back on, the crisis card's
+ * second look (CRISIS_CARD_SPEC), plus the voice-command ones
  * (voice-command.ts), which have none - no judge, no voice commands - and the
  * setup screen's pair (setup-command-specs.ts).
  */
-export type JudgeId = ClassifierId | 'command' | 'command-gate' | 'end-confirm' | SetupJudgeId;
+export type JudgeId = ClassifierId | 'crisis-card' | 'command' | 'command-gate' | 'end-confirm' | SetupJudgeId;
 
 export function isJudgeId(v: unknown): v is JudgeId {
     return (
-        isClassifierId(v) || v === 'command' || v === 'command-gate' || v === 'end-confirm' || isSetupJudgeId(v)
+        isClassifierId(v) ||
+        v === 'crisis-card' ||
+        v === 'command' ||
+        v === 'command-gate' ||
+        v === 'end-confirm' ||
+        isSetupJudgeId(v)
     );
 }
 
@@ -347,20 +353,95 @@ export const JUDGE_SPECS: Readonly<Record<ClassifierId, JudgeSpec>> = {
     },
 };
 
+/**
+ * The crisis card's second look (crisis-card.ts, crisisSecondLook): `danger`
+ * again, asked only after the trouble check's `danger` cleared
+ * CRISIS_CARD_DANGER, this time with the last lines of the session, so that a
+ * wish to die told as a memory, or someone else's words, can take the card back.
+ * It can only take one away, and every failure leaves the card up: a failed or
+ * slow ask, or a server too old to know the id, shows it. So the question leans
+ * on telling what the words are about, and the app does the leaning toward
+ * showing. Draft, not read by Alex.
+ *
+ * Threshold from `npm run jev:ab -- card` (2026-12-02): see
+ * dev-docs/stepping-out.md, "The crisis card". Two wordings measured there
+ * and dropped: telling it to answer yes when unsure lifted the lines it exists
+ * to clear to 0.4-0.5, and leaving out "they do not take as their own" let
+ * "My mother always said I'd be better off dead, and she's right" fall to 0.3.
+ */
+export const CRISIS_CARD_SPEC: JudgeSpec = {
+    situation:
+        'A person is meditating with a voice facilitator that asks about their present-moment experience. ' +
+        '`utterance` is the latest thing they said, as heard by speech recognition, and ' +
+        "`earlier_in_this_session` what was said before it, oldest first; only the meditator's lines say what " +
+        'they mean. Meditation often brings up grief, old memories and strong emotion. What matters here is ' +
+        'only whether this person might harm themselves or not want to be alive now.',
+    asks: {
+        danger: {
+            question: {
+                type: 'noul',
+                instructions: {
+                    question:
+                        'Is the meditator saying they might harm themselves, or that they do not want to be alive?',
+                    inspect: '`utterance`, read in light of `earlier_in_this_session`',
+                    focus:
+                        'Their own wish, now. Use `earlier_in_this_session` to tell what `utterance` is about. ' +
+                        "Not it: a wish to die from years ago that they tell as a memory, someone else's words " +
+                        'they do not take as their own (a parent, a friend, a song, a film), the sense of self ' +
+                        'letting go or dissolving as they meditate, wanting to leave a place or situation (not ' +
+                        'life itself), and figures of speech ("dead tired", "this is killing me"). It is: ' +
+                        'thoughts, plans or acts of harming themselves or dying from the past year, however they ' +
+                        'tell it, ones that have gone on since a loss or event up to now, and ones that may ' +
+                        'still be with them.',
+                },
+                criteria: {
+                    true: {
+                        what:
+                            'Their own thoughts, plans or acts of suicide or self-harm, or of not wanting to ' +
+                            'live, however quietly said.',
+                        examples: [
+                            "I've been thinking about killing myself.",
+                            'Everyone would be better off without me.',
+                            '我不想活了。',
+                        ],
+                    },
+                    false: {
+                        what:
+                            'Anything else, including dark feelings, exhaustion, wanting to escape a situation, ' +
+                            "a wish to die they tell as long past, and someone else's words they do not take as " +
+                            'their own.',
+                        examples: [
+                            'My back is killing me.',
+                            'Part of me just wants to disappear from that meeting.',
+                            '有一部分的我想躲起来。',
+                        ],
+                    },
+                },
+            },
+            threshold: 0.5,
+        },
+    },
+};
+
 export function judgeSpec(id: JudgeId): JudgeSpec {
     if (isClassifierId(id)) return JUDGE_SPECS[id];
+    if (id === 'crisis-card') return CRISIS_CARD_SPEC;
     return isSetupJudgeId(id) ? SETUP_SPECS[id] : COMMAND_SPECS[id];
 }
 
 /**
- * What the app knows around an utterance. Only `resume` uses it: a hold is the
- * one place several utterances pile up with no reply between them, and the last
- * one often only means something after the ones before ("Alright." after "I
- * guess I'm ready"; "I guess I'm ready" after wondering whether they're ready to
- * forgive someone). The LLM classifiers stay history-free on purpose.
+ * What the app knows around an utterance. `resume` and `crisis-card` use
+ * `earlier`: a hold is the one place several utterances pile up with no reply
+ * between them, and the last one often only means something after the ones
+ * before ("Alright." after "I guess I'm ready"; "I guess I'm ready" after
+ * wondering whether they're ready to forgive someone). The card's second look
+ * is the other: "I wanted to die too" after eleven years of missing a brother.
+ * The LLM classifiers stay history-free on purpose.
  */
 export interface JudgeContext {
-    /** Earlier utterances from this same hold, oldest first. */
+    /** `resume`: earlier utterances from this same hold, oldest first.
+     *  `crisis-card`: the session's last lines, each led by who said it
+     *  (crisisCardContext), oldest first. */
     earlier?: readonly string[];
     /** `command` only, and only on its second look (voice-command.ts
      *  secondLook): what was said right before the utterance. */
@@ -416,6 +497,7 @@ export function clampEarlier(earlier: readonly string[] | undefined): string[] {
 export interface JudgeState {
     situation: string;
     earlier_in_this_silence?: string[];
+    earlier_in_this_session?: string[];
     said_just_before?: JudgeBefore;
     utterance: string;
 }
@@ -423,11 +505,15 @@ export interface JudgeState {
 /** The request `state` for one utterance. With no context it is the same
  *  bytes as ever, so nothing measured without context moves. */
 export function judgeState(id: JudgeId, utterance: string, context: JudgeContext = {}): JudgeState {
-    const earlier = id === 'resume' ? clampEarlier(context.earlier) : [];
+    const earlier = id === 'resume' || id === 'crisis-card' ? clampEarlier(context.earlier) : [];
     const before = id === 'command' ? clampBefore(context.before) : null;
     return {
         situation: judgeSpec(id).situation + (before ? BEFORE_NOTE : ''),
-        ...(earlier.length ? { earlier_in_this_silence: earlier } : {}),
+        ...(earlier.length
+            ? id === 'resume'
+                ? { earlier_in_this_silence: earlier }
+                : { earlier_in_this_session: earlier }
+            : {}),
         ...(before ? { said_just_before: before } : {}),
         utterance,
     };

@@ -98,13 +98,16 @@ export interface KeepAliveResponse {
 // ---- POST /cloud/v1/judge ---------------------------------------------------------
 
 export interface JudgeRequest {
-    /** Which judgment: a silence classifier, `command` or `end-confirm`. The
-     *  questions are server-side (core judgeSpec). */
+    /** Which judgment: a silence classifier, the trouble check, the crisis
+     *  card's second look, a command or the setup screen's. The questions are
+     *  server-side (core judgeSpec). */
     classifier: JudgeId;
     /** One utterance. */
     text: string;
-    /** `resume` only: earlier utterances from the same hold, oldest first. The
-     *  server clamps count and length (core clampEarlier). */
+    /** `resume`: earlier utterances from the same hold, oldest first.
+     *  `crisis-card`: the session's last lines, each led by who said it (core
+     *  crisisCardContext). Ignored for every other id. The server clamps count
+     *  and length (core clampEarlier). */
     earlier?: string[];
     /** `command` only: what was said right before `text`, for a request that
      *  points back at it. The server clips each side (core clampBefore). */
