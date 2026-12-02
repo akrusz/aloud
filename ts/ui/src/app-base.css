@@ -3385,42 +3385,33 @@ body::before {
     to   { filter: hue-rotate(360deg); }
 }
 
-@property --rainbow-shift {
-    syntax: '<percentage>';
-    inherits: false;
-    initial-value: 0%;
-}
-
-@keyframes rainbowFlow {
-    from { --rainbow-shift: 0%; }
-    to   { --rainbow-shift: 100%; }
-}
-
+/* Three still layers. A soft highlight, then the rim shade the pink and
+   magenta give the everyday orb (same centre and stops), both in greys so the
+   hue rotation leaves them be, over the rainbow. Keep them still: rainbowRotate
+   (hue-rotate) is a GPU-composited filter pass and carries the color cycle,
+   while scrolling the stops repainted the gradient every frame and pegged the
+   GPU process on Firefox/WebRender. */
 .orb-rainbow {
-    background: radial-gradient(
-        circle at center,
-        #f798ba calc(-100% + var(--rainbow-shift)),
-        #f4ac8f calc(-86% + var(--rainbow-shift)),
-        #f5e38f calc(-71% + var(--rainbow-shift)),
-        #9ce6ca calc(-57% + var(--rainbow-shift)),
-        #90ddf0 calc(-43% + var(--rainbow-shift)),
-        #bba8f0 calc(-29% + var(--rainbow-shift)),
-        #e892d5 calc(-14% + var(--rainbow-shift)),
-        #f798ba calc(0% + var(--rainbow-shift)),
-        #f4ac8f calc(14% + var(--rainbow-shift)),
-        #f5e38f calc(29% + var(--rainbow-shift)),
-        #9ce6ca calc(43% + var(--rainbow-shift)),
-        #90ddf0 calc(57% + var(--rainbow-shift)),
-        #bba8f0 calc(71% + var(--rainbow-shift)),
-        #e892d5 calc(86% + var(--rainbow-shift)),
-        #f798ba calc(100% + var(--rainbow-shift))
-    ) !important;
-    /* rainbowRotate (hue-rotate) is a GPU-composited filter pass - keep it for
-       the color cycling. rainbowFlow animated --rainbow-shift, scrolling the
-       gradient stops, which repaints the gradient every frame and pegged the
-       GPU process on Firefox/WebRender; dropped so the easter egg can stay up
-       indefinitely without freezing. The gradient now holds still and the hue
-       rotation carries the rainbow. */
+    background:
+        radial-gradient(circle at 45% 45%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 26%),
+        radial-gradient(
+            circle at 45% 45%,
+            rgba(0, 0, 0, 0) 49%,
+            rgba(0, 0, 0, 0.1) 65%,
+            rgba(0, 0, 0, 0.24) 71%,
+            rgba(0, 0, 0, 0.42) 76%
+        ),
+        radial-gradient(
+            circle at 45% 45% in oklab,
+            #f798ba 0%,
+            #f4ac8f 14%,
+            #f5e38f 29%,
+            #9ce6ca 43%,
+            #90ddf0 57%,
+            #bba8f0 71%,
+            #e892d5 86%,
+            #f798ba 100%
+        ) !important;
     animation: kasinaPulse 8s ease-in-out infinite, rainbowRotate 3s linear infinite !important;
     box-shadow:
         0 0 60px rgba(200, 160, 220, 0.35),
