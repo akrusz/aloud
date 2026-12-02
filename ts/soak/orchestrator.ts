@@ -276,7 +276,9 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
     // reply and gates the first words on it; with no audio and a fake clock
     // there is nothing to gate, so here it simply answers first. So no check
     // is skipped as slow or comes past the grace here, and the only verdict
-    // acted on after the reply is the retry of one that failed.
+    // acted on after the reply is the retry of one that failed. That retry is
+    // awaited before the next words, so none is ever still out to call off
+    // (logUtterance in the view).
     const troubleOnTurns = wantsTroubleCheck(
         facilitator instanceof OllamaProvider ? 'ollama' : '',
         facilitator.model

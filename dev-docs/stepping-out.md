@@ -152,7 +152,12 @@ machine.
    One that would not fit is called off and the reply goes out on the prompt
    section alone (`stepping-out` / `skipped-slow`). It is asked again once the
    reply has been generated, while the model is idle and the reply is spoken,
-   and acted on behind it (rule 5).
+   and acted on behind it (rule 5). If the meditator speaks again before that
+   ask, or a retry (rule 4), has answered, it is called off once their words
+   are logged (`logUtterance` in `views/session.ts`, `stoppableAsk`): it would
+   queue in front of the reply to them, and its yes would be dropped anyway
+   (rule 5). Where the check runs on another model it is left to finish: it
+   costs the reply nothing, and its `late-dropped` is worth counting.
 4. A check that fails (`classifyTroubleVerdict` gives `error`: the call failed
    twice) is asked once more
    (`withOneRetry`): straight away where the check runs on another model, and
@@ -175,7 +180,8 @@ machine.
    that reply waits for the late verdict, like any bid.
 
    Each outcome is tapped as `stepping-out` with its own `when`:
-   `late-noted`, `late-dropped`, `late-no`, `retry-failed`, and `after`
+   `late-noted`, `late-dropped`, `late-no`, `late-called-off` (rule 3),
+   `retry-failed`, and `after`
    (`too-late`, `skipped-slow` or `failed`) says what made it late; a
    `classifier` / `trouble` event carries `failed: true` for each failed ask,
    and `refused: true` for a yes that was a refusal.

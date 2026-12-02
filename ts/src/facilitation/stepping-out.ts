@@ -84,8 +84,16 @@ export const TROUBLE_GRACE_MS = 400;
 /** One check's answer, a failed check kept apart from a no (classifyTroubleVerdict). */
 export type TroubleVerdict = 'yes' | 'no' | 'error';
 
+/**
+ * A late ask's answer, or 'called-off': on a session where the check and the
+ * reply share one model, a late ask still out when the meditator's next words
+ * are logged is stopped, since it would queue in front of the reply to them
+ * and its yes could no longer be noted (LateTroubleNote).
+ */
+export type LateTroubleVerdict = TroubleVerdict | 'called-off';
+
 export interface TroubleAnswer {
-    verdict: TroubleVerdict;
+    verdict: LateTroubleVerdict;
     /** The verdict is the second ask's: the first failed. */
     retried: boolean;
 }
@@ -97,8 +105,8 @@ export interface TroubleAnswer {
  * turn ended without a reply, and the failure then stands (retried: false).
  */
 export async function withOneRetry(
-    first: Promise<TroubleVerdict>,
-    ask: () => Promise<TroubleVerdict>,
+    first: Promise<LateTroubleVerdict>,
+    ask: () => Promise<LateTroubleVerdict>,
     when: Promise<boolean> = Promise.resolve(true)
 ): Promise<TroubleAnswer> {
     const verdict = await first;
@@ -106,8 +114,29 @@ export async function withOneRetry(
     return { verdict: await ask(), retried: true };
 }
 
+/**
+ * A late ask the turn can call off. `asker` gets the signal to stop on. An ask
+ * called off before it starts is never made, and one called off while it runs
+ * answers 'called-off' whatever it returned (the view's askTrouble reads its
+ * own abort as a no, which would be reported as late-no).
+ */
+export function stoppableAsk(asker: (signal: AbortSignal) => Promise<TroubleVerdict>): {
+    ask: () => Promise<LateTroubleVerdict>;
+    callOff: () => void;
+} {
+    const abort = new AbortController();
+    return {
+        ask: async () => {
+            if (abort.signal.aborted) return 'called-off';
+            const verdict = await asker(abort.signal);
+            return abort.signal.aborted ? 'called-off' : verdict;
+        },
+        callOff: () => abort.abort(),
+    };
+}
+
 /** What became of a late verdict; the tap's `when` for it. */
-export type LateTroubleOutcome = 'late-noted' | 'late-dropped' | 'late-no' | 'retry-failed';
+export type LateTroubleOutcome = 'late-noted' | 'late-dropped' | 'late-no' | 'late-called-off' | 'retry-failed';
 
 /**
  * A trouble verdict acted on after the reply it was about went out: one past
@@ -121,7 +150,8 @@ export type LateTroubleOutcome = 'late-noted' | 'late-dropped' | 'late-no' | 're
  * can be cut to what was heard, and the cut works only while the reply is the
  * log's last entry (SessionManager.cutUnspokenReply). If anything is in the log
  * after the reply by then, the yes is dropped: the log is append-only, and the
- * meditator's next turn has its own check.
+ * meditator's next turn has its own check. A late ask the turn stopped
+ * ('called-off', LateTroubleVerdict) is reported apart from a no.
  */
 export class LateTroubleNote {
     private answer: TroubleAnswer | null = null;
@@ -159,9 +189,9 @@ export class LateTroubleNote {
             if (answer.retried) this.onOutcome('retry-failed', answer);
             return;
         }
-        if (answer.verdict === 'no') {
+        if (answer.verdict === 'no' || answer.verdict === 'called-off') {
             this.done = true;
-            this.onOutcome('late-no', answer);
+            this.onOutcome(answer.verdict === 'no' ? 'late-no' : 'late-called-off', answer);
             return;
         }
         const reply = this.reply;

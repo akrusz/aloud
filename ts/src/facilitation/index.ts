@@ -49,10 +49,12 @@ export {
     wantsTroubleCheck,
     localCheckFits,
     withOneRetry,
+    stoppableAsk,
     LateTroubleNote,
     TROUBLE_GRACE_MS,
     TROUBLE_LOCAL_BUDGET_MS,
     type LateTroubleOutcome,
+    type LateTroubleVerdict,
     type TroubleAnswer,
     type TroubleVerdict,
 } from './stepping-out.js';

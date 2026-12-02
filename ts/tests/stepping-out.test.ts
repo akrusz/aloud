@@ -7,6 +7,7 @@ import { SessionManager, spokenExchanges, type Exchange } from '../src/facilitat
 import {
     LateTroubleNote,
     localCheckFits,
+    stoppableAsk,
     TROUBLE_LOCAL_BUDGET_MS,
     wantsTroubleCheck,
     withOneRetry,
@@ -205,6 +206,85 @@ describe('withOneRetry', () => {
             retried: false,
         });
         expect(never).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * A late ask on a local session, called off when the meditator's next words
+ * are logged (logUtterance in views/session.ts). The view's askTrouble answers
+ * a no to its own abort, which must not reach the tap as late-no.
+ */
+describe('stoppableAsk', () => {
+    /** An asker that reads its abort as a no, as the view's askTrouble does,
+     *  and answers `verdict` once released. */
+    const held = (verdict: TroubleVerdict) => {
+        let release: () => void = () => {};
+        const signals: AbortSignal[] = [];
+        const asker = vi.fn(async (signal: AbortSignal): Promise<TroubleVerdict> => {
+            signals.push(signal);
+            await new Promise<void>((resolve) => (release = resolve));
+            return signal.aborted ? 'no' : verdict;
+        });
+        return { asker, signals, release: () => release() };
+    };
+
+    it("answers the asker's verdict when nothing calls it off", async () => {
+        const { asker, release } = held('yes');
+        const late = stoppableAsk(asker);
+        const answer = late.ask();
+        release();
+        expect(await answer).toBe('yes');
+    });
+
+    it('stops an ask that is running, and answers called-off, not the no it read', async () => {
+        const { asker, signals, release } = held('yes');
+        const late = stoppableAsk(asker);
+        const answer = late.ask();
+        late.callOff();
+        expect(signals[0]!.aborted).toBe(true);
+        release();
+        expect(await answer).toBe('called-off');
+    });
+
+    it('never makes an ask called off before it starts', async () => {
+        const { asker } = held('yes');
+        const late = stoppableAsk(asker);
+        late.callOff();
+        expect(await late.ask()).toBe('called-off');
+        expect(asker).not.toHaveBeenCalled();
+    });
+
+    it('reaches the tap as late-called-off, as a first ask or a retry, writing nothing', async () => {
+        const manager = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        manager.startSession();
+        manager.addUserMessage("I feel like I'm disappearing and it's scaring me.");
+        manager.addAssistantMessage('Notice what that disappearing is like.');
+        const reply = manager.state!.exchanges[1]!;
+        const outcomes: Array<[LateTroubleOutcome, boolean]> = [];
+        const note = () => new LateTroubleNote(manager, (o, a) => outcomes.push([o, a.retried]));
+
+        // Skipped as slow: the ask made once the reply was generated.
+        const running = held('yes');
+        const skipped = stoppableAsk(running.asker);
+        const first = withOneRetry(skipped.ask(), skipped.ask);
+        skipped.callOff();
+        running.release();
+        const skippedNote = note();
+        skippedNote.replySettled(reply);
+        skippedNote.verdictIn(await first);
+
+        // A failed check's retry.
+        const retry = stoppableAsk(held('yes').asker);
+        retry.callOff();
+        const retryNote = note();
+        retryNote.replySettled(reply);
+        retryNote.verdictIn(await withOneRetry(Promise.resolve('error'), retry.ask));
+
+        expect(outcomes).toEqual([
+            ['late-called-off', false],
+            ['late-called-off', true],
+        ]);
+        expect(manager.state!.exchanges.map((e) => e.kind ?? e.role)).toEqual(['user', 'assistant']);
     });
 });
 

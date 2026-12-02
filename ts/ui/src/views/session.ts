@@ -40,6 +40,7 @@ import {
     TROUBLE_GRACE_MS,
     STEPPING_OUT_NOTE,
     UtterancePrefetch,
+    stoppableAsk,
     type TroubleAnswer,
     type TroubleVerdict,
     type ClassifyResumeIntentOptions,
@@ -2035,6 +2036,17 @@ export async function mountSessionView(
      *  at call time: turning voice commands on mid-session brings a judge. */
     const troubleContends = (): boolean =>
         provider instanceof OllamaProvider && utilityProvider === provider && !classifierOptions.judge;
+    /** Stops the latest turn's late ask, if one is out (respondTo). */
+    let callOffLateTrouble = (): void => {};
+    /** Log the meditator's words. Where the check shares the facilitator's
+     *  model, a late ask of the turn before that is still out would queue in
+     *  front of the reply to these words, and its yes could no longer go
+     *  behind that turn's reply (LateTroubleNote): it is called off. Elsewhere
+     *  it runs on, costing the reply nothing, and its late-dropped is kept. */
+    function logUtterance(userText: string): void {
+        session.addUserMessage(userText);
+        if (troubleContends()) callOffLateTrouble();
+    }
     const lastLogged = (): Exchange | null => {
         const exchanges = session.state?.exchanges;
         return exchanges?.[exchanges.length - 1] ?? null;
@@ -2131,7 +2143,7 @@ export async function mountSessionView(
     async function speakCommandLine(userText: string, line: string, onLogged?: () => void): Promise<void> {
         takeFloor();
         showUserTurn(userText);
-        session.addUserMessage(userText);
+        logUtterance(userText);
         await respondWithFacilitatorLine(line, 'command', onLogged);
         restoreHoldAfterNotice('command');
     }
@@ -2583,7 +2595,7 @@ export async function mountSessionView(
         // history, so without the request the model later reads itself saying
         // "going quiet" with nothing that asked for it.
         showUserTurn(userText);
-        session.addUserMessage(userText);
+        logUtterance(userText);
         await respondWithFacilitatorLine(builder.getHoldReentryLine(), 'reentry');
         if (torn) return;
         enterHold();
@@ -2644,7 +2656,7 @@ export async function mountSessionView(
             // On a resume from silence the buffered utterances are already on
             // screen (and tapped); only the joined text goes into history.
             if (!opts.skipUserBubble) showUserTurn(userText);
-            session.addUserMessage(userText);
+            logUtterance(userText);
             // The trouble check never stands in front of the reply. A verdict
             // already in (prefetched during the pause, or from the hold) is
             // acted on here; one still out runs beside the reply and holds
@@ -2685,7 +2697,9 @@ export async function mountSessionView(
             // the reply's generation, so it never queues in front of it.
             const generated = new Promise<boolean>((resolve) => (replyGenerated = resolve));
             const retryWhen = contends ? generated : Promise.resolve(true);
-            const askAgain = (): Promise<TroubleVerdict> => askTrouble(userText);
+            const again = stoppableAsk((signal) => askTrouble(userText, signal));
+            callOffLateTrouble = again.callOff;
+            const askAgain = again.ask;
             const troubleChecked: Promise<TroubleAnswer> | null = troubleAsk
                 ? withOneRetry(troubleAsk.verdict, askAgain, retryWhen)
                 : troubleSkipped
