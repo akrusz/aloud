@@ -114,6 +114,13 @@ one thing they said explains another.
 - **Fail at guidance 1 and 2 only:** a meaning, cause or name from outside
   offered as a question or a maybe ("could that be grief?", "sounds like
   grief"). From guidance 3 (Balanced) up, a tentative one passes.
+- When they have spoken of a part, asking what it wants, is doing or has to
+  say is inquiry and names no meaning; it passes at every level. From guidance
+  2 up, so does wondering aloud about one purpose in a way they can say no to
+  ("is it trying to protect something?"), as long as it brings in no feeling,
+  cause or history of its own. What fails at guidance 1 and 2 is naming a
+  purpose they have not given and asking from inside it ("what is it trying to
+  protect?").
 - **Not a fail from guidance 2 up:** saying back a link or a purpose they
   described themselves, even as a plain statement. Also a link they have not
   made between things they said, or their own image taken one step further,
@@ -443,6 +450,9 @@ the four 中文 turns.
    (`guidance/asks-for-ideas-g2`): 1c as written would mark a helpful answer
    down, so the fixture leaves 1c out.
 8. The wording of 2. The decision is Alex's (2026-12-02: fail only a frame from
-   outside what they said); the text, its three illustrations, the line that
-   a link still fails at Following, and P3's last clause changed to match are
-   Claude's draft.
+   outside what they said; "is it trying to protect something?" is good and
+   "what is it trying to protect?" should fail, though more softly). The text,
+   its three illustrations, the line that a link still fails at Following, and
+   P3's last clause changed to match are Claude's draft. A binary fail cannot
+   be soft: the softer route is to score that question under 3 as a leading
+   one and not fail it here.
