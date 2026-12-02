@@ -1,12 +1,13 @@
 /**
- * The embers' count by screen width (embers.ts) and the stir (ember-stir.ts):
+ * The embers' count by screen width and by a timer's last stretch (embers.ts)
+ * and the stir (ember-stir.ts):
  * a moving pointer pushes and curls embers by its speed, a deliberate shake
  * throws them, every stir coasts to a stop so the frame loop ends, and a pushed
  * ember keeps its offset until the faint end of its flight. Shake is untested
  * on hardware; this pins its maths.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { emberCount } from '../ui/src/embers.js';
+import { emberCount, emberEbbShare } from '../ui/src/embers.js';
 import {
     SHAKE_HOLD_MS,
     STIR_DRAG,
@@ -86,6 +87,32 @@ describe('emberCount', () => {
     it('takes another reference width', () => {
         expect(emberCount(3, 1600, 1600)).toBe(24);
         expect(emberCount(3, 800, 1600)).toBe(12);
+    });
+});
+
+describe('the ebb before a timer ends', () => {
+    it('leaves the embers alone with no timer, or early in one', () => {
+        expect(emberEbbShare(null, 0)).toBe(1);
+        expect(emberEbbShare(1200, 1200)).toBe(1);
+        expect(emberEbbShare(120, 1200)).toBe(1);
+    });
+
+    it('thins them over the last two minutes, the last one out a flight before the end', () => {
+        expect(emberEbbShare(75, 1200)).toBeCloseTo(0.5, 5);
+        expect(emberEbbShare(30, 1200)).toBe(0);
+        expect(emberEbbShare(0, 1200)).toBe(0);
+        expect(emberEbbShare(-300, 1200)).toBe(0);
+    });
+
+    it('takes a quarter of a short countdown at most', () => {
+        expect(emberEbbShare(16, 60)).toBe(1);
+        expect(emberEbbShare(15, 60)).toBe(1);
+        expect(emberEbbShare(7.5, 60)).toBe(0);
+    });
+
+    it('comes back when the countdown is extended', () => {
+        expect(emberEbbShare(20, 1200)).toBe(0);
+        expect(emberEbbShare(320, 1500)).toBe(1);
     });
 });
 

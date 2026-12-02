@@ -28,6 +28,14 @@ const EMBER_SCALE_MIN = 0.5;
 const EMBER_SCALE_MAX = 1.6;
 /** How long a resize has to rest before the count follows it. */
 const EMBER_RESIZE_SETTLE_MS = 300;
+/** A timer's last stretch, over which the embers go out one by one: this
+ *  long, or this share of a short countdown. */
+const EMBER_EBB_SEC = 120;
+const EMBER_EBB_MAX_SHARE = 0.25;
+/** The longest flight (spawnEmber). The last ember is retired this long
+ *  before the end, so the screen is still when the time is up. */
+const EMBER_FLIGHT_MAX_SEC = 30;
+const EMBER_EBB_POLL_MS = 2000;
 const EMBER_COLORS_DARK: readonly string[] = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
 const EMBER_COLORS_LIGHT: readonly string[] = ['#fed025', '#f6b818', '#fcc430', '#f0a80e', '#f8c020'];
 const EMBER_COLORS_RAINBOW: readonly string[] = [
@@ -78,6 +86,23 @@ export function emberCount(level: number, width: number, ref = refWidth): number
     return Math.max(1, Math.round(base * scale));
 }
 
+/** As much of a session's countdown as the embers follow (SessionClock). */
+export interface EmberTimer {
+    remainingSec(): number | null;
+    timerTotalSec(): number;
+}
+
+/** The share of a level's embers still flying with `remainingSec` to go of a
+ *  `totalSec` countdown: all of them until its last stretch, none from a
+ *  flight before the end, and none after it. */
+export function emberEbbShare(remainingSec: number | null, totalSec: number): number {
+    if (remainingSec === null) return 1;
+    const stretch = Math.min(EMBER_EBB_SEC, totalSec * EMBER_EBB_MAX_SHARE);
+    if (stretch <= 0) return 1;
+    const lastOut = Math.min(EMBER_FLIGHT_MAX_SEC, stretch / 2);
+    return Math.min(1, Math.max(0, (remainingSec - lastOut) / (stretch - lastOut)));
+}
+
 interface EmberState {
     level: number;
     /** Whether the easter egg's level has been unlocked this session
@@ -95,6 +120,30 @@ const state: EmberState = {
 
 let containerEl: HTMLElement | null = null;
 let levelLoaded = false;
+
+/** The share of the level's embers the session's timer leaves flying
+ *  (emberEbbShare), and whether the meditator has taken them back: a press on
+ *  the control or "embers on" while they are going out holds them at the level
+ *  until that countdown is extended, replaced or cancelled. */
+let ebbShare = 1;
+let ebbHeld = false;
+let ebbPoll: ReturnType<typeof setInterval> | null = null;
+
+function wantedEmbers(): number {
+    const full = emberCount(state.level, window.innerWidth);
+    return ebbHeld ? full : Math.round(full * ebbShare);
+}
+
+function setEbbShare(share: number): void {
+    if (share >= 1) ebbHeld = false;
+    if (share === ebbShare) return;
+    ebbShare = share;
+    fitEmbers();
+}
+
+function holdEbb(): void {
+    if (ebbShare < 1) ebbHeld = true;
+}
 
 function hexGlow(hex: string): string {
     return (
@@ -119,8 +168,9 @@ function existingContainer(): HTMLElement | null {
     return containerEl;
 }
 
-/** Called by the session view on mount. */
-export function mountEmberContainer(): void {
+/** Called by the session view on mount. With the session's clock, the embers
+ *  go out over a timer's last stretch. */
+export function mountEmberContainer(timer?: EmberTimer): void {
     // The session/noting views render their own `.ember-container`; reuse it
     // when present, otherwise create one at body level.
     if (!existingContainer()) {
@@ -145,8 +195,17 @@ export function mountEmberContainer(): void {
     // Always generate, never early-return on an existing container: the views
     // always render one in their template, so bailing meant embers never started
     // on a fresh session until the user nudged the level (meditation-pal-q7bg).
+    ebbShare = 1;
+    ebbHeld = false;
     setEmberLevel(state.level);
     window.addEventListener('resize', onResize, { passive: true });
+    if (ebbPoll) clearInterval(ebbPoll);
+    ebbPoll = timer
+        ? setInterval(
+              () => setEbbShare(emberEbbShare(timer.remainingSec(), timer.timerTotalSec())),
+              EMBER_EBB_POLL_MS
+          )
+        : null;
 }
 
 /** Session view unmount - clears particles + container. */
@@ -154,6 +213,8 @@ export function unmountEmberContainer(): void {
     window.removeEventListener('resize', onResize);
     if (resizeTimer) clearTimeout(resizeTimer);
     resizeTimer = null;
+    if (ebbPoll) clearInterval(ebbPoll);
+    ebbPoll = null;
     stopStirring();
     const el = existingContainer();
     if (el) el.remove();
@@ -165,20 +226,20 @@ function onResize(): void {
     if (resizeTimer) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
         resizeTimer = null;
-        fitEmbersToWidth();
+        fitEmbers();
     }, EMBER_RESIZE_SETTLE_MS);
 }
 
-/** After a resize, start or retire the few embers the new width calls for,
- *  leaving the rest in flight: their `left` is a percentage, so they spread
- *  with the window on their own. */
-function fitEmbersToWidth(): void {
+/** After a resize or a step of the timer's ebb, start or retire the few
+ *  embers the new count calls for, leaving the rest in flight: their `left` is
+ *  a percentage, so they spread with the window on their own. */
+function fitEmbers(): void {
     const container = existingContainer();
     if (!container || state.level === 0) return;
     const live = [
         ...container.querySelectorAll<HTMLElement>('.ember:not([data-finishing]):not([data-burst])'),
     ];
-    const want = emberCount(state.level, window.innerWidth);
+    const want = wantedEmbers();
     if (want < live.length) {
         // One still waiting for its first flight is unseen and can just go;
         // retired, it would fly once more.
@@ -309,7 +370,7 @@ export function regenerateEmbers(): void {
         return;
     }
     container.classList.add('active');
-    const count = emberCount(state.level, window.innerWidth);
+    const count = wantedEmbers();
     const palette = emberPalette();
     for (let i = 0; i < count; i++) spawnEmber(container, palette);
     startStirring(container);
@@ -398,7 +459,13 @@ function saveLevel(): void {
  *  level they last had, and the choice is saved like a press of +/-. */
 let levelBeforeOff = 1;
 export function setEmbersOn(on: boolean): void {
-    if (on === state.level > 0) return;
+    // Asked for while the timer has them going out: they come back.
+    const ebbed = on && ebbShare < 1 && !ebbHeld;
+    holdEbb();
+    if (on === state.level > 0) {
+        if (ebbed) fitEmbers();
+        return;
+    }
     if (!on) levelBeforeOff = state.level;
     setEmberLevel(on ? Math.max(1, levelBeforeOff) : 0);
     saveLevel();
@@ -455,11 +522,13 @@ export function wireEmberControls(root: ParentNode): void {
     }
 
     minus.addEventListener('click', () => {
+        holdEbb();
         setEmberLevel(state.level - 1);
         saveLevel();
     });
 
     plus.addEventListener('click', () => {
+        holdEbb();
         if (state.level < levelCap()) {
             setEmberLevel(state.level + 1);
             saveLevel();
@@ -481,6 +550,7 @@ export function wireEmberControls(root: ParentNode): void {
         const block = (e.target as HTMLElement).closest<HTMLElement>('.ember-block');
         if (!block || Date.now() < flamesTakeTapsAt) return;
         const clicked = parseInt(block.dataset['level'] ?? '0', 10);
+        holdEbb();
         setEmberLevel(clicked === state.level ? 0 : clicked);
         saveLevel();
     });

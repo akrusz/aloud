@@ -4350,7 +4350,7 @@ export async function mountSessionView(
         overlay?.classList.remove('hidden');
     }
 
-    mountEmberContainer();
+    mountEmberContainer(sessionClock);
     wireEmberControls(root);
 
     async function endSession(

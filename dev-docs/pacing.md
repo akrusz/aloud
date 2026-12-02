@@ -131,6 +131,9 @@ Settings: `sessionClockMode`, `sessionTimerMin`, `showSessionClock`,
 `endSessionOnTimer` (default off) ends the sit only *after* the closing word
 has been spoken.
 
+The embers follow the countdown too, going out over its last two minutes:
+[style.md](style.md#embers), `emberEbbShare`.
+
 ## First sit
 
 "Try right now" on the first-run welcome card (`tour/index-guide.ts`) starts a

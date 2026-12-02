@@ -348,7 +348,7 @@ export async function mountNotingSessionView(
         },
         { signal: viewCleanup.signal }
     );
-    mountEmberContainer();
+    mountEmberContainer(sessionClock);
     wireEmberControls(root);
     ttsToggle.addEventListener('click', () => {
         ttsEnabled = !ttsEnabled;
