@@ -15,7 +15,7 @@ import { purchaseChannel, topUpHint } from '../ui/src/purchase-channel.js';
 import { showBuyCreditsModal } from '../ui/src/buy-credits-modal.js';
 import { outOfCreditsNotice } from '../ui/src/billing-messages.js';
 import { describeCloudError } from '../ui/src/stt-errors.js';
-import { dropDonations } from '../ui/src/about.js';
+import { dropDonations, unlinkWordmark } from '../ui/src/about.js';
 
 function setNative(platform: 'ios' | 'android' | null): void {
     (globalThis as unknown as { window: unknown }).window = platform
@@ -128,5 +128,24 @@ describe('the About box in a store build', () => {
         setNative('ios');
         dropDonations(root as unknown as ParentNode);
         expect(block.remove).toHaveBeenCalledTimes(2);
+    });
+
+    // aloud.rest takes tips and sells ☁, and the in-app browser would open it.
+    it('keeps the wordmark but drops its link to aloud.rest on both phones', () => {
+        const here = dirname(fileURLToPath(import.meta.url));
+        const html = readFileSync(join(here, '../ui/index.html'), 'utf8');
+        expect(html).toMatch(/<div class="about-app-name"><a href="https:\/\/aloud\.rest"[^>]*>aloud\.<\/a><\/div>/);
+
+        const link = { textContent: 'aloud.', replaceWith: vi.fn() };
+        const root = { querySelector: (sel: string) => (sel === '.about-app-name a' ? link : null) };
+        setNative(null);
+        unlinkWordmark(root as unknown as ParentNode);
+        expect(link.replaceWith).not.toHaveBeenCalled();
+        for (const platform of ['android', 'ios'] as const) {
+            setNative(platform);
+            unlinkWordmark(root as unknown as ParentNode);
+        }
+        expect(link.replaceWith).toHaveBeenCalledTimes(2);
+        expect(link.replaceWith).toHaveBeenCalledWith('aloud.');
     });
 });

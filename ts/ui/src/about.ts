@@ -39,11 +39,27 @@ export function dropDonations(root: ParentNode): void {
     if (purchaseChannel() === 'none') root.querySelector('#aboutDonate')?.remove();
 }
 
+/**
+ * The wordmark links to aloud.rest, whose page takes tips and sells ☁. In the
+ * phone apps that is a route from the app to another way to pay, which both
+ * stores bar, so there the mark is plain text. Keyed on the platform, not the
+ * purchase channel: store-billed packs would not make the page's checkout
+ * allowed.
+ */
+export function unlinkWordmark(root: ParentNode): void {
+    if (!isCapacitor()) return;
+    const link = root.querySelector('.about-app-name a');
+    link?.replaceWith(link.textContent ?? '');
+}
+
 export function initAbout(): void {
     const brand = document.getElementById('aboutLink');
     const modal = document.getElementById('aboutModal');
     const close = document.getElementById('aboutClose');
-    if (modal) dropDonations(modal);
+    if (modal) {
+        dropDonations(modal);
+        unlinkWordmark(modal);
+    }
     const ethEl = document.querySelector<HTMLElement>('.about-eth');
     const crypto = document.getElementById('aboutCrypto');
     const addrBtn = document.getElementById('aboutCryptoAddr');
