@@ -5,6 +5,8 @@
  * Renders into a single fixed container at body level so particles persist
  * across view changes. Controls live in views that expose them - currently only
  * the session view. A moving pointer or a shaken phone stirs them (ember-stir.ts).
+ * Beside the rainbow orb they are a starfield instead: out from behind it in
+ * every direction, growing and brightening as they come (spawnStarEmber).
  */
 
 import { startStirring, stopStirring, trackEmber } from './ember-stir.js';
@@ -45,6 +47,16 @@ const EMBER_COLORS_RAINBOW: readonly string[] = [
     '#f798ba', '#f4ac8f', '#f5e38f', '#9ce6ca', '#90ddf0', '#bba8f0', '#e892d5',
 ];
 const EMBER_SHRINK_RATE = 0.3; // px/s
+/** A star ember flies on past the screen's edge by this much, so its glow is
+ *  off screen too before it goes. */
+const STAR_OVERSHOOT_PX = 40;
+/** A star ember gathers speed as it comes, the way a starfield does. */
+const STAR_EASING = 'cubic-bezier(0.35, 0, 0.85, 0.65)';
+/** The least a star ember starts at, of its full size, and how far along it
+ *  is fully lit: any smaller or later and most of the field is too faint to
+ *  see. */
+const STAR_MIN_SCALE = 0.3;
+const STAR_LIT_BY = 0.4;
 
 const STORAGE_KEY = 'aloud-embers';
 
@@ -106,12 +118,23 @@ export function emberEbbShare(remainingSec: number | null, totalSec: number): nu
     return Math.min(1, Math.max(0, (remainingSec - lastOut) / (stretch - lastOut)));
 }
 
+/** How far a ray from (x, y) at `angle` runs before it leaves a `w` x `h`
+ *  screen; 0 from a point already off it. */
+export function exitDistance(x: number, y: number, angle: number, w: number, h: number): number {
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const tx = dx > 0 ? (w - x) / dx : dx < 0 ? -x / dx : Infinity;
+    const ty = dy > 0 ? (h - y) / dy : dy < 0 ? -y / dy : Infinity;
+    return Math.max(0, Math.min(tx, ty));
+}
+
 interface EmberState {
     level: number;
     /** Whether the easter egg's level has been unlocked this session
      *  (mountEmberContainer starts each one without it). */
     eggUnlocked: boolean;
-    /** Whether the orb is in rainbow mode (changes the palette). */
+    /** Whether the orb is in rainbow mode (changes the palette and the
+     *  flight). */
     rainbow: boolean;
 }
 
@@ -123,6 +146,15 @@ const state: EmberState = {
 
 let containerEl: HTMLElement | null = null;
 let levelLoaded = false;
+/** The rainbow orb, while there is one: where the star embers come from. */
+let rainbowOrb: HTMLElement | null = null;
+
+/** The middle of the rainbow orb on screen, or null with no such orb. */
+function starOrigin(): readonly [number, number] | null {
+    if (!rainbowOrb?.isConnected) return null;
+    const r = rainbowOrb.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+}
 
 /** The share of the level's embers the session's timer leaves flying
  *  (emberEbbShare), and whether the meditator has taken them back: a press on
@@ -253,7 +285,7 @@ function onResize(): void {
 /** After a resize or a step of the timer's ebb, start or retire the few
  *  embers the new count calls for, leaving the rest in flight: their `left` is
  *  a percentage, so they spread with the window on their own. */
-function fitEmbers(): void {
+function fitEmbers(stagger = true): void {
     const container = existingContainer();
     if (!container || state.level === 0) return;
     const live = [
@@ -272,7 +304,8 @@ function fitEmbers(): void {
         return;
     }
     const palette = emberPalette();
-    for (let i = live.length; i < want; i++) spawnEmber(container, palette);
+    const origin = starOrigin();
+    for (let i = live.length; i < want; i++) spawnEmber(container, palette, origin, stagger);
 }
 
 /** Let one ember finish the flight it is on, then go. */
@@ -285,6 +318,12 @@ function retireEmber(el: HTMLElement, container: HTMLElement): void {
         return;
     }
     const a = anims[0]!;
+    // A star ember still waiting to start would come out from where the orb
+    // no longer is.
+    if (el.dataset['star'] && a.effect?.getComputedTiming().progress == null) {
+        el.remove();
+        return;
+    }
     try {
         const timing = a.effect!.getTiming();
         const dur = Number(timing.duration);
@@ -335,7 +374,75 @@ function emberSpan(
     return { span, size, left };
 }
 
-function spawnEmber(container: HTMLElement, palette: readonly string[]): void {
+function spawnEmber(
+    container: HTMLElement,
+    palette: readonly string[],
+    origin: readonly [number, number] | null,
+    stagger = true
+): void {
+    if (origin) spawnStarEmber(container, palette, origin, stagger);
+    else spawnRisingEmber(container, palette);
+}
+
+/**
+ * One ember of the rainbow orb's starfield: the rising flight turned inside
+ * out. It starts behind the orb at `origin`, small and unseen, and comes out
+ * in its own direction at the rising embers' pace, growing and brightening
+ * until it is past the edge of the screen. One flight each, and the next
+ * starts from wherever the orb is by then (it can be dragged): at once, where
+ * the first of them are staggered over a flight's length.
+ */
+function spawnStarEmber(
+    container: HTMLElement,
+    palette: readonly string[],
+    [cx, cy]: readonly [number, number],
+    stagger: boolean
+): void {
+    const { span, size } = emberSpan(EMBER_SIZE_RANGE[state.level] ?? 0, palette);
+    span.dataset['star'] = '1';
+    span.style.left = '0';
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const angle = Math.random() * Math.PI * 2;
+    const reach = exitDistance(cx, cy, angle, w, h) + STAR_OVERSHOOT_PX;
+    // The rising flight's 95vh in 10-30s.
+    const dur = (reach / (0.95 * h)) * (10 + Math.random() * 20);
+    const startScale = Math.max(STAR_MIN_SCALE, 1 - (EMBER_SHRINK_RATE * dur) / size).toFixed(3);
+    // From the ember's resting place, its left edge on the screen's and 10px
+    // under the bottom (.ember in app-base.css), to its middle on the orb's.
+    const x0 = cx - size / 2;
+    const y0 = cy - (h + 10 - size / 2);
+    const x1 = x0 + Math.cos(angle) * reach;
+    const y1 = y0 + Math.sin(angle) * reach;
+
+    const anim = span.animate(
+        [
+            { transform: `translate(${x0}px, ${y0}px) scale(${startScale})`, opacity: 0 },
+            { opacity: 0.7, offset: STAR_LIT_BY },
+            { transform: `translate(${x1}px, ${y1}px) scale(1)`, opacity: 0.7 },
+        ],
+        { duration: dur * 1000, delay: stagger ? Math.random() * dur * 1000 : 0, easing: STAR_EASING }
+    );
+    container.appendChild(span);
+    // Unless it was retired meanwhile (retireEmber takes onfinish over), the
+    // count is one short now and fitEmbers starts the next.
+    anim.onfinish = () => {
+        span.remove();
+        fitEmbers(false);
+    };
+    // Linear between keyframes: the easing is already in the progress the
+    // stir reads.
+    trackEmber(span, anim, {
+        left: 0,
+        size,
+        path: [
+            [0, x0, y0, 0],
+            [1, x1, y1, 0],
+        ],
+    });
+}
+
+function spawnRisingEmber(container: HTMLElement, palette: readonly string[]): void {
     const { span, size, left } = emberSpan(EMBER_SIZE_RANGE[state.level] ?? 0, palette);
 
     const dur = 10 + Math.random() * 20; // 10-30s for speed variety
@@ -392,7 +499,8 @@ export function regenerateEmbers(): void {
     container.classList.add('active');
     const count = wantedEmbers();
     const palette = emberPalette();
-    for (let i = 0; i < count; i++) spawnEmber(container, palette);
+    const origin = starOrigin();
+    for (let i = 0; i < count; i++) spawnEmber(container, palette, origin);
     startStirring(container);
 }
 
@@ -495,11 +603,14 @@ export function getEmberLevel(): number {
     return state.level;
 }
 
-export function setRainbow(rainbow: boolean): void {
-    state.rainbow = rainbow;
+/** The orb went rainbow (pass it) or back (null): the embers take its palette
+ *  and fly as its starfield. */
+export function setRainbow(orb: HTMLElement | null): void {
+    rainbowOrb = orb;
+    state.rainbow = orb !== null;
     document
         .querySelectorAll<HTMLElement>('.ember-blocks')
-        .forEach((el) => el.classList.toggle('rainbow', rainbow));
+        .forEach((el) => el.classList.toggle('rainbow', state.rainbow));
     regenerateEmbers();
 }
 

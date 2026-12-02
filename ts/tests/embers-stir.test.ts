@@ -7,7 +7,7 @@
  * on hardware; this pins its maths.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { emberCount, emberEbbShare } from '../ui/src/embers.js';
+import { emberCount, emberEbbShare, exitDistance } from '../ui/src/embers.js';
 import {
     SHAKE_HOLD_MS,
     STIR_DRAG,
@@ -113,6 +113,21 @@ describe('the ebb before a timer ends', () => {
     it('comes back when the countdown is extended', () => {
         expect(emberEbbShare(20, 1200)).toBe(0);
         expect(emberEbbShare(320, 1500)).toBe(1);
+    });
+});
+
+describe('a star ember\'s way off the screen', () => {
+    it('runs to the nearest edge its direction meets', () => {
+        expect(exitDistance(500, 400, 0, 1000, 800)).toBeCloseTo(500, 5);
+        expect(exitDistance(500, 400, Math.PI / 2, 1000, 800)).toBeCloseTo(400, 5);
+        expect(exitDistance(500, 400, Math.PI, 1000, 800)).toBeCloseTo(500, 5);
+        expect(exitDistance(100, 400, Math.PI, 1000, 800)).toBeCloseTo(100, 5);
+        // Towards a corner, the top and bottom edges come first on a wide screen.
+        expect(exitDistance(500, 400, Math.PI / 4, 1000, 800)).toBeCloseTo(400 * Math.SQRT2, 5);
+    });
+
+    it('is nothing from an orb dragged off the screen', () => {
+        expect(exitDistance(-50, 400, Math.PI, 1000, 800)).toBe(0);
     });
 });
 
