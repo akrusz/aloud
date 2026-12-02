@@ -149,12 +149,14 @@ backend is the separate `/app/v1` group, also served here in browser dev).
 | `/cloud/v1/gifts/*` | mixed | gift-credit purchase + redemption (`routes/gifts.ts`). A gift is addressed to an email, so only an account whose email is verified lists, accepts or declines it; an email/password signup gets `awaitingVerification: n` instead, until it connects Google/Apple for the same address (`auth/identity.ts` `adoptVerifiedEmail`) |
 | `GET /cloud/v1/voices` | public | curated hosted voices (empty when TTS unconfigured); `?lang=zh` adds the zh-only ones, `?novelty=1` the Easter-egg voice (Hosted voices below) |
 | `POST /cloud/v1/incidents` | session | the app reports a cloud failure it handled quietly (kind from `CLIENT_INCIDENT_KINDS`, optional one-line detail, provider/model/session ids); feeds the admin Incidents section |
+| `POST /cloud/v1/ai-reports` | public | "Report AI content" from a session's info panel: a facilitator line the meditator tapped (`AiReportRequest`: `{text, provider?, model?, mode?, language?, version?, platform?}`) → 204. Public because own-key and local sessions report too; 10 an hour per IP and 300 a day across everyone (`routes/ai-reports.ts`), a 429 past either. Keeps the line (`MAX_AI_REPORT_CHARS`, 2000, cut past it), the provider, model, mode, language and build (dropped unless both parse, `parseClientReport`), never an account, session id or IP, and ignores a bearer token (`credits/ai-reports.ts`): the one place aloud cloud stores session content, kept unlinked so Apple's "User Content: not linked" stays true. Deleted after `AI_REPORT_RETENTION_DAYS` (90) by the hourly sweep in `index.ts`. The app falls back to its mail offer on any failure (`ui/src/bug-report.ts` `openAiContentReport`) |
 | `GET /cloud/v1/admin` | none* | operator control panel HTML (`*` served only when admin access is configured) |
 | `GET /cloud/v1/admin/metrics` | admin, read | ledger aggregates for spend monitoring; the read token gets the top signup IPs as `redacted` (counts kept) |
 | `GET /cloud/v1/admin/usage` | admin, read | cost-attribution report from usage telemetry (`?sinceHours=&excludeAdmin=1`, plus the real-sit bar: `all=1` for every session, or `sitMinutes=`/`sitTurns=` to override `DEFAULT_REAL_SIT` - 5 turns AND 5 min - which filters distributions and per-hour rates together). Response also carries `perHour.raw` (unweighted total/total beside the account-weighted headline rates), `perHour.tokensPerTurn`, and `sessionRows`: itemized sessions for `ALOUD_ADMIN_EMAILS` accounts only - real users stay aggregate |
 | `GET /cloud/v1/admin/usage/history` | admin, read | daily trend buckets (usage + gross revenue per UTC day), computed live (`?days=&excludeAdmin=1`) |
 | `GET /cloud/v1/admin/usage/provider-daily` | admin, read | per-provider per-UTC-day spend for invoice reconciliation (never filtered) |
 | `GET /cloud/v1/admin/incidents` | admin, read | incident log (`?sinceHours=&excludeAdmin=1`): what the app handled quietly on the cloud path - blank completions with finish reason + tokens, replies cut off at max_tokens (`llm_max_tokens`), safety-classifier refusals (`refusal=<category>` on the row) and turns Anthropic's server-side fallback answered instead (`llm_fallback`), upstream LLM/STT/TTS failures (voice previews and canned clips included, throttled to a row a minute), a Parakeet request retried on gpt-transcribe after a failure (`stt_fallback`) or sent there too past its deadline (`stt_hedge`), Stripe checkout failures (`billing_error`), retired models the liveness sweep dropped (`model_retired`), refused 402s, and `client_*` rows the app reports itself (`POST /cloud/v1/incidents`). Grouped by kind plus the newest rows; content-free by construction (`credits/incidents.ts`). For the read token a real user's rows carry no account id or label (`account: "user"`); the `ALOUD_ADMIN_EMAILS` accounts keep theirs |
+| `GET /cloud/v1/admin/ai-reports` | admin, read | AI content reports (`?sinceHours=`, default 30 days), newest first, at most 500 rows with `total` counting the window; the panel's AI reports section. The read token gets every row with `text: ""` and `redacted: true`: that reports came in, from which model and build, never the line |
 | `GET /cloud/v1/admin/calls` | none* | per-call page HTML: one session's every metered call (`admin/calls-page.ts`); reuses the panel's stored credential |
 | `GET /cloud/v1/admin/sessions` | admin, read | sessions by client session id (`?sinceHours=`, default 7d) with cost per leg and cold-cache call count; `ALOUD_ADMIN_EMAILS` accounts only |
 | `GET /cloud/v1/admin/sessions/:id` | admin, read | one session's calls in order (gap since the previous facilitation call or keep-alive, cache read/write, cost; keep-alives listed as their own kind, never turns or cold calls), facilitation spend by token type, and its incidents; 404 for a non-admin session |
@@ -256,8 +258,11 @@ refused, since a refused leg leaves no usage row.
 
 Browse to `/cloud/v1/admin` on the server (e.g.
 `https://aloud-cloud.fly.dev/cloud/v1/admin`) - a single self-contained page
-(`src/admin/panel.ts`) for spend monitoring, account lookup, credit grants,
-account deletion (typed-email confirm), and retreat passes.
+(`src/admin/panel.ts`) for spend monitoring, incidents, AI content reports
+(the lines people flagged, in full), account lookup, credit grants, account
+deletion (typed-email confirm), and retreat passes. Nothing mails the operator
+when a report arrives: the server has no mailer, so the panel's AI reports
+section (and its count) is where they show.
 Two ways in, both kept in this origin's localStorage and sent as a Bearer
 header (never baked into the page):
 
@@ -310,8 +315,9 @@ reaches the `admin, read` rows of the route table and nothing else: no grant,
 deletion, config change or retreat, and no accounts or retreats listing.
 
 What it sees of real users: aggregates only (counts, totals, distributions,
-per-model and per-day sums, incidents with what happened but no account), the
-same line the privacy policy draws for the panel's reports. It does see the
+per-model and per-day sums, incidents with what happened but no account, AI
+content reports without their line), the same line the privacy policy draws
+for the panel's reports. It does see the
 operator's own `ALOUD_ADMIN_EMAILS` accounts itemized, with their email's local
 part as a label, and incident details, which are an error's first line and in
 principle could quote whatever an upstream error message did. A window holding

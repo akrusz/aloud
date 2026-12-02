@@ -20,7 +20,7 @@ interface ButtonSpec<T> {
     danger?: boolean;
 }
 
-interface DialogExtras {
+interface DialogExtras<T = unknown> {
     asHtml?: boolean;
     /** Content between the message and the buttons. */
     extra?: HTMLElement | undefined;
@@ -37,6 +37,9 @@ interface DialogExtras {
     /** A tap or click anywhere, on the box or off it, dismisses. For a notice
      *  with nothing to choose. */
     dismissOnTap?: boolean;
+    /** A column of full-width rows between the message and the buttons, each
+     *  settling the dialog with its value (pickDialog). */
+    picks?: ButtonSpec<T>[] | undefined;
 }
 
 function showDialog<T>(
@@ -50,7 +53,8 @@ function showDialog<T>(
         closeX = false,
         centerButtons = false,
         dismissOnTap = false,
-    }: DialogExtras = {}
+        picks,
+    }: DialogExtras<T> = {}
 ): Promise<T> {
     return new Promise((resolve) => {
         if (typeof document === 'undefined') {
@@ -85,16 +89,42 @@ function showDialog<T>(
             backdrop.remove();
             resolve(v);
         };
+        // Enter is caught before any button sees it (below), so a focused
+        // pick row has to be honoured here or Enter would dismiss instead.
+        const pickByRow = new Map<Element, T>();
         const onKey = (e: KeyboardEvent): void => {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 finish(dismissValue);
             } else if (e.key === 'Enter') {
                 e.preventDefault();
+                const focused = document.activeElement;
+                if (focused && pickByRow.has(focused)) {
+                    finish(pickByRow.get(focused) as T);
+                    return;
+                }
                 const action = buttons.find((b) => b.action);
                 finish(action ? action.value : dismissValue);
             }
         };
+
+        if (picks?.length) {
+            const list = document.createElement('div');
+            list.className = 'app-dialog-picks';
+            for (const p of picks) {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = 'app-dialog-pick';
+                const text = document.createElement('span');
+                text.className = 'app-dialog-pick-text';
+                text.textContent = p.label;
+                row.appendChild(text);
+                row.addEventListener('click', () => finish(p.value));
+                pickByRow.set(row, p.value);
+                list.appendChild(row);
+            }
+            box.appendChild(list);
+        }
 
         if (closeX) {
             box.classList.add('has-close');
@@ -241,6 +271,31 @@ export function choiceDialog(
             centerButtons: opts.centerButtons ?? false,
         }
     );
+}
+
+export interface PickSpec {
+    /** Shown as plain text, clamped to a few lines (style.css .app-dialog-pick-text). */
+    label: string;
+    /** Returned when tapped. */
+    value: string;
+}
+
+/**
+ * One tap from a short list of rows (e.g. lines to report), with `choices` as
+ * quieter buttons under it for a way out of the list. Resolves to the tapped
+ * value, or null on dismissal (× / backdrop / Escape). Nothing is focused on
+ * open, so a stray Enter dismisses rather than picks.
+ */
+export function pickDialog(
+    message: string,
+    picks: PickSpec[],
+    opts: { choices?: PickSpec[] } = {}
+): Promise<string | null> {
+    return showDialog<string | null>(message, opts.choices ?? [], null, {
+        picks,
+        closeX: true,
+        centerButtons: true,
+    });
 }
 
 export interface ConfirmTypedOptions {

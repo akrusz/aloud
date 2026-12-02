@@ -65,8 +65,12 @@ policy pages as they stood that day; it has passed review twice as it is, so
 these are exposure rather than known blocks):
 
 - [ ] **In-app AI report** (`meditation-pal-3xit`): the policy asks for
-      reporting "without needing to exit the app", and "Report AI content"
-      hands off to the mail app.
+      reporting "without needing to exit the app". Built: "Report AI
+      content" offers the facilitator's last three lines and a tap sends one
+      to `POST /cloud/v1/ai-reports`, read in the admin panel; mail is the
+      fallback. Left: Alex's copy approval, the privacy page's sentence (the
+      page still says aloud cloud keeps no session content), the server
+      deploy, then a client release.
 - [ ] **Store description**: the Health Content policy asks health apps for
       a line that the app "is not a medical device and does not diagnose,
       treat, cure, or prevent any medical condition" and a reminder to
@@ -321,7 +325,7 @@ not shared (LLM / STT / TTS / classifier vendors are service providers).
 
 | Row | Ephemeral | Purposes | Notes |
 |---|---|---|---|
-| Messages → other in-app messages | **No** | App functionality | Includes voice commands: `routes/judge.ts` relays the utterance to TypeSafe and keeps a classifier id, latency and token counts; failures cut to a status code (`failureLabel`). |
+| Messages → other in-app messages | **No** | App functionality | Includes voice commands: `routes/judge.ts` relays the utterance to TypeSafe and keeps a classifier id, latency and token counts; failures cut to a status code (`failureLabel`). Also a facilitator line someone reports (`AiReport`, `credits/ai-reports.ts`): kept 90 days with model, mode, language and build, no account, session id or IP. |
 | Audio → voice recordings | **No** | App functionality | Three paths, as `docs/privacy/index.html` → "Where your data goes": on-device Whisper (desktop), the platform recognizer mobile offers (Android's may route to Google: disclosed in the policy, never claimed as on-device), aloud cloud (relayed, not retained). Nothing may imply mobile speech never leaves the device. |
 | Email address | No | Account management, **Developer communications** (update emails, `Account.emailUpdates`); "Advertising or marketing" unticked (Play means ads) | Deletable. |
 | Purchase history | No | App functionality | Deletable. |
@@ -347,15 +351,16 @@ request, so relayed content is on the label. Tracking: none.
 | Type | Purposes | Linked |
 |---|---|---|
 | Contact Info → Email Address | App Functionality, Developer's Advertising or Marketing (the update emails) | Yes |
-| User Content → Audio Data, Other User Content | App Functionality | **No** (server stores none; nothing in `ts/server/src/providers/` sends an account id) |
+| User Content → Audio Data, Other User Content | App Functionality | **No** (the server stores none but a line someone reports, which carries no account id, session id or IP, `credits/ai-reports.ts`; nothing in `ts/server/src/providers/` sends an account id) |
 | Identifiers → User ID | App Functionality | Yes |
 | Purchases → Purchase History | App Functionality | Yes |
 | Usage Data → Other Usage Data | App Functionality, Analytics | Yes |
 | Diagnostics → Other Diagnostic Data | App Functionality, Analytics | Yes |
 
 Account deletion URL: `https://aloud.rest/delete-account/`. GenAI reporting:
-in-session ⓘ → "Report AI content", on both session views; it leaves the
-app for mail, which Play's policy does not accept (`meditation-pal-3xit`).
+in-session ⓘ → "Report AI content", on both session views: a tap on one of
+the facilitator's last lines sends it in-app (`POST /cloud/v1/ai-reports`,
+`meditation-pal-3xit`), with mail only as the fallback.
 
 ### Buying ☁ in the store builds
 

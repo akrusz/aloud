@@ -198,6 +198,43 @@
 .app-dialog-buttons.is-centered {
     justify-content: center;
 }
+/* pickDialog: a column of tappable rows (the AI-content report's recent
+   facilitator lines). A long line is clamped so three rows fit a phone. */
+.app-dialog-picks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0 0 1.25rem;
+}
+.app-dialog-pick {
+    display: block;
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    font: inherit;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    text-align: left;
+    color: inherit;
+    background: var(--bg-input, transparent);
+    border: 1px solid var(--border, #ccc);
+    border-radius: var(--radius-sm, 8px);
+    cursor: pointer;
+    transition: border-color var(--transition, 0.15s);
+}
+.app-dialog-pick:hover,
+.app-dialog-pick:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+/* The clamp sits on the text, not the padded button, or the clipped line
+   shows through the padding. */
+.app-dialog-pick-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
 /* The cloud at the top of the "What are ☁?" dialog (clouds-explainer.ts). */
 .clouds-explainer-art {
     display: block;

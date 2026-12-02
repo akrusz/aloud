@@ -6,10 +6,11 @@
  * silently swallows `mailto:`, and the copy path is the way out.
  *
  * Reached from the in-session ⓘ info panel (desktop) and the mobile More
- * sheet. The AI-content report also satisfies Google Play's AI-Generated
- * Content policy (apps whose core feature is generative AI must offer in-app
- * reporting of offensive AI output), so it must stay reachable from a session
- * regardless of which LLM source is active.
+ * sheet. The AI-content report is Google Play's AI-Generated Content policy
+ * (in-app reporting of offensive AI output, without leaving the app), so it
+ * must stay reachable from a session whatever the LLM source, and it sends a
+ * tapped line in-app first (openAiContentReport); the mail and clipboard
+ * routes are its fallback.
  */
 
 import { isTauri, isCapacitor, capacitorPlatform } from './is-desktop.js';
@@ -21,7 +22,9 @@ import { resolveSttChoice, sttChoiceForMode } from './adapters/stt-picker.js';
 import { withTimeout } from './net-timeout.js';
 import { recentErrors } from './error-log.js';
 import { recentAudioDiag } from './diag.js';
-import { choiceDialog } from './dialog.js';
+import { choiceDialog, pickDialog } from './dialog.js';
+import { showSuccessToast } from './toast.js';
+import { sendAiReport, type AiReportMeta } from './ai-report.js';
 import { t } from './i18n.js';
 
 /** Same inbox as the About "Kind words" / privacy contact. */
@@ -263,16 +266,24 @@ export interface AiReportContext {
     /** True when responses came from the user's own account or hardware (BYOK
      *  key, local Ollama, Claude subscription) rather than aloud cloud. */
     ownProvider: boolean;
+    /** The facilitator's last few lines, newest first (ai-report.ts
+     *  recentFacilitatorLines). None yet goes straight to the mail offer. */
+    lines: string[];
+    /** Sent beside a tapped line. */
+    meta: AiReportMeta;
 }
 
-async function aiContentReport(ctx: AiReportContext): Promise<Report> {
+/** `line`: the one already picked, filled in for them. */
+async function aiContentReport(ctx: AiReportContext, line?: string): Promise<Report> {
     const ownNote = ctx.ownProvider
         ? `Note: this session's responses came from your own AI source (${ctx.sourceLabel}), not aloud cloud. We can still review how aloud instructs the model.\n\n`
         : '';
     return {
         subject: `aloud AI content report (v${__APP_VERSION__})`,
         body:
-            'What did the facilitator say? (paste or describe the response)\n\n\n' +
+            (line
+                ? `What did the facilitator say?\n${line}\n\n`
+                : 'What did the facilitator say? (paste or describe the response)\n\n\n') +
             'Why was it inappropriate or concerning?\n\n\n' +
             ownNote +
             `. . .\n${await diagnostics([`AI source: ${ctx.sourceLabel}`])}`,
@@ -361,9 +372,12 @@ function manualRow(r: Report): HTMLElement {
  * nothing on a machine with no mail app configured, which leaves the report
  * unsendable and looks like a broken button.
  */
-async function offerReport(r: Report): Promise<void> {
+async function offerReport(
+    r: Report,
+    message = t('A report has been created with details about your setup to help solve the problem.')
+): Promise<void> {
     const pick = await choiceDialog(
-        t('A report has been created with details about your setup to help solve the problem.'),
+        message,
         [{ label: t('Send report via email'), value: 'mail', action: true }],
         { footer: manualRow(r), closeX: true, centerButtons: true }
     );
@@ -385,6 +399,35 @@ export function initNativeBugReportMenu(): void {
         });
 }
 
+/**
+ * Report AI content without leaving the app: tap one of the facilitator's last
+ * few lines and it goes to aloud cloud (ai-report.ts). No typing, since the
+ * person may be mid-session and speaking is their only input. "Report by
+ * email" and any failure to send (offline, a server older than the route)
+ * fall back to the mail offer, with the tapped line filled in.
+ */
 export async function openAiContentReport(ctx: AiReportContext): Promise<void> {
-    await offerReport(await aiContentReport(ctx));
+    if (ctx.lines.length === 0) {
+        await offerReport(await aiContentReport(ctx));
+        return;
+    }
+    const pick = await pickDialog(
+        t('Tap a line to report it.'),
+        ctx.lines.map((line, i) => ({ label: line, value: String(i) })),
+        { choices: [{ label: t('Report by email'), value: 'mail' }] }
+    );
+    if (pick === null) return;
+    const line = pick === 'mail' ? undefined : ctx.lines[Number(pick)];
+    if (line === undefined) {
+        await offerReport(await aiContentReport(ctx));
+        return;
+    }
+    if (await sendAiReport(line, ctx.meta)) {
+        showSuccessToast(t('Sent. Thanks for letting us know.'));
+        return;
+    }
+    await offerReport(
+        await aiContentReport(ctx, line),
+        t("Couldn't send it. You can email the report instead.")
+    );
 }

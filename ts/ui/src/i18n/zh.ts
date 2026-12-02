@@ -912,4 +912,8 @@ export const ZH: Record<string, string> = {
     "This phone has no speech recognizer of its own, so aloud cloud transcribes.": "这部手机没有自带的语音识别，所以由 aloud cloud 来转写。",
     "aloud cloud passes what you say to a speech provider to turn into text, and doesn't retain it.": "aloud cloud 会把你说的话交给语音服务商转成文字，不会保留。",
     "Your phone's speech recognizer turns what you say into text. It may use Google's servers, never aloud's.": "手机自带的语音识别会把你说的话转成文字。它可能会用到 Google 的服务器，但不会用到 aloud 的。",
+    "Tap a line to report it.": "点一下你想举报的那句话。",
+    "Report by email": "通过邮件举报",
+    "Sent. Thanks for letting us know.": "已发送，谢谢你告诉我们。",
+    "Couldn't send it. You can email the report instead.": "没能发送。你可以改用邮件发送这份报告。",
 };

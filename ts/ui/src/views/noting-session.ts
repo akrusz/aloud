@@ -73,6 +73,7 @@ import { sessionModelLabel, isSlowModel, SLOW_MODEL_NOTE } from '../model-picker
 import { stripVoicePrefix, voiceLabel } from '../voice-picker.js';
 import { mountSessionInfoPanel, type SessionInfoRow } from '../session-info.js';
 import { openAiContentReport, openBugReport } from '../bug-report.js';
+import { newestDistinct } from '../ai-report.js';
 import { t } from '../i18n.js';
 import { escapeHtml } from '../escape-html.js';
 import { playChime, playCue } from '../sound-player.js';
@@ -235,6 +236,8 @@ export async function mountNotingSessionView(
 
     const providerLabel =
         ALL_PROVIDERS.find((p) => p.value === setup.provider)?.label ?? setup.provider;
+    // The AI participants' notes, oldest first, for "Report AI content".
+    const aiLabels: string[] = [];
     // Session info panel behind the nav "ⓘ" button (and the mobile More sheet).
     // Mounted AFTER the innerHTML above, which would otherwise wipe the overlay
     // it appends to root.
@@ -272,13 +275,21 @@ export async function mountNotingSessionView(
     }, t('Session'), [
         { label: t('Report a bug'), onClick: () => void openBugReport() },
         // AI circle participants generate content too (a word or two at a
-        // time), so the Play GenAI-policy flag belongs here as well.
+        // time), so the Play GenAI-policy flag belongs here as well. Only
+        // their notes are offered: the opener and fixed phrases aren't AI.
         {
             label: t('Report AI content'),
             onClick: () =>
                 void openAiContentReport({
                     sourceLabel: providerLabel,
                     ownProvider: setup.provider !== 'aloud',
+                    lines: newestDistinct(aiLabels),
+                    meta: {
+                        provider: setup.provider,
+                        model: utilityProvider?.model ?? setup.model,
+                        mode: 'noting',
+                        language: notingLanguage,
+                    },
                 }),
         },
     ]);
@@ -769,6 +780,7 @@ export async function mountNotingSessionView(
             if (torn || paused) return;
             recentLabels.push(label);
             ownLabels[index]!.push(label);
+            aiLabels.push(label);
             session.addAssistantMessage(label, name);
             appendMessage('facilitator', label, name);
             await speakVia(p.voice ?? setup.voice, label);

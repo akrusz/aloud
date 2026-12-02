@@ -119,6 +119,7 @@ import {
 } from '../model-picker.js';
 import { mountSessionInfoPanel, type SessionInfoRow } from '../session-info.js';
 import { openAiContentReport, openBugReport } from '../bug-report.js';
+import { recentFacilitatorLines } from '../ai-report.js';
 import { CloudLlmProvider, onCloudLlmRetry, type CloudProviderId } from '../adapters/cloud-llm.js';
 import { CloudJudge, type RemoteJudge } from '../adapters/cloud-judge.js';
 import { OwnKeyJudge } from '../adapters/own-key-judge.js';
@@ -752,8 +753,7 @@ export async function mountSessionView(
         { label: t('Report a bug'), onClick: () => void openBugReport() },
         // Flag an inappropriate facilitator response. Play's AI-Generated
         // Content policy requires this to be reachable in-session, whatever
-        // the LLM source; own-provider (BYOK/local) reports self-identify in
-        // the mail template.
+        // the LLM source; own-provider (BYOK/local) reports carry the source.
         {
             label: t('Report AI content'),
             onClick: () =>
@@ -762,6 +762,13 @@ export async function mountSessionView(
                         ALL_PROVIDERS.find((p) => p.value === setup.provider)?.label ??
                         setup.provider,
                     ownProvider: setup.provider !== 'aloud',
+                    lines: recentFacilitatorLines(session.state?.exchanges ?? []),
+                    meta: {
+                        provider: setup.provider,
+                        model: activeModel,
+                        mode: mode.id,
+                        language: sessionLanguage,
+                    },
                 }),
         },
     ]);

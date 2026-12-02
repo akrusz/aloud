@@ -40,7 +40,10 @@ is API-only.
 Deliberately small and stateless. **Sessions live entirely on the client** - the
 server never stores conversation history. Meditation content touches the server
 only while a metered route forwards it to a provider (an LLM turn, STT audio,
-TTS text, a judge utterance), and those paths persist nothing.
+TTS text, a judge utterance), and those paths persist nothing. The one
+exception is a facilitator line the meditator chooses to report
+(`POST /cloud/v1/ai-reports`), kept for 90 days with no account or session
+attached (`credits/ai-reports.ts`).
 
 ```
 src/
@@ -51,7 +54,7 @@ src/
   app.ts / index.ts   Hono app + entrypoint
   routes/             one file per route group
   auth/               Google/Apple ID-token verify (jose+JWKS), email/password, our session JWT, middleware
-  credits/            CreditsStore interface (in-memory + SQLite), append-only Ledger, usage + incident logs
+  credits/            CreditsStore interface (in-memory + SQLite), append-only Ledger, usage + incident logs, AI reports
   pricing/            cost tables, commission-by-(channel,jurisdiction), the meter, estimates
   providers/          forwarder (reuses @aloud/core provider classes at runtime), STT, TTS, voice catalog
   billing/            Stripe checkout + webhook verify (fetch + node:crypto, no SDK); x402
