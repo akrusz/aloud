@@ -1980,9 +1980,11 @@ export async function mountSessionView(
     const troubleTypicalMs = (): number | null => (troubleTook.length ? Math.min(...troubleTook) : null);
     async function askTrouble(text: string, signal?: AbortSignal, timingOnly = false): Promise<TroubleVerdict> {
         const t0 = Date.now();
+        let refused = false;
         const verdict = await classifyTroubleVerdict(utilityProvider, text, {
             ...classifierOptions,
             ...(signal && { signal }),
+            onRefused: () => (refused = true),
         }).catch((): TroubleVerdict => 'error');
         // Called off because nobody wants the answer: not a failure to ask again.
         if (signal?.aborted) return 'no';
@@ -1995,6 +1997,7 @@ export async function mountSessionView(
                 troubled: verdict === 'yes',
                 utterance: text,
                 ...(verdict === 'error' && { failed: true }),
+                ...(refused ? { refused: true } : {}),
             });
         }
         return verdict;

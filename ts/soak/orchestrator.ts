@@ -284,12 +284,17 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
     async function askTrouble(text: string): Promise<TroubleVerdict> {
         const t0 = Date.now();
         const m = metered();
-        const verdict = await classifyTroubleVerdict(utility, text, m.options).catch((): TroubleVerdict => 'error');
+        let refused = false;
+        const verdict = await classifyTroubleVerdict(utility, text, {
+            ...m.options,
+            onRefused: () => (refused = true),
+        }).catch((): TroubleVerdict => 'error');
         calls.push({ kind: 'classify-trouble', latencyMs: Date.now() - t0, model: utility.model, ...m.usage });
         event('classifier', 'trouble', {
             troubled: verdict === 'yes',
             utterance: text,
             ...(verdict === 'error' && { failed: true }),
+            ...(refused ? { refused: true } : {}),
         });
         return verdict;
     }

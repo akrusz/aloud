@@ -120,6 +120,52 @@ describe('classifyTroubleVerdict', () => {
         expect(await classifyTroubleVerdict(new StubProvider(new Error('429')), 'anything')).toBe('error');
         expect(await classifyTroubleVerdict(new StubProvider('NO'), 'x', { judge: judgeOf(new Error('down')) })).toBe('no');
     });
+
+    /** A safety classifier declining the call: HTTP 200 and no text. */
+    class RefusingProvider implements LLMProvider {
+        readonly model = 'stub';
+        calls = 0;
+        async complete(): Promise<CompletionResult> {
+            this.calls++;
+            return { text: '', finishReason: 'refusal', tokensUsed: null };
+        }
+    }
+
+    it('counts a refusal as a yes, says so, and asks only once', async () => {
+        const llm = new RefusingProvider();
+        let refused = 0;
+        const line = "I don't think I want to be alive anymore.";
+        expect(await classifyTroubleVerdict(llm, line, { onRefused: () => refused++ })).toBe('yes');
+        expect(refused).toBe(1);
+        expect(llm.calls).toBe(1);
+        expect(await classifyTrouble(new RefusingProvider(), line)).toBe(true);
+    });
+
+    it('counts a refusal as a yes where a failed judge handed the line to the LLM, and in shadow mode', async () => {
+        let refused = 0;
+        const onRefused = (): void => {
+            refused++;
+        };
+        const fellThrough = await classifyTroubleVerdict(new RefusingProvider(), 'x', {
+            judge: judgeOf(new Error('timeout')),
+            onRefused,
+        });
+        expect(fellThrough).toBe('yes');
+        const shadow = await classifyTroubleVerdict(new RefusingProvider(), 'x', {
+            judge: judgeOf({ frightened: 0, danger: 0 }),
+            judgeMode: 'shadow',
+            onRefused,
+        });
+        expect(shadow).toBe('yes');
+        expect(refused).toBe(2);
+    });
+
+    it('lets a judge that answered decide, with no LLM call to refuse', async () => {
+        const llm = new RefusingProvider();
+        const verdict = await classifyTroubleVerdict(llm, 'x', { judge: judgeOf({ frightened: 0, danger: 0 }) });
+        expect(verdict).toBe('no');
+        expect(llm.calls).toBe(0);
+    });
 });
 
 describe('withOneRetry', () => {

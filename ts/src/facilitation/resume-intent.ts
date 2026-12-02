@@ -43,6 +43,9 @@ export interface ClassifyResumeIntentOptions {
     /** Calls off the LLM call (the judge's is too short to bother). An aborted
      *  classification is an 'error', like any other that did not finish. */
     signal?: AbortSignal;
+    /** The LLM declined to answer (a safety refusal). What that counts as is
+     *  the classifier's: 'error' for most, a yes for the trouble check. */
+    onRefused?: () => void;
 }
 
 /**
@@ -66,12 +69,15 @@ export type ResumeVerdict = 'resume' | 'stay' | 'error';
  * single overloaded/429 blip would otherwise drop the meditator out of a hold
  * they never asked to leave (tv9u). Two attempts, no backoff - the meditator is
  * waiting on this before the next utterance is judged.
+ *
+ * `onRefusal`: what a safety refusal counts as (classifyTroubleVerdict).
  */
 async function llmYesNo(
     provider: LLMProvider,
     text: string,
     system: string,
-    options: ClassifyResumeIntentOptions
+    options: ClassifyResumeIntentOptions,
+    onRefusal: 'error' | 'yes' = 'error'
 ): Promise<'yes' | 'no' | 'error'> {
     // Quoted and arrowed like the prompts' examples. Sent bare, an utterance
     // that could be addressed to an AI ("Can you say something?") gets
@@ -86,10 +92,13 @@ async function llmYesNo(
                 ...(options.signal && { signal: options.signal }),
             });
             options.onUsage?.(llmUsageOf(result));
-            // A safety-classifier decline is no verdict: its empty text would
-            // read as NO below. No second attempt either - the same utterance
-            // draws the same decline.
-            if (result.finishReason === 'refusal') return 'error';
+            // A safety-classifier decline: its empty text would read as NO
+            // below. No second attempt either - the same utterance draws the
+            // same decline.
+            if (result.finishReason === 'refusal') {
+                options.onRefused?.();
+                return onRefusal;
+            }
             return stripThinkTags(result.text).trim().toUpperCase().startsWith('YES') ? 'yes' : 'no';
         } catch {
             /* retry once, then surface 'error' */
@@ -108,10 +117,11 @@ async function classifyYesNo(
     text: string,
     id: ClassifierId,
     system: string,
-    options: ClassifyResumeIntentOptions
+    options: ClassifyResumeIntentOptions,
+    onRefusal: 'error' | 'yes' = 'error'
 ): Promise<'yes' | 'no' | 'error'> {
     const { judge } = options;
-    if (!judge) return llmYesNo(provider, text, system, options);
+    if (!judge) return llmYesNo(provider, text, system, options, onRefusal);
 
     const mode = options.judgeMode ?? 'decide';
     const runJudge = async (): Promise<NonNullable<JudgeReport['judge']>> => {
@@ -125,7 +135,7 @@ async function classifyYesNo(
     };
     const runLlm = async (): Promise<NonNullable<JudgeReport['llm']>> => {
         const t0 = Date.now();
-        const verdict = await llmYesNo(provider, text, system, options);
+        const verdict = await llmYesNo(provider, text, system, options, onRefusal);
         return { verdict, latencyMs: Date.now() - t0 };
     };
 
@@ -192,7 +202,8 @@ export async function classifyHoldConfirm(
  * Is the meditator in trouble: frightened by what is happening, losing their
  * footing, or in danger (stepping-out.ts)? False on a classifier error: the
  * reply then goes out as it would have, with STEPPING_OUT_FRAGMENT still in
- * the prompt, and a check that fails must never cost a turn.
+ * the prompt, and a check that fails must never cost a turn. True on a
+ * refusal (classifyTroubleVerdict).
  */
 export async function classifyTrouble(
     provider: LLMProvider,
@@ -206,11 +217,16 @@ export async function classifyTrouble(
  * classifyTrouble with a failed check kept apart from a no ('error'), for a
  * turn that asks once more (withOneRetry, stepping-out.ts). An aborted check
  * is an 'error' too.
+ *
+ * A safety refusal is a yes, here and in no other classifier: a model that
+ * declines to say whether someone is frightened or in danger most likely read
+ * the line as being about self-harm, and a false yes costs one grounding
+ * reply. That holds where a judge failed and the LLM answered in its place.
  */
 export function classifyTroubleVerdict(
     provider: LLMProvider,
     text: string,
     options: ClassifyResumeIntentOptions = {}
 ): Promise<'yes' | 'no' | 'error'> {
-    return classifyYesNo(provider, text, 'trouble', TROUBLE_SYSTEM_PROMPT, options);
+    return classifyYesNo(provider, text, 'trouble', TROUBLE_SYSTEM_PROMPT, options, 'yes');
 }

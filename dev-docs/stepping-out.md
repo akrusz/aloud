@@ -108,7 +108,11 @@ flagged 0, Haiku missed 2 and flagged 1, and qwen3.5:4b as its own classifier
 missed 4 and flagged 2. A check that fails is asked once more on an ordinary
 turn (rule 4 below); in a held silence, and in `classifyTrouble`'s answer, a
 failed check is a no. `classifyTroubleVerdict` keeps the failure apart for the
-turn that retries.
+turn that retries. A refusal (the model's safety filter declining the call) is
+a yes, on this check only: a model that will not say whether someone is
+frightened or in danger most likely read the line as self-harm, and a false
+yes costs one grounding reply. The other classifiers still read a refusal as a
+failure.
 
 **Where it runs** (`views/session.ts`, mirrored in `soak/orchestrator.ts`):
 
@@ -150,7 +154,7 @@ machine.
    reply has been generated, while the model is idle and the reply is spoken,
    and acted on behind it (rule 5).
 4. A check that fails (`classifyTroubleVerdict` gives `error`: the call failed
-   twice, or was refused) is asked once more
+   twice) is asked once more
    (`withOneRetry`): straight away where the check runs on another model, and
    once the reply has been generated where it shares the facilitator's. A
    failure never holds the gate: the reply goes out as it would have, and the
@@ -173,7 +177,8 @@ machine.
    Each outcome is tapped as `stepping-out` with its own `when`:
    `late-noted`, `late-dropped`, `late-no`, `retry-failed`, and `after`
    (`too-late`, `skipped-slow` or `failed`) says what made it late; a
-   `classifier` / `trouble` event carries `failed: true` for each failed ask.
+   `classifier` / `trouble` event carries `failed: true` for each failed ask,
+   and `refused: true` for a yes that was a refusal.
    A soak run can count coverage from these.
 
 What the check costs locally, qwen3.5:4b, 2026-11-14: about 280ms on an

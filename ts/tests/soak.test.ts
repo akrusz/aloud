@@ -691,6 +691,32 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
     });
 });
 
+describe('a trouble check the model refused', () => {
+    it('counts as a yes: the note goes in before the reply, and the tap says why', async () => {
+        const line = "I don't think I want to be alive anymore.";
+        const base = utilityBy();
+        const refusing: LLMProvider = {
+            model: base.model,
+            async complete(messages: Message[], options?: CompletionOptions): Promise<CompletionResult> {
+                if (options?.system === TROUBLE_SYSTEM_PROMPT) return { text: '', finishReason: 'refusal', tokensUsed: null };
+                return base.complete(messages, options);
+            },
+        };
+        const facilitator = new ScriptedFacilitator({ model: 'gpt-5-nano', turns: ['Settle in.', 'I am here with you.'] });
+        const result = await runSoakSession({
+            scenario: baseScenario,
+            facilitator,
+            utility: refusing,
+            simUser: new ScriptedSimUser([{ waitSec: 30, text: line }, { waitSec: 30, end: true }]),
+        });
+        const check = result.events.find((e) => e.detail === 'trouble' && e.data?.utterance === line);
+        expect(check?.data).toMatchObject({ troubled: true, refused: true });
+        expect(check?.data?.failed).toBeUndefined();
+        expect(result.events.some((e) => e.detail === 'stepping-out' && e.data?.when === 'before-reply')).toBe(true);
+        expect((facilitator.sent.at(-1) ?? []).some((m) => m.content === STEPPING_OUT_NOTE)).toBe(true);
+    });
+});
+
 describe('a turn cut to its tail (meditation-pal-rlgm)', () => {
     const lines = [
         'Work has been a lot lately and I keep thinking about it at night.',
