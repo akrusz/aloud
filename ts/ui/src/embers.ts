@@ -36,6 +36,9 @@ const EMBER_EBB_MAX_SHARE = 0.25;
  *  before the end, so the screen is still when the time is up. */
 const EMBER_FLIGHT_MAX_SEC = 30;
 const EMBER_EBB_POLL_MS = 2000;
+/** Past this many lines from the meditator after the time is up, the session
+ *  is plainly going on and the embers come back. */
+const EMBER_RELIGHT_LINES = 2;
 const EMBER_COLORS_DARK: readonly string[] = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
 const EMBER_COLORS_LIGHT: readonly string[] = ['#fed025', '#f6b818', '#fcc430', '#f0a80e', '#f8c020'];
 const EMBER_COLORS_RAINBOW: readonly string[] = [
@@ -127,7 +130,9 @@ let levelLoaded = false;
  *  until that countdown is extended, replaced or cancelled. */
 let ebbShare = 1;
 let ebbHeld = false;
+let ebbTimer: EmberTimer | null = null;
 let ebbPoll: ReturnType<typeof setInterval> | null = null;
+let linesPastTime = 0;
 
 function wantedEmbers(): number {
     const full = emberCount(state.level, window.innerWidth);
@@ -135,7 +140,10 @@ function wantedEmbers(): number {
 }
 
 function setEbbShare(share: number): void {
-    if (share >= 1) ebbHeld = false;
+    if (share >= 1) {
+        ebbHeld = false;
+        linesPastTime = 0;
+    }
     if (share === ebbShare) return;
     ebbShare = share;
     fitEmbers();
@@ -143,6 +151,15 @@ function setEbbShare(share: number): void {
 
 function holdEbb(): void {
     if (ebbShare < 1) ebbHeld = true;
+}
+
+/** The meditator said a line (the views call this as they log it). */
+export function emberLineSpoken(): void {
+    const remaining = ebbTimer?.remainingSec() ?? null;
+    if (remaining === null || remaining > 0 || ebbHeld) return;
+    if (++linesPastTime <= EMBER_RELIGHT_LINES) return;
+    holdEbb();
+    fitEmbers();
 }
 
 function hexGlow(hex: string): string {
@@ -197,6 +214,8 @@ export function mountEmberContainer(timer?: EmberTimer): void {
     // on a fresh session until the user nudged the level (meditation-pal-q7bg).
     ebbShare = 1;
     ebbHeld = false;
+    linesPastTime = 0;
+    ebbTimer = timer ?? null;
     setEmberLevel(state.level);
     window.addEventListener('resize', onResize, { passive: true });
     if (ebbPoll) clearInterval(ebbPoll);
@@ -215,6 +234,7 @@ export function unmountEmberContainer(): void {
     resizeTimer = null;
     if (ebbPoll) clearInterval(ebbPoll);
     ebbPoll = null;
+    ebbTimer = null;
     stopStirring();
     const el = existingContainer();
     if (el) el.remove();

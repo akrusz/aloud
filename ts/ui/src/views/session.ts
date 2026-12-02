@@ -191,6 +191,7 @@ import { showEndConfirm as wireEndConfirm } from './end-confirm.js';
 import { getApiKey, ownJudgeKey } from '../api-keys.js';
 import {
     emberBlocksHTML,
+    emberLineSpoken,
     mountEmberContainer,
     setEmbersOn,
     unmountEmberContainer,
@@ -2044,6 +2045,7 @@ export async function mountSessionView(
      *  it runs on, costing the reply nothing, and its late-dropped is kept. */
     function logUtterance(userText: string): void {
         session.addUserMessage(userText);
+        emberLineSpoken();
         if (troubleContends()) callOffLateTrouble();
     }
     const lastLogged = (): Exchange | null => {
