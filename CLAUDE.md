@@ -76,3 +76,4 @@ Feel free to be creative or playful when talking with the developer, and to take
 - **Before the mobile release, give Alex one checklist**, highest priority first, of everything in flight he has not seen, heard or decided: `meditation-pal-7hmr` holds the list and says how to build it.
 - (2026-12-01) Owed by Alex: his read of every eval criterion on one page, `ts/evals/out/eval-criteria.md`, and the rubric changes it proposes (`meditation-pal-dgrb`).
 - (2026-12-01) Alex wants to work through, in a local session, a "what aloud is for" section for this file: `dev-docs/claude-md-stance.md` has the candidates, which he has not yet sorted.
+- (2026-12-02) The `npm audit` check fails on `tar` 7.5.24, a dev dependency only `@capacitor/cli` pulls in: the fix is `tar` 8, which no Capacitor CLI asks for yet, so it takes an npm `overrides` entry and a `cap sync` on each platform, or waiting for Capacitor.
