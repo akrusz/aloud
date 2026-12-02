@@ -21,7 +21,7 @@ import type { Provider } from './settings.js';
 import type { SignatureSound } from './signature-sound.js';
 
 export type ThemeMode = 'auto' | 'dark' | 'light';
-export type TtsEngineChoice = 'cloud' | 'macos' | 'piper' | 'browser' | 'elevenlabs';
+export type TtsEngineChoice = 'cloud' | 'macos' | 'piper' | 'browser';
 /** The aloud cloud STT choices, labelled by their model (GPT, Grok, and
  *  Parakeet, no longer offered), or Hybrid, which routes each pass to GPT or
  *  Parakeet (adapters/stt-picker.ts HOSTED_STT). Each id names a model family,

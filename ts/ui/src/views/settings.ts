@@ -147,20 +147,15 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     let providerStatus: ProviderStatusMap | null = null;
     let keyPresent: Record<string, boolean> = {};
 
-    const ELEVENLABS_KEY_STORE = 'apikey:elevenlabs';
-
     /**
      * Serialized view of everything Undo reverts: AppSettings except ttsEngine
      * ("Manage TTS Engines" picks which engine to configure, not a change worth
-     * undoing), plus the ElevenLabs key, which lives in its own store.
+     * undoing).
      */
     function undoSnapshot(): string {
         const comparable: Partial<AppSettings> = { ...settings };
         delete comparable.ttsEngine;
-        return JSON.stringify({
-            s: comparable,
-            elevenKey: localStorage.getItem(ELEVENLABS_KEY_STORE),
-        });
+        return JSON.stringify({ s: comparable });
     }
 
     // Entry snapshot for Undo. Safe to take here: unlike setup's, this
@@ -862,14 +857,12 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                 engineSel.selectedIndex = 0;
                 settings.ttsEngine = engineSel.value as TtsEngineChoice;
                 persist();
-                refreshElevenLabsRow();
                 updateTtsEngineHint();
             }
         });
         engineSel.addEventListener('change', () => {
             settings.ttsEngine = engineSel.value as TtsEngineChoice;
             persist();
-            refreshElevenLabsRow();
             updateTtsEngineHint();
         });
         updateTtsEngineHint();
@@ -879,10 +872,6 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         voiceBtn.addEventListener('click', () => openVoiceModal(voiceBtn));
 
         wireInfoToggle('tts-info-btn', 'tts-info-panel');
-
-        // Visible only when TTS = elevenlabs.
-        attachElevenLabsKeyHelpers();
-        refreshElevenLabsRow();
     }
 
     function updateTtsEngineHint(): void {
@@ -898,67 +887,6 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                 void fetch(appUrl('/open-voice-settings'), { method: 'POST' });
             });
         }
-    }
-
-    function refreshElevenLabsRow(): void {
-        const row = root.querySelector<HTMLElement>('#s-elevenlabs-key-row');
-        if (!row) return;
-        row.classList.toggle('hidden', settings.ttsEngine !== 'elevenlabs');
-    }
-
-    /**
-     * The ElevenLabs key row. Same helpers as the LLM key rows, but the key
-     * isn't a Provider, so it lives straight in localStorage (and in Undo).
-     */
-    function attachElevenLabsKeyHelpers(): void {
-        const input = root.querySelector<HTMLInputElement>('#s-elevenlabs-key');
-        if (!input) return;
-        const strip = mountKeyHelpers(input, ELEVENLABS_KEY_INFO.url);
-        if (!strip) return;
-        const { actions, status } = strip;
-        const { prefix } = ELEVENLABS_KEY_INFO;
-
-        if (hasClipboard()) {
-            const paste = addKeyButton(actions, 'api-key-paste-btn', t('Paste'));
-            const shortcut = pasteShortcut();
-            paste.addEventListener('click', async () => {
-                try {
-                    const text = (await navigator.clipboard.readText()).trim();
-                    if (!text) {
-                        status.textContent = t('Clipboard is empty.');
-                        status.classList.add('is-warn');
-                        return;
-                    }
-                    input.value = text;
-                    localStorage.setItem(ELEVENLABS_KEY_STORE, text);
-                    updateUndoState();
-                    if (prefix && !text.startsWith(prefix)) {
-                        status.textContent = t('Pasted, but didn\'t start with "{prefix}".', { prefix });
-                        status.classList.add('is-warn');
-                    } else {
-                        status.textContent = t('Pasted ✓');
-                        status.classList.add('is-ok');
-                    }
-                } catch {
-                    paste.disabled = true;
-                    paste.textContent = t('Paste failed!');
-                    paste.title = t('Click the field and press {shortcut} to paste.', { shortcut });
-                    if (!input.dataset['pasteHintApplied']) {
-                        input.placeholder = t('{shortcut} to paste', { shortcut });
-                        input.dataset['pasteHintApplied'] = '1';
-                    }
-                }
-            });
-        }
-
-        input.addEventListener('change', () => {
-            const raw = input.value.trim();
-            if (raw) localStorage.setItem(ELEVENLABS_KEY_STORE, raw);
-            else localStorage.removeItem(ELEVENLABS_KEY_STORE);
-            updateUndoState();
-        });
-
-        if (localStorage.getItem(ELEVENLABS_KEY_STORE)) input.placeholder = t('Saved, type to replace');
     }
 
     /**
@@ -1582,15 +1510,10 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         undoBtn?.addEventListener('click', (e) => {
             e.preventDefault();
             if (!isUndoable()) return;
-            const restored = JSON.parse(baseline) as {
-                s: Partial<AppSettings>;
-                elevenKey: string | null;
-            };
+            const restored = JSON.parse(baseline) as { s: Partial<AppSettings> };
             // s omits ttsEngine, so Object.assign leaves the current engine
             // selection untouched (engine changes aren't undoable).
             Object.assign(settings, restored.s);
-            if (restored.elevenKey === null) localStorage.removeItem(ELEVENLABS_KEY_STORE);
-            else localStorage.setItem(ELEVENLABS_KEY_STORE, restored.elevenKey);
             Object.assign(pendingChrome, pickChrome(settings));
             applyChromeSettings(settings);
             // Writes to the settings run in the order asked (app-settings.ts).
@@ -1679,11 +1602,6 @@ const API_KEY_INFO: Record<Provider, { url: string; prefix: string } | undefined
     aloud: undefined,
 };
 
-const ELEVENLABS_KEY_INFO = {
-    url: 'https://elevenlabs.io/app/settings/api-keys',
-    prefix: 'sk_',
-};
-
 function hasClipboard(): boolean {
     return (
         typeof navigator !== 'undefined' &&
@@ -1714,8 +1632,6 @@ export function ttsEngineHintHtml(engine: TtsEngineChoice): string {
         browser: isCapacitor()
             ? ''
             : t("Uses your browser's built-in speech synthesis. On Windows, Edge and the desktop app include high-quality natural voices."),
-        elevenlabs:
-            t('Cloud neural TTS. Requires an API key and internet.'),
         piper:
             t('Fast local neural TTS. Download voice models (~60–100 MB each) from the voice picker.') +
             ` <a href="https://rhasspy.github.io/piper-samples/" target="_blank" rel="noopener">${t('Listen to samples')}</a>`,
@@ -1995,7 +1911,7 @@ function renderLanguageSection(s: AppSettings): string {
     </section>`;
 }
 
-/** The engine selector + ElevenLabs key row. Inlined in the TTS section on
+/** The engine selector. Inlined in the TTS section on
  *  desktop (where the selector manages real installs); shelved under Advanced
  *  on web (renderAdvancedSettingsSection). One source, so ids/wiring match. */
 function renderTtsEngineControls(s: AppSettings): string {
@@ -2011,7 +1927,6 @@ function renderTtsEngineControls(s: AppSettings): string {
               ] as ReadonlyArray<[TtsEngineChoice, string]>)
             : []),
         ['browser', 'Browser (speechSynthesis)'],
-        ['elevenlabs', 'ElevenLabs (API)'],
     ];
     const opts = optionsHTML(
         engines.map(([v, label]) => [v, t(label)] as const),
@@ -2022,16 +1937,6 @@ function renderTtsEngineControls(s: AppSettings): string {
                 <label for="s-tts-engine">${t('Manage TTS Engines')}</label>
                 <select id="s-tts-engine" name="tts_engine">${opts}</select>
                 <span class="form-hint" id="s-tts-engine-hint"></span>
-            </div>
-            <!-- Full-width row; a CSS "order" rule (style.css) places it per
-                 width. Wide: engine + voices share the top row, key drops
-                 below. Narrow: the key sits between them, since you need a key
-                 before the voice picker is useful. -->
-            <div class="form-group api-key-group form-group-fullrow hidden" id="s-elevenlabs-key-row">
-                <label for="s-elevenlabs-key">${t('{provider} API Key', { provider: 'ElevenLabs' })}
-                    <span class="optional api-key-status"></span>
-                </label>
-                <input type="password" id="s-elevenlabs-key" placeholder="sk_..." autocomplete="off">
             </div>`;
 }
 
@@ -2069,7 +1974,6 @@ function renderTtsSection(s: AppSettings): string {
                     : ''
             }
             <p><strong>${t('Browser')}</strong> - ${t("Uses your browser's speechSynthesis. No install needed.")}</p>
-            <p><strong>ElevenLabs</strong> - ${t('Cloud TTS, very good voices. Requires an API key.')}</p>
         </div>
         <div class="form-row form-row-tts">
             ${renderTtsEngineControls(s)}
@@ -2359,9 +2263,8 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
             </div>
             ${
                 // Web-only shelf residents: the BYOK opt-in and the TTS engine
-                // selector, which on web only swaps hints + the ElevenLabs key
-                // row. Desktop's selector does real management (Piper installs,
-                // macOS voice settings) and stays in the TTS section.
+                // selector, which on web only swaps hints. Desktop's selector
+                // does real management (Piper installs, macOS voice settings) and stays in the TTS section.
                 isWebMode()
                     ? `${renderByokOptIn(s)}
             <div class="form-row form-row-tts">${renderTtsEngineControls(s)}

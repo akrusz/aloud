@@ -282,7 +282,7 @@ settings, the model picker's shortlist state, the tips already seen and the
 sessions. Never the token, own keys, the age tier (`ageTier`,
 `storeVerifyNoticeShown`: the store's answer for this phone's account),
 `session:active`, the first-session follow-up card or the WebView's own
-storage (the ElevenLabs key among it). The two lists are one:
+storage. The two lists are one:
 `tests/device-backup.test.ts` holds `CARRIED` in `ios-kv.ts` to the Java one.
 
 #### Android
