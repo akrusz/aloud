@@ -132,7 +132,7 @@ import {
     type MicStatus,
 } from '../mic-check.js';
 import { waitForClose } from '../signature-sound.js';
-import { openAppSettings } from '../output-volume.js';
+import { openAppSettings } from '../open-app-settings.js';
 import { discloseMicUse } from '../mic-disclosure.js';
 import { diag } from '../diag.js';
 import { watchWhisperReady, describeWhisperWait, whisperNotice, type WhisperStatus } from '../whisper-ready.js';

@@ -27,7 +27,7 @@ import { routePath, appPath } from './route-base.js';
 import { ensureCloudAccess } from './cloud-gate.js';
 import { sessionVoice } from './voice-picker.js';
 import { describeMicRequirement, micDeniedRoute, micForBegin } from './mic-check.js';
-import { openAppSettings } from './output-volume.js';
+import { openAppSettings } from './open-app-settings.js';
 import { discloseMicUse } from './mic-disclosure.js';
 import { primeAudioPlayback } from './audio-unlock.js';
 import { diag } from './diag.js';

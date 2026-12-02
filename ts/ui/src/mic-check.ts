@@ -352,7 +352,7 @@ export function describeMicRequirement(status: MicStatus): string | null {
 
 /** The button that goes with a mic problem, where there is a place to fix it:
  *  a denied mic in the phone apps opens the app's page in the phone's
- *  settings (openAppSettings). Null everywhere else. */
+ *  settings (openAppSettings in open-app-settings.ts). Null everywhere else. */
 export function micDeniedRoute(status: MicStatus): { label: string } | null {
     return status === 'denied' && isCapacitor() ? { label: t('Open phone settings') } : null;
 }

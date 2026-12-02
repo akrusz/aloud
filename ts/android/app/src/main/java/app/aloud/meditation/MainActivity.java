@@ -27,6 +27,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ScreenDimPlugin.class);
         registerPlugin(FileExportPlugin.class);
         registerPlugin(OutputVolumePlugin.class);
+        registerPlugin(AppSettingsPlugin.class);
         registerPlugin(AgeSignalsPlugin.class);
         super.onCreate(savedInstanceState);
         // Android 15+ draws under the system bars whether asked or not; older
