@@ -13,6 +13,7 @@ import {
     downloadPercent,
     downloadVoiceModel,
     effectiveVoice,
+    fetchCloudVoices,
     isOrphanedHostedVoice,
     prefixedVoiceId,
     previewErrorMessage,
@@ -94,6 +95,28 @@ describe('buildScoredVoiceList with hosted voices', () => {
         const vega = scored.find((v) => v.name === 'Vega')!;
         expect(vega.recommended).toBeFalsy(); // Neural2 → not Best…
         expect(vega.score).toBe(4); // …it lands in the Very Good tier
+    });
+
+    it('sinks the Easter-egg voice below every other, hosted, system or browser, never in Best', () => {
+        vi.stubGlobal('navigator', { language: 'en-US' });
+        vi.stubGlobal('speechSynthesis', {
+            getVoices: () => [{ name: 'Zelda', lang: 'en-US', localService: true, voiceURI: 'Zelda' }],
+        });
+        const scored = buildScoredVoiceList(
+            [{ name: 'Zarvox', lang: 'en_US', engine: 'macos' }],
+            true,
+            [
+                { name: 'XR-7', gender: 'androgynous', tier: 'premium', novelty: true },
+                { name: 'Harper', gender: 'female', tier: 'premium', default: true },
+                { name: 'Vega', gender: 'female', tier: 'value' },
+            ]
+        );
+        // Zarvox and Zelda score 0 and sort after it by name, but not by place.
+        expect(scored.map((v) => v.name)).toEqual(['Vega', 'Harper', 'Zarvox', 'Zelda', 'XR-7']);
+        const xr7 = scored.at(-1)!;
+        expect(xr7).toMatchObject({ engine: 'aloud', score: 0, novelty: true });
+        expect(xr7.recommended).toBeUndefined();
+        expect(xr7.hostedDefault).toBeUndefined();
     });
 
     it('defaults to no hosted voices (availability-driven) when none are passed', () => {
@@ -547,11 +570,33 @@ describe('defaultVoicePick (a setup with no voice picked)', () => {
         expect(defaultVoicePick(scored, 'zh')?.name).toBe('Tingting');
     });
 
+    it('never lands on the Easter-egg voice, even with no default flagged', () => {
+        vi.stubGlobal('navigator', { language: 'en-US' });
+        const alien = { name: 'XR-7', gender: 'androgynous' as const, tier: 'value' as const, novelty: true };
+        expect(defaultVoicePick(buildScoredVoiceList(null, false, [alien]))).toBeNull();
+        expect(effectiveVoice(null, buildScoredVoiceList(null, false, [alien]), 'en')).toBeNull();
+        const withLeda = buildScoredVoiceList(null, false, [alien, { name: 'Leda', gender: 'female', tier: 'premium' }]);
+        expect(defaultVoicePick(withLeda)?.name).toBe('Leda');
+        expect(defaultVoicePick(rankedFirst(withLeda, 'XR-7'))?.name).toBe('Leda');
+        // English only: a zh session's swaps and pickers pass it over.
+        const zh = buildScoredVoiceList(null, false, [alien], 'zh');
+        expect(zh[0]!.langMismatch).toBe(true);
+    });
+
     it('leaves a non-Google pick alone', () => {
         vi.stubGlobal('navigator', { language: 'en-US' });
         vi.stubGlobal('speechSynthesis', { getVoices: () => googleVoices('Google UK English Female') });
         const scored = rankedFirst(buildScoredVoiceList(null, true, [{ name: 'Harper', gender: 'female' }]), 'Harper');
         expect(defaultVoicePick(scored)?.name).toBe('Harper');
+    });
+});
+
+describe('fetchCloudVoices', () => {
+    it('asks for the voices of the UI language and the Easter-egg voice', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(new Response('[]', { status: 200 }));
+        vi.stubGlobal('fetch', fetchMock);
+        await fetchCloudVoices(true);
+        expect(String(fetchMock.mock.calls[0]![0])).toMatch(/\/voices\?lang=en&novelty=1$/);
     });
 });
 

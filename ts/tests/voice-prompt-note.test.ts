@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { NOVELTY_VOICE_NOTE } from '../src/facilitation/novelty-voice.js';
-import { hostedVoiceEntry, hostedVoicePromptNote, voicePromptNote, type CloudVoice } from '../ui/src/voice-picker.js';
+import {
+    hostedVoiceEntry,
+    hostedVoicePromptNote,
+    isNoveltyVoiceSession,
+    voicePromptNote,
+    type CloudVoice,
+} from '../ui/src/voice-picker.js';
 
 const hosted: CloudVoice[] = [
     { name: 'Harper', gender: 'female', default: true, promptNote: 'no Right' },
@@ -35,6 +41,31 @@ describe('voicePromptNote: the alien easter egg', () => {
         expect(voicePromptNote(null, 'aloud', hosted, 'en')).toBe('no Right');
         expect(voicePromptNote('aloud:Whisper', 'aloud', hosted, 'en')).toBe('');
         expect(voicePromptNote('server:Zarvox', 'openai', hosted, 'zh-CN')).toBe('');
+    });
+});
+
+describe('the alien easter egg on aloud cloud (XR-7)', () => {
+    const withAlien: CloudVoice[] = [
+        ...hosted,
+        { name: 'XR-7', gender: 'androgynous', tier: 'value', novelty: true, promptNote: NOVELTY_VOICE_NOTE },
+    ];
+
+    it('counts an English session with the hosted novelty voice, and only that', () => {
+        expect(isNoveltyVoiceSession('aloud:XR-7', 'en', withAlien)).toBe(true);
+        expect(isNoveltyVoiceSession('aloud:XR-7', 'zh', withAlien)).toBe(false);
+        // Before the catalog arrives, or from a server without it.
+        expect(isNoveltyVoiceSession('aloud:XR-7', 'en')).toBe(false);
+        expect(isNoveltyVoiceSession('aloud:Harper', 'en', withAlien)).toBe(false);
+        expect(isNoveltyVoiceSession(null, 'en', withAlien)).toBe(false);
+        // The Mac voices as before, with or without the catalog.
+        expect(isNoveltyVoiceSession('server:Zarvox', 'en', withAlien)).toBe(true);
+        expect(isNoveltyVoiceSession('server:Zarvox', 'en')).toBe(true);
+    });
+
+    it('takes the persona from the voice itself, the hosted path', () => {
+        expect(hostedVoicePromptNote('aloud:XR-7', 'openai', withAlien)).toBe(NOVELTY_VOICE_NOTE);
+        expect(voicePromptNote('aloud:XR-7', 'aloud', withAlien, 'en')).toBe(NOVELTY_VOICE_NOTE);
+        expect(voicePromptNote(null, 'aloud', withAlien, 'en')).toBe('no Right');
     });
 });
 

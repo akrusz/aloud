@@ -107,9 +107,11 @@ describe('estimateVoices', () => {
         expect(ids).toContain('browser-default');
         expect(ids).toContain('os-premium');
         // Every curated voice (every provider + tier) is estimated, by its real
-        // provider voice id.
-        for (const v of CURATED_VOICES) expect(ids).toContain(v.providerVoiceId);
-        expect(voices).toHaveLength(2 + CURATED_VOICES.length);
+        // provider voice id; the Easter egg is left out of this public list.
+        const offered = CURATED_VOICES.filter((v) => !v.novelty);
+        for (const v of offered) expect(ids).toContain(v.providerVoiceId);
+        expect(voices).toHaveLength(2 + offered.length);
+        expect(ids).not.toContain('en-US-Standard-E');
     });
 
     it('cloud voice cost rises across the talk band (spacious < typical < engaged < talkative)', () => {

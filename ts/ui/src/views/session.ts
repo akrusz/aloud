@@ -3713,7 +3713,7 @@ export async function mountSessionView(
     const voiceNoteReady = fetchCloudVoices().then((hosted) => {
         hostedCatalog = hosted;
         builder.config.voiceNote = voicePromptNote(setup.voice, setup.provider, hosted, sessionLanguage);
-        if (isNoveltyVoiceSession(setup.voice, sessionLanguage)) markEggFound('alien');
+        if (isNoveltyVoiceSession(setup.voice, sessionLanguage, hosted)) markEggFound('alien');
     });
 
     /** SessionState.run, stamped as the prompt freezes (systemPrompt), so the

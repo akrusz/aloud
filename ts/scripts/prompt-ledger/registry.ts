@@ -153,7 +153,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     for (const [key, text] of Object.entries(prompts.VERBOSITY_ADDITIONS)) add('session', PROMPTS, `prompts/VERBOSITY_ADDITIONS/${key}`, text);
     add('session', 'ts/src/facilitation/language.ts', 'language/ZH_LANGUAGE_FRAGMENT', ZH_LANGUAGE_FRAGMENT);
     for (const voice of CURATED_VOICES) {
-        if (voice.promptNote) add('session', 'ts/server/src/providers/voice-catalog.ts', `voices/${voice.name}/promptNote`, voice.promptNote);
+        if (voice.promptNote && voice.promptNote !== NOVELTY_VOICE_NOTE) add('session', 'ts/server/src/providers/voice-catalog.ts', `voices/${voice.name}/promptNote`, voice.promptNote);
     }
     add('session', 'ts/src/facilitation/novelty-voice.ts', 'voices/novelty/NOVELTY_VOICE_NOTE', NOVELTY_VOICE_NOTE);
 

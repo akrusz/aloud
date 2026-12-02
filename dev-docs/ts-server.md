@@ -147,7 +147,7 @@ backend is the separate `/app/v1` group, also served here in browser dev).
 | `POST /cloud/v1/billing/webhook` | Stripe sig | credit the ledger after signature verify |
 | `POST /cloud/v1/billing/x402/buy/:packId` | session + payment | USDC-on-Base pack purchase (402 → sign → settle). Config-gated; see [x402.md](x402.md) |
 | `/cloud/v1/gifts/*` | mixed | gift-credit purchase + redemption (`routes/gifts.ts`). A gift is addressed to an email, so only an account whose email is verified lists, accepts or declines it; an email/password signup gets `awaitingVerification: n` instead, until it connects Google/Apple for the same address (`auth/identity.ts` `adoptVerifiedEmail`) |
-| `GET /cloud/v1/voices` | public | curated hosted voices (empty when TTS unconfigured) |
+| `GET /cloud/v1/voices` | public | curated hosted voices (empty when TTS unconfigured); `?lang=zh` adds the zh-only ones, `?novelty=1` the Easter-egg voice (Hosted voices below) |
 | `POST /cloud/v1/incidents` | session | the app reports a cloud failure it handled quietly (kind from `CLIENT_INCIDENT_KINDS`, optional one-line detail, provider/model/session ids); feeds the admin Incidents section |
 | `GET /cloud/v1/admin` | none* | operator control panel HTML (`*` served only when admin access is configured) |
 | `GET /cloud/v1/admin/metrics` | admin, read | ledger aggregates for spend monitoring; the read token gets the top signup IPs as `redacted` (counts kept) |
@@ -385,6 +385,22 @@ The curated hosted voices live in `src/providers/voice-catalog.ts` - a short-nam
 `premium` voice under "Best", a `value` one under "Very Good") and sends the
 short name back, which `/cloud/v1/tts` resolves. To add more: audition, then append the winners to `CURATED_VOICES`.
 
+**The Easter-egg voice.** XR-7 is the alien egg for anyone without macOS's
+Zarvox: Google's `en-US-Standard-E` with `pitch: -12` (`CuratedVoice.pitch`,
+semitones, Google only: `providers/tts.ts` `synthesizeWithGoogle` sends
+`audioConfig.pitch` for a voice that sets one and leaves every other request as
+it was), billed at Google's Standard rate, $4 a million characters
+(`pricing/providers.ts` `googleTtsRateFor`). Its `promptNote` is core's
+`NOVELTY_VOICE_NOTE`, so the persona reaches the prompt the way Harper's note
+does. It carries `novelty`: `GET /cloud/v1/voices` lists it only with
+`?novelty=1`, which the client asks for (ui `voice-picker.ts`
+`fetchCloudVoices`) and an older one never does; it is never the default or a
+fallback (`defaultVoice`), stays out of the public estimates
+(`pricing/estimate.ts` `estimateVoices`), and the picker puts it last and never
+picks it by itself (`buildScoredVoiceList`, `defaultVoicePick`). It was picked
+by ear at speaking rate 0.85; the default 140 wpm sends 0.875, so it has no
+`paceBias`.
+
 **Voice preview.** The picker's preview line (`PREVIEW_PHRASE`, or
 `PREVIEW_PHRASE_ZH` for `lang=zh`) is a stored take for each house voice, in
 every language the picker offers it in (`storedPreviewLangs`: Harper, Ethan and
@@ -429,6 +445,7 @@ as-shipped audition line (LUFS before → gainDb):
 | Ada | -17.7 | -4.5 | Wren | -25.0 | +3 |
 | Davis | -21.6 | -1.5 | Silas | -25.8 | +3 |
 | Ethan | -24.9 | +3 | Clive | -24.3 | +1.5 |
+| XR-7 | -20.9 | -1.5 | | | |
 
 Serena and Dahai (Azure's Yunfan) stop short of the target: their peaks
 allow one step more than the first pass gave them (gainDb 3 since 2026-11-17,

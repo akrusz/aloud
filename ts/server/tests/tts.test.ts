@@ -166,6 +166,27 @@ describe('POST /cloud/v1/tts', () => {
         expect(sent.audioConfig.speakingRate).toBe(4); // clamped to the [0.25, 4.0] max
     });
 
+    it("sends XR-7's pitch to Google and bills it at the Standard rate, and no pitch for any other voice", async () => {
+        const a = app();
+        const token = await devToken(a);
+        const say = (voice: string) =>
+            a.request('/cloud/v1/tts', {
+                method: 'POST',
+                headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+                body: JSON.stringify({ text: 'Breathe in.', voice, rate: 0.875 }),
+            });
+        const xr7 = await say('XR-7');
+        expect(xr7.status).toBe(200);
+        expect((await say('Leda')).status).toBe(200);
+        const [alien, leda] = googleCalls.map((c) => c.body);
+        expect(alien.voice).toEqual({ languageCode: 'en-US', name: 'en-US-Standard-E' });
+        expect(alien.audioConfig).toEqual({ audioEncoding: 'MP3', speakingRate: 0.875, pitch: -12 });
+        expect(leda.audioConfig).toEqual({ audioEncoding: 'MP3', speakingRate: 0.875 });
+        const standard = priceTtsChars('Breathe in.'.length, { provider: 'google', voiceId: 'en-US-Standard-E' });
+        expect(standard.providerCostUsd).toBeCloseTo('Breathe in.'.length * (4 / 1_000_000), 12);
+        expect(Number(xr7.headers.get('X-Credits-Charged'))).toBeCloseTo(standard.credits, 10);
+    });
+
     it('requires auth', async () => {
         const res = await app().request('/cloud/v1/tts', {
             method: 'POST',
@@ -377,6 +398,19 @@ describe('GET /cloud/v1/tts/preview', () => {
         await a.request('/cloud/v1/tts/preview?voice=Rigel&lang=zh');
         const sent = googleCalls.at(-1)!.body as { input: { text: string } };
         expect(sent.input.text).toContain('Welcome to aloud');
+    });
+
+    it("previews XR-7 at its pitch, in English whatever is asked", async () => {
+        const a = app();
+        expect((await a.request('/cloud/v1/tts/preview?voice=XR-7&rate=140&lang=zh')).status).toBe(200);
+        const sent = googleCalls.at(-1)!.body as {
+            voice: { name: string };
+            input: { text: string };
+            audioConfig: { speakingRate: number; pitch?: number };
+        };
+        expect(sent.voice.name).toBe('en-US-Standard-E');
+        expect(sent.input.text).toContain('Welcome to aloud');
+        expect(sent.audioConfig).toEqual({ audioEncoding: 'MP3', speakingRate: 0.875, pitch: -12 });
     });
 
     it('stores takes at the speed the app defaults to', () => {
@@ -625,12 +659,30 @@ describe('upstream timeout (meditation-pal-3sm6)', () => {
             seen.push(init!.signal!);
             throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
         }) as unknown as typeof fetch;
-        await expect(synthesizeWithGoogle('hi', 'en-US-Neural2-F', 1, 'k', timingOut)).rejects.toThrow(
+        await expect(synthesizeWithGoogle('hi', 'en-US-Neural2-F', 1, 'k', undefined, timingOut)).rejects.toThrow(
             /Google TTS timed out after 20s/
         );
         expect(seen[0]).toBeInstanceOf(AbortSignal);
         await expect(synthesizeWithAzure('hi', 'en-US-AvaNeural', 1, 'k', 'eastus', undefined, timingOut)).rejects.toThrow(
             /Azure TTS timed out/
+        );
+    });
+});
+
+describe('synthesizeWithGoogle', () => {
+    it('sends a pitch only when given one, leaving every other request as it was', async () => {
+        const bodies: string[] = [];
+        const capture = (async (_url: string, init?: RequestInit) => {
+            bodies.push(String(init?.body));
+            return new Response(JSON.stringify({ audioContent: Buffer.from(FAKE_MP3).toString('base64') }), { status: 200 });
+        }) as unknown as typeof fetch;
+        await synthesizeWithGoogle('hi', 'en-US-Neural2-F', 0.875, 'k', undefined, capture);
+        await synthesizeWithGoogle('hi', 'en-US-Standard-E', 0.875, 'k', -12, capture);
+        expect(bodies[0]).toBe(
+            '{"input":{"text":"hi"},"voice":{"languageCode":"en-US","name":"en-US-Neural2-F"},"audioConfig":{"audioEncoding":"MP3","speakingRate":0.875}}'
+        );
+        expect(bodies[1]).toBe(
+            '{"input":{"text":"hi"},"voice":{"languageCode":"en-US","name":"en-US-Standard-E"},"audioConfig":{"audioEncoding":"MP3","speakingRate":0.875,"pitch":-12}}'
         );
     });
 });

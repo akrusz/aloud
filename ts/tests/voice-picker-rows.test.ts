@@ -11,6 +11,7 @@
  */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import {
+    buildScoredVoiceList,
     createPickerRow,
     renderVoiceList,
     setPickerRowSelected,
@@ -395,5 +396,18 @@ describe('the Show all voices toggle by keyboard', () => {
         toggleOf(list).click();
         expect(rows(list)).toHaveLength(3);
         expect(doc.activeElement).toBe(elsewhere);
+    });
+});
+
+describe('renderVoiceList: the Easter-egg voice', () => {
+    it('draws it last of all, under the last tier', () => {
+        vi.stubGlobal('navigator', { language: 'en-US' });
+        const voices = buildScoredVoiceList([{ name: 'Zarvox', lang: 'en_US', engine: 'macos' }], false, [
+            { name: 'XR-7', gender: 'androgynous', tier: 'value', novelty: true },
+            { name: 'Harper', gender: 'female', tier: 'premium', default: true },
+            { name: 'Vega', gender: 'female', tier: 'value' },
+        ]);
+        const list = render(voices, null, { hideIncompatible: true });
+        expect(rows(list).map((r) => r.dataset['voiceName'])).toEqual(['Harper', 'Vega', 'Zarvox', 'XR-7']);
     });
 });

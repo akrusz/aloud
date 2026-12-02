@@ -173,7 +173,8 @@ export function synthFor(config: TtsKeys, resolved: ResolvedVoice): SynthFn | nu
     }
     const key = config.googleTtsApiKey;
     return key
-        ? (text, rate) => synthesizeWithGoogle(text, resolved.voiceId, effectiveRate(resolved, rate), key).then(level)
+        ? (text, rate) =>
+              synthesizeWithGoogle(text, resolved.voiceId, effectiveRate(resolved, rate), key, resolved.pitch).then(level)
         : null;
 }
 

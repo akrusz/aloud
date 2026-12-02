@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
+import { NOVELTY_VOICE_NOTE } from '@aloud/core/facilitation';
 import { loadConfig } from '../src/config.js';
 import { buildDeps } from '../src/deps.js';
 import { createApp } from '../src/app.js';
-import { resolveVoice, defaultVoice, CURATED_VOICES } from '../src/providers/voice-catalog.js';
+import { resolveVoice, defaultVoice, CURATED_VOICES, type TtsProvider } from '../src/providers/voice-catalog.js';
 import type { CloudVoice } from '../src/contract.js';
 
 describe('voice catalog', () => {
@@ -58,6 +59,19 @@ describe('voice catalog', () => {
         expect(defaultVoice(new Set()).name).toBe(flagged.name);
     });
 
+    it('resolves the Easter-egg voice by name, pitch included, and never falls back to it', () => {
+        expect(resolveVoice('XR-7')).toEqual({ provider: 'google', voiceId: 'en-US-Standard-E', pitch: -12, gainDb: -1.5 });
+        const providers: TtsProvider[] = ['google', 'azure', 'inworld'];
+        // Every set of configured providers, the empty one included.
+        for (let mask = 0; mask < 1 << providers.length; mask++) {
+            const available = new Set(providers.filter((_, i) => mask & (1 << i)));
+            expect(defaultVoice(available).novelty, [...available].join(',')).toBeUndefined();
+            expect(resolveVoice(undefined, available).voiceId).not.toBe('en-US-Standard-E');
+            expect(resolveVoice('Mira', available).voiceId).not.toBe('en-US-Standard-E');
+        }
+        expect(defaultVoice().novelty).toBeUndefined();
+    });
+
     it('has a female and a male house voice per language, for the voiced tour', () => {
         for (const lang of ['en', 'zh'] as const) {
             const house = CURATED_VOICES.filter((v) => v.house === lang);
@@ -67,7 +81,8 @@ describe('voice catalog', () => {
 });
 
 describe('GET /cloud/v1/voices', () => {
-    const namesFor = (p: string) => CURATED_VOICES.filter((v) => v.provider === p).map((v) => v.name);
+    // Without ?novelty=1, as every client older than the parameter asks.
+    const namesFor = (p: string) => CURATED_VOICES.filter((v) => v.provider === p && !v.novelty).map((v) => v.name);
 
     it('lists a provider\'s voices only when its key is set (Google only)', async () => {
         const app = createApp(buildDeps(loadConfig({ GOOGLE_TTS_API_KEY: 'k' })));
@@ -91,11 +106,33 @@ describe('GET /cloud/v1/voices', () => {
             )
         );
         const voices = (await (await app.request('/cloud/v1/voices')).json()) as CloudVoice[];
-        expect(voices.map((v) => v.name)).toEqual(CURATED_VOICES.filter((v) => !v.only).map((v) => v.name));
+        expect(voices.map((v) => v.name)).toEqual(CURATED_VOICES.filter((v) => !v.only && !v.novelty).map((v) => v.name));
         // A voice for one language is listed to a client asking in it.
         expect(voices.some((v) => v.name === 'Xiaoyue')).toBe(false);
         const zh = (await (await app.request('/cloud/v1/voices?lang=zh')).json()) as CloudVoice[];
-        expect(zh.map((v) => v.name)).toEqual(CURATED_VOICES.map((v) => v.name));
+        expect(zh.map((v) => v.name)).toEqual(CURATED_VOICES.filter((v) => !v.novelty).map((v) => v.name));
+    });
+
+    it('lists the Easter-egg voice only to a client that asks for it, flagged and never the default', async () => {
+        const all = createApp(buildDeps(loadConfig({ GOOGLE_TTS_API_KEY: 'k', AZURE_SPEECH_KEY: 'k3', INWORLD_API_KEY: 'k4' })));
+        const plain = (await (await all.request('/cloud/v1/voices?lang=en')).json()) as CloudVoice[];
+        expect(plain.some((v) => v.name === 'XR-7')).toBe(false);
+        expect(plain.some((v) => 'novelty' in v)).toBe(false);
+
+        const asked = (await (await all.request('/cloud/v1/voices?lang=en&novelty=1')).json()) as CloudVoice[];
+        expect(asked.map((v) => v.name)).toEqual(CURATED_VOICES.filter((v) => !v.only).map((v) => v.name));
+        const xr7 = asked.find((v) => v.name === 'XR-7')!;
+        expect(xr7).toMatchObject({ novelty: true, gender: 'androgynous', tier: 'value', promptNote: NOVELTY_VOICE_NOTE });
+        // English only, so a zh session marks it as the wrong language.
+        expect(xr7.multilingual).toBeUndefined();
+        expect(xr7.default).toBeUndefined();
+        expect(asked.filter((v) => v.novelty).map((v) => v.name)).toEqual(['XR-7']);
+
+        // With Google alone the default follows the chain to Leda, not to it.
+        const googleOnly = createApp(buildDeps(loadConfig({ GOOGLE_TTS_API_KEY: 'k' })));
+        const gv = (await (await googleOnly.request('/cloud/v1/voices?novelty=1')).json()) as CloudVoice[];
+        expect(gv.at(-1)!.name).toBe('XR-7');
+        expect(gv.filter((v) => v.default).map((v) => v.name)).toEqual(['Leda']);
     });
 
     it("lists a renamed voice's old names, so a client can move a stored pick", async () => {

@@ -8,6 +8,7 @@ import {
     priceTtsChars,
     type PackLike,
 } from '../src/pricing/meter.js';
+import { resolveVoice } from '../src/providers/voice-catalog.js';
 
 describe('llmCostUsd', () => {
     it('prices input, output, and cache-read separately (never summed)', () => {
@@ -141,6 +142,12 @@ describe('priceTtsChars', () => {
     it('prices cheaper Google tiers correctly — Neural2 $16/1M, Standard $4/1M', () => {
         expect(priceTtsChars(N, { voiceId: 'en-US-Neural2-C' }).providerCostUsd).toBeCloseTo(N * (16 / 1_000_000), 9);
         expect(priceTtsChars(N, { voiceId: 'en-US-Standard-B' }).providerCostUsd).toBeCloseTo(N * (4 / 1_000_000), 9);
+    });
+
+    it('prices XR-7, a pitched Standard voice, at the Standard rate', () => {
+        const xr7 = resolveVoice('XR-7');
+        expect(xr7.voiceId).toBe('en-US-Standard-E');
+        expect(priceTtsChars(N, xr7).providerCostUsd).toBeCloseTo(N * (4 / 1_000_000), 9);
     });
 
     it('falls back to the Chirp3-HD default when no voice is given', () => {

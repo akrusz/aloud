@@ -73,6 +73,9 @@ export interface CloudVoice {
      *  StreamCompletionOptions.wholeReply). Absent from an older server, which
      *  keeps every voice a sentence per request. */
     wholeReply?: boolean;
+    /** An Easter-egg voice, listed only because fetchCloudVoices asks for it:
+     *  last in the picker and never picked for anyone. */
+    novelty?: boolean;
 }
 
 /**
@@ -104,15 +107,22 @@ export function hostedVoicePromptNote(
 }
 
 /** Whether a session read by this voice is the alien easter egg
- *  (NOVELTY_VOICE_NOTE): one of the Mac's novelty voices, in English, the only
- *  language they speak. */
-export function isNoveltyVoiceSession(voiceId: string | null, language: string): boolean {
-    if (language !== 'en' || !voiceId || voiceId.startsWith('aloud:')) return false;
+ *  (NOVELTY_VOICE_NOTE), in English, the only language its voices speak: one
+ *  of the Mac's novelty voices, or a hosted voice in `hosted` flagged
+ *  `novelty` (XR-7), whose note is its own promptNote. */
+export function isNoveltyVoiceSession(
+    voiceId: string | null,
+    language: string,
+    hosted: readonly CloudVoice[] = []
+): boolean {
+    if (language !== 'en' || !voiceId) return false;
+    if (voiceId.startsWith('aloud:')) return hostedVoiceEntry(voiceId, 'aloud', hosted)?.novelty === true;
     return isNoveltyVoice(stripVoicePrefix(voiceId));
 }
 
 /** What the voice that will speak adds to the system prompt
- *  (PromptConfig.voiceNote): a hosted voice's own note, or the easter egg's. */
+ *  (PromptConfig.voiceNote): a hosted voice's own note (XR-7's is the easter
+ *  egg's), or the easter egg's for a Mac novelty voice. */
 export function voicePromptNote(
     voiceId: string | null,
     provider: string,
@@ -162,6 +172,9 @@ export interface ScoredVoice {
     hostedDefault?: boolean;
     /** A hosted voice's earlier names (CloudVoice.formerly). */
     formerly?: readonly string[];
+    /** The Easter-egg voice (CloudVoice.novelty): last of all, never a
+     *  default. */
+    novelty?: boolean;
 }
 
 export const TIER_LABELS: Record<number, string> = {
@@ -299,13 +312,14 @@ export function buildScoredVoiceList(
     for (const hv of hostedVoices) {
         // "premium" leads Best; "value" drops one rung to "Very Good" (4). An
         // older server omitting tier defaults to Best, the safe direction.
+        // The Easter egg goes in the last group, whatever its tier.
         const isValue = hv.tier === 'value';
         scored.push({
             name: hv.name,
             lang: 'en-US',
-            score: isValue ? 4 : 3,
+            score: hv.novelty ? 0 : isValue ? 4 : 3,
             engine: 'aloud',
-            ...(isValue ? {} : { recommended: true }),
+            ...(isValue || hv.novelty ? {} : { recommended: true }),
             note: t(hv.gender),
             ...(hv.creditsPerHourTypical != null ? { creditsPerHour: hv.creditsPerHourTypical } : {}),
             ...(hv.multilingual || speaks('en') ? {} : { langMismatch: true }),
@@ -313,6 +327,7 @@ export function buildScoredVoiceList(
             ...(hv.zhNative ? { zhNative: true } : {}),
             ...(hv.default ? { hostedDefault: true } : {}),
             ...(hv.formerly?.length ? { formerly: hv.formerly } : {}),
+            ...(hv.novelty ? { novelty: true } : {}),
         });
         seen.add(hv.name);
     }
@@ -391,6 +406,8 @@ export function buildScoredVoiceList(
     }
 
     scored.sort((a, b) => {
+        // Last of all, and so last of score 0, the group renderVoiceList draws last.
+        if (Boolean(a.novelty) !== Boolean(b.novelty)) return a.novelty ? 1 : -1;
         if (b.score !== a.score) return b.score - a.score;
         // Voices that speak the session language surface above tier-mates that
         // don't (which render dimmed).
@@ -441,7 +458,7 @@ export function defaultVoicePick(voices: readonly ScoredVoice[], sessionLang = '
         (sessionLang === 'zh' ? voices.find((v) => v.zhNative && !v.langMismatch) : undefined) ??
         voices.find((v) => v.hostedDefault && !v.langMismatch);
     if (hosted) return hosted;
-    const ready = voices.filter((v) => !v.needsDownload);
+    const ready = voices.filter((v) => !v.needsDownload && !v.novelty);
     return preferGoogleDefault(ready.find((v) => !v.langMismatch) ?? ready[0] ?? null, voices);
 }
 
@@ -1150,7 +1167,7 @@ export async function fetchCloudVoices(force = false): Promise<CloudVoice[]> {
     const lang = uiLang();
     if (!force && cloudVoicesCache !== null && cloudVoicesLang === lang) return cloudVoicesCache;
     try {
-        const response = await fetch(cloudUrl(`/voices?lang=${lang}`));
+        const response = await fetch(cloudUrl(`/voices?lang=${lang}&novelty=1`));
         if (!response.ok) return [];
         cloudVoicesCache = (await response.json()) as CloudVoice[];
         cloudVoicesLang = lang;

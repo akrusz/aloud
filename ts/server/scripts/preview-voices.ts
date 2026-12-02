@@ -105,7 +105,7 @@ const TIER_LABEL: Record<VoiceTier, string> = { premium: 'Best', value: 'Very Go
  *  has left the catalog can be dropped instead of passing for current. */
 function shippedConfig(v: CuratedVoice): string {
     // The gain only when set, so a voice without one keeps its rendered clip.
-    return [v.provider, v.providerVoiceId, v.style ?? '', v.paceBias ?? 1, ...(v.gainDb ? [v.gainDb] : [])].join('|');
+    return [v.provider, v.providerVoiceId, v.style ?? '', v.paceBias ?? 1, ...(v.gainDb ? [v.gainDb] : []), ...(v.pitch ? [`pitch ${v.pitch}`] : [])].join('|');
 }
 
 /** What an "as shipped" clip did, for the row. */
@@ -115,6 +115,7 @@ function shippedDetail(v: CuratedVoice, rate: number): string {
     return [
         `speed ${rate}`,
         v.paceBias ? `pace \u00d7${v.paceBias}` : '',
+        v.pitch ? `pitch ${v.pitch}` : '',
         v.provider === 'inworld' ? 'style instruction' : '',
     ]
         .filter(Boolean)

@@ -223,6 +223,10 @@ export interface CloudVoice {
      *  than a sentence per request (CuratedVoice.wholeReply). Absent: a
      *  sentence per request, which is all an older server's voices get. */
     wholeReply?: boolean;
+    /** An Easter-egg voice (CuratedVoice.novelty), listed only when the
+     *  request asks with `?novelty=1`: the client sorts it last and never
+     *  picks it for anyone. */
+    novelty?: boolean;
 }
 
 // ---- GET /cloud/v1/config -----------------------------------------------------

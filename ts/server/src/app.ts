@@ -136,7 +136,11 @@ export function createApp(deps: Deps): Hono {
         );
         const fallback = defaultVoice(available).name;
         const lang = c.req.query('lang');
-        const voices: CloudVoice[] = CURATED_VOICES.filter((v) => hasKey[v.provider] && (!v.only || v.only === lang)).map((v) => ({
+        const novelty = c.req.query('novelty') === '1';
+        const listed = CURATED_VOICES.filter(
+            (v) => hasKey[v.provider] && (!v.only || v.only === lang) && (!v.novelty || novelty)
+        );
+        const voices: CloudVoice[] = listed.map((v) => ({
             name: v.name,
             ...(v.formerly ? { formerly: [...v.formerly] } : {}),
             gender: v.gender,
@@ -148,6 +152,7 @@ export function createApp(deps: Deps): Hono {
             ...(v.name === fallback ? { default: true } : {}),
             ...(v.promptNote ? { promptNote: v.promptNote } : {}),
             ...(v.wholeReply ? { wholeReply: true } : {}),
+            ...(v.novelty ? { novelty: true } : {}),
         }));
         return c.json(voices);
     });

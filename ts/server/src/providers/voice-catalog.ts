@@ -7,6 +7,11 @@
  * reachable. Audition more with scripts/preview-voices.ts.
  */
 
+// Resolved at run time through the server's tsconfig paths, so a script
+// outside server/ that loads this file runs under `tsx --tsconfig
+// server/tsconfig.json`, as the prompts:* scripts do.
+import { NOVELTY_VOICE_NOTE } from '@aloud/core/facilitation';
+
 export type VoiceGender = 'female' | 'male' | 'androgynous';
 
 /** The TTS backend that speaks a voice. Each has its own synth call, key, and
@@ -85,6 +90,9 @@ export interface CuratedVoice {
      *  style is present - a paceBias on a styled voice would be dead config
      *  that reads as if it worked. */
     paceBias?: number;
+    /** Google only: audioConfig.pitch in semitones (-20 to 20), part of the
+     *  voice's identity like `style`. Unset sends no pitch at all. */
+    pitch?: number;
     /** Level trim in dB, so every voice plays about as loud as the rest.
      *  For a new voice: render its as-shipped clip with gainDb 0
      *  (`scripts/voice/audition-voices.sh curated --only=<name>`), measure it
@@ -120,6 +128,11 @@ export interface CuratedVoice {
      *  scripts/render-voice-clips.ts, which renders every voice carrying the
      *  flag. Two per language, a female and a male, for the voiced tour. */
     house?: 'en' | 'zh';
+    /** An Easter-egg voice. /cloud/v1/voices lists it only to a client that
+     *  asks with `?novelty=1`, which sorts it last and never picks it for
+     *  anyone, so no older client shows it mid-list. Never the default or a
+     *  fallback (defaultVoice); resolveVoice still answers to its name. */
+    novelty?: boolean;
     /** The default when the client doesn't specify a voice. */
     default?: boolean;
 }
@@ -213,6 +226,19 @@ export const CURATED_VOICES: readonly CuratedVoice[] = [
     { name: 'Wren', provider: 'inworld', providerVoiceId: 'keen-banjo-6800__design-voice-22273db5:inworld-tts-2-flash', gender: 'female', tier: 'value', gainDb: 3 },
     { name: 'Silas', provider: 'inworld', providerVoiceId: 'keen-banjo-6800__design-voice-446019ec:inworld-tts-2', gender: 'male', tier: 'premium', gainDb: 3 },
     { name: 'Clive (GB)', provider: 'inworld', providerVoiceId: 'Clive:inworld-tts-2', gender: 'male', tier: 'premium', gainDb: 1.5 },
+    // The alien Easter egg where there is no Zarvox: a Google Standard voice
+    // pitched down, picked by ear (2026-12-02), facilitating in character.
+    {
+        name: 'XR-7',
+        provider: 'google',
+        providerVoiceId: 'en-US-Standard-E',
+        gender: 'androgynous',
+        tier: 'value',
+        pitch: -12,
+        gainDb: -1.5,
+        promptNote: NOVELTY_VOICE_NOTE,
+        novelty: true,
+    },
 ];
 
 /** Default-voice preference order behind the `default: true` pick, one voice
@@ -230,7 +256,7 @@ export function defaultVoice(available?: ReadonlySet<TtsProvider>): CuratedVoice
         const v = CURATED_VOICES.find((c) => c.name === name);
         if (v && available.has(v.provider)) return v;
     }
-    return CURATED_VOICES.find((v) => available.has(v.provider)) ?? flagged;
+    return CURATED_VOICES.find((v) => !v.novelty && available.has(v.provider)) ?? flagged;
 }
 
 /**
@@ -256,6 +282,8 @@ export interface ResolvedVoice {
     style?: string;
     /** Per-voice pace normalization (CuratedVoice.paceBias); never on passthrough. */
     paceBias?: number;
+    /** Google pitch in semitones (CuratedVoice.pitch); never on passthrough. */
+    pitch?: number;
     /** Per-voice level trim (CuratedVoice.gainDb); never on passthrough. */
     gainDb?: number;
     /** Spoken lead to cut off again (CuratedVoice.lead); never on passthrough. */
@@ -268,6 +296,7 @@ function resolvedFrom(v: CuratedVoice): ResolvedVoice {
         voiceId: v.providerVoiceId,
         ...(v.style ? { style: v.style } : {}),
         ...(v.paceBias ? { paceBias: v.paceBias } : {}),
+        ...(v.pitch ? { pitch: v.pitch } : {}),
         ...(v.gainDb ? { gainDb: v.gainDb } : {}),
         ...(v.lead ? { lead: v.lead } : {}),
     };

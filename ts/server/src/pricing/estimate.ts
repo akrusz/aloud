@@ -311,7 +311,8 @@ export function estimateVoices(): VoiceEstimate[] {
         freeVoice('browser-default', 'Device voice (free)'),
         freeVoice('os-premium', 'System premium voice (free)'),
     ];
-    const cloud = CURATED_VOICES.map((v): VoiceEstimate => {
+    // Not the Easter-egg voice: this list is public and has no gate for it.
+    const cloud = CURATED_VOICES.filter((v) => !v.novelty).map((v): VoiceEstimate => {
         const rate = ttsRateFor(v.provider, v.providerVoiceId) * azureSsmlOverheadFactor(v);
         const perHour = (chars: number): number => creditsPerHour(usdToCredits(chars * rate));
         return {

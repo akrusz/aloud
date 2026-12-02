@@ -75,12 +75,14 @@ function languageOf(voice: string): string {
     return parts.length >= 2 ? `${parts[0]}-${parts[1]}` : 'en-US';
 }
 
-/** Synthesize `text` to MP3 bytes. Throws on an upstream error. */
+/** Synthesize `text` to MP3 bytes, `pitch` in semitones (CuratedVoice.pitch).
+ *  Throws on an upstream error. */
 export async function synthesizeWithGoogle(
     text: string,
     voice: string,
     rate: number,
     apiKey: string,
+    pitch?: number,
     fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis)
 ): Promise<Uint8Array> {
     // `rate` is a multiplier (1.0 = normal); client converts WPM→multiplier.
@@ -93,7 +95,7 @@ export async function synthesizeWithGoogle(
         body: JSON.stringify({
             input: { text },
             voice: { languageCode: languageOf(voice), name: voice },
-            audioConfig: { audioEncoding: 'MP3', speakingRate },
+            audioConfig: { audioEncoding: 'MP3', speakingRate, ...(pitch ? { pitch } : {}) },
         }),
     });
     const data = (await res.json()) as { audioContent?: string };
