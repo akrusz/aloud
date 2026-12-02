@@ -76,9 +76,12 @@ these are exposure rather than known blocks):
 - [ ] **Health apps declaration**, in Play Console: confirm it says "Stress
       Management, Relaxation, Mental Acuity", not "Mental and Behavioral
       Health", and note the answer under "Privacy answers on file".
-- [ ] **Device backup** (`meditation-pal-0j8r`): the token, own keys and
-      saved sessions go into the user's Google backup, and the privacy page
-      says they stay on the device. Turn backup off, or reword the page.
+- [ ] **Device backup** (`meditation-pal-0j8r`): Android's backup now
+      carries nothing of ours unless Settings → Session History turns it on,
+      and then only sessions and settings, never the token or own keys
+      ([mobile.md](mobile.md#device-backup)). Owed: a bmgr pass on the phone
+      (steps there), and the privacy and delete-account lines shipping with
+      the release, not before.
 - [ ] **The mic prompt** (`meditation-pal-sjvu`): nothing says where speech
       goes before the system asks, and a denial has no way back.
 - [ ] **No recognizer on the device** (`meditation-pal-qk5n`): Noting's

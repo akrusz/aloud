@@ -62,6 +62,8 @@ dependencies {
     // The store's age range (AgeSignalsPlugin.java, dev-docs/age-tier.md).
     implementation 'com.google.android.play:age-signals:0.0.6'
     testImplementation "junit:junit:$junitVersion"
+    // The real org.json for DeviceBackupAgentTest: android.jar's copy is stubs.
+    testImplementation 'org.json:json:20250517'
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')

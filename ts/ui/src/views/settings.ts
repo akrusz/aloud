@@ -24,7 +24,7 @@ import {
 import { sttEngineOptions, resolveSttChoice, isHostedSttChoice } from '../adapters/stt-picker.js';
 import { t, setUiLang, LANGUAGE_CHANGED_EVENT } from '../i18n.js';
 import { ALL_PROVIDERS, isProviderAvailable, providerNeedsKey, type Provider } from '../settings.js';
-import { isCapacitor, isDesktopSync, isTauri } from '../is-desktop.js';
+import { capacitorPlatform, isCapacitor, isDesktopSync, isTauri } from '../is-desktop.js';
 import { detectCapabilities, capabilitiesSync } from '../capabilities.js';
 import {
     isWebMode,
@@ -1350,6 +1350,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
     function wireSessionLogsSection(): void {
         bindCheckbox('s-save-session-logs', 'saveSessionLogs');
+        bindCheckbox('s-device-backup', 'deviceBackup');
         bindCheckbox('s-resume-from-summary', 'resumeFromSummary');
         bindCheckbox('s-keep-model-off-shortlist', 'keepModelOffShortlist');
         bindCheckbox('s-auto-quit', 'autoQuitAfterSilence');
@@ -2305,6 +2306,21 @@ function renderSessionLogsSection(s: AppSettings): string {
               <span class="form-hint">${t("A local transcript of each session, autosaved every turn. When off, nothing's saved unless you save it from the end dialog.")}</span>
           </div>
         </div>
+        ${
+            // DeviceBackupAgent.java is the Android app's alone; iOS backs up
+            // UserDefaults on its own terms (meditation-pal-0j8r).
+            capacitorPlatform() === 'android'
+                ? `<div class="form-row">
+          <div class="form-group">
+              <label class="checkbox-label">
+                  <input type="checkbox" id="s-device-backup"${s.deviceBackup ? ' checked' : ''}>
+                  <span>${t('Back up to Google')}</span>
+              </label>
+              <span class="form-hint">${t('Saved sessions and settings, so a new phone gets them. Off by default: nothing leaves your device.')}</span>
+          </div>
+        </div>`
+                : ''
+        }
     </section>`;
 }
 

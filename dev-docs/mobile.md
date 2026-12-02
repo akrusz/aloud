@@ -34,7 +34,7 @@ and is a no-op on web/desktop, so these changes never touch the other builds:
 
 | Concern | Native (Capacitor) | Web / desktop | File |
 |---|---|---|---|
-| Storage | `CapacitorKv` (@capacitor/preferences - durable UserDefaults / SharedPreferences) | `LocalStorageKv` | `adapters/kv.ts`, `adapters/capacitor-kv.ts` |
+| Storage | `CapacitorKv` (@capacitor/preferences - durable UserDefaults / SharedPreferences); Android's backup carries it only when turned on ([Device backup](#device-backup)) | `LocalStorageKv` | `adapters/kv.ts`, `adapters/capacitor-kv.ts` |
 | STT | `CapacitorSttEngine` (SFSpeechRecognizer / Android SpeechRecognizer): noting's default; the facilitated modes default to aloud cloud and list it last (`sttSettingKey`, [mobile-device-validation.md](mobile-device-validation.md)) | web-speech / server-whisper / aloud cloud | `adapters/stt-picker.ts`, `adapters/capacitor-stt.ts` |
 | Keep-awake | `@capacitor-community/keep-awake` | web Wake Lock API | `wakelock.ts` |
 | Screen dim | on battery, black after 3 minutes without a touch (never during kasina gazing) with a dim "Screen dimmed, tap to brighten" left up, drifting once a minute against OLED burn-in, plus the window's brightness down on Android (`ScreenDimPlugin.java`, a plugin local to the app module) | the black cover alone, on touch devices whose browser reports the battery | `screen-dim.ts` |
@@ -259,6 +259,72 @@ WebChromeClient grants a WebView `getUserMedia` audio request only if EVERY
 permission it asks for is granted, and for `AUDIO_CAPTURE` it requests both
 `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS`. Undeclared, the latter returns denied
 and the whole mic grant fails with `NotAllowedError` (bead `t25n`).
+
+The `<application>` element names a backup agent, `.DeviceBackupAgent` with
+`android:fullBackupOnly="true"` (next section).
+
+### Device backup
+
+Left alone, Android copies every app file to the person's Google backup and
+to a new phone in a device-to-device transfer. The Preferences file holds the
+cloud token (`server:token`), own API keys (`apikey:*`) and every saved
+session, and the privacy page says these stay on the device. So
+`DeviceBackupAgent.java` replaces that copy, for the cloud and a transfer
+alike (`meditation-pal-0j8r`):
+
+- **Off**, the default and every existing install: the backup holds one empty
+  file. Sent rather than nothing, since a transport declines a zero-byte
+  backup and keeps the one it already holds (`checkFullBackupSize` in AOSP's
+  `BackupTransport`), which for a phone updated from a build before the agent
+  is every file the app had.
+- **On** (`AppSettings.deviceBackup`, Settings → Session History, shown in
+  the Android app only; the agent reads it straight from the stored settings,
+  missing meaning off): an allowlist, `CARRIED` plus the sessions
+  `session:index` lists, as gzipped JSON. That is the settings, the model
+  picker's shortlist state, the tips already seen, and the sessions. Never the
+  token, own keys, the age tier (`ageTier`, `storeVerifyNoticeShown`: the
+  store's answer for this phone's account), `session:active`, the
+  first-session follow-up card, the WebView's own storage (the ElevenLabs key
+  among it) or any other file.
+- **Restore** takes only the agent's file and reads past every other one, so
+  a backup from before the agent restores nothing. What is already on the
+  phone wins; the session index becomes the union of both.
+- A change reaches Google's copy at the next backup (at least 24 hours apart,
+  phone idle, on Wi-Fi: about nightly), which replaces the last one. An
+  uninstalled app isn't backed up again, so its last backup stays until
+  Google expires it or the person deletes it in their Google account.
+- iOS has none of this yet: Preferences is UserDefaults there, which iCloud
+  backup and a new-iPhone transfer include, and the setting isn't shown.
+
+`tests/device-backup.test.ts` pins the agent's key names to the TS source;
+`DeviceBackupAgentTest.java` covers the allowlist and the merge
+(`./gradlew :app:testDebugUnitTest`). On a phone, with the app in the
+background, Google's own steps ("Test backup and restore" in Android's docs)
+do the rest; a debug build is enough:
+
+```bash
+PKG=app.aloud.meditation
+# Cloud backup, on the local transport
+adb shell bmgr enable true
+adb shell bmgr transport com.android.localtransport/.LocalTransport
+adb shell settings put secure backup_local_transport_parameters 'is_encrypted=true'
+adb shell bmgr backupnow $PKG        # "Package app.aloud.meditation with result: Success"
+# Reinstall from the phone's own APKs: the install restores
+mkdir -p /tmp/aloud-apk && i=0
+for p in $(adb shell pm path $PKG | sed 's/^package://'); do i=$((i+1)); adb pull "$p" /tmp/aloud-apk/$i.apk; done
+adb shell pm uninstall --user 0 $PKG
+adb install-multiple -t --user 0 /tmp/aloud-apk/*.apk
+# Put Google's transport back afterwards
+adb shell bmgr transport com.google.android.gms/.backup.BackupTransportService
+```
+
+Off, the reinstalled app opens signed out, with no history and default
+settings; on, history and settings are back and it is still signed out, with
+no own keys. For a device transfer, the same with
+`com.google.android.gms/.backup.migrate.service.D2dTransport` after
+`adb shell settings put secure backup_enable_d2d_test_mode 1` and
+`adb shell bmgr init` on it (Android's `test_d2d.sh`). `adb logcat -s
+DeviceBackup PFTBT BackupManagerService` shows what ran.
 
 ### Native sign-in (Google + Apple)
 

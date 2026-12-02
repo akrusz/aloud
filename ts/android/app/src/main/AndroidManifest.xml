@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- What Android backs up, to the cloud and in a device-to-device transfer,
+         is decided at runtime by DeviceBackupAgent: nothing of the person's
+         unless they turn backup on in Settings. It replaces Auto Backup's
+         file copy, so backup-rules XML (dataExtractionRules,
+         fullBackupContent) would have no effect here. -->
     <application
         android:allowBackup="true"
+        android:backupAgent=".DeviceBackupAgent"
+        android:fullBackupOnly="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"

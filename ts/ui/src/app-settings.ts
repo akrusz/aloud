@@ -87,6 +87,12 @@ export interface AppSettings {
      *  recoverable transcript (the detailed summary is generated only on a clean
      *  end). When off, the end-session dialog still offers a one-tap save. */
     saveSessionLogs: boolean;
+    /** Android app only: let Android's backup (Google's cloud backup and a
+     *  transfer to a new phone) carry saved sessions and settings, never the
+     *  sign-in or own keys. Off by default. Read natively, straight out of the
+     *  stored settings, by DeviceBackupAgent.java, which takes a missing field
+     *  as off: a default changed here would not reach it. */
+    deviceBackup: boolean;
     /** When continuing a saved session, seed the model's context from the stored
      *  recap + last few exchanges instead of replaying the whole transcript, so
      *  a long session resumes for a few cents. The UI still shows the full
@@ -184,6 +190,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     showSessionClock: true,
     endSessionOnTimer: false,
     saveSessionLogs: true,
+    deviceBackup: false,
     resumeFromSummary: true,
     autoQuitAfterSilence: true,
     autoQuitSilenceMin: 60,
