@@ -1,6 +1,7 @@
 /**
  * About modal wiring: version line, the donate block with its crypto panel
- * (web and desktop only, dropDonations), and the desktop update flow.
+ * (web and desktop only, dropDonations), the egg hints behind the header's
+ * egg (eggs.ts), and the desktop update flow.
  *
  * The address button copies the raw 0x address, not the ENS name: krusz.eth
  * only resolves on Ethereum mainnet, so the name would fail in a Base wallet
@@ -20,6 +21,7 @@ import { isDevMode, setDevMode, DEV_MODE_TAPS } from './dev-mode.js';
 import { checkDesktopUpdate, type DesktopUpdate } from './desktop-updater.js';
 import { checkForUpdate, RELEASES_PAGE } from './update-check.js';
 import { openBugReport } from './bug-report.js';
+import { allEggsFound, eggStatus } from './eggs.js';
 import { t } from './i18n.js';
 import { onBackdropClick } from './modal-backdrop.js';
 import { purchaseChannel } from './purchase-channel.js';
@@ -85,6 +87,10 @@ export function initAbout(): void {
         // over whatever page the user was on.
         e.preventDefault();
         void openBugReport();
+    });
+
+    document.getElementById('aboutEggsBtn')?.addEventListener('click', () => {
+        showEggs(document.getElementById('aboutEggs')?.classList.contains('hidden') ?? false);
     });
 
     if (ethEl && crypto) {
@@ -195,17 +201,60 @@ let offBackdrop: (() => void) | null = null;
 
 function showAbout(modal: HTMLElement): void {
     modal.classList.remove('hidden');
+    syncEggsBtn();
     offBackdrop?.();
     offBackdrop = onBackdropClick(modal, () => hideAbout(modal));
     runUpdateCheck(document.getElementById('aboutUpdate'));
 }
 
-/** Also collapses the crypto panel, so the box re-opens clean. */
+/** Also collapses the crypto panel and leaves the egg hints, so the box
+ *  re-opens clean. */
 function hideAbout(modal: HTMLElement): void {
     modal.classList.add('hidden');
     document.getElementById('aboutCrypto')?.classList.add('hidden');
+    showEggs(false);
     offBackdrop?.();
     offBackdrop = null;
+}
+
+/** The header egg hatches once every egg this device can fire is found. */
+function syncEggsBtn(): void {
+    const btn = document.getElementById('aboutEggsBtn');
+    if (btn) btn.textContent = allEggsFound() ? '🐣' : '🥚';
+}
+
+/** Swap the box's body between About and the egg hints, drawn fresh each
+ *  time they open (eggs.ts). */
+function showEggs(on: boolean): void {
+    const panel = document.getElementById('aboutEggs');
+    if (!panel) return;
+    if (on) renderEggs(panel);
+    panel.classList.toggle('hidden', !on);
+    document.getElementById('aboutMain')?.classList.toggle('hidden', on);
+    document.getElementById('aboutEggsBtn')?.setAttribute('aria-pressed', String(on));
+    if (on) syncEggsBtn();
+}
+
+function renderEggs(panel: HTMLElement): void {
+    const eggs = eggStatus();
+    const count = document.createElement('div');
+    count.className = 'about-eggs-count';
+    count.textContent = t('{found} of {total} found', {
+        found: eggs.filter((e) => e.found).length,
+        total: eggs.length,
+    });
+    const list = document.createElement('ol');
+    list.className = 'about-eggs-list';
+    for (const egg of eggs) {
+        const item = document.createElement('li');
+        item.textContent = t(egg.hint);
+        if (egg.found) {
+            item.classList.add('found');
+            item.append(' ✓');
+        }
+        list.appendChild(item);
+    }
+    panel.replaceChildren(count, list);
 }
 
 // Refresh the update line every time the box opens. Web mode auto-updates on

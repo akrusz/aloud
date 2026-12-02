@@ -171,6 +171,10 @@ Halo derived per-ember via `hexGlow()`. Light mode has an `!important` amber box
 
 The level control at the bottom of the session view (`.ember-blocks` in `app-base.css`, markup from `emberBlocksHTML`) is a row of flames, each a touch bigger than the last: outlined in `--text-muted` when off, filled with `--ember-lit` when on. `--ember-lit` is a mid tone of `EMBER_COLORS_DARK` (`#e0a038`) in dark, a deeper amber than the light particles (`#e08a00`) in light so it holds against cream, and one color of the rainbow palette per level in rainbow mode (deepened in light). It is the one piece of chrome that takes the ember ambers, because it is the embers' own control.
 
+## Easter eggs
+
+The egg in the About box's header (`showEggs` in `ui/src/about.ts`) swaps the box for a numbered hint per egg, ticking off the ones found, and hatches (🐣) once all of them are. The list is `EGGS` in `ui/src/eggs.ts`, with each egg's `canFire` check: only eggs this device can fire are listed and counted. To add one: an entry there (its hint in English, with the zh in `i18n/zh.ts`) and a `markEggFound` call where it fires. Found ones are kept in localStorage (`aloud:eggsFound`). The dev-mode taps on the version line are not an egg.
+
 ## Inline circled `?`
 
 For body copy that references the page's info buttons (tour hints, welcome cards), use `<span class="info-btn-glyph">?</span>`. It's a non-interactive twin of `.info-btn` - same circled-question-mark look, but smaller, with `currentColor` border so it inherits the surrounding text color. Don't use `<strong>?</strong>` (forces line wrap with awkward bolding) or the real `.info-btn` (it's a button with cursor/hover; semantically wrong inline).

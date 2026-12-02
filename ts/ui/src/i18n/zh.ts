@@ -896,4 +896,10 @@ export const ZH: Record<string, string> = {
     "Could not reset: {message}": "重置失败：{message}",
     "Time to update": "该更新了",
     "This version of aloud is old and needs an update - it'll just take a moment.": "这个版本的 aloud 比较旧，需要更新，只需要一会儿。",
+    "Easter eggs": "彩蛋",
+    "{found} of {total} found": "已找到 {found}/{total}",
+    "More fire": "火再旺一点",
+    "Lightswitch rave": "开关灯蹦迪",
+    "Agitate the orb": "搅动光球",
+    "Let Zarvox speak": "让 Zarvox 说句话",
 };

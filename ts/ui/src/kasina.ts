@@ -9,6 +9,7 @@
  * The caller's AbortSignal (one per view, aborted in endSession) covers them all.
  */
 
+import { markEggFound } from './eggs.js';
 import { setRainbow } from './embers.js';
 
 export interface KasinaOptions {
@@ -42,6 +43,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
         orbRainbow = !orbRainbow;
         orb.classList.toggle('orb-rainbow', orbRainbow);
         setRainbow(orbRainbow ? orb : null);
+        if (orbRainbow) markEggFound('orb');
         rainbowCooldownUntil = now + 2000;
     }
 

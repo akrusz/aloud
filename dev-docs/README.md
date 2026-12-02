@@ -53,7 +53,7 @@ params, gotchas. It's the one to keep open.
 
 | Doc | |
 |---|---|
-| [style.md](style.md) | Brand and color system. Prefer this over what's "natural" to grep - old warm/amber values still lurk. |
+| [style.md](style.md) | Brand and color system, and the Easter egg list. Prefer this over what's "natural" to grep - old warm/amber values still lurk. |
 
 ## Working notes
 

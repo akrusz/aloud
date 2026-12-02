@@ -9,6 +9,7 @@
  * every direction, growing and brightening as they come (spawnStarEmber).
  */
 
+import { markEggFound } from './eggs.js';
 import { startStirring, stopStirring, trackEmber } from './ember-stir.js';
 
 /** The level the control's flames go up to, and the one the easter egg adds. */
@@ -694,6 +695,7 @@ export function wireEmberControls(root: ParentNode): void {
 
     function unlockEgg(): void {
         state.eggUnlocked = true;
+        markEggFound('fire');
         flamesTakeTapsAt = Date.now() + EGG_SETTLE_MS;
         if (!eggBlock()) {
             blocks!.insertAdjacentHTML('beforeend', emberBlockHTML(EMBER_EGG_LEVEL, 'growing'));

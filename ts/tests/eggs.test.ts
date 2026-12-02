@@ -1,0 +1,110 @@
+/**
+ * The Easter egg list behind the About box's egg (ui/src/eggs.ts): what has
+ * been found survives in localStorage whatever state that is in, and the list
+ * and its count hold only the eggs this device can fire.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+import { allEggsFound, eggStatus, markEggFound } from '../ui/src/eggs.js';
+
+const KEY = 'aloud:eggsFound';
+let store: Map<string, string>;
+
+function stubStorage(): void {
+    store = new Map();
+    vi.stubGlobal('localStorage', {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: vi.fn((k: string, v: string) => void store.set(k, v)),
+        removeItem: (k: string) => void store.delete(k),
+    });
+}
+
+/** A browser with speech synthesis and these voices. */
+function speechVoices(...names: string[]): void {
+    vi.stubGlobal('speechSynthesis', { getVoices: () => names.map((name) => ({ name })) });
+    vi.stubGlobal('SpeechSynthesisUtterance', class {});
+}
+
+const ids = (): string[] => eggStatus().map((e) => e.id);
+const foundIds = (): string[] => eggStatus().filter((e) => e.found).map((e) => e.id);
+
+beforeEach(stubStorage);
+afterEach(() => vi.unstubAllGlobals());
+
+describe('markEggFound', () => {
+    it('remembers an egg, once', () => {
+        markEggFound('fire');
+        markEggFound('fire');
+        expect(foundIds()).toEqual(['fire']);
+        expect(JSON.parse(store.get(KEY) ?? '')).toEqual(['fire']);
+        expect(localStorage.setItem).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads junk in storage as nothing found, keeping any ids it knows', () => {
+        for (const junk of ['not json', '{"fire":true}', '"fire"', 'null']) {
+            store.set(KEY, junk);
+            expect(foundIds(), junk).toEqual([]);
+        }
+        store.set(KEY, '[1, "orb", "gone-egg", null]');
+        expect(foundIds()).toEqual(['orb']);
+        markEggFound('fire');
+        expect(JSON.parse(store.get(KEY) ?? '')).toEqual(['orb', 'fire']);
+    });
+
+    it('carries on without storage', () => {
+        vi.stubGlobal('localStorage', {
+            getItem: () => {
+                throw new Error('denied');
+            },
+            setItem: () => {
+                throw new Error('denied');
+            },
+        });
+        expect(() => markEggFound('orb')).not.toThrow();
+        expect(foundIds()).toEqual([]);
+    });
+});
+
+describe('eggStatus', () => {
+    it('lists only fire and the orb with no speech synthesis (Android)', () => {
+        expect(ids()).toEqual(['fire', 'orb']);
+    });
+
+    it('adds the rave with speech synthesis, and Zarvox when a voice by that name is there', () => {
+        speechVoices('Samantha');
+        expect(ids()).toEqual(['fire', 'rave', 'orb']);
+        speechVoices('Samantha', 'Zarvox');
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox']);
+    });
+
+    it('leaves the rave out of the phone app, whose layout hides the theme toggle', () => {
+        speechVoices('Zarvox');
+        vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios' } });
+        expect(ids()).toEqual(['fire', 'orb', 'zarvox']);
+    });
+
+    it('counts Zarvox in the Mac desktop app, which lists the system voices itself', () => {
+        speechVoices();
+        vi.stubGlobal('window', { __TAURI_INTERNALS__: {} });
+        vi.stubGlobal('navigator', { platform: 'MacIntel' });
+        expect(ids()).toContain('zarvox');
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        expect(ids()).not.toContain('zarvox');
+    });
+
+    it('keeps an egg found here on the list whatever its check says now', () => {
+        markEggFound('zarvox');
+        expect(ids()).toEqual(['fire', 'orb', 'zarvox']);
+    });
+});
+
+describe('allEggsFound', () => {
+    it('is true once every egg this device can fire is found', () => {
+        markEggFound('fire');
+        expect(allEggsFound()).toBe(false);
+        markEggFound('orb');
+        expect(allEggsFound()).toBe(true);
+        speechVoices();
+        expect(allEggsFound()).toBe(false);
+    });
+});

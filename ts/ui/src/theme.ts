@@ -9,6 +9,8 @@
  *   4. Time-of-day fallback (light 7am–7pm, dark otherwise)
  */
 
+import { markEggFound } from './eggs.js';
+
 export type Theme = 'light' | 'dark';
 
 const TOGGLE_TTL_MS = 4 * 60 * 60 * 1000;
@@ -134,10 +136,16 @@ export function initThemeToggle(btn: HTMLElement): void {
         toggleTheme();
         updateThemeIcon(btn);
 
-        // Easter egg: 8 toggles in 4 seconds
+        // Easter egg: 8 toggles in 4 seconds. Android's WebView has no
+        // speechSynthesis.
         const now = Date.now();
         themeClicks.push(now);
-        if (themeClicks.length >= 8 && now - themeClicks[themeClicks.length - 8]! < 4000) {
+        if (
+            themeClicks.length >= 8 &&
+            now - themeClicks[themeClicks.length - 8]! < 4000 &&
+            typeof SpeechSynthesisUtterance !== 'undefined' &&
+            typeof speechSynthesis !== 'undefined'
+        ) {
             themeClicks = [];
             const u = new SpeechSynthesisUtterance('the system... is down...');
             const savedVoiceName = localStorage.getItem('aloud-voice');
@@ -151,6 +159,7 @@ export function initThemeToggle(btn: HTMLElement): void {
                 if (!Number.isNaN(parsed)) u.rate = parsed / 180;
             }
             speechSynthesis.speak(u);
+            markEggFound('rave');
         }
         if (themeClicks.length > 8) themeClicks = themeClicks.slice(-8);
     });

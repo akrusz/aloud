@@ -196,9 +196,10 @@
             <div class="about-modal">
                 <div class="about-modal-header">
                     <span class="about-modal-title" data-i18n>About</span>
+                    <button type="button" class="about-eggs-btn" id="aboutEggsBtn" aria-pressed="false" aria-label="Easter eggs" title="Easter eggs" data-i18n-attrs="aria-label,title">🥚</button>
                     <button class="voice-modal-close" id="aboutClose">&times;</button>
                 </div>
-                <div class="about-modal-body">
+                <div class="about-modal-body" id="aboutMain">
                     <div class="about-app-name"><a href="https://aloud.rest" target="_blank" rel="noopener">aloud.</a></div>
                     <div class="about-version" id="aboutVersion"></div>
                     <div class="about-update hidden" id="aboutUpdate"></div>
@@ -233,6 +234,7 @@
                         </div>
                     </div>
                 </div>
+                <div class="about-modal-body hidden" id="aboutEggs"></div>
             </div>
         </div>
 

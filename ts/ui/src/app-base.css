@@ -3760,6 +3760,7 @@ html:has(.nav-brand.has-update) .update-btn {
 }
 
 .about-modal-header {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -3771,6 +3772,47 @@ html:has(.nav-brand.has-update) .update-btn {
     font-weight: 500;
     color: var(--text-primary);
     font-size: 1.1rem;
+}
+
+/* Out of the flex row, so it centers on the header itself rather than in the
+   space the title and the x leave between them. */
+.about-eggs-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: none;
+    border: none;
+    padding: 0.1rem 0.25rem;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+}
+
+.about-eggs-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.about-eggs-count {
+    color: var(--text-secondary);
+    font-size: 1.05rem;
+}
+
+.about-eggs-list {
+    display: inline-block;
+    text-align: left;
+    margin: 0.75rem 0 0;
+    padding-left: 1.75rem;
+    color: var(--text-primary);
+    font-size: 1.05rem;
+    line-height: 1.6;
+}
+
+.about-eggs-list .found {
+    color: var(--accent-text);
+    font-weight: 600;
 }
 
 .about-modal-body {
@@ -7220,11 +7262,13 @@ body.keyboard-up .settings-footer {
    are. */
 @media (pointer: coarse) {
     :where(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
-        .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close) {
+        .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
+        .about-eggs-btn) {
         position: relative;
     }
     :is(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
-        .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close)::after {
+        .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
+        .about-eggs-btn)::after {
         content: '';
         position: absolute;
         inset: min(0px, calc((100% - 44px) / 2));

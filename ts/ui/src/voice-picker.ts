@@ -26,6 +26,7 @@ import { cloudUrl } from './cloud-base.js';
 import { appUrl } from './app-base.js';
 import { t, uiLang } from './i18n.js';
 import { alertDialog } from './dialog.js';
+import { markEggFound } from './eggs.js';
 import { manageModalFocus } from './modal-focus.js';
 import { readNdjson } from './ndjson.js';
 import { purchaseChannel } from './purchase-channel.js';
@@ -819,8 +820,9 @@ export async function previewVoice(
         // stopPreview() had nothing to cancel yet, so it must not start now.
         if (mine !== previewGeneration) return;
         activePreviewEngine = ttsEngine;
-        const text =
-            voiceName === 'Zarvox' ? 'Come. On. Fahoogwuhgods.' : t(PREVIEW_PHRASE);
+        const zarvox = voiceName === 'Zarvox';
+        if (zarvox) markEggFound('zarvox');
+        const text = zarvox ? 'Come. On. Fahoogwuhgods.' : t(PREVIEW_PHRASE);
         await ttsEngine.speak(text, rate !== undefined ? { rate } : undefined);
     } finally {
         // Only its own: a preview that replaced this one is active by now.
