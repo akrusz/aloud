@@ -104,6 +104,7 @@ export { parseSetupCommand, isSetupCommand, leavesAsk, setupVocabulary, GUIDANCE
 export type { SetupAction, SetupFocus } from './setup-command.js';
 export { parseSetupPick, namedIn } from './setup-pick.js';
 export { displayVoiceName } from './voice-names.js';
+export { isNoveltyVoice, NOVELTY_VOICE_NOTE } from './novelty-voice.js';
 export type { SetupPick, PickContext } from './setup-pick.js';
 export {
     SETUP_SPECS,

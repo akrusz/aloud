@@ -24,6 +24,7 @@ const EGGS = [
     { id: 'rave', hint: 'Lightswitch rave', canFire: canRave },
     { id: 'orb', hint: 'Agitate the orb' },
     { id: 'zarvox', hint: 'Let Zarvox speak', canFire: hasZarvox },
+    { id: 'alien', hint: 'Let Zarvox lead', canFire: hasZarvox },
 ] as const satisfies readonly Egg[];
 
 export type EggId = (typeof EGGS)[number]['id'];

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { hostedVoiceEntry, hostedVoicePromptNote, type CloudVoice } from '../ui/src/voice-picker.js';
+import { NOVELTY_VOICE_NOTE } from '../src/facilitation/novelty-voice.js';
+import { hostedVoiceEntry, hostedVoicePromptNote, voicePromptNote, type CloudVoice } from '../ui/src/voice-picker.js';
 
 const hosted: CloudVoice[] = [
     { name: 'Harper', gender: 'female', default: true, promptNote: 'no Right' },
@@ -19,6 +20,21 @@ describe('hostedVoicePromptNote', () => {
     it('never applies to browser or server voices', () => {
         expect(hostedVoicePromptNote('browser:Harper', 'aloud', hosted)).toBe('');
         expect(hostedVoicePromptNote('server:Harper', 'aloud', hosted)).toBe('');
+    });
+});
+
+describe('voicePromptNote: the alien easter egg', () => {
+    it("gives a Mac novelty voice the egg's note, from either list and under a suffixed name", () => {
+        expect(voicePromptNote('server:Zarvox', 'openai', hosted, 'en')).toBe(NOVELTY_VOICE_NOTE);
+        expect(voicePromptNote('browser:Bad News', 'aloud', hosted, 'en')).toBe(NOVELTY_VOICE_NOTE);
+        expect(voicePromptNote('browser:Trinoids (English (United States))', 'aloud', hosted, 'en')).toBe(NOVELTY_VOICE_NOTE);
+    });
+    it('leaves every other session as it was', () => {
+        expect(voicePromptNote('server:Samantha', 'openai', hosted, 'en')).toBe('');
+        expect(voicePromptNote('aloud:Harper', 'openai', hosted, 'en')).toBe('no Right');
+        expect(voicePromptNote(null, 'aloud', hosted, 'en')).toBe('no Right');
+        expect(voicePromptNote('aloud:Whisper', 'aloud', hosted, 'en')).toBe('');
+        expect(voicePromptNote('server:Zarvox', 'openai', hosted, 'zh-CN')).toBe('');
     });
 });
 

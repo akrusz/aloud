@@ -19,6 +19,7 @@ import { systemNoteAsUserText } from '../../src/llm/base.js';
 import * as prompts from '../../src/facilitation/prompts.js';
 import { PromptBuilder, type PromptConfig } from '../../src/facilitation/prompts.js';
 import { ZH_LANGUAGE_FRAGMENT } from '../../src/facilitation/language.js';
+import { NOVELTY_VOICE_NOTE } from '../../src/facilitation/novelty-voice.js';
 import {
     FELT_SENSE_MODE,
     FELT_SENSE_OPENER_ANGLES,
@@ -154,6 +155,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     for (const voice of CURATED_VOICES) {
         if (voice.promptNote) add('session', 'ts/server/src/providers/voice-catalog.ts', `voices/${voice.name}/promptNote`, voice.promptNote);
     }
+    add('session', 'ts/src/facilitation/novelty-voice.ts', 'voices/novelty/NOVELTY_VOICE_NOTE', NOVELTY_VOICE_NOTE);
 
     add('session', FELT, 'felt-sense/FELT_SENSE_SYSTEM_PROMPT', own(FELT_SENSE_SYSTEM_PROMPT));
     for (const p of FELT_SENSE_PHASES) add('session', FELT, `felt-sense/phase/${p.id}`, `${p.label}\n${p.summary}\n\n${p.prompt}`);

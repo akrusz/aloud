@@ -74,13 +74,13 @@ describe('eggStatus', () => {
         speechVoices('Samantha');
         expect(ids()).toEqual(['fire', 'rave', 'orb']);
         speechVoices('Samantha', 'Zarvox');
-        expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox']);
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox', 'alien']);
     });
 
     it('leaves the rave out of the phone app, whose layout hides the theme toggle', () => {
         speechVoices('Zarvox');
         vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios' } });
-        expect(ids()).toEqual(['fire', 'orb', 'zarvox']);
+        expect(ids()).toEqual(['fire', 'orb', 'zarvox', 'alien']);
     });
 
     it('counts Zarvox in the Mac desktop app, which lists the system voices itself', () => {

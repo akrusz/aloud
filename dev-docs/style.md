@@ -173,7 +173,7 @@ The level control at the bottom of the session view (`.ember-blocks` in `app-bas
 
 ## Easter eggs
 
-The egg in the About box's header (`showEggs` in `ui/src/about.ts`) swaps the box for a numbered hint per egg, ticking off the ones found, and hatches (🐣) once all of them are. The list is `EGGS` in `ui/src/eggs.ts`, with each egg's `canFire` check: only eggs this device can fire are listed and counted. To add one: an entry there (its hint in English, with the zh in `i18n/zh.ts`) and a `markEggFound` call where it fires. Found ones are kept in localStorage (`aloud:eggsFound`). The dev-mode taps on the version line are not an egg.
+The egg in the About box's header (`showEggs` in `ui/src/about.ts`) swaps the box for a numbered hint per egg, ticking off the ones found, and hatches (🐣) once all of them are. The list is `EGGS` in `ui/src/eggs.ts`, with each egg's `canFire` check: only eggs this device can fire are listed and counted. To add one: an entry there (its hint in English, with the zh in `i18n/zh.ts`) and a `markEggFound` call where it fires. Found ones are kept in localStorage (`aloud:eggsFound`). The dev-mode taps on the version line are not an egg. One egg reaches the facilitator: an English session read by one of the Mac's novelty voices is led in character (`NOVELTY_VOICE_NOTE` in `src/facilitation/novelty-voice.ts`, through `voicePromptNote` in `ui/src/voice-picker.ts`), and the note itself says to drop the act when stepping out applies.
 
 ## Inline circled `?`
 

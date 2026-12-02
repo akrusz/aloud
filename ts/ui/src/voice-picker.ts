@@ -18,7 +18,7 @@
  */
 
 import type { TtsEngine } from '../../src/platform/index.js';
-import { displayVoiceName } from '../../src/facilitation/index.js';
+import { displayVoiceName, isNoveltyVoice, NOVELTY_VOICE_NOTE } from '../../src/facilitation/index.js';
 
 import { createTtsForVoice, createCloudAloudPreviewTts } from './adapters/tts-picker.js';
 import { rateBadge, RATE_LEGEND, RATE_LEGEND_TITLE } from './credit-rate.js';
@@ -101,6 +101,26 @@ export function hostedVoicePromptNote(
     hosted: readonly CloudVoice[]
 ): string {
     return hostedVoiceEntry(voiceId, provider, hosted)?.promptNote ?? '';
+}
+
+/** Whether a session read by this voice is the alien easter egg
+ *  (NOVELTY_VOICE_NOTE): one of the Mac's novelty voices, in English, the only
+ *  language they speak. */
+export function isNoveltyVoiceSession(voiceId: string | null, language: string): boolean {
+    if (language !== 'en' || !voiceId || voiceId.startsWith('aloud:')) return false;
+    return isNoveltyVoice(stripVoicePrefix(voiceId));
+}
+
+/** What the voice that will speak adds to the system prompt
+ *  (PromptConfig.voiceNote): a hosted voice's own note, or the easter egg's. */
+export function voicePromptNote(
+    voiceId: string | null,
+    provider: string,
+    hosted: readonly CloudVoice[],
+    language: string
+): string {
+    if (isNoveltyVoiceSession(voiceId, language)) return NOVELTY_VOICE_NOTE;
+    return hostedVoicePromptNote(voiceId, provider, hosted);
 }
 
 /** Scored, sorted voice entry for the picker UI. */

@@ -159,6 +159,7 @@ import { buildRunRecord, conversationRunSettings, runBuild } from '../session-ru
 import { isWebMode } from '../app-mode.js';
 import { describeCloudError, describeSttError, isConnectionFailure } from '../stt-errors.js';
 import { simulateLlmFault } from '../dev-sim.js';
+import { markEggFound } from '../eggs.js';
 import { isCheckinDebugOn, getJevClassifierMode } from '../dev-mode.js';
 import { createTtsForVoice, createCloudAloudTts } from '../adapters/tts-picker.js';
 import { WhisperPcmSttEngine } from '../adapters/whisper-pcm-stt.js';
@@ -228,7 +229,8 @@ import {
     fetchServerVoices,
     fetchCloudVoices,
     hostedVoiceEntry,
-    hostedVoicePromptNote,
+    isNoveltyVoiceSession,
+    voicePromptNote,
     type CloudVoice,
     prefixedVoiceId,
     previewVoice as runVoicePreview,
@@ -3710,7 +3712,8 @@ export async function mountSessionView(
     // fetch landing after the opener) re-bills the whole cached prefix.
     const voiceNoteReady = fetchCloudVoices().then((hosted) => {
         hostedCatalog = hosted;
-        builder.config.voiceNote = hostedVoicePromptNote(setup.voice, setup.provider, hosted);
+        builder.config.voiceNote = voicePromptNote(setup.voice, setup.provider, hosted, sessionLanguage);
+        if (isNoveltyVoiceSession(setup.voice, sessionLanguage)) markEggFound('alien');
     });
 
     /** SessionState.run, stamped as the prompt freezes (systemPrompt), so the
