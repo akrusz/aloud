@@ -77,3 +77,4 @@ Feel free to be creative or playful when talking with the developer, and to take
 - (2026-11-30) Waiting on a server deploy: the stored voice previews (`meditation-pal-bgkh`) and Kimi off the 中文 shortlist (`meditation-pal-c3vd`).
 - (2026-11-30) Owed by Alex now: his verdict on the subscription's 2.5 s wait (`meditation-pal-nt3s`); the over-billed account (`meditation-pal-0uw7`).
 - (2026-11-25) The quiet-turn rule is open: do not build it until he decides (`meditation-pal-gxk8`).
+- (2026-12-01) Alex wants to work through, in a local session, a "what aloud is for" section for this file: `dev-docs/claude-md-stance.md` has the candidates, which he has not yet sorted.
