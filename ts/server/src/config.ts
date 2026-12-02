@@ -125,12 +125,15 @@ export interface Config {
     freeGrantBudgetPerHour: number;
 
     /** Beta bonus (meditation-pal-bb4k): one-time extra credits for a Google/Apple
-     *  sign-in from a store beta build. 0 ends the programme. */
-    betaBonusCredits: number;
+     *  sign-in from a store build, an amount per store (quota/beta-bonus.ts
+     *  signInStore tells which). 0 ends it for that store. */
+    betaBonusAndroidCredits: number;
+    betaBonusIosCredits: number;
     /** The native clients whose sign-ins earn it: the Android OAuth client id(s)
      *  (one per signing cert), the iOS Google client id, the iOS bundle id. Never
-     *  the web client id or the Services ID, which every web sign-in carries.
-     *  Empty means no sign-in qualifies. */
+     *  the web client id or the Services ID, which every web sign-in carries
+     *  (and with the web client listed, signInStore would read Android sign-ins
+     *  as iOS). Empty means no sign-in qualifies. */
     betaBonusClientIds: string[];
 
     /** Ceiling on /cloud/v1/judge calls across ALL accounts per UTC day. The
@@ -283,6 +286,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // (resolveSttConfig; one key with "Model capabilities: Write" covers both).
     if (env['OPENAI_API_KEY']) providerKeys.openai = env['OPENAI_API_KEY'];
 
+    const betaBonusCredits = Number(env['ALOUD_BETA_BONUS_CREDITS'] ?? 10);
     const config: Config = {
         port: Number(env['PORT'] ?? 8787),
         corsOrigins: list(env['ALOUD_CORS_ORIGINS']) || [],
@@ -294,7 +298,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         providerKeys,
         freeSignupCredits: Number(env['ALOUD_FREE_SIGNUP_CREDITS'] ?? 20),
         freeGrantBudgetPerHour: Number(env['ALOUD_FREE_GRANT_BUDGET_PER_HOUR'] ?? 2000),
-        betaBonusCredits: Number(env['ALOUD_BETA_BONUS_CREDITS'] ?? 10),
+        betaBonusAndroidCredits: betaBonusCredits,
+        betaBonusIosCredits: betaBonusCredits,
         betaBonusClientIds: list(env['ALOUD_BETA_BONUS_CLIENT_IDS']),
         judgeCallsPerDay: Number(env['ALOUD_JUDGE_CALLS_PER_DAY'] ?? 500_000),
         meteredPaused: env['ALOUD_METERED_PAUSED'] === '1',

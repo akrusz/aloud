@@ -265,7 +265,7 @@ ${ADMIN_STYLE}</style>
 
     <h2 id="sec-free">Free credits</h2>
     <div class="card">
-      <p class="sub help-text" style="margin:0 0 14px">Tune the free tier live - no redeploy. Set signup credits or the budget to <strong>0</strong> to stop handing out free credits while you test; the beta bonus at <strong>0</strong> ends that programme alone. Persisted across restarts.</p>
+      <p class="sub help-text" style="margin:0 0 14px">Tune the free tier live - no redeploy. Set signup credits or the budget to <strong>0</strong> to stop handing out free credits while you test. A sign-in bonus is a one-time extra for signing in from that store's app; <strong>0</strong> ends it there alone. Persisted across restarts.</p>
       <div class="row">
         <div>
           <label for="cSignup">Free credits per new signup</label>
@@ -276,8 +276,12 @@ ${ADMIN_STYLE}</style>
           <input id="cBudget" type="number" min="0" step="1" autocomplete="off">
         </div>
         <div>
-          <label for="cBeta">Beta bonus per store-beta sign-in</label>
-          <input id="cBeta" type="number" min="0" step="1" autocomplete="off">
+          <label for="cBonusAndroid">Android sign-in bonus</label>
+          <input id="cBonusAndroid" type="number" min="0" step="1" autocomplete="off">
+        </div>
+        <div>
+          <label for="cBonusIos">iOS sign-in bonus</label>
+          <input id="cBonusIos" type="number" min="0" step="1" autocomplete="off">
         </div>
         <button id="saveConfig">Save</button>
       </div>
@@ -867,7 +871,8 @@ ${ADMIN_STYLE}</style>
     return api('/config').then(function (cfg) {
       $('cSignup').value = cfg.freeSignupCredits;
       $('cBudget').value = cfg.freeGrantBudgetPerHour;
-      $('cBeta').value = cfg.betaBonusCredits;
+      $('cBonusAndroid').value = cfg.betaBonusAndroidCredits;
+      $('cBonusIos').value = cfg.betaBonusIosCredits;
       $('cPaused').checked = !!cfg.meteredPaused;
       $('cTesters').value = (cfg.testerEmails || []).join('\n');
       var min = cfg.minClientVersion || {};
@@ -890,15 +895,22 @@ ${ADMIN_STYLE}</style>
   function saveConfig() {
     var signup = parseInt($('cSignup').value, 10);
     var budget = parseInt($('cBudget').value, 10);
-    var beta = parseInt($('cBeta').value, 10);
-    if (!(signup >= 0) || !(budget >= 0) || !(beta >= 0)) { setMsg($('configMsg'), 'Every value must be 0 or more.', 'err'); return; }
+    var android = parseInt($('cBonusAndroid').value, 10);
+    var ios = parseInt($('cBonusIos').value, 10);
+    if (!(signup >= 0) || !(budget >= 0) || !(android >= 0) || !(ios >= 0)) { setMsg($('configMsg'), 'Every value must be 0 or more.', 'err'); return; }
     $('saveConfig').disabled = true;
-    send('PUT', '/config', { freeSignupCredits: signup, freeGrantBudgetPerHour: budget, betaBonusCredits: beta }).then(function (cfg) {
+    send('PUT', '/config', {
+      freeSignupCredits: signup, freeGrantBudgetPerHour: budget,
+      betaBonusAndroidCredits: android, betaBonusIosCredits: ios
+    }).then(function (cfg) {
       $('cSignup').value = cfg.freeSignupCredits;
       $('cBudget').value = cfg.freeGrantBudgetPerHour;
-      $('cBeta').value = cfg.betaBonusCredits;
+      $('cBonusAndroid').value = cfg.betaBonusAndroidCredits;
+      $('cBonusIos').value = cfg.betaBonusIosCredits;
       var off = cfg.freeSignupCredits === 0 || cfg.freeGrantBudgetPerHour === 0;
-      setMsg($('configMsg'), 'Saved.' + (off ? ' Free credits are OFF.' : '') + (cfg.betaBonusCredits === 0 ? ' Beta bonus is OFF.' : ''), 'ok');
+      setMsg($('configMsg'), 'Saved.' + (off ? ' Free credits are OFF.' : '') +
+        (cfg.betaBonusAndroidCredits === 0 ? ' Android sign-in bonus is OFF.' : '') +
+        (cfg.betaBonusIosCredits === 0 ? ' iOS sign-in bonus is OFF.' : ''), 'ok');
     }).catch(function (e) {
       setMsg($('configMsg'), e.message, 'err');
     }).then(function () { $('saveConfig').disabled = false; });

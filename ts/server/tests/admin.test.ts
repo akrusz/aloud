@@ -348,13 +348,21 @@ describe('admin routes — runtime config', () => {
             body: JSON.stringify(body),
         });
     }
+    /** A fresh process on the same store, overrides loaded as at boot. */
+    async function restart() {
+        const config = loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', ANTHROPIC_API_KEY: 'sk-test', ALOUD_ADMIN_TOKEN: TOKEN });
+        const deps = buildDeps(config, { store: h.store });
+        await loadRuntimeOverrides(deps);
+        return deps;
+    }
 
     it('reports the live effective config', async () => {
         const { status, body } = await getConfig();
         expect(status).toBe(200);
         expect(body['freeSignupCredits']).toBe(20); // env/default seeded in loadConfig
         expect(typeof body['freeGrantBudgetPerHour']).toBe('number');
-        expect(body['betaBonusCredits']).toBe(10);
+        expect(body['betaBonusAndroidCredits']).toBe(10);
+        expect(body['betaBonusIosCredits']).toBe(10);
         expect(body['usdPerCredit']).toBeGreaterThan(0);
     });
 
@@ -370,22 +378,39 @@ describe('admin routes — runtime config', () => {
     });
 
     it('persists the override to the store (survives a rebuild from the same store)', async () => {
-        await putConfig({ freeSignupCredits: 7, freeGrantBudgetPerHour: 0, betaBonusCredits: 0 });
+        await putConfig({
+            freeSignupCredits: 7,
+            freeGrantBudgetPerHour: 0,
+            betaBonusAndroidCredits: 0,
+            betaBonusIosCredits: 12,
+        });
         // Rebuild the app against the SAME store (simulates a restart): the boot
         // loader should re-apply the persisted overrides.
-        const config = loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', ANTHROPIC_API_KEY: 'sk-test', ALOUD_ADMIN_TOKEN: TOKEN });
-        const deps = buildDeps(config, { store: h.store });
-        await loadRuntimeOverrides(deps);
+        const deps = await restart();
         expect(deps.config.freeSignupCredits).toBe(7);
         expect(deps.grantBreaker.budget).toBe(0);
-        expect(deps.config.betaBonusCredits).toBe(0);
+        expect(deps.config.betaBonusAndroidCredits).toBe(0);
+        expect(deps.config.betaBonusIosCredits).toBe(12);
+    });
+
+    it('a store whose bonus was never saved keeps the one amount saved before the split', async () => {
+        await h.store.setSetting('beta_bonus_credits', '7');
+        const before = await restart();
+        expect(before.config.betaBonusAndroidCredits).toBe(7);
+        expect(before.config.betaBonusIosCredits).toBe(7);
+
+        await putConfig({ betaBonusAndroidCredits: 0 });
+        const after = await restart();
+        expect(after.config.betaBonusAndroidCredits).toBe(0);
+        expect(after.config.betaBonusIosCredits).toBe(7);
     });
 
     it('rejects negative or non-integer values, and a wrong token', async () => {
         expect((await putConfig({ freeSignupCredits: -1 })).status).toBe(400);
         expect((await putConfig({ freeSignupCredits: 1.5 })).status).toBe(400);
         expect((await putConfig({ freeGrantBudgetPerHour: -5 })).status).toBe(400);
-        expect((await putConfig({ betaBonusCredits: -1 })).status).toBe(400);
+        expect((await putConfig({ betaBonusAndroidCredits: -1 })).status).toBe(400);
+        expect((await putConfig({ betaBonusIosCredits: 2.5 })).status).toBe(400);
         expect((await putConfig({ freeSignupCredits: 10 }, 'wrong')).status).toBe(401);
     });
 

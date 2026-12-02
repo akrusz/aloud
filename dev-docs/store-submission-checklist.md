@@ -15,7 +15,9 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
   two ahead of Play's (two re-releases bumped it without a build), which is
   harmless.
 - **Beta bonus is on** (`ALOUD_BETA_BONUS_CLIENT_IDS` set on Fly, `bb4k`), at
-  10 credits since 2026-11-21, and stays on through the open beta.
+  10 credits since 2026-11-21. Android and iOS each have their own amount
+  (admin panel → Free credits), so Android's can end at production while
+  iOS's stays through TestFlight.
 - **iOS**: external TestFlight, joined from the link on
   `docs/mobile-beta/index.html`. A dozen or more have signed up and a few have
   run it (Alex, 2026-11-27). 2.22.0 was uploaded on 2026-11-26. Sign in with
@@ -42,8 +44,9 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
       and the local tiers (`scripts/evals/run-evals.sh`), judged
       (`scripts/evals/judge-evals.sh`) and read in the report
       (`scripts/evals/report-evals.sh`). Production waits on it.
-- [ ] End the beta bonus (`b73h`): admin panel → Free credits → Beta bonus → 0,
-      then remove the code. Granted ☁ stay.
+- [ ] At the production rollout, end Android's beta bonus (`b73h`): admin
+      panel → Free credits → Android sign-in bonus → 0. The code and the iOS
+      amount go when iOS ships (section 2). Granted ☁ stay.
 - [ ] EU trader status: **trader**, same contact details as Apple's (section
       2). Every Play account must declare by **2027-02-01**, wherever its apps
       are sold; from 2027-03-01 a personal account that is a trader shows a
@@ -164,8 +167,8 @@ these are exposure rather than known blocks):
       to an AI vendor, and the privacy page's third-party paragraph must
       affirm equal protection. The likeliest rejection after the packs. The
       mic purpose string in `Info.plist` is reworded in the same pass.
-- [ ] **"Beta" in the build** (2.2): end the beta bonus, or drop the iOS
-      bundle id from `ALOUD_BETA_BONUS_CLIENT_IDS`, before review, since a
+- [ ] **"Beta" in the build** (2.2): before review, the admin panel's iOS
+      sign-in bonus to 0, then the bonus code out (`b73h`), since a
       reviewer's first Apple sign-in otherwise reads "Thanks for joining the
       beta!" (`sign-in-thanks.ts`); and '中文 (Beta)' in `LANGUAGES`
       (`app-settings.ts`) needs another label.

@@ -73,7 +73,7 @@ load logic is `loadConfig` in `config.ts`.
 | `ALOUD_FREE_GRANT_BUDGET_PER_HOUR` | abuse brake | default 2000 (≈ 100 signups/hr) |
 | `ALOUD_JUDGE_CALLS_PER_DAY` | abuse brake | default 500000 (≈ $50/day at worst). Judge calls across ALL accounts per UTC day; past it, accounts with no credits are refused until the day turns (`deps.judgeGlobalCap`). The per-account cap can't do this alone, since an email signup is free to repeat |
 | `ALOUD_CLIENT_IP_HEADER` | per-IP limits off Fly | the header your proxy sets with the real client IP (`loadConfig` → `clientIpHeader`, read by `auth/middleware.ts` `forwardedIp`). Automatic on Fly (`Fly-Client-IP`). Unset elsewhere, the first `X-Forwarded-For` hop is used, which the client chooses behind a proxy that appends |
-| `ALOUD_BETA_BONUS_CLIENT_IDS` / `ALOUD_BETA_BONUS_CREDITS` | beta bonus | temporary (meditation-pal-bb4k, ends with `b73h`). A Google/Apple sign-in whose verified token names one of these native clients gets a one-time bonus (default 10) in the ordinary balance: the Android OAuth client id (the token's `azp`), the iOS Google client id, the iOS bundle id (Apple's `aud`). Never the web client id or the Services ID. Empty list = off. Once per account, identity and mailbox, through the same hourly breaker (`quota/beta-bonus.ts` `grantBetaBonus`) |
+| `ALOUD_BETA_BONUS_CLIENT_IDS` / `ALOUD_BETA_BONUS_CREDITS` | beta bonus | temporary (meditation-pal-bb4k, ends with `b73h`). A Google/Apple sign-in whose verified token names one of these native clients gets a one-time bonus in the ordinary balance: the Android OAuth client id (the token's `azp`), the iOS Google client id, the iOS bundle id (Apple's `aud`). Never the web client id or the Services ID. Empty list = off. Each store has its own amount, both seeded by `ALOUD_BETA_BONUS_CREDITS` (default 10) and tuned live in the admin panel (below). The store is read off the token (`signInStore`): one addressed to a listed client is iOS, one addressed to the web client and presented by a listed one is Android. Once per account, identity and mailbox whichever the store, through the same hourly breaker (`quota/beta-bonus.ts` `grantBetaBonus`) |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | buying credits | optional; without them, free-grant only |
 | `ALOUD_ADMIN_TOKEN` | `/cloud/v1/admin/*` + panel | static operator bearer token; admin is disabled (404, not open) unless this or `ALOUD_ADMIN_EMAILS` is set |
 | `ALOUD_ADMIN_EMAILS` | `/cloud/v1/admin/*` + panel | comma-separated emails whose signed-in sessions get admin access - the panel's Google sign-in path, so a phone never holds the static token |
@@ -168,7 +168,7 @@ backend is the separate `/app/v1` group, also served here in browser dev).
 | `POST /cloud/v1/admin/retreats/:id/revoke` | admin | revoke a pass; coverage stops for every member |
 | `DELETE /cloud/v1/admin/retreats/:id` | admin | delete a pass and its roster, only once it is revoked or ended |
 | `GET /cloud/v1/admin/config` | admin, read | live effective knobs (free credits, pause, testers) + pricing context, and the minimum app versions read-only; the read token gets `testerEmailCount` in place of `testerEmails` |
-| `PUT /cloud/v1/admin/config` | admin | `{freeSignupCredits?, freeGrantBudgetPerHour?, betaBonusCredits?, meteredPaused?, testerEmails?}` → retune live + persist |
+| `PUT /cloud/v1/admin/config` | admin | `{freeSignupCredits?, freeGrantBudgetPerHour?, betaBonusAndroidCredits?, betaBonusIosCredits?, meteredPaused?, testerEmails?}` → retune live + persist |
 
 "admin" auth = the `ALOUD_ADMIN_TOKEN` bearer, or a normal session token whose
 verified account email is in `ALOUD_ADMIN_EMAILS` (see the panel section).
@@ -282,8 +282,13 @@ free credits while testing. Overrides persist in the store's `settings` KV
 env defaults at boot (`loadRuntimeOverrides`), so they survive a restart - a
 persisted panel override wins over `ALOUD_FREE_SIGNUP_CREDITS` /
 `ALOUD_FREE_GRANT_BUDGET_PER_HOUR` on subsequent boots. See
-`src/admin/runtime-config.ts`. The same section carries `betaBonusCredits`
-(`beta_bonus_credits`); 0 ends the beta bonus without touching the free tier.
+`src/admin/runtime-config.ts`. The same section carries the beta bonus per
+store, "Android sign-in bonus" and "iOS sign-in bonus"
+(`betaBonusAndroidCredits` / `betaBonusIosCredits`, persisted as
+`beta_bonus_android_credits` / `beta_bonus_ios_credits`); 0 ends it for that
+store without touching the free tier. A store whose own key was never saved
+falls back to `beta_bonus_credits`, the one amount both stores shared before
+the split, and then to the env default.
 
 **Soft-launch spend pause.** The panel's *Soft launch* section sets
 `meteredPaused` + a `testerEmails` allowlist (also persisted; env seeds

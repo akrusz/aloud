@@ -1,8 +1,8 @@
 /**
  * Beta bonus (meditation-pal-bb4k): a one-time grant for a Google/Apple sign-in
- * whose verified token names a store beta client. grantBetaBonus runs against a
- * MemoryCreditsStore-backed Deps; the /auth/google route runs with the token
- * check stubbed, since the real one needs Google's JWKS.
+ * whose verified token names a store client, an amount per store. grantBetaBonus
+ * runs against a MemoryCreditsStore-backed Deps; the /auth/google route runs
+ * with the token check stubbed, since the real one needs Google's JWKS.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -19,18 +19,23 @@ import { createApp } from '../src/app.js';
 import type { AuthResponse } from '../src/contract.js';
 import { verifyGoogleIdToken } from '../src/auth/google.js';
 import { connectIdentity, deleteAccount, type VerifiedIdentity } from '../src/auth/identity.js';
-import { grantBetaBonus } from '../src/quota/beta-bonus.js';
+import { grantBetaBonus, signInStore } from '../src/quota/beta-bonus.js';
+import { applyRuntimeConfig } from '../src/admin/runtime-config.js';
 
+const STORE_CLIENTS = ['android-client', 'ios-client', 'app.aloud.meditation'];
 const WEB = ['web-client'];
 const ANDROID = ['web-client', 'android-client'];
 const IOS_APPLE = ['app.aloud.meditation'];
+const IOS_GOOGLE = ['ios-client'];
+/** Apple on Android is the web flow, so its token carries the Services ID. */
+const ANDROID_APPLE = ['app.aloud.meditation.web'];
 
 function deps(env: Record<string, string> = {}): Deps {
     return buildDeps(
         loadConfig({
             ANTHROPIC_API_KEY: 'sk-test',
             ALOUD_FREE_SIGNUP_CREDITS: '20',
-            ALOUD_BETA_BONUS_CLIENT_IDS: 'android-client, ios-client, app.aloud.meditation',
+            ALOUD_BETA_BONUS_CLIENT_IDS: STORE_CLIENTS.join(', '),
             ...env,
         })
     );
@@ -58,6 +63,20 @@ async function signIn(d: Deps, ident: VerifiedIdentity, clients: string[], linkT
     return { account, beta: await grantBetaBonus(d, account, ident, clients) };
 }
 
+describe('signInStore', () => {
+    it('reads iOS off a token addressed to the app, Android off one only presented by it', () => {
+        expect(signInStore(IOS_APPLE, STORE_CLIENTS)).toBe('ios');
+        expect(signInStore(IOS_GOOGLE, STORE_CLIENTS)).toBe('ios');
+        expect(signInStore(ANDROID, STORE_CLIENTS)).toBe('android');
+    });
+
+    it('names no store for the web, Apple on Android, or an empty list', () => {
+        expect(signInStore(WEB, STORE_CLIENTS)).toBeNull();
+        expect(signInStore(ANDROID_APPLE, STORE_CLIENTS)).toBeNull();
+        expect(signInStore(ANDROID, [])).toBeNull();
+    });
+});
+
 describe('grantBetaBonus', () => {
     it('grants once, on top of the connect grant, and never again', async () => {
         const d = deps();
@@ -82,6 +101,27 @@ describe('grantBetaBonus', () => {
     it('takes the iOS bundle id on an Apple token as a beta client', async () => {
         const d = deps();
         expect((await signIn(d, apple(), IOS_APPLE)).beta).toBe(10);
+    });
+
+    it("grants each store's own amount", async () => {
+        const d = deps();
+        await applyRuntimeConfig(d, { betaBonusAndroidCredits: 4, betaBonusIosCredits: 15 });
+        expect((await signIn(d, google(), ANDROID)).beta).toBe(4);
+        expect((await signIn(d, apple(), IOS_APPLE)).beta).toBe(15);
+        expect((await signIn(d, google({ sub: 'g-2', email: 'b@example.com' }), IOS_GOOGLE)).beta).toBe(15);
+    });
+
+    it('Android at 0 grants nothing there, burns no claim, and leaves iOS granting', async () => {
+        const d = deps();
+        await applyRuntimeConfig(d, { betaBonusAndroidCredits: 0 });
+        const android = await signIn(d, google(), ANDROID);
+        expect(android.beta).toBe(0);
+        expect(await d.ledger.balance(android.account.id)).toBe(20);
+
+        // The same account signing in on an iPhone still collects iOS's.
+        const ios = await signIn(d, apple(), IOS_APPLE, android.account.id);
+        expect(ios.account.id).toBe(android.account.id);
+        expect(ios.beta).toBe(10);
     });
 
     it('is off with no client listed, and off at 0 credits', async () => {
@@ -148,10 +188,12 @@ describe('grantBetaBonus', () => {
 
 describe('POST /cloud/v1/auth/google reports what the sign-in granted', () => {
     const verify = vi.mocked(verifyGoogleIdToken);
+    let d: Deps;
     let app: ReturnType<typeof createApp>;
 
     beforeEach(() => {
-        app = createApp(deps());
+        d = deps();
+        app = createApp(d);
     });
 
     async function signInWith(clients: string[]): Promise<AuthResponse> {
@@ -178,5 +220,10 @@ describe('POST /cloud/v1/auth/google reports what the sign-in granted', () => {
     it('the connect grant alone from the web, then the bonus when the beta signs in', async () => {
         expect((await signInWith(WEB)).granted).toEqual({ connect: 20, beta: 0 });
         expect((await signInWith(ANDROID)).granted).toEqual({ connect: 0, beta: 10 });
+    });
+
+    it('the connect grant alone from Android once its amount is 0', async () => {
+        await applyRuntimeConfig(d, { betaBonusAndroidCredits: 0 });
+        expect((await signInWith(ANDROID)).granted).toEqual({ connect: 20, beta: 0 });
     });
 });

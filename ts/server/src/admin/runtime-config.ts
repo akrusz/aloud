@@ -7,8 +7,9 @@
  *                          reads it per sign-in, so a mutation applies
  *                          immediately)
  *   - freeGrantBudget/hr → deps.grantBreaker (the live circuit-breaker budget)
- *   - betaBonusCredits   → deps.config.betaBonusCredits (quota/beta-bonus.ts
- *                          reads it per sign-in; 0 ends the programme)
+ *   - betaBonusAndroidCredits, betaBonusIosCredits → the same names on
+ *                          deps.config (quota/beta-bonus.ts reads them per
+ *                          sign-in; 0 ends the bonus for that store)
  *
  * Overrides persist in the store's settings KV so a redeploy won't snap the knob
  * back to the env default. ALOUD_FREE_SIGNUP_CREDITS and
@@ -21,7 +22,11 @@ import { USD_PER_CREDIT, PACK_MARKUP } from '../pricing/meter.js';
 
 const KEY_SIGNUP = 'free_signup_credits';
 const KEY_BUDGET = 'free_grant_budget_per_hour';
-const KEY_BETA_BONUS = 'beta_bonus_credits';
+const KEY_BETA_BONUS_ANDROID = 'beta_bonus_android_credits';
+const KEY_BETA_BONUS_IOS = 'beta_bonus_ios_credits';
+/** The one amount both stores shared before each had its own: a store whose
+ *  own key was never saved still grants this. */
+const KEY_BETA_BONUS_SHARED = 'beta_bonus_credits';
 const KEY_PAUSED = 'metered_paused';
 const KEY_TESTERS = 'tester_emails';
 
@@ -29,7 +34,8 @@ const KEY_TESTERS = 'tester_emails';
 export interface EffectiveConfig {
     freeSignupCredits: number;
     freeGrantBudgetPerHour: number;
-    betaBonusCredits: number;
+    betaBonusAndroidCredits: number;
+    betaBonusIosCredits: number;
     /** Soft-launch spend pause + the emails exempt from it. */
     meteredPaused: boolean;
     testerEmails: string[];
@@ -42,7 +48,8 @@ export interface EffectiveConfig {
 export interface ConfigPatch {
     freeSignupCredits?: number;
     freeGrantBudgetPerHour?: number;
-    betaBonusCredits?: number;
+    betaBonusAndroidCredits?: number;
+    betaBonusIosCredits?: number;
     meteredPaused?: boolean;
     testerEmails?: string[];
 }
@@ -53,7 +60,8 @@ export function effectiveConfig(deps: Deps): EffectiveConfig {
     return {
         freeSignupCredits: deps.config.freeSignupCredits,
         freeGrantBudgetPerHour: deps.grantBreaker.budget,
-        betaBonusCredits: deps.config.betaBonusCredits,
+        betaBonusAndroidCredits: deps.config.betaBonusAndroidCredits,
+        betaBonusIosCredits: deps.config.betaBonusIosCredits,
         meteredPaused: deps.config.meteredPaused,
         testerEmails: deps.config.testerEmails,
         usdPerCredit: USD_PER_CREDIT,
@@ -120,9 +128,13 @@ export async function applyRuntimeConfig(deps: Deps, patch: ConfigPatch): Promis
         deps.config.freeGrantBudgetPerHour = patch.freeGrantBudgetPerHour;
         await deps.store.setSetting(KEY_BUDGET, String(patch.freeGrantBudgetPerHour));
     }
-    if (patch.betaBonusCredits !== undefined) {
-        deps.config.betaBonusCredits = patch.betaBonusCredits;
-        await deps.store.setSetting(KEY_BETA_BONUS, String(patch.betaBonusCredits));
+    if (patch.betaBonusAndroidCredits !== undefined) {
+        deps.config.betaBonusAndroidCredits = patch.betaBonusAndroidCredits;
+        await deps.store.setSetting(KEY_BETA_BONUS_ANDROID, String(patch.betaBonusAndroidCredits));
+    }
+    if (patch.betaBonusIosCredits !== undefined) {
+        deps.config.betaBonusIosCredits = patch.betaBonusIosCredits;
+        await deps.store.setSetting(KEY_BETA_BONUS_IOS, String(patch.betaBonusIosCredits));
     }
     if (patch.meteredPaused !== undefined) {
         deps.config.meteredPaused = patch.meteredPaused;
@@ -152,10 +164,15 @@ export async function loadRuntimeOverrides(deps: Deps): Promise<void> {
             deps.config.freeGrantBudgetPerHour = n;
         }
     }
-    const betaBonus = await deps.store.getSetting(KEY_BETA_BONUS);
-    if (betaBonus !== undefined) {
-        const n = Number(betaBonus);
-        if (Number.isFinite(n) && n >= 0) deps.config.betaBonusCredits = n;
+    const sharedBonus = await deps.store.getSetting(KEY_BETA_BONUS_SHARED);
+    for (const [key, field] of [
+        [KEY_BETA_BONUS_ANDROID, 'betaBonusAndroidCredits'],
+        [KEY_BETA_BONUS_IOS, 'betaBonusIosCredits'],
+    ] as const) {
+        const bonus = (await deps.store.getSetting(key)) ?? sharedBonus;
+        if (bonus === undefined) continue;
+        const n = Number(bonus);
+        if (Number.isFinite(n) && n >= 0) deps.config[field] = n;
     }
     const paused = await deps.store.getSetting(KEY_PAUSED);
     if (paused !== undefined) deps.config.meteredPaused = paused === '1';
