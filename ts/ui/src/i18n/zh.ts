@@ -70,6 +70,7 @@ export const ZH: Record<string, string> = {
     "Back": "返回",
     "Back to setup": "返回设置页",
     "Back up to Google": "备份到 Google",
+    "Back up to iCloud": "备份到 iCloud",
     "Balance: {amount}": "余额：{amount}",
     "a Google account": "Google 账户",
     "a Google or Apple account": "Google 或 Apple 账户",

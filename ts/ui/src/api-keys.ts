@@ -2,9 +2,8 @@
  * BYOK API key storage.
  *
  * Keys live in their own slots of the platform KV (createKv: localStorage on
- * web and desktop, native Preferences on mobile), apart from session setup, so
- * the backend can change (secure storage on mobile, say) without touching
- * setup persistence.
+ * web and desktop, Preferences on Android, the Keychain on iOS), apart from
+ * session setup.
  *
  * Call getApiKey(provider) lazily, just before constructing an LLM provider, and
  * never put keys in any object that gets serialized into setup/state.

@@ -34,7 +34,7 @@ and is a no-op on web/desktop, so these changes never touch the other builds:
 
 | Concern | Native (Capacitor) | Web / desktop | File |
 |---|---|---|---|
-| Storage | `CapacitorKv` (@capacitor/preferences - durable UserDefaults / SharedPreferences); Android's backup carries it only when turned on ([Device backup](#device-backup)) | `LocalStorageKv` | `adapters/kv.ts`, `adapters/capacitor-kv.ts` |
+| Storage | Android: `CapacitorKv` (@capacitor/preferences, SharedPreferences). iOS: the app's own `DeviceStore` plugin (`DeviceStorePlugin.swift`): the Keychain for the sign-in and own keys, files for the rest. Either backup carries sessions and settings only when turned on ([Device backup](#device-backup)) | `LocalStorageKv` | `adapters/kv.ts`, `adapters/capacitor-kv.ts`, `adapters/ios-kv.ts` |
 | STT | `CapacitorSttEngine` (SFSpeechRecognizer / Android SpeechRecognizer): noting's default; the facilitated modes default to aloud cloud and list it last (`sttSettingKey`, [mobile-device-validation.md](mobile-device-validation.md)). An Android phone with no recognition service is offered none, so noting falls to aloud cloud and its setup says why (`probeNativeStt`, at boot) | web-speech / server-whisper / aloud cloud | `adapters/stt-picker.ts`, `adapters/capacitor-stt.ts` |
 | The mic permission | Android: before the first system prompt, a card says where speech goes for the session's recognizer, and dismissing it asks nothing (`discloseMicUse`, from `ensureMicPermission`'s `beforeAsk`). Both apps: a denied mic says to allow it in the phone's settings, with "Open phone settings" (the app's own `AppSettings` plugin, `AppSettingsPlugin.java` / `.swift`: Android's App info page, iOS's page in Settings), since Android never asks again after a second refusal | the browser's own prompt; a denied mic says to allow it for the site | `mic-disclosure.ts`, `mic-permission.ts`, `mic-check.ts` (`micDeniedRoute`), `open-app-settings.ts` |
 | Keep-awake | `@capacitor-community/keep-awake` | web Wake Lock API | `wakelock.ts` |
@@ -50,8 +50,9 @@ and is a no-op on web/desktop, so these changes never touch the other builds:
 | Copy about other platforms | left out, since a store reviewer can reach it: the setup guide's macOS voices (an iPad's web view says MacIntel, so `isMacPlatform` answers no in the apps) and its Windows line (`voiceChoicesHtml`), the browser engine's hint under Advanced (`ttsEngineHintHtml`), and the Claude subscription and Ollama in the LLM "?" panel (`llmInfoPanelHtml`); pinned by `tests/phone-desktop-passages.test.ts` | all of it | `views/settings.ts`, `tour/settings-tour.ts` |
 | Store age signal | the app's own `AgeSignals` plugin (`AgeSignalsPlugin.java` / `.swift`): Play Age Signals / Apple's Declared Age Range, read at boot; under 13, or a parent's approval pending or declined, is a blocking screen ([age-tier.md](age-tier.md)) | nothing is asked: always adult | `age-tier.ts` |
 
-The plugins local to the app (Android's `ScreenDim`, iOS's `AudioRoute`, both
-apps' `FileExport`, `OutputVolume`, `AppSettings` and `AgeSignals`)
+The plugins local to the app (Android's `ScreenDim`, iOS's `AudioRoute` and
+`DeviceStore`, both apps' `FileExport`, `OutputVolume`, `AppSettings` and
+`AgeSignals`)
 aren't found through npm, so each is registered by hand: Android in
 `MainActivity.onCreate`, before `super.onCreate`; iOS in
 `MainViewController.capacitorDidLoad`. That subclass
@@ -273,6 +274,19 @@ The `<application>` element names a backup agent, `.DeviceBackupAgent` with
 
 ### Device backup
 
+Off by default in both apps, and every existing install counts as off: a
+backup or a transfer to a new phone carries nothing of ours. On
+(`AppSettings.deviceBackup`, Settings → Session History, "Back up to Google"
+or "Back up to iCloud", read natively and missing meaning off), it carries the
+settings, the model picker's shortlist state, the tips already seen and the
+sessions. Never the token, own keys, the age tier (`ageTier`,
+`storeVerifyNoticeShown`: the store's answer for this phone's account),
+`session:active`, the first-session follow-up card or the WebView's own
+storage (the ElevenLabs key among it). The two lists are one:
+`tests/device-backup.test.ts` holds `CARRIED` in `ios-kv.ts` to the Java one.
+
+#### Android
+
 Left alone, Android copies every app file to the person's Google backup and
 to a new phone in a device-to-device transfer. The Preferences file holds the
 cloud token (`server:token`), own API keys (`apikey:*`) and every saved
@@ -285,15 +299,9 @@ alike (`meditation-pal-0j8r`):
   backup and keeps the one it already holds (`checkFullBackupSize` in AOSP's
   `BackupTransport`), which for a phone updated from a build before the agent
   is every file the app had.
-- **On** (`AppSettings.deviceBackup`, Settings → Session History, shown in
-  the Android app only; the agent reads it straight from the stored settings,
-  missing meaning off): an allowlist, `CARRIED` plus the sessions
-  `session:index` lists, as gzipped JSON. That is the settings, the model
-  picker's shortlist state, the tips already seen, and the sessions. Never the
-  token, own keys, the age tier (`ageTier`, `storeVerifyNoticeShown`: the
-  store's answer for this phone's account), `session:active`, the
-  first-session follow-up card, the WebView's own storage (the ElevenLabs key
-  among it) or any other file.
+- **On** (the agent reads the setting straight from the stored settings): an
+  allowlist, `CARRIED` plus the sessions `session:index` lists, as gzipped
+  JSON, and no other file.
 - **Restore** takes only the agent's file and reads past every other one, so
   a backup from before the agent restores nothing. What is already on the
   phone wins; the session index becomes the union of both.
@@ -301,8 +309,6 @@ alike (`meditation-pal-0j8r`):
   phone idle, on Wi-Fi: about nightly), which replaces the last one. An
   uninstalled app isn't backed up again, so its last backup stays until
   Google expires it or the person deletes it in their Google account.
-- iOS has none of this yet: Preferences is UserDefaults there, which iCloud
-  backup and a new-iPhone transfer include, and the setting isn't shown.
 
 `tests/device-backup.test.ts` pins the agent's key names to the TS source;
 `DeviceBackupAgentTest.java` covers the allowlist and the merge
@@ -333,6 +339,98 @@ no own keys. For a device transfer, the same with
 `adb shell settings put secure backup_enable_d2d_test_mode 1` and
 `adb shell bmgr init` on it (Android's `test_d2d.sh`). `adb logcat -s
 DeviceBackup PFTBT BackupManagerService` shows what ran.
+
+#### iOS
+
+Preferences is UserDefaults on iOS, one plist in `Library/Preferences` that
+iCloud Backup, a computer backup and a new-iPhone transfer all carry whole,
+with no way to leave a key out. So the iOS app stores through its own
+`DeviceStore` plugin (`DeviceStorePlugin.swift`, `adapters/ios-kv.ts`), which
+puts each key in one of three places (`areaFor`):
+
+- **secret**, the token and `apikey:*`: Keychain generic passwords, service
+  `app.aloud.meditation.store`, accessibility
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (after first unlock, the
+  class the app's files have by default, so a request finishing just after the
+  screen locks still has its token). Apple: such items "do not
+  migrate to a new device" and are "not present" after restoring a backup of
+  another device; a backup holds them wrapped with the phone's hardware UID
+  key, "rendering it useless if it's restored to a different device" (Apple
+  Platform Security, "Keychain data protection").
+- **backup**, `CARRIED` and the `session:*` entries: one file per key in
+  `Library/Application Support/aloud-backup`, `isExcludedFromBackup` while the
+  switch is off.
+- **device**, everything else, a key added later included: files in
+  `Library/Application Support/aloud-device`, always excluded.
+
+`Library/WebKit`, where WKWebView keeps localStorage and IndexedDB
+(`WebsiteData/Default/<origin hash>/…/LocalStorage/localstorage.sqlite3`),
+carried no flag and went into every backup; it is excluded too, created by the
+plugin if WebKit hasn't yet so the page's first write is already covered.
+
+The flags sit on the directories, never the files: an atomic write replaces
+the file, and Apple warns that common file operations reset the flag, so a
+per-file flag would quietly fall off. The directories are siblings, since an
+excluded directory takes everything under it. `DeviceStore.open` sets them
+again at every launch, and `setBackedUp` flips the backup directory when
+`ios-kv.ts` sees `app:settings` written (and once as it opens). A new backup
+directory starts excluded; a restored one keeps the flag it came back with
+until the restored settings say otherwise.
+
+Keychain items outlive the app: an uninstall leaves them (seen on the
+Simulator), and a backup restored to the same iPhone brings back even a
+this-device-only item. So when `open` finds no `aloud-device` directory (a
+fresh install, or any restore, since that directory never goes into a
+backup), it deletes every item of the service first. Signed out after an
+uninstall or a restore, on or off, as on Android.
+
+**The move.** Builds before `DeviceStore` kept everything in UserDefaults,
+and TestFlight installs still do. `migrateFromPreferences` runs before the
+store's first answer, one key at a time: copy to its area, read it back,
+then remove the UserDefaults entry. A value already in its area wins
+(only a write since the copy can have put it there), so a kill at any point
+leaves each key either still in UserDefaults or moved, and the next launch
+finishes. A key whose copy fails stays in UserDefaults and is read from
+there until written or deleted (`left` in `IosKv`). 300 sessions add about
+half a second to the first launch of a debug build.
+
+**What is not proven.** Apple calls `isExcludedFromBackup` "guidance", "not a
+mechanism to guarantee those items never appear in a backup or on a restored
+device", and documents nothing about it for a device-to-device transfer
+(Quick Start). iCloud Backup and computer backups are what it is for. The
+Keychain half holds by Apple's own guarantee; the files rest on the flag. If
+a transfer ever turned out to ignore it, sealing the files with a
+this-device-only Keychain key would close that.
+
+**On the Simulator** (no backup runs there): the flags as iOS reads them,
+with a few lines of Swift built for the simulator SDK and run inside it,
+since macOS answers the same question about the same path differently:
+
+```bash
+cat > /tmp/flags.swift <<'SWIFT'
+import Foundation
+for p in CommandLine.arguments.dropFirst() {
+    let v = try? URL(fileURLWithPath: p).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+    print(v.map { "\($0)" } ?? "unreadable", p)
+}
+SWIFT
+xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator /tmp/flags.swift -o /tmp/flags
+C=$(xcrun simctl get_app_container booted app.aloud.meditation data)
+xcrun simctl spawn booted /tmp/flags "$C/Library/Application Support/aloud-backup" \
+  "$C/Library/Application Support/aloud-device" "$C/Library/WebKit"
+```
+
+On disk the flag is the xattr `com.apple.metadata:com_apple_backup_excludeItem`
+(`xattr -l`). The Keychain is
+`~/Library/Developer/CoreSimulator/Devices/<udid>/data/Library/Keychains/keychain-2-debug.db`,
+whose `genp.acct` and `svce` hold the SHA-1 of the account and service and
+`pdmn` the class (`cku` is AfterFirstUnlockThisDeviceOnly). A pre-change
+install's UserDefaults can be seeded with `xcrun simctl spawn booted defaults
+import "$C/Library/Preferences/app.aloud.meditation" seed.plist` while the app
+is stopped. A fake token is read back after the move and then cleared by the
+app when aloud cloud rejects it, which is the app, not the store. What only an
+iPhone can show is in
+[store-submission-checklist.md](store-submission-checklist.md) section 2.
 
 ### Native sign-in (Google + Apple)
 

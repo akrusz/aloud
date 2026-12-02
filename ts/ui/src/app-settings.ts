@@ -87,11 +87,12 @@ export interface AppSettings {
      *  recoverable transcript (the detailed summary is generated only on a clean
      *  end). When off, the end-session dialog still offers a one-tap save. */
     saveSessionLogs: boolean;
-    /** Android app only: let Android's backup (Google's cloud backup and a
+    /** The phone apps only: let the phone's backup (Google's or iCloud, and a
      *  transfer to a new phone) carry saved sessions and settings, never the
-     *  sign-in or own keys. Off by default. Read natively, straight out of the
-     *  stored settings, by DeviceBackupAgent.java, which takes a missing field
-     *  as off: a default changed here would not reach it. */
+     *  sign-in or own keys. Off by default. Read straight out of the stored
+     *  settings by DeviceBackupAgent.java on Android and by ios-kv.ts on iOS,
+     *  both taking a missing field as off: a default changed here would not
+     *  reach them. */
     deviceBackup: boolean;
     /** When continuing a saved session, seed the model's context from the stored
      *  recap + last few exchanges instead of replaying the whole transcript, so

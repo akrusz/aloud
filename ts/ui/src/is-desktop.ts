@@ -47,7 +47,7 @@ function capacitorGlobal(): CapacitorGlobal | undefined {
 /**
  * Mobile analog of {@link isTauri}: true only in the packaged iOS/Android app.
  * Swaps in mobile-specific adapters at boot without an async probe: durable
- * Preferences storage (state.ts), the native keep-awake plugin (wakelock.ts),
+ * native storage (createKv), the native keep-awake plugin (wakelock.ts),
  * in-app-browser links (external-links.ts), and hiding the web OAuth buttons
  * whose GIS/Apple JS can't run from the `capacitor://` origin (sign-in-modal.ts).
  */

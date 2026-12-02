@@ -3,7 +3,7 @@
  * same persisted data. Desktop (Tauri) persists sessions to disk via the
  * embedded shell (BackendSessionStore -> <app-data>/sessions/*.json); elsewhere
  * they are stored in the shared KV, which picks its backend per platform (createKv:
- * Capacitor Preferences on native mobile, localStorage on web).
+ * native storage in the phone apps, localStorage on web).
  */
 
 import { SessionStore, type SessionStoreApi } from '../../src/platform/index.js';

@@ -1,5 +1,5 @@
 /**
- * Async key-value storage. Impls: Capacitor Preferences on mobile, localStorage
+ * Async key-value storage. Impls: native storage in the phone apps, localStorage
  * or IndexedDB on web, fs on Node. Async even for sync backends so callers
  * never branch on platform.
  *

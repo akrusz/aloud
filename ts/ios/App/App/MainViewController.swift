@@ -5,6 +5,7 @@ import Capacitor
 /// plugins that live in this app rather than in a package.
 class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(DeviceStorePlugin())
         bridge?.registerPluginInstance(FileExportPlugin())
         bridge?.registerPluginInstance(AudioRoutePlugin())
         bridge?.registerPluginInstance(OutputVolumePlugin())

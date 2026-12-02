@@ -129,6 +129,35 @@ these are exposure rather than known blocks):
       [manual-smoke.md](manual-smoke.md)). A few external testers have run
       sessions; nobody has walked that section on one, and the dev has no
       iPhone.
+- [ ] **Device backup on an iPhone** (`meditation-pal-0j8r`): the iOS app now
+      keeps the sign-in and own keys in the Keychain (this device only) and
+      the rest in files kept out of backups unless Settings → Session History
+      → "Back up to iCloud" is on ([mobile.md](mobile.md#ios)). The Simulator
+      showed the move, the flags and a kill mid-move; it can't run a backup.
+      On an iPhone whose contents can be erased, in this order:
+      1. **The update.** With a TestFlight build from before this change
+         installed, signed in, with an own key, a changed setting (中文
+         shows at a glance) and two saved sessions, install the new build
+         over it: still signed in, the key still under Settings, the setting
+         kept, both sessions in History.
+      2. **Off (the default), iCloud.** Settings → [your name] → iCloud →
+         iCloud Backup → Back Up Now. Then Settings → General → Transfer or
+         Reset iPhone → Erase All Content and Settings, and restore from that
+         backup: aloud opens signed out, no own key, no history, default
+         settings. (Optionally first: Settings → [your name] → iCloud →
+         Manage Account Storage → Backups → this iPhone, where aloud's
+         share should be next to nothing.)
+      3. **On, iCloud.** Turn the switch on, save a session, Back Up Now,
+         erase and restore again: history and settings are back, still
+         signed out, no own key.
+      4. **A computer backup.** Finder → the iPhone → "Back up all of the
+         data on your iPhone to this Mac", "Encrypt local backup" ticked,
+         Back Up Now, then Restore Backup: the same results as 2 and 3 for
+         the switch's position.
+      5. **A new iPhone**, if one is to hand: Quick Start from this one. Off,
+         nothing of aloud's should arrive but the app; on, history and
+         settings. This is the one Apple documents least: a transfer that
+         brings history with the switch off is a finding.
 - [ ] **An iPad or two among the testers.** The build declares iPad
       (`TARGETED_DEVICE_FAMILY = "1,2"`); the simulator showed the desktop
       layout fine at rest. Landscape, resizing and audio are unchecked.

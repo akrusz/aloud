@@ -2307,14 +2307,14 @@ function renderSessionLogsSection(s: AppSettings): string {
           </div>
         </div>
         ${
-            // DeviceBackupAgent.java is the Android app's alone; iOS backs up
-            // UserDefaults on its own terms (meditation-pal-0j8r).
-            capacitorPlatform() === 'android'
+            // Only the apps have a backup to keep sessions out of
+            // (DeviceBackupAgent.java, ios-kv.ts).
+            capacitorPlatform() !== 'web'
                 ? `<div class="form-row">
           <div class="form-group">
               <label class="checkbox-label">
                   <input type="checkbox" id="s-device-backup"${s.deviceBackup ? ' checked' : ''}>
-                  <span>${t('Back up to Google')}</span>
+                  <span>${capacitorPlatform() === 'ios' ? t('Back up to iCloud') : t('Back up to Google')}</span>
               </label>
               <span class="form-hint">${t('Saved sessions and settings, so a new phone gets them. Off (default): they stay on this phone.')}</span>
           </div>

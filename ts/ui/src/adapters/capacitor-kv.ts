@@ -1,6 +1,8 @@
 /**
  * Capacitor Preferences adapter for KvStorage - durable native key-value storage
- * on mobile (iOS UserDefaults / Android SharedPreferences).
+ * in the Android app (SharedPreferences). The iOS app kept everything here too
+ * until ios-kv.ts, which moves it out on first launch: on iOS this is
+ * UserDefaults, which every backup carries.
  *
  * Not localStorage: a WKWebView's localStorage lives in the WebKit data store,
  * which iOS may evict under storage pressure and a "clear website data" sweep

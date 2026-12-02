@@ -3,13 +3,18 @@
  * backup may carry and the setting that turns it on. Nothing would fail if the
  * TS side renamed one: the agent would quietly leave it out, or read backup as
  * off. Pins the names to the TS source, and keeps the secrets off the list.
+ * The iOS store (ios-kv.ts) keeps its own copy of the list and the names it
+ * routes by, held to the same.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { DEFAULT_APP_SETTINGS } from '../ui/src/app-settings.js';
+import { CARRIED as IOS_CARRIED, areaFor } from '../ui/src/adapters/ios-kv.js';
+
+vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }));
 
 const here = dirname(fileURLToPath(import.meta.url));
 const agent = readFileSync(
@@ -66,5 +71,37 @@ describe('DeviceBackupAgent.java', () => {
             expect(key).not.toMatch(/^(server:|apikey:|session:)/);
             expect(['ageTier', 'storeVerifyNoticeShown']).not.toContain(key);
         }
+    });
+});
+
+describe('ios-kv.ts', () => {
+    const iosKv = readFileSync(join(here, '../ui/src/adapters/ios-kv.ts'), 'utf8');
+    const ui = uiSource().replace(iosKv, '');
+
+    it('backs up the same entries as Android', () => {
+        expect([...IOS_CARRIED].sort()).toEqual(carried().sort());
+    });
+
+    it('routes by the names the app stores under', () => {
+        const store = readFileSync(join(here, '../src/platform/session-store.ts'), 'utf8');
+        for (const [name, owner] of [
+            ['SETTINGS_KEY', `const KEY = '%';`],
+            ['TOKEN_KEY', `const TOKEN_KEY = '%';`],
+            ['API_KEY_PREFIX', `const KEY_PREFIX = '%';`],
+            ['ACTIVE_SESSION_KEY', `const ACTIVE_SESSION_KEY = '%';`],
+            ['PREFIX', `const PREFIX = '%';`],
+        ] as const) {
+            const value = iosKv.match(new RegExp(`const ${name} = '([^']+)';`))?.[1];
+            expect(value, name).toBeTruthy();
+            expect(ui, name).toContain(owner.replace('%', value!));
+        }
+        const sessions = iosKv.match(/const SESSION_PREFIX = '([^']+)';/)?.[1];
+        expect(store).toContain(`const KEY_PREFIX = '${sessions}';`);
+    });
+
+    it('keeps the sign-in and own keys in the Keychain, and the age tier and live-session pointer out of backups', () => {
+        expect(areaFor('server:token')).toBe('secret');
+        expect(areaFor('apikey:anthropic')).toBe('secret');
+        for (const key of ['ageTier', 'storeVerifyNoticeShown', 'session:active']) expect(areaFor(key)).toBe('device');
     });
 });

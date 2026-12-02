@@ -6,8 +6,8 @@
  * Google client id falls back to /cloud/v1/auth/dev (local-only) so the loop
  * runs end-to-end locally.
  *
- * Cached in a KvStorage slot picked per platform (createKv): native Preferences
- * on mobile, localStorage everywhere else. Same pattern as api-keys.ts. Not a
+ * Cached in a KvStorage slot picked per platform (createKv): the Keychain on
+ * iOS, Preferences on Android, localStorage everywhere else. Same pattern as api-keys.ts. Not a
  * BYOK secret, but treating it like one keeps it out of serialized setup/state.
  */
 
