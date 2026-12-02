@@ -1,7 +1,8 @@
 /**
  * Stirring the embers. A pointer moving through them drags them along and
  * curls the ones to either side of its path, the way a stick stirs water; a
- * hard shake of a phone throws them about like snow in a globe. They coast to
+ * phone moves them as if they floated in a cup of water, drifting to the low
+ * side when it is tilted and lagging behind when it is moved. They coast to
  * rest where they were pushed and rise on from there; the next flight starts on
  * the ember's own path again.
  *
@@ -40,17 +41,26 @@ export const STIR_MAX_OFFSET = 240;
 /** A finger dragged across the screen stirs too, not only a mouse. */
 export const STIR_BY_TOUCH = true;
 
-/** A shake: linear acceleration (m/s², gravity removed) past which a jolt
- *  counts, how many back-and-forth reversals it takes within the window, and
- *  how long after the last jolt it keeps pushing. Walking peaks well under the
- *  threshold, and setting the phone down is one jolt and at most a bounce. */
-export const SHAKE_THRESHOLD = 14;
-export const SHAKE_REVERSALS = 2;
-export const SHAKE_WINDOW_MS = 900;
-export const SHAKE_HOLD_MS = 350;
-/** How hard a shake throws them: px/s of ember speed per m/s the phone gains.
- *  They move against the phone, like snow in a globe. */
-export const SHAKE_GAIN = 250;
+// A phone moves them as if they floated in a cup of water: only the pull's
+// change from the pose it is held in pushes, smoothed, and past a dead zone, so
+// a tilt held still stops pushing and they stay where they drifted. The dead
+// zone is set so a phone in a still hand moves nothing at all, with a 1.5x
+// margin (the resting-hand test in embers-stir.test.ts); a tilt of about 6
+// degrees or more gets through.
+
+/** How long a new pose takes to become the held one, s: longer lets a held
+ *  tilt push for longer. */
+export const SLOSH_SETTLE_S = 1;
+/** Smoothing before the dead zone, s: longer takes off more hand tremor
+ *  (8-12 Hz) but dulls a quick jolt. */
+export const SLOSH_SMOOTH_S = 0.08;
+/** Change in the pull (m/s²) under which nothing moves: higher keeps a still
+ *  hand still, lower lets smaller tilts through. */
+export const SLOSH_DEAD_ZONE = 0.7;
+/** Px/s of ember speed per m/s of change in the pull: how far a tilt carries
+ *  them. A 10 degree tilt takes them about 20 px, a 20 degree one about 105,
+ *  and a hard shake as far as the caps above allow. */
+export const SLOSH_GAIN = 255;
 
 /** Below this an ember has stopped (px/s). */
 const REST_SPEED = 4;
@@ -64,7 +74,7 @@ const MAX_STEP = 0.05;
 /** Shortest wait before looking at resting embers again, ms. */
 const MIN_RESET_WAIT_MS = 50;
 
-/** One ember's displacement from its path, and its share of a shake. */
+/** One ember's displacement from its path, and its share of the phone's push. */
 export interface StirBody {
     x: number;
     y: number;
@@ -72,8 +82,8 @@ export interface StirBody {
     vy: number;
     /** Rad/s its velocity is turning: the curl of a stir. */
     spin: number;
-    /** Its own scale and angle on a shake's push, so the embers scatter rather
-     *  than move as one sheet. */
+    /** Its own scale and angle on the phone's push, so the embers scatter
+     *  rather than move as one sheet. */
     weight: number;
     turn: number;
 }
@@ -144,8 +154,8 @@ export function stirBody(b: StirBody, px: number, py: number, s: Stroke): boolea
     return true;
 }
 
-/** Give one ember its share of a shake's push (screen px/s). */
-export function shakeBody(b: StirBody, dvx: number, dvy: number): void {
+/** Give one ember its share of the phone's push (screen px/s). */
+export function sloshBody(b: StirBody, dvx: number, dvy: number): void {
     const c = Math.cos(b.turn);
     const s = Math.sin(b.turn);
     b.vx += (dvx * c - dvy * s) * b.weight;
@@ -153,8 +163,8 @@ export function shakeBody(b: StirBody, dvx: number, dvy: number): void {
 }
 
 /** Advance one ember by `dt` s: curl and drag. Returns false once it has
- *  stopped, its offset kept and its motion zeroed; `pushed` (stirred or shaken
- *  this frame) keeps it going. */
+ *  stopped, its offset kept and its motion zeroed; `pushed` (stirred or moved
+ *  by the phone this frame) keeps it going. */
 export function stepBody(b: StirBody, dt: number, pushed = false): boolean {
     const turn = b.spin * dt;
     if (turn !== 0) {
@@ -242,41 +252,37 @@ export function emberCenter(shape: EmberShape, progress: number, w: number, h: n
     return [shape.left * w + shape.size / 2 + dx, h + 10 - shape.size / 2 + dy];
 }
 
-export interface ShakeGate {
-    /** Feed one motion sample (ms, m/s² with gravity removed); returns whether
-     *  a shake is under way. */
-    feed(t: number, x: number, y: number, z: number): boolean;
+export interface Slosh {
+    /** Feed one motion reading (m/s², device frame, x and y), `dt` s after the
+     *  last. Returns how far it has moved off the held pose, smoothed and past
+     *  the dead zone; the embers are pushed the opposite way. The first
+     *  reading only sets the pose. */
+    feed(dt: number, x: number, y: number): [number, number];
 }
 
-export function createShakeGate(): ShakeGate {
-    let peak: { x: number; y: number; z: number; t: number } | null = null;
-    let reversals: number[] = [];
-    let openUntil = -Infinity;
+export function createSlosh(): Slosh {
+    let pose: [number, number] | null = null;
+    let sx = 0;
+    let sy = 0;
     return {
-        feed(t, x, y, z) {
-            if (peak && t - peak.t > SHAKE_WINDOW_MS) {
-                peak = null;
-                reversals = [];
+        feed(dt, x, y) {
+            if (!pose) {
+                pose = [x, y];
+                return [0, 0];
             }
-            if (Math.hypot(x, y, z) >= SHAKE_THRESHOLD) {
-                if (peak && peak.x * x + peak.y * y + peak.z * z < 0) reversals.push(t);
-                peak = { x, y, z, t };
-                reversals = reversals.filter((r) => t - r <= SHAKE_WINDOW_MS);
-                if (reversals.length >= SHAKE_REVERSALS) openUntil = t + SHAKE_HOLD_MS;
-            }
-            return t <= openUntil;
+            const dx = x - pose[0];
+            const dy = y - pose[1];
+            const a = 1 - Math.exp(-dt / SLOSH_SETTLE_S);
+            pose[0] += dx * a;
+            pose[1] += dy * a;
+            const b = 1 - Math.exp(-dt / SLOSH_SMOOTH_S);
+            sx += (dx - sx) * b;
+            sy += (dy - sy) * b;
+            const m = Math.hypot(sx, sy);
+            if (m <= SLOSH_DEAD_ZONE) return [0, 0];
+            const k = (m - SLOSH_DEAD_ZONE) / m;
+            return [sx * k, sy * k];
         },
-    };
-}
-
-/** For a device that reports only acceleration with gravity: a low-pass
- *  estimate of gravity, taken off each sample. */
-export function createGravityFilter(): (x: number, y: number, z: number) => [number, number, number] {
-    let g: [number, number, number] | null = null;
-    return (x, y, z) => {
-        if (!g) g = [x, y, z];
-        else g = [g[0] * 0.8 + x * 0.2, g[1] * 0.8 + y * 0.2, g[2] * 0.8 + z * 0.2];
-        return [x - g[0], y - g[1], z - g[2]];
     };
 }
 
@@ -308,11 +314,10 @@ let viewW = 0;
 let viewH = 0;
 let pointer: { x: number; y: number; t: number; vx: number; vy: number; id: number } | null = null;
 let stroke: Stroke | null = null;
-let shakeVx = 0;
-let shakeVy = 0;
+let sloshVx = 0;
+let sloshVy = 0;
 let lastMotion = 0;
-let gate = createShakeGate();
-let removeGravity = createGravityFilter();
+let slosh = createSlosh();
 /** Repeating embers off their own path, moving or at rest. */
 const displaced = new Set<HTMLElement>();
 let resetTimer: ReturnType<typeof setTimeout> | null = null;
@@ -350,10 +355,9 @@ export function stopStirring(): void {
     window.removeEventListener('devicemotion', onMotion);
     pointer = null;
     stroke = null;
-    shakeVx = shakeVy = 0;
+    sloshVx = sloshVy = 0;
     lastMotion = 0;
-    gate = createShakeGate();
-    removeGravity = createGravityFilter();
+    slosh = createSlosh();
 }
 
 function measure(): void {
@@ -408,22 +412,22 @@ function screenAngle(): number {
 }
 
 function onMotion(e: DeviceMotionEvent): void {
-    let x: number, y: number, z: number;
-    const a = e.acceleration;
-    if (a && a.x !== null && a.y !== null && a.z !== null) {
-        [x, y, z] = [a.x, a.y, a.z];
-    } else {
-        const g = e.accelerationIncludingGravity;
-        if (!g || g.x === null || g.y === null || g.z === null) return;
-        [x, y, z] = removeGravity(g.x, g.y, g.z);
-    }
+    // By the spec, and on Android, a phone lying still face up reads z = +9.8:
+    // the reading is the phone's acceleration less gravity, so what floats
+    // inside it feels the opposite. iOS Safari has historically reported this
+    // with the opposite sign, so check it on an iPhone once iOS gets motion
+    // (meditation-pal-5v4q). Without gravity, only moves are felt, not tilt.
+    const g = e.accelerationIncludingGravity;
+    const r = g && g.x !== null && g.y !== null ? g : e.acceleration;
+    if (!r || r.x === null || r.y === null) return;
     const t = e.timeStamp;
     const dt = lastMotion ? clamp((t - lastMotion) / 1000, 0, 0.1) : 0;
     lastMotion = t;
-    if (!gate.feed(t, x, y, z) || dt === 0) return;
-    const [sx, sy] = deviceToScreen(x, y, screenAngle());
-    shakeVx -= sx * SHAKE_GAIN * dt;
-    shakeVy -= sy * SHAKE_GAIN * dt;
+    const [px, py] = slosh.feed(dt, r.x, r.y);
+    if ((px === 0 && py === 0) || dt === 0) return;
+    const [sx, sy] = deviceToScreen(px, py, screenAngle());
+    sloshVx -= sx * SLOSH_GAIN * dt;
+    sloshVy -= sy * SLOSH_GAIN * dt;
     wake();
 }
 
@@ -440,17 +444,17 @@ function frame(now: number): void {
     lastFrame = now;
     const s = stroke;
     stroke = null;
-    const dvx = shakeVx;
-    const dvy = shakeVy;
-    shakeVx = shakeVy = 0;
-    const shaking = dvx !== 0 || dvy !== 0;
+    const dvx = sloshVx;
+    const dvy = sloshVy;
+    sloshVx = sloshVy = 0;
+    const sloshing = dvx !== 0 || dvy !== 0;
     let moving = false;
     for (const el of container.children) {
         const t = tracked.get(el);
         if (!t) continue;
         const ember = el as HTMLElement;
         let pushed = false;
-        if (s || shaking) {
+        if (s || sloshing) {
             const progress = t.anim.effect?.getComputedTiming().progress;
             // One still waiting for its flight is unseen, and not there to push.
             if (progress !== null && progress !== undefined) {
@@ -458,8 +462,8 @@ function frame(now: number): void {
                     const [cx, cy] = emberCenter(t, progress, viewW, viewH);
                     pushed = stirBody(t.body, cx + t.body.x, cy + t.body.y, s);
                 }
-                if (shaking) {
-                    shakeBody(t.body, dvx, dvy);
+                if (sloshing) {
+                    sloshBody(t.body, dvx, dvy);
                     pushed = true;
                 }
             }
@@ -474,7 +478,7 @@ function frame(now: number): void {
         if (t.quiet) displaced.add(ember);
         moving ||= t.awake;
     }
-    if (moving || stroke || shakeVx || shakeVy) {
+    if (moving || stroke || sloshVx || sloshVy) {
         raf = requestAnimationFrame(frame);
     } else {
         lastFrame = 0;

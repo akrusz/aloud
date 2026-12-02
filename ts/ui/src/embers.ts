@@ -4,7 +4,7 @@
  *
  * Renders into a single fixed container at body level so particles persist
  * across view changes. Controls live in views that expose them - currently only
- * the session view. A moving pointer or a shaken phone stirs them (ember-stir.ts).
+ * the session view. A moving pointer or a tilted phone stirs them (ember-stir.ts).
  * Beside the rainbow orb they are a starfield instead: out from behind it in
  * every direction, growing and brightening as they come (spawnStarEmber).
  */

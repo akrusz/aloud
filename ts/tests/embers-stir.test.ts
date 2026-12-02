@@ -1,33 +1,32 @@
 /**
  * The embers' count by screen width and by a timer's last stretch (embers.ts)
  * and the stir (ember-stir.ts):
- * a moving pointer pushes and curls embers by its speed, a deliberate shake
- * throws them, every stir coasts to a stop so the frame loop ends, and a pushed
- * ember keeps its offset until the faint end of its flight. Shake is untested
- * on hardware; this pins its maths.
+ * a moving pointer pushes and curls embers by its speed, a phone moves them as
+ * if they floated in a cup of water, every stir coasts to a stop so the frame
+ * loop ends, and a pushed ember keeps its offset until the faint end of its
+ * flight. The phone's side pins the maths and the sign as Android reports it.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { emberCount, emberEbbShare, exitDistance } from '../ui/src/embers.js';
 import {
-    SHAKE_HOLD_MS,
     STIR_DRAG,
     STIR_FULL_SPEED,
     STIR_MAX_OFFSET,
     STIR_MAX_SPEED,
     STIR_MIN_SPEED,
     STIR_RADIUS,
-    createGravityFilter,
-    createShakeGate,
+    createSlosh,
     deviceToScreen,
     emberCenter,
     msToQuiet,
     newBody,
     resetBody,
-    shakeBody,
+    sloshBody,
     stepBody,
     stirBody,
     stirStrength,
     wakeWeight,
+    type Slosh,
     type StirBody,
 } from '../ui/src/ember-stir.js';
 
@@ -304,52 +303,104 @@ describe('ember positions', () => {
     });
 });
 
-describe('shake', () => {
-    /** Feed a signal sampled at 60 Hz; returns the times (ms) the gate was open. */
-    function run(signal: (t: number) => [number, number, number], ms: number): number[] {
-        const gate = createShakeGate();
-        const open: number[] = [];
-        for (let t = 0; t <= ms; t += 1000 / 60) {
-            const [x, y, z] = signal(t);
-            if (gate.feed(t, x, y, z)) open.push(t);
+describe('the phone\'s motion', () => {
+    const G = 9.81;
+    /** What a phone held upright in portrait reads, tilted `deg` degrees with
+     *  its right edge down. */
+    const upright = (deg = 0): [number, number] => {
+        const a = (deg * Math.PI) / 180;
+        return [-G * Math.sin(a), G * Math.cos(a)];
+    };
+
+    /** Feed a reading at `hz` for `seconds`; returns what each sample gave. */
+    function feed(
+        slosh: Slosh,
+        seconds: number,
+        reading: [number, number] | ((t: number) => [number, number]),
+        hz = 60
+    ): [number, number][] {
+        const out: [number, number][] = [];
+        for (let i = 0; i < Math.round(seconds * hz); i++) {
+            const [x, y] = typeof reading === 'function' ? reading(i / hz) : reading;
+            out.push(slosh.feed(1 / hz, x, y));
         }
-        return open;
+        return out;
     }
 
-    it('opens on a deliberate shake and closes after it', () => {
-        // 3 Hz, 20 m/s² side to side, for one second.
-        const open = run((t) => [t < 1000 ? 20 * Math.sin((2 * Math.PI * 3 * t) / 1000) : 0, 0, 0], 3000);
-        expect(open.length).toBeGreaterThan(0);
-        expect(open[0]!).toBeLessThan(700);
-        expect(open[open.length - 1]!).toBeLessThanOrEqual(1000 + SHAKE_HOLD_MS);
+    const allZero = (out: [number, number][]) => out.every(([x, y]) => x === 0 && y === 0);
+
+    /** The total of the samples taken at `hz`, m/s. */
+    const total = (out: [number, number][], hz = 60) =>
+        Math.hypot(...out.reduce(([sx, sy], [x, y]) => [sx + x / hz, sy + y / hz], [0, 0]));
+
+    /** A phone settled upright, then tilted `deg` with its right edge down over
+     *  `over` s, and held there. */
+    function tilted(deg: number, over = 0, hz = 60): [number, number][] {
+        const s = createSlosh();
+        feed(s, 2, upright(), hz);
+        return feed(
+            s,
+            6,
+            (t) => {
+                const u = over > 0 ? Math.min(1, t / over) : 1;
+                return upright(deg * u * u * (3 - 2 * u));
+            },
+            hz
+        );
+    }
+
+    /** A phone in the hand of someone sitting still: tremor at 9 Hz on both
+     *  axes, a breathing sway of 2 degrees every 4 s, a drift of 3 degrees
+     *  every 20 s, and sensor noise. `scale` scales the tremor and the sway. */
+    function restingHand(scale: number, phase: number): (t: number) => [number, number] {
+        let seed = 11;
+        const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.1;
+        return (t) => {
+            const tremor = scale * 0.35 * Math.sin(2 * Math.PI * 9 * t);
+            const [swayX] = upright(scale * 2 * Math.sin(2 * Math.PI * 0.25 * t + phase));
+            const drift = G * Math.sin((((3 * t) / 20) * Math.PI) / 180);
+            return [swayX + tremor + noise(), G + drift + tremor + noise()];
+        };
+    }
+
+    it('does nothing for a phone held still, however it is held', () => {
+        expect(allZero(feed(createSlosh(), 5, upright(25)))).toBe(true);
+        expect(allZero(feed(createSlosh(), 5, [0.05, -0.02]))).toBe(true);
     });
 
-    it('stays shut while walking', () => {
-        // Steps at 1.8 Hz with a heel strike, a sway, and noise.
-        let seed = 7;
-        const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
-        const open = run((t) => {
-            const p = (2 * Math.PI * 1.8 * t) / 1000;
-            return [1.5 * Math.sin(p / 2) + noise(), 4 * Math.sin(p) + 3 * Math.max(0, Math.sin(p)) ** 8 + noise(), noise()];
-        }, 30_000);
-        expect(open).toEqual([]);
+    it('does nothing at all for a phone in a still hand, with half again to spare', () => {
+        for (const phase of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
+            expect(allZero(feed(createSlosh(), 60, restingHand(1, phase)))).toBe(true);
+            expect(allZero(feed(createSlosh(), 60, restingHand(1.5, phase)))).toBe(true);
+        }
     });
 
-    it('stays shut when the phone is set down, bounce and all', () => {
-        const open = run((t) => {
-            if (t >= 500 && t < 550) return [0, 0, -25];
-            if (t >= 550 && t < 590) return [0, 0, 16];
-            return [0, 0, 0];
-        }, 2000);
-        expect(open).toEqual([]);
+    it('moves them on a small deliberate tilt, and more on a bigger one', () => {
+        const ten = total(tilted(10, 0.4));
+        const twenty = total(tilted(20, 0.4));
+        expect(ten).toBeGreaterThan(0.15);
+        expect(twenty).toBeGreaterThan(ten * 3);
+    });
+
+    it('pushes on a tilt, then lets go once it is held', () => {
+        const out = tilted(20);
+        expect(out.slice(0, 18).some(([x]) => x < -1)).toBe(true);
+        expect(allZero(out.slice(3 * 60))).toBe(true);
+    });
+
+    it('feels the same at 30 Hz as at 60 Hz', () => {
+        const at60 = total(tilted(20, 0.4, 60), 60);
+        const at30 = total(tilted(20, 0.4, 30), 30);
+        expect(at60).toBeGreaterThan(1);
+        expect(Math.abs(at30 / at60 - 1)).toBeLessThan(0.05);
     });
 
     it('pushes each ember by its own weight and angle', () => {
         const b = still();
-        shakeBody(b, 100, 0);
+        sloshBody(b, 100, 0);
         expect(b.vx).toBeCloseTo(100, 9);
         const turned = { ...still(), weight: 0.5, turn: Math.PI / 2 };
-        shakeBody(turned, 100, 0);
+        sloshBody(turned, 100, 0);
         expect(turned.vx).toBeCloseTo(0, 9);
         expect(turned.vy).toBeCloseTo(50, 9);
         while (stepBody(b, DT));
@@ -367,15 +418,6 @@ describe('shake', () => {
         expect(near(deviceToScreen(1, 0, 90))).toEqual([0, -1]);
         expect(near(deviceToScreen(0, 1, 270))).toEqual([1, 0]);
     });
-
-    it('takes gravity off a device that only reports it included', () => {
-        const filter = createGravityFilter();
-        let out: [number, number, number] = [0, 0, 0];
-        for (let i = 0; i < 60; i++) out = filter(0.3, 9.81, 0.2);
-        expect(Math.hypot(...out)).toBeLessThan(0.01);
-        out = filter(15.3, 9.81, 0.2);
-        expect(out[0]).toBeGreaterThan(10);
-    });
 });
 
 describe('the frame loop', () => {
@@ -385,7 +427,8 @@ describe('the frame loop', () => {
         vi.resetModules();
     });
 
-    async function plant() {
+    /** `phone`: a coarse pointer and motion events, held in portrait. */
+    async function plant(phone = false) {
         vi.resetModules();
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         const handlers: Record<string, (e: unknown) => void> = {};
@@ -395,8 +438,12 @@ describe('the frame loop', () => {
             innerHeight: 800,
             addEventListener: (type: string, fn: (e: unknown) => void) => (handlers[type] = fn),
             removeEventListener: (type: string) => delete handlers[type],
-            matchMedia: () => ({ matches: false }),
+            matchMedia: () => ({ matches: phone }),
         });
+        if (phone) {
+            vi.stubGlobal('DeviceMotionEvent', class {});
+            vi.stubGlobal('screen', { orientation: { angle: 0 } });
+        }
         vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => frames.push(cb));
         const stir = await import('../ui/src/ember-stir.js');
         // One ember halfway up a 20s flight, its centre at (500, 408): left
@@ -421,6 +468,19 @@ describe('the frame loop', () => {
             now += dtMs;
             handlers['pointermove']!({ pointerType: 'mouse', clientX: x, clientY: y, timeStamp: now });
         };
+        /** One motion reading, as accelerationIncludingGravity or, without
+         *  gravity, as acceleration alone. */
+        const motion = (x: number, y: number, withGravity = true) => {
+            now += 1000 / 60;
+            const r = { x, y, z: 0 };
+            handlers['devicemotion']!({
+                accelerationIncludingGravity: withGravity ? r : null,
+                acceleration: withGravity ? null : r,
+                timeStamp: now,
+            });
+        };
+        /** The ember's offset from its path, px. */
+        const offset = () => el.style.translate.split(' ').map((v) => parseFloat(v));
         /** Run frames until the loop stops; returns how many ran. */
         const runFrames = (limit = 2000, onFrame?: () => void) => {
             let n = 0;
@@ -439,7 +499,7 @@ describe('the frame loop', () => {
                 runFrames(1);
             }
         };
-        return { stir, handlers, frames, el, timing, container, move, runFrames, sweep };
+        return { stir, handlers, frames, el, timing, container, move, motion, offset, runFrames, sweep };
     }
 
     it('starts nothing for a still or slow pointer', async () => {
@@ -516,5 +576,46 @@ describe('the frame loop', () => {
         expect(w.frames.length).toBe(0);
         expect(w.el.style.translate).not.toBe('');
         expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('sleeps while a phone is held still, and sends embers to the low side when it tilts', async () => {
+        const w = await plant(true);
+        for (let i = 0; i < 60; i++) w.motion(0, 9.81);
+        expect(w.frames.length).toBe(0);
+        // Upright in portrait, its right edge going down 20 degrees.
+        const a = Math.PI / 9;
+        for (let i = 0; i < 120; i++) {
+            w.motion(-9.81 * Math.sin(a), 9.81 * Math.cos(a));
+            w.runFrames(1);
+        }
+        w.runFrames(60 * 15);
+        expect(w.frames.length).toBe(0);
+        expect(w.offset()[0]).toBeGreaterThan(20);
+    });
+
+    it.each([true, false])('leaves embers behind a phone pushed to the right (with gravity: %s)', async (withGravity) => {
+        const w = await plant(true);
+        const rest = withGravity ? 9.81 : 0;
+        for (let i = 0; i < 30; i++) w.motion(0, rest, withGravity);
+        for (let i = 0; i < 6; i++) {
+            w.motion(4, rest, withGravity);
+            w.runFrames(1);
+        }
+        for (let i = 0; i < 60; i++) {
+            w.motion(0, rest, withGravity);
+            w.runFrames(1);
+        }
+        w.runFrames(60 * 15);
+        expect(w.offset()[0]).toBeLessThan(-5);
+    });
+
+    it('takes the pose afresh after stopping, rather than push on the change', async () => {
+        const w = await plant(true);
+        for (let i = 0; i < 30; i++) w.motion(0, 9.81);
+        w.stir.stopStirring();
+        w.stir.startStirring(w.container as unknown as HTMLElement);
+        for (let i = 0; i < 30; i++) w.motion(-3.4, 9.2);
+        expect(w.frames.length).toBe(0);
+        expect(w.el.style.translate).toBe('');
     });
 });
