@@ -5,10 +5,8 @@
  * Renders into a single fixed container at body level so particles persist
  * across view changes. Controls live in views that expose them - currently only
  * the session view. A moving pointer or a tilted phone stirs them (ember-stir.ts).
- * While the orb is gazed at they come up out of its face, in front of it
- * (spawnGazeEmber), and beside the rainbow orb they are a starfield instead:
- * out from behind it in every direction, growing and brightening as they come
- * (spawnStarEmber).
+ * Beside the rainbow orb they are a starfield instead: out from behind it in
+ * every direction, growing and brightening as they come (spawnStarEmber).
  */
 
 import { markEggFound } from './eggs.js';
@@ -70,15 +68,6 @@ const STAR_START_RADIUS = 0.8;
  *  see. */
 const STAR_MIN_SCALE = 0.3;
 const STAR_LIT_BY = 0.4;
-/** An ember out of the gazing orb starts within this much of its radius, and
- *  leaves within this wide a fan about straight up. */
-const GAZE_START_RADIUS = 0.6;
-const GAZE_FAN = (140 * Math.PI) / 180;
-const GAZE_Z_INDEX = '151';
-/** What it glows as it leaves, and for how many times the fade-in. */
-const GAZE_HOT = '#fffdf2';
-const GAZE_COOL_SPAN = 4;
-const GAZE_SETTLE_MS = 700;
 
 const STORAGE_KEY = 'aloud-embers';
 
@@ -181,17 +170,6 @@ interface StarOrigin {
 function starOrigin(): StarOrigin | null {
     if (!rainbowOrb?.isConnected) return null;
     const r = rainbowOrb.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, radius: r.width / 2 };
-}
-
-/** The gazing orb, while there is one and it is not the rainbow: the embers
- *  come up out of its face, in front of it. */
-let gazeOrb: HTMLElement | null = null;
-let gazeSettle: ReturnType<typeof setTimeout> | null = null;
-
-function gazeOrigin(): StarOrigin | null {
-    if (!gazeOrb?.isConnected || state.rainbow) return null;
-    const r = gazeOrb.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, radius: r.width / 2 };
 }
 
@@ -310,9 +288,6 @@ export function unmountEmberContainer(): void {
     const el = existingContainer();
     if (el) el.remove();
     containerEl = null;
-    gazeOrb = null;
-    if (gazeSettle) clearTimeout(gazeSettle);
-    gazeSettle = null;
 }
 
 let resizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -334,8 +309,6 @@ function onResize(): void {
 function fitEmbers(stagger = true): void {
     const container = existingContainer();
     if (!container) return;
-    // Over the gazing orb (.orb-kasina is 150) while they come out of it.
-    container.style.zIndex = gazeOrigin() ? GAZE_Z_INDEX : '';
     const live = [
         ...container.querySelectorAll<HTMLElement>('.ember:not([data-finishing]):not([data-burst])'),
     ];
@@ -349,8 +322,7 @@ function fitEmbers(stagger = true): void {
         container.classList.add('active');
         const palette = emberPalette();
         const origin = starOrigin();
-        const gaze = gazeOrigin();
-        for (let i = live.length; i < want; i++) spawnEmber(container, palette, origin, stagger, gaze);
+        for (let i = live.length; i < want; i++) spawnEmber(container, palette, origin, stagger);
         startStirring(container);
     }
     if (state.level === 0) {
@@ -451,80 +423,11 @@ function spawnEmber(
     container: HTMLElement,
     palette: readonly string[],
     origin: StarOrigin | null,
-    stagger: boolean,
-    gaze: StarOrigin | null = null
+    stagger: boolean
 ): void {
     const delay = stagger ? Math.random() * EMBER_STAGGER_MS : 0;
     if (origin) spawnStarEmber(container, palette, origin, delay);
-    else if (gaze) spawnGazeEmber(container, palette, gaze, delay);
     else spawnRisingEmber(container, palette, delay);
-}
-
-/**
- * One ember out of the gazing orb: it lights on the orb's face, in front of
- * it, and rises from there the way a spark leaves a fire, fanned to either
- * side, shrinking and dimming at the rising embers' pace. One flight each,
- * like the star embers, so the next leaves from wherever the orb is by then.
- */
-function spawnGazeEmber(
-    container: HTMLElement,
-    palette: readonly string[],
-    origin: StarOrigin,
-    delay: number
-): void {
-    const { span, size } = emberSpan(EMBER_SIZE_RANGE[state.level] ?? 0, palette);
-    span.style.left = '0';
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    // Evenly over a disc inside the face.
-    const at = Math.random() * Math.PI * 2;
-    const out = origin.radius * GAZE_START_RADIUS * Math.sqrt(Math.random());
-    const sx = origin.x + Math.cos(at) * out;
-    const sy = origin.y + Math.sin(at) * out;
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * GAZE_FAN;
-    const reach = exitDistance(sx, sy, angle, w, h) + STAR_OVERSHOOT_PX;
-    const dur = Math.max(4, (reach / (0.95 * h)) * (10 + Math.random() * 20));
-    const endScale = Math.max(0, 1 - (EMBER_SHRINK_RATE * dur) / size).toFixed(3);
-    // Lit while it is still on the face.
-    const litBy = Math.min(0.2, (origin.radius * 0.35) / reach);
-    const [x0, y0] = offsetToPoint(sx, sy, size);
-    const x1 = x0 + Math.cos(angle) * reach;
-    const y1 = y0 + Math.sin(angle) * reach;
-
-    const anim = span.animate(
-        [
-            { transform: `translate(${x0}px, ${y0}px) scale(0.5)`, opacity: 0 },
-            { opacity: 0.9, offset: litBy },
-            { transform: `translate(${x1}px, ${y1}px) scale(${endScale})`, opacity: 0 },
-        ],
-        { duration: dur * 1000, delay, easing: 'linear' }
-    );
-    // White-hot on the face, where its own amber would show as a dark speck,
-    // and cooled to its colour by the time it is clear of the orb.
-    const dot = span.firstElementChild as HTMLElement;
-    const glow = Math.round(3 + size);
-    dot.animate(
-        [
-            { background: GAZE_HOT, boxShadow: `0 0 ${glow + 2}px ${Math.round(size * 0.6)}px ${hexGlow(GAZE_HOT)}` },
-            { background: GAZE_HOT, boxShadow: `0 0 ${glow + 2}px ${Math.round(size * 0.6)}px ${hexGlow(GAZE_HOT)}`, offset: 0.4 },
-            { background: dot.style.background, boxShadow: dot.style.boxShadow },
-        ],
-        { duration: dur * 1000 * litBy * GAZE_COOL_SPAN, delay, fill: 'backwards' }
-    );
-    container.appendChild(span);
-    anim.onfinish = () => {
-        const retired = span.dataset['finishing'];
-        span.remove();
-        if (!retired) fitEmbers(false);
-    };
-    trackEmber(span, anim, {
-        left: 0,
-        size,
-        path: [
-            [0, x0, y0, 0],
-            [1, x1, y1, 0],
-        ],
-    });
 }
 
 /**
@@ -640,13 +543,12 @@ function regenerateEmbers(): void {
 }
 
 /** A burst of embers that fly once and burn out: up from the bottom of the
- *  screen, or out of the gazing orb while there is one (from behind it when
- *  it is the rainbow). */
+ *  screen, or out from behind the rainbow orb while there is one. */
 export function burstEmbers(count: number): void {
     const container = existingContainer();
     if (!container) return;
     const palette = emberPalette();
-    const origin = starOrigin() ?? gazeOrigin();
+    const origin = starOrigin();
     const w = window.innerWidth;
     const h = window.innerHeight;
     container.classList.add('active');
@@ -765,23 +667,6 @@ export function setRainbow(orb: HTMLElement | null): void {
         .querySelectorAll<HTMLElement>('.ember-blocks')
         .forEach((el) => el.classList.toggle('rainbow', state.rainbow));
     regenerateEmbers();
-}
-
-/** Gazing began on this orb, or ended (null): the embers come out of it, or
- *  go back to rising from the bottom of the screen. The orb glides to the
- *  middle first (kasina.ts, 600ms), so the new field waits for it. */
-export function setGazeOrb(orb: HTMLElement | null): void {
-    gazeOrb = orb;
-    if (gazeSettle) clearTimeout(gazeSettle);
-    gazeSettle = null;
-    if (orb) {
-        gazeSettle = setTimeout(() => {
-            gazeSettle = null;
-            regenerateEmbers();
-        }, GAZE_SETTLE_MS);
-    } else {
-        regenerateEmbers();
-    }
 }
 
 /** Wire +/- buttons and the per-block click handler onto a freshly rendered
