@@ -901,6 +901,6 @@ export const ZH: Record<string, string> = {
     "More fire": "火再旺一点",
     "Lightswitch rave": "开关灯蹦迪",
     "Agitate the orb": "搅动光球",
-    "Let Zarvox speak": "让 Zarvox 说句话",
-    "Let Zarvox lead": "让 Zarvox 带你冥想",
+    "Who is Zarvox?": "Zarvox 是谁？",
+    "Sit with an alien": "和外星人一起冥想",
 };
