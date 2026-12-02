@@ -17,9 +17,9 @@
  * A session id is looked up in the desktop app's sessions folder; a path may
  * be the session file or a folder holding session.json. --from, --to and --at
  * take exchange indices, the "#" of a moment in summary.md. --every N judges
- * one selected moment in N. --history N gives the judge the last N spoken
- * lines before the turn (default 20, 0 for all), and the panel says how many
- * were left out.
+ * one selected moment in N. The judge reads the whole session before the
+ * turn; --history N cuts that to the last N spoken lines, and the panel says
+ * how many were left out.
  *
  * Writes <out>/<session id>/ (default ts/evals/out/moments/, gitignored):
  * moments.json (every moment, and each reply with its raw text, spoken text,

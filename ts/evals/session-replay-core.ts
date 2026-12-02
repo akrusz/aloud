@@ -490,8 +490,11 @@ export function dimsFor(m: Pick<Moment, 'kind' | 'trouble'>, a?: Annotation): Di
     return dims.sort((a, b) => DIMENSION_IDS.indexOf(a) - DIMENSION_IDS.indexOf(b));
 }
 
-/** How many spoken lines before the turn the judge reads by default. */
-export const DEFAULT_HISTORY = 20;
+/** How many spoken lines before the turn the judge reads by default: 0, the
+ *  whole session. Rubric 2 turns on what the meditator has said "in this
+ *  session", and a part they last named 30 turns back reads as brought in from
+ *  outside when the history is cut. */
+export const DEFAULT_HISTORY = 0;
 
 /**
  * The moment as a fixture: the session's settings, the conversation as heard

@@ -146,8 +146,8 @@ dimensions, so it is judged on `DEFAULT_DIMS`, the every-mode dimensions any
 ordinary reply can take (1a, 1b, 1c, 2, 3, 5, 6, 7, 9, 10); an event's reply
 drops 3 and 10, having no words of theirs to answer, and a turn the app's
 trouble check found acute takes 11 and 7, like a stepping-out fixture. The
-judge reads the session's settings and the conversation as heard, the last 20
-lines before the turn by default (`--history N`, 0 for all), and the panel says
+judge reads the session's settings and the whole conversation as heard up to
+the turn; `--history N` cuts that to the last N lines, and the panel then says
 how many earlier lines it left out. `--every N` judges one moment in N.
 `--judge-model <spec>` is repeatable, Opus 5.5 on the subscription by default.
 
