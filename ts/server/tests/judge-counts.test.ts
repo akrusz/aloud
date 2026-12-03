@@ -2,12 +2,17 @@
  * Judge score counts (the admin Classifiers section): the recorder buckets
  * each answer by day, classifier, ask and hundredth in memory and writes them
  * later; both stores add counts under the same key; the report reads each
- * ask's bar and extra marks off the hundredths.
+ * ask's bar and extra marks off the hundredths; the admin route serves it to
+ * either credential; the panel renders a section that parses.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import { loadConfig } from '../src/config.js';
+import { buildDeps } from '../src/deps.js';
+import { createApp } from '../src/app.js';
 import { MemoryCreditsStore } from '../src/credits/memory-store.js';
 import { SqliteCreditsStore } from '../src/credits/sqlite-store.js';
 import type { CreditsStore } from '../src/credits/store.js';
+import { renderAdminPanel } from '../src/admin/panel.js';
 import {
     JUDGE_FLUSH_MS,
     JudgeCounts,
@@ -16,10 +21,13 @@ import {
     latencyBucket,
     scoreHundredth,
     type JudgeCallCount,
+    type JudgeReport,
     type JudgeScoreCount,
 } from '../src/credits/judge-counts.js';
 import { CRISIS_CARD_DANGER, JUDGE_SPECS } from '@aloud/core/facilitation';
 
+const ADMIN = 'admin-token';
+const READ = 'read-admin-token-0123456789abcdef0123456789abcdef';
 const DAY = 86_400;
 
 afterEach(() => {
@@ -191,5 +199,70 @@ describe('buildJudgeReport', () => {
             ['gone-ask', null, null],
         ]);
         expect(r.classifiers[0]).toMatchObject({ answered: 0, failed: 4, asks: [], latencyP50: null });
+    });
+});
+
+describe('GET /cloud/v1/admin/classifiers', () => {
+    function setup() {
+        const config = loadConfig({ ANTHROPIC_API_KEY: 'sk-test', ALOUD_ADMIN_TOKEN: ADMIN, ALOUD_ADMIN_READ_TOKEN: READ });
+        const deps = buildDeps(config);
+        const app = createApp(deps);
+        const get = (path: string, token?: string) =>
+            app.request(`/cloud/v1/admin/classifiers${path}`, token ? { headers: { authorization: `Bearer ${token}` } } : {});
+        return { deps, get };
+    }
+
+    it('serves stored and not-yet-written counts alike, to the read token in full', async () => {
+        const { deps, get } = setup();
+        const today = judgeDay(Date.now());
+        await deps.store.addJudgeCounts(
+            [{ day: today, classifier: 'trouble', ask: 'danger', score: 45, n: 2 }],
+            [{ day: today, classifier: 'trouble', outcome: 'answered', latencyMs: 150, n: 2 }]
+        );
+        deps.judgeCounts.answered('trouble', { frightened: 0.01, danger: 0.65 }, 140);
+        const full = (await (await get('', ADMIN)).json()) as JudgeReport;
+        expect(full).toMatchObject({ days: 30, calls: 3, answered: 3 });
+        const danger = full.classifiers[0]!.asks.find((a) => a.ask === 'danger')!;
+        expect(danger.marks.map((m) => [m.at, m.count])).toEqual([
+            [0.4, 3],
+            [CRISIS_CARD_DANGER, 1],
+        ]);
+        const read = await get('', READ);
+        expect(read.status).toBe(200);
+        expect(await read.json()).toEqual(full);
+        // Reading wrote nothing: the recorder still holds its own counts.
+        expect(deps.judgeCounts.pending().calls).toHaveLength(1);
+    });
+
+    it('cuts to the last ?days UTC days, today included', async () => {
+        const { deps, get } = setup();
+        const today = judgeDay(Date.now());
+        const row = (day: number) => ({ day, classifier: 'resume', ask: 'done', score: 50, n: 1 });
+        await deps.store.addJudgeCounts([row(today), row(today - 6 * DAY), row(today - 7 * DAY)], []);
+        const answers = async (days: number) =>
+            ((await (await get(`?days=${days}`, ADMIN)).json()) as JudgeReport).classifiers[0]!.asks[0]!.answers;
+        expect(await answers(1)).toBe(1);
+        expect(await answers(7)).toBe(2);
+        expect(await answers(8)).toBe(3);
+    });
+
+    it('stays behind the admin gate', async () => {
+        const { get } = setup();
+        expect((await get('')).status).toBe(401);
+        expect((await get('', 'nope')).status).toBe(401);
+    });
+});
+
+describe('admin panel: the Classifiers section', () => {
+    it('renders the section and nav link, and its inline script parses', () => {
+        const html = renderAdminPanel(undefined);
+        for (const id of ['sec-classifiers', 'classifierWindow', 'refreshClassifiers', 'classifierStats', 'classifierRows']) {
+            expect(html, id).toContain(`id="${id}"`);
+        }
+        expect(html).toContain('href="#sec-classifiers"');
+        const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+        expect(scripts).toHaveLength(1);
+        expect(() => new Function(scripts[0]!)).not.toThrow();
+        expect(scripts[0]).toContain("api('/classifiers?days='");
     });
 });

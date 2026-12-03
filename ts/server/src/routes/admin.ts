@@ -25,6 +25,7 @@ import type { LedgerEntry } from '../credits/store.js';
 import { buildMetrics, buildDailyRevenue } from '../admin/metrics.js';
 import { buildUsageReport, buildUsageHistory, buildProviderDailyCosts } from '../credits/usage.js';
 import { buildIncidentReport } from '../credits/incidents.js';
+import { buildJudgeReport, judgeDay } from '../credits/judge-counts.js';
 import { deleteAccount } from '../auth/identity.js';
 import { PACK_MARKUP } from '../pricing/meter.js';
 import { renderAdminPanel } from '../admin/panel.js';
@@ -256,6 +257,21 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
         const rows = await deps.store.aiReportsSince(sinceTs);
         const reports = byReadToken(c) ? rows.map((r) => ({ ...r, text: '', redacted: true })) : rows;
         return c.json({ sinceTs, total: rows.length, reports: reports.slice(0, MAX_AI_REPORTS_LISTED) });
+    });
+
+    // Judge score counts (credits/judge-counts.ts): per classifier and ask, how
+    // the scores fell over the last ?days UTC days, with each ask's bar and
+    // extra marks. Counts with no account, session or words, so the read token
+    // reads them whole and omit-admin has nothing to filter on. The last
+    // minute's counts are still in memory and join the stored ones here.
+    app.get('/classifiers', readable, async (c) => {
+        const days = dayCount(c);
+        const sinceDay = judgeDay(Date.now()) - (days - 1) * 86_400;
+        const stored = await deps.store.judgeCountsSince(sinceDay);
+        const pending = deps.judgeCounts.pending();
+        return c.json(
+            buildJudgeReport([...stored.scores, ...pending.scores], [...stored.calls, ...pending.calls], { sinceDay, days })
+        );
     });
 
     // Cost attribution (meditation-pal-rvy): per-service split, cache-hit ratio,

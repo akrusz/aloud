@@ -103,6 +103,7 @@ ${ADMIN_STYLE}</style>
   <nav id="quickNav" class="hidden" aria-label="Sections">
     <a href="#sec-spend">Spend &amp; abuse</a>
     <a href="#sec-reports">AI reports</a>
+    <a href="#sec-classifiers">Classifiers</a>
     <a href="#sec-cost">Cost attribution</a>
     <a href="#sec-history">Over time</a>
     <a href="#sec-free">Free credits</a>
@@ -184,6 +185,28 @@ ${ADMIN_STYLE}</style>
         </table>
       </div>
       <div id="reportPager" class="pager"></div>
+    </div>
+
+    <h2 id="sec-classifiers">Classifiers
+      <span class="controls">
+        <select id="classifierWindow">
+          <option value="7">last 7d</option>
+          <option value="30" selected>last 30d</option>
+          <option value="90">last 90d</option>
+          <option value="365">last year</option>
+        </select>
+        <button class="ghost" id="refreshClassifiers">refresh</button>
+      </span>
+    </h2>
+    <p class="sub help-text" style="margin:-4px 0 10px">How the fast judge (Jev) scored what it was asked, by UTC day. Each ask shows how many answers reached its <b>bar</b>, the threshold the app acts on, plus any extra marks (trouble danger: <b>0.4</b>, where the crisis check is asked, and the card's own bar). Click a classifier for each ask's spread in tenths, bar heights on a log scale. Only calls through aloud cloud's judge are counted: a desktop session with its own TypeSafe key, and the LLM classifiers a session falls back to, are not. No account, session or words are kept, so your own sessions are in here too.</p>
+    <div class="card">
+      <div class="pills" id="classifierStats"><span class="muted">Connect to load.</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Classifier</th><th class="num">Calls</th><th class="num">Failed</th><th class="num">ms p50 · p90</th><th>At or above</th></tr></thead>
+          <tbody id="classifierRows"><tr><td colspan="5" class="muted">Connect to load.</td></tr></tbody>
+        </table>
+      </div>
     </div>
 
     <h2 id="sec-cost">Cost attribution
@@ -559,6 +582,108 @@ ${ADMIN_STYLE}</style>
       REPORTS = r.reports || [];
       if (!keepPage) reportPage = 0;
       renderReports();
+    });
+  }
+
+  // ---- classifiers -------------------------------------------------------
+  // A row per classifier at rest; a click opens one row per ask with its
+  // spread in tenths, its bar, and any extra marks (judge-counts.ts
+  // JUDGE_MARKS). Open classifiers stay open across refreshes.
+  var CLASSIFIERS = [];
+  var openClassifiers = {};
+
+  // Shares of judge answers are often tiny, so keep one significant digit
+  // rather than rounding a real 0.04% down to 0%.
+  function share(n, of) {
+    if (!of || !n) return '0%';
+    var p = n / of * 100;
+    return (p >= 10 ? p.toFixed(0) : p >= 1 ? p.toFixed(1) : p >= 0.1 ? p.toFixed(2) : String(Number(p.toPrecision(1)))) + '%';
+  }
+  function countShare(n, of) {
+    return int(n) + ' <span class="muted">(' + share(n, of) + ')</span>';
+  }
+  // A latency bucket as its upper edge ("≤150"), or "2000+" for the last.
+  function msBucket(r) { return r ? (r.toMs == null ? r.fromMs + '+' : '≤' + r.toMs) : '-'; }
+
+  // One ask on one line: its count at or above its bar, then each mark's.
+  function askLine(a) {
+    var s = '<code>' + esc(a.ask) + '</code> ' +
+      (a.atOrAbove == null ? int(a.answers) + ' answers' : '≥' + a.threshold + ' ' + countShare(a.atOrAbove, a.answers));
+    (a.marks || []).forEach(function (m) {
+      s += ' · ≥' + m.at + ' ' + esc(m.label) + ' ' + countShare(m.count, a.answers);
+    });
+    return s;
+  }
+  // At rest: every ask of a small classifier; of a large one, the two whose
+  // answers reach their bar most often.
+  function askSummary(c) {
+    if (c.asks.length <= 3) return c.asks.map(askLine).join('<br>');
+    var rate = function (a) { return a.answers ? (a.atOrAbove || 0) / a.answers : 0; };
+    var top = c.asks.slice().sort(function (x, y) { return rate(y) - rate(x); }).slice(0, 2);
+    return top.map(askLine).join('<br>') + '<br><span class="muted">+' + (c.asks.length - 2) + ' more asks</span>';
+  }
+
+  // Ten bars for one ask's answers by tenth, on a log scale so a handful
+  // near 1 still shows beside thousands near 0. The bar is a solid line,
+  // extra marks dashed; bars from the bar's tenth up are lit.
+  function spread(a) {
+    var W = 120, H = 22, bw = W / 10;
+    var max = Math.max.apply(null, a.tenths.concat([0]));
+    var height = function (n) { return n > 0 ? Math.max(2, (H - 2) * Math.log(1 + n) / Math.log(1 + max)) : 0; };
+    var bars = a.tenths.map(function (n, i) {
+      var h = height(n);
+      var lit = a.threshold != null && (i + 1) / 10 > a.threshold + 1e-9;
+      return '<rect x="' + (i * bw + 0.5).toFixed(1) + '" y="' + (H - h).toFixed(1) + '" width="' + (bw - 1) + '" height="' + h.toFixed(1) +
+        '" fill="var(--' + (lit ? 'accent' : 'dim') + ')"><title>' + (i / 10).toFixed(1) + '-' + ((i + 1) / 10).toFixed(1) + ': ' + int(n) + '</title></rect>';
+    }).join('');
+    var line = function (at, color, dashed, title) {
+      var x = (Math.min(at, 0.995) * W).toFixed(1);
+      return '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + H + '" stroke="var(--' + color + ')" stroke-width="1.5"' +
+        (dashed ? ' stroke-dasharray="2 2"' : '') + '><title>' + esc(title) + '</title></line>';
+    };
+    var lines = (a.threshold != null ? line(a.threshold, 'ink', false, 'bar ' + a.threshold) : '') +
+      (a.marks || []).map(function (m) { return line(m.at, 'good', true, m.label + ' ' + m.at); }).join('');
+    return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="spread of ' + esc(a.ask) + '">' + bars + lines + '</svg>';
+  }
+
+  function askTable(c) {
+    if (!c.asks.length) return '<span class="muted">No answers, only failures.</span>';
+    return '<table><thead><tr><th>Ask</th><th class="num">Answers</th><th class="num">Bar</th><th class="num">At or above</th><th>Spread</th><th>Marks</th></tr></thead><tbody>' +
+      c.asks.map(function (a) {
+        return '<tr><td><code>' + esc(a.ask) + '</code></td><td class="num">' + int(a.answers) +
+          '</td><td class="num">' + (a.threshold == null ? '-' : a.threshold) +
+          '</td><td class="num" style="white-space:nowrap">' + (a.atOrAbove == null ? '-' : countShare(a.atOrAbove, a.answers)) +
+          '</td><td>' + spread(a) + '</td><td style="white-space:nowrap">' + (a.marks || []).map(function (m) {
+            return '≥' + m.at + ' ' + esc(m.label) + ' ' + countShare(m.count, a.answers);
+          }).join('<br>') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function renderClassifiers() {
+    $('classifierRows').innerHTML = CLASSIFIERS.map(function (c) {
+      var open = !!openClassifiers[c.classifier];
+      return '<tr data-cls="' + esc(c.classifier) + '"><td style="white-space:nowrap"><span class="muted">' + (open ? '▾' : '▸') + '</span> <code>' + esc(c.classifier) +
+        '</code></td><td class="num">' + int(c.calls) + '</td><td class="num">' +
+        (c.failed ? '<span style="color:var(--bad)" title="' + share(c.failed, c.calls) + ' of calls">' + int(c.failed) + '</span>' : '0') +
+        '</td><td class="num" style="white-space:nowrap">' + msBucket(c.latencyP50) + ' · ' + msBucket(c.latencyP90) +
+        '</td><td>' + askSummary(c) + '</td></tr>' +
+        (open ? '<tr><td colspan="5" style="padding:4px 0 12px 24px">' + askTable(c) + '</td></tr>' : '');
+    }).join('') || '<tr><td colspan="5" class="muted">No judge calls in this window.</td></tr>';
+    each($('classifierRows'), 'tr[data-cls]', function (tr) {
+      tr.addEventListener('click', function () {
+        var id = tr.getAttribute('data-cls');
+        openClassifiers[id] = !openClassifiers[id];
+        renderClassifiers();
+      });
+    });
+  }
+
+  function loadClassifiers() {
+    return api('/classifiers?days=' + $('classifierWindow').value).then(function (r) {
+      $('classifierStats').innerHTML = '<span class="lead">' + int(r.calls) + ' call' + (r.calls === 1 ? '' : 's') + '</span>' +
+        (r.failed ? '<span class="pill warn">' + int(r.failed) + ' failed (' + share(r.failed, r.calls) + ')</span>' : '');
+      CLASSIFIERS = r.classifiers || [];
+      renderClassifiers();
     });
   }
 
@@ -1277,7 +1402,7 @@ ${ADMIN_STYLE}</style>
   var autoTimer = null;
   function autoTick() {
     if (document.hidden || $('app').classList.contains('hidden')) return;
-    Promise.all([loadMetrics(), loadUsage(), loadUsageHistory(true), loadAccounts(), loadIncidents(true), loadReports(true)])
+    Promise.all([loadMetrics(), loadUsage(), loadUsageHistory(true), loadAccounts(), loadIncidents(true), loadReports(true), loadClassifiers()])
       .catch(function () {});
   }
   function setAuto(on) {
@@ -1296,7 +1421,7 @@ ${ADMIN_STYLE}</style>
       setMsg($('authMsg'), 'Connected.', 'ok');
       setConnected(true);
       $('app').classList.remove('hidden');
-      return Promise.all([loadAccounts(), loadConfig(), loadUsage(), loadUsageHistory(), loadRetreats(), loadIncidents(), loadReports()]);
+      return Promise.all([loadAccounts(), loadConfig(), loadUsage(), loadUsageHistory(), loadRetreats(), loadIncidents(), loadReports(), loadClassifiers()]);
     }).catch(function (e) {
       setMsg($('authMsg'), 'Failed: ' + e.message, 'err');
       setConnected(false);
@@ -1370,6 +1495,8 @@ ${ADMIN_STYLE}</style>
   $('incidentWindow').addEventListener('change', reload(loadIncidents));
   $('refreshReports').onclick = reload(loadReports);
   $('reportWindow').addEventListener('change', reload(loadReports));
+  $('refreshClassifiers').onclick = reload(loadClassifiers);
+  $('classifierWindow').addEventListener('change', reload(loadClassifiers));
   each(document, '.omitAdmin', function (cb) {
     cb.addEventListener('change', function () {
       each(document, '.omitAdmin', function (o) { o.checked = cb.checked; });
@@ -1427,7 +1554,7 @@ ${ADMIN_STYLE}</style>
   // auto-connect below so the restored selections drive the initial loads.
   (function () {
     var prefs = loadPrefs();
-    ['metricsWindow', 'usageWindow', 'realSit', 'historyMetric', 'historyDays', 'reportWindow'].forEach(function (id) {
+    ['metricsWindow', 'usageWindow', 'realSit', 'historyMetric', 'historyDays', 'reportWindow', 'classifierWindow'].forEach(function (id) {
       var el = $(id);
       if (prefs[id] != null) {
         var prev = el.value;

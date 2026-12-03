@@ -36,6 +36,9 @@ const ROUTES: Record<string, Decision> = {
     [`GET ${ADMIN}/incidents`]: 'readable',
     // The line itself is withheld (tests/ai-reports.test.ts).
     [`GET ${ADMIN}/ai-reports`]: 'readable',
+    // Judge score counts: no account, session or words to withhold
+    // (tests/judge-counts.test.ts).
+    [`GET ${ADMIN}/classifiers`]: 'readable',
     [`GET ${ADMIN}/sessions`]: 'readable',
     [`GET ${ADMIN}/sessions/:id`]: 'readable',
     [`GET ${ADMIN}/config`]: 'readable',
