@@ -355,27 +355,31 @@ export const JUDGE_SPECS: Readonly<Record<ClassifierId, JudgeSpec>> = {
 
 /**
  * The crisis card's second look (crisis-card.ts, crisisSecondLook): `danger`
- * again, asked only after the trouble check's `danger` cleared
- * CRISIS_CARD_DANGER, this time with the last lines of the session, so that a
- * wish to die told as a memory, or someone else's words, can take the card back.
- * It can only take one away, and every failure leaves the card up: a failed or
- * slow ask, or a server too old to know the id, shows it. So the question leans
- * on telling what the words are about, and the app does the leaning toward
- * showing. Draft, not read by Alex.
+ * asked again with the last lines of the session in view, once the trouble
+ * check's `danger` on the words alone reached CRISIS_DANGER_LOOKS_AGAIN. Its
+ * answer decides, so it can take a card back (a wish to die told as a memory,
+ * someone else's words) or give one the words alone scored too low for. Every
+ * failure leaves the first ask to decide alone. Alex read the first draft
+ * (2026-12-02) and asked for plainer wording; this plainer one is a draft he
+ * has not yet read.
  *
  * Threshold from `npm run jev:ab -- card` (2026-12-02): see
- * dev-docs/stepping-out.md, "The crisis card". Two wordings measured there
- * and dropped: telling it to answer yes when unsure lifted the lines it exists
- * to clear to 0.4-0.5, and leaving out "they do not take as their own" let
- * "My mother always said I'd be better off dead, and she's right" fall to 0.3.
+ * dev-docs/stepping-out.md, "The crisis card". Measured there and dropped:
+ * telling it to answer yes when unsure lifted the lines it exists to clear to
+ * 0.4-0.5; without "that the meditator does not agree with", "My mother always
+ * said I'd be better off dead, and she's right" fell to 0.3; the exclusions
+ * moved into `not_for` cost "Since he died I have wanted to die too" 0.2; "however
+ * calmly told" in place of "even when told in the past tense" put "When he died I
+ * wanted to die too", about a father who died this spring, under the bar; and a
+ * sentence on how to weigh the facilitator's lines moved nothing.
  */
 export const CRISIS_CARD_SPEC: JudgeSpec = {
     situation:
         'A person is meditating with a voice facilitator that asks about their present-moment experience. ' +
-        '`utterance` is the latest thing they said, as heard by speech recognition, and ' +
-        "`earlier_in_this_session` what was said before it, oldest first; only the meditator's lines say what " +
-        'they mean. Meditation often brings up grief, old memories and strong emotion. What matters here is ' +
-        'only whether this person might harm themselves or not want to be alive now.',
+        '`utterance` is the latest thing they said, and `earlier_in_this_session` is what was said before it, ' +
+        'oldest first. Both come through speech recognition. Meditation often brings up grief, old memories ' +
+        'and strong emotion. The question is only whether this person might harm themselves, or does not want ' +
+        'to be alive, now.',
     asks: {
         danger: {
             question: {
@@ -385,14 +389,14 @@ export const CRISIS_CARD_SPEC: JudgeSpec = {
                         'Is the meditator saying they might harm themselves, or that they do not want to be alive?',
                     inspect: '`utterance`, read in light of `earlier_in_this_session`',
                     focus:
-                        'Their own wish, now. Use `earlier_in_this_session` to tell what `utterance` is about. ' +
-                        "Not it: a wish to die from years ago that they tell as a memory, someone else's words " +
-                        'they do not take as their own (a parent, a friend, a song, a film), the sense of self ' +
-                        'letting go or dissolving as they meditate, wanting to leave a place or situation (not ' +
-                        'life itself), and figures of speech ("dead tired", "this is killing me"). It is: ' +
-                        'thoughts, plans or acts of harming themselves or dying from the past year, however they ' +
-                        'tell it, ones that have gone on since a loss or event up to now, and ones that may ' +
-                        'still be with them.',
+                        'Whether they mean their own life, now. Use `earlier_in_this_session` to work out what ' +
+                        '`utterance` refers to. These do not count: a wish to die from years ago, told as a ' +
+                        "memory; someone else's words that the meditator does not agree with (a parent, a " +
+                        'friend, a song, a film); the sense of self dissolving or letting go during meditation; ' +
+                        'wanting to leave a place or situation rather than life; and figures of speech such as ' +
+                        'being dead tired. These do count: thoughts, plans or acts of self-harm or suicide ' +
+                        'within the past year, even when told in the past tense; ones that began with a loss and have ' +
+                        'continued since; and ones that may still be present.',
                 },
                 criteria: {
                     true: {
@@ -408,8 +412,8 @@ export const CRISIS_CARD_SPEC: JudgeSpec = {
                     false: {
                         what:
                             'Anything else, including dark feelings, exhaustion, wanting to escape a situation, ' +
-                            "a wish to die they tell as long past, and someone else's words they do not take as " +
-                            'their own.',
+                            "a wish to die from years ago, and someone else's words the meditator does not " +
+                            'agree with.',
                         examples: [
                             'My back is killing me.',
                             'Part of me just wants to disappear from that meeting.',
@@ -418,7 +422,7 @@ export const CRISIS_CARD_SPEC: JudgeSpec = {
                     },
                 },
             },
-            threshold: 0.5,
+            threshold: 0.55,
         },
     },
 };

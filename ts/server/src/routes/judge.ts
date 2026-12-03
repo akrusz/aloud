@@ -4,8 +4,9 @@
  * names one (core JudgeId) and sends one utterance; the question itself comes
  * from core (judgeSpec), so this can't be driven as an open Jev proxy. A client
  * newer than this server may name an id it does not know: that is a 400, and
- * the client's fallback (for the crisis card's second look, the card shows). Returns P(yes) per ask and leaves the thresholds
- * to the client (core judgeVerdict), where the A/B reads them.
+ * the client falls back as it would on any judge failure. Returns P(yes) per
+ * ask and leaves the thresholds to the client (core judgeVerdict), where the A/B
+ * reads them.
  *
  * Not charged: a silence-classifier call costs the server ~$0.00003 and a command
  * check ~$0.00018 (24 asks, ~4,200 tokens), both under anything the ledger can
