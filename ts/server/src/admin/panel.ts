@@ -588,9 +588,13 @@ ${ADMIN_STYLE}</style>
   // ---- classifiers -------------------------------------------------------
   // A row per classifier at rest; a click opens one row per ask with its
   // spread in tenths, its bar, and any extra marks (judge-counts.ts
-  // JUDGE_MARKS). Open classifiers stay open across refreshes.
+  // JUDGE_MARKS). Open classifiers stay open across refreshes. An opened one
+  // lists its six asks with the most answers at or above their bar; "Show all"
+  // reveals the rest.
   var CLASSIFIERS = [];
   var openClassifiers = {};
+  var shownAllClassifiers = {};
+  var ASKS_SHOWN = 6;
 
   // Shares of judge answers are often tiny, so keep one significant digit
   // rather than rounding a real 0.04% down to 0%.
@@ -646,17 +650,30 @@ ${ADMIN_STYLE}</style>
     return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="spread of ' + esc(a.ask) + '">' + bars + lines + '</svg>';
   }
 
+  // Most answers at or above the bar first; ties keep the order they came in.
+  function busiestAsks(asks) {
+    return asks.map(function (a, i) { return { a: a, i: i }; }).sort(function (x, y) {
+      return ((y.a.atOrAbove || 0) - (x.a.atOrAbove || 0)) || (x.i - y.i);
+    }).map(function (e) { return e.a; });
+  }
+
   function askTable(c) {
     if (!c.asks.length) return '<span class="muted">No answers, only failures.</span>';
+    var capped = c.asks.length > ASKS_SHOWN;
+    var all = !capped || !!shownAllClassifiers[c.classifier];
+    var asks = capped ? busiestAsks(c.asks) : c.asks;
+    if (!all) asks = asks.slice(0, ASKS_SHOWN);
     return '<table><thead><tr><th>Ask</th><th class="num">Answers</th><th class="num">Bar</th><th class="num">At or above</th><th>Spread</th><th>Marks</th></tr></thead><tbody>' +
-      c.asks.map(function (a) {
+      asks.map(function (a) {
         return '<tr><td><code>' + esc(a.ask) + '</code></td><td class="num">' + int(a.answers) +
           '</td><td class="num">' + (a.threshold == null ? '-' : a.threshold) +
           '</td><td class="num" style="white-space:nowrap">' + (a.atOrAbove == null ? '-' : countShare(a.atOrAbove, a.answers)) +
           '</td><td>' + spread(a) + '</td><td style="white-space:nowrap">' + (a.marks || []).map(function (m) {
             return '≥' + m.at + ' ' + esc(m.label) + ' ' + countShare(m.count, a.answers);
           }).join('<br>') + '</td></tr>';
-      }).join('') + '</tbody></table>';
+      }).join('') + '</tbody></table>' +
+      (capped ? '<button class="ghost xs" type="button" data-more="' + esc(c.classifier) + '" style="margin-top:6px">' +
+        (all ? 'Show fewer' : 'Show all ' + c.asks.length) + '</button>' : '');
   }
 
   function renderClassifiers() {
@@ -673,6 +690,13 @@ ${ADMIN_STYLE}</style>
       tr.addEventListener('click', function () {
         var id = tr.getAttribute('data-cls');
         openClassifiers[id] = !openClassifiers[id];
+        renderClassifiers();
+      });
+    });
+    each($('classifierRows'), 'button[data-more]', function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-more');
+        shownAllClassifiers[id] = !shownAllClassifiers[id];
         renderClassifiers();
       });
     });

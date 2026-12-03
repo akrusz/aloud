@@ -265,4 +265,18 @@ describe('admin panel: the Classifiers section', () => {
         expect(() => new Function(scripts[0]!)).not.toThrow();
         expect(scripts[0]).toContain("api('/classifiers?days='");
     });
+
+    it('caps an opened classifier at its six busiest asks, with Show all / Show fewer', () => {
+        const script = [...renderAdminPanel(undefined).matchAll(/<script>([\s\S]*?)<\/script>/g)][0]![1]!;
+        expect(script).toContain('var ASKS_SHOWN = 6;');
+        expect(script).toContain("'Show all ' + c.asks.length");
+        expect(script).toContain("'Show fewer'");
+        expect(script).toContain('shownAllClassifiers');
+        const m = script.match(/function busiestAsks[\s\S]*?\n  }\n/);
+        expect(m).not.toBeNull();
+        const busiestAsks = new Function(`${m![0]}; return busiestAsks;`)() as (a: { ask: string; atOrAbove: number | null }[]) => { ask: string }[];
+        const asks = [['a', 1], ['b', 5], ['c', null], ['d', 5], ['e', 9], ['f', 0], ['g', 2]].map(([ask, atOrAbove]) => ({ ask: ask as string, atOrAbove: atOrAbove as number | null }));
+        expect(busiestAsks(asks).map((a) => a.ask)).toEqual(['e', 'b', 'd', 'g', 'a', 'c', 'f']);
+        expect(asks.map((a) => a.ask).join('')).toBe('abcdefg');
+    });
 });
