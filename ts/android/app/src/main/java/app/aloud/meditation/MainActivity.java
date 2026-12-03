@@ -37,9 +37,10 @@ public class MainActivity extends BridgeActivity {
         // launch theme for the app theme in there.
         EdgeToEdge.enable(this);
         // The WebView's WebRTC capture (hosted STT / VAD with echo cancellation)
-        // puts Android in communication mode for the life of the process, and
-        // the facilitator then plays on the CALL stream (measured 2026-09-07:
-        // every TTS track is STREAM_VOICE_CALL / USAGE_VOICE_COMMUNICATION).
+        // puts Android in communication mode while it is open and for about a
+        // second after it closes (measured 2026-11-19), and a player opened
+        // meanwhile plays on the CALL stream (USAGE_VOICE_COMMUNICATION) for
+        // as long as it lives.
         // This pin cannot override an active communication mode - the rocker
         // still moves the call stream - but it is what the keys do outside one.
         setVolumeControlStream(AudioManager.STREAM_MUSIC);

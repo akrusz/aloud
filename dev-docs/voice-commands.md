@@ -602,9 +602,14 @@ it (`ui/src/voice-start.ts`, `voiceStartBlocker`, `listenOnSetup`):
   `granted` listens at once, `ask` (unknown, or never asked) shows the slashed
   mic and waits for a tap, which is the one place it may raise the prompt
   (`acquireMicOnce`, inside the gesture), `denied` shows it inert with the
-  reason in its title. Three sources, in order:
+  reason in its title. Four sources, in order:
   - a capture that already succeeded on this page (`micOpenedThisPage`), which
     is what makes "begin again" hands-free in browsers with no answer to give;
+  - in the Android app, its RECORD_AUDIO grant, read without asking
+    (`micGrantHeld` in `mic-permission.ts`): the WebView's capture is granted
+    on it with no prompt, and the WebView itself has no answer to give, so
+    with voice on the setup screen listens from launch, not from the first
+    tap or session;
   - on desktop, the shell's `GET /app/v1/mic-permission` (`mic_authorization`
     in `src-tauri/src/server.rs`: AVFoundation's authorization status on
     macOS, `unknown` elsewhere). The webview can't be asked there: WKWebView

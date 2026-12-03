@@ -163,6 +163,20 @@ Read in the WebKit and Chromium sources, partly measured on Android (above):
   band-limited to 4 kHz while it lasted. The clip is 48 kHz since
   (`SILENT_WAV` in `sound-player.ts`), and on 2026-12-02 the first line did
   play on the prime's 48 kHz mono player.
+- **Android, which mode when.** Only a capture of ours makes call mode, and
+  only hosted recognition opens one: a session or setup listener on the
+  phone's own recognizer opens no getUserMedia at all (no barge-in stream and
+  no meter on a phone), so it is media throughout. The setup listener uses
+  the recognizer the session on that tab will, and with voice on and hosted
+  recognition its capture is held through every hand-over: between turns and
+  under lines (`keepMicUntil`), at Begin (`holdCaptureForSession`), across
+  the session, through the close and into the next setup screen's listener
+  (`waitForClose`). Where call mode still ends: with voice off (the default
+  on a phone; the mic opens at Begin, before anything audible, and closes
+  about a second after the close), when the listener falls asleep (two
+  minutes with nothing asked, `VOICE_START_WINDOW_MS`, or the room talking),
+  on a mute in a session, on a switch to a tab whose pick is the phone's
+  recognizer, and on a foreground rebuild.
 - **Android, a capture graph closing on the setup screen.** Two setup clips
   that began within a second of the hosted listener's graph closing (and the
   next turn's opening another) lost their first 0.4 to 1.4s, and the same

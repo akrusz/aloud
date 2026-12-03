@@ -45,6 +45,7 @@ import type { SttEngineChoice } from './app-settings.js';
 import { appUrl } from './app-base.js';
 import { capacitorPlatform, isTauri } from './is-desktop.js';
 import { micOpenedThisPage } from './mic-check.js';
+import { micGrantHeld } from './mic-permission.js';
 import { withTimeout } from './net-timeout.js';
 
 /** How long the mic stays open on the setup screen with nothing asked of it. */
@@ -290,12 +291,14 @@ async function shellMicPermission(): Promise<MicPermission | null> {
 /**
  * Never opens the microphone and never prompts: it only reads what is already
  * decided. Anything short of a clear answer is `ask` (Safari throws on the
- * descriptor; an Android WebView has no answer to give).
+ * descriptor; an Android WebView has no answer to give, so the Android app
+ * reads its own RECORD_AUDIO grant instead).
  */
 export async function micPermission(): Promise<MicPermission> {
     // A capture that succeeded since this page loaded is the best evidence
     // there is, and the only kind some browsers offer.
     if (micOpenedThisPage()) return 'granted';
+    if (await micGrantHeld()) return 'granted';
     if (isTauri()) {
         const fromShell = await shellMicPermission();
         if (fromShell) return fromShell;

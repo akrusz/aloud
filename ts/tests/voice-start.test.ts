@@ -11,8 +11,12 @@ import type { SttEngine, SttEvent } from '../src/platform/index.js';
 import type { SttStopOptions } from '../src/platform/stt.js';
 import type { BeginRequest } from '../src/facilitation/index.js';
 import { defaultPacingConfig } from '../src/facilitation/pacing.js';
-const micCheck = vi.hoisted(() => ({ opened: false }));
+const micCheck = vi.hoisted(() => ({ opened: false, androidGrant: null as boolean | null }));
 vi.mock('../ui/src/mic-check.js', () => ({ micOpenedThisPage: () => micCheck.opened }));
+vi.mock('../ui/src/mic-permission.js', async (actual) => ({
+    ...(await actual<typeof import('../ui/src/mic-permission.js')>()),
+    micGrantHeld: async () => micCheck.androidGrant,
+}));
 
 import {
     createMicHandover,
@@ -97,6 +101,7 @@ describe('micPermission', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
         micCheck.opened = false;
+        micCheck.androidGrant = null;
     });
 
     it('needs no one\'s word once the mic has opened on this page', async () => {
@@ -104,6 +109,16 @@ describe('micPermission', () => {
         micCheck.opened = true;
         expect(await micPermission()).toBe('granted');
         expect(page.fetched()).toBe(0);
+    });
+
+    it("takes the Android app's own grant, which the webview can't report", async () => {
+        const page = world({ browser: 'prompt' });
+        micCheck.androidGrant = true;
+        expect(await micPermission()).toBe('granted');
+        expect(page.fetched()).toBe(0);
+        // Not held: the tap that asks for it, as before.
+        micCheck.androidGrant = false;
+        expect(await micPermission()).toBe('ask');
     });
 
     it('takes the desktop shell at its word over the webview, which says "prompt" there', async () => {

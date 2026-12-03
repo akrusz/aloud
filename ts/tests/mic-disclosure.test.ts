@@ -33,7 +33,7 @@ vi.mock('../ui/src/adapters/stt-picker.js', () => ({
 vi.mock('../ui/src/app-mode.js', () => ({ isWebMode: () => true }));
 vi.mock('../ui/src/dialog.js', () => ({ choiceDialog: H.dialog }));
 
-import { ensureMicPermission } from '../ui/src/mic-permission.js';
+import { ensureMicPermission, micGrantHeld } from '../ui/src/mic-permission.js';
 import { discloseMicUse, micDisclosureText } from '../ui/src/mic-disclosure.js';
 
 beforeEach(() => {
@@ -82,6 +82,27 @@ describe('ensureMicPermission with a card before the ask', () => {
         const card = vi.fn(async () => true);
         expect(await ensureMicPermission(card)).toBeNull();
         expect(card).not.toHaveBeenCalled();
+    });
+});
+
+describe('micGrantHeld', () => {
+    it('reads the grant without asking, true only when it is held', async () => {
+        H.state = 'granted';
+        expect(await micGrantHeld()).toBe(true);
+        for (const state of ['prompt', 'prompt-with-rationale', 'denied']) {
+            H.state = state;
+            expect(await micGrantHeld()).toBe(false);
+        }
+        expect(H.request).not.toHaveBeenCalled();
+        expect(H.dialog).not.toHaveBeenCalled();
+    });
+
+    it('has nothing to say off Android', async () => {
+        (globalThis as unknown as { window: unknown }).window = {
+            Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios' },
+        };
+        H.state = 'granted';
+        expect(await micGrantHeld()).toBeNull();
     });
 });
 

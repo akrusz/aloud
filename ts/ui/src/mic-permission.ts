@@ -43,3 +43,18 @@ export async function ensureMicPermission(
         return null;
     }
 }
+
+/**
+ * Whether the Android app already holds RECORD_AUDIO, read without asking:
+ * the WebView's capture is granted on it with no prompt of its own. Null off
+ * Android, or where the plugin can't say.
+ */
+export async function micGrantHeld(): Promise<boolean | null> {
+    if (capacitorPlatform() !== 'android') return null;
+    try {
+        const { SpeechRecognition } = await import('@capacitor-community/speech-recognition');
+        return (await SpeechRecognition.checkPermissions()).speechRecognition === 'granted';
+    } catch {
+        return null;
+    }
+}
