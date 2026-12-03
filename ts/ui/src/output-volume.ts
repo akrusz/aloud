@@ -5,14 +5,17 @@
  * (meditation-pal-zojq).
  *
  * A session says so in a banner (mountVolumeNotice), and the setup screen
- * doesn't: a phone's setup screen is silent unless asked to speak. "Very low"
- * is judged once, as the session loads: once its mic is open, which on
- * Android settles the stream it plays on (the call stream under an
- * echo-cancelled capture, MainActivity.java), and which happens before
- * anything audible. A level turned down after that is the meditator's own
- * choice. "Off" is watched for through the start and stays up until the
- * volume comes up. Never a gate: a low setting is a guess about the room, and
- * a dead mic is the only thing that makes a session impossible.
+ * doesn't: a phone's setup screen is silent unless asked to speak. Nothing is
+ * read until the session's mic is open and a beat more, which on Android
+ * settles the stream the session plays on (the call stream under an
+ * echo-cancelled capture, the media stream with none; OutputVolumePlugin
+ * reads whichever the mode says), and which happens before anything audible.
+ * Read sooner, a media volume at zero said "off" at the start of a session
+ * that then played on the call stream (2026-12-02). "Very low" is judged once,
+ * on that first reading: a level turned down after it is the meditator's own
+ * choice. "Off" is watched for from then through the start and stays up until
+ * the volume comes up. Never a gate: a low setting is a guess about the room,
+ * and a dead mic is the only thing that makes a session impossible.
  */
 
 import { capacitorPlatform } from './is-desktop.js';
@@ -33,11 +36,12 @@ export type VolumeProblem = 'off' | 'low';
  *  phone it was set on, where one step up is 0.125 and already fine). */
 export const LOW_VOLUME = 0.1;
 const POLL_MS = 2000;
-/** How long a session keeps looking for the volume off. */
+/** How long a session keeps looking for the volume off, from its first look. */
 export const WATCH_MS = 60_000;
-/** How long after the session's mic opens "very low" is judged: a beat for
- *  Android to have moved the app to the call stream. */
-export const LOW_JUDGED_AFTER_MS = 1000;
+/** How long after the session's mic opens the volume is first read, and "very
+ *  low" judged: a beat for Android to have moved the app to the call stream
+ *  (it enters call mode as the capture starts). */
+export const FIRST_LOOK_AFTER_MS = 1000;
 /** How long "very low" stays up once it shows: a hint, read in a glance. */
 export const LOW_SHOWN_MS = 10_000;
 
@@ -82,11 +86,13 @@ export interface VolumeNoticeEl {
 
 /**
  * Keep `el` saying what is wrong with the volume for the start of a session.
- * "Off" is looked for through WATCH_MS and stays until it is turned up. "Very
- * low" is one reading, LOW_JUDGED_AFTER_MS after `micOpen` settles (the
- * session's mic open; at once where there is none): when it is low, up for
- * LOW_SHOWN_MS or until the volume comes up, and never shown later. `wanted`
- * is whether the session speaks at all (its TTS toggle). Returns the stop.
+ * The first look is FIRST_LOOK_AFTER_MS after `micOpen` settles (the
+ * session's mic open; with no mic of ours to open, from the mount), and
+ * nothing is read before it. "Off" is looked for from then through WATCH_MS
+ * and stays until it is turned up. "Very low" is that first reading alone:
+ * when it is low, up for LOW_SHOWN_MS or until the volume comes up, and never
+ * shown later. `wanted` is whether the session speaks at all (its TTS
+ * toggle). Returns the stop.
  */
 export function mountVolumeNotice(
     el: VolumeNoticeEl | null,
@@ -98,10 +104,8 @@ export function mountVolumeNotice(
 ): () => void {
     if (!el) return () => {};
     const read = opts.read ?? readOutputVolume;
-    const startedAt = Date.now();
+    let firstLookAt = 0;
     let stopped = false;
-    // Nothing to read here (a browser, the desktop app): done for good.
-    let unreadable = false;
     let off = false;
     let low = false;
     const timers = new Set<ReturnType<typeof setTimeout>>();
@@ -118,37 +122,32 @@ export function mountVolumeNotice(
         el.textContent = problem ? describeVolumeProblem(problem) : '';
         el.classList.toggle('hidden', !problem);
     };
-    const problemNow = async (): Promise<VolumeProblem | null> => {
+    const look = async (first: boolean): Promise<void> => {
         const reading = await read();
-        if (reading === null) unreadable = true;
-        return opts.wanted?.() === false ? null : volumeProblem(reading);
-    };
-
-    const watchOff = async (): Promise<void> => {
-        const problem = await problemNow();
-        if (stopped || unreadable) return;
+        // Nothing to read here (a browser, the desktop app): done for good.
+        if (stopped || reading === null) return;
+        const problem = opts.wanted?.() === false ? null : volumeProblem(reading);
         off = problem === 'off';
-        // Turned up while "very low" shows: it goes.
-        if (problem !== 'low') low = false;
+        if (first && problem === 'low') {
+            low = true;
+            later(LOW_SHOWN_MS, () => {
+                low = false;
+                show();
+            });
+        } else if (problem !== 'low') {
+            // Turned up while "very low" shows: it goes.
+            low = false;
+        }
         show();
-        if (off || low || Date.now() - startedAt < WATCH_MS) later(POLL_MS, () => void watchOff());
+        if (off || low || Date.now() - firstLookAt < WATCH_MS) later(POLL_MS, () => void look(false));
     };
-    void watchOff();
 
     void Promise.resolve(opts.micOpen)
         .catch(() => undefined)
         .then(() =>
-            later(LOW_JUDGED_AFTER_MS, () => {
-                if (unreadable) return;
-                void problemNow().then((problem) => {
-                    if (stopped || problem !== 'low') return;
-                    low = true;
-                    show();
-                    later(LOW_SHOWN_MS, () => {
-                        low = false;
-                        show();
-                    });
-                });
+            later(FIRST_LOOK_AFTER_MS, () => {
+                firstLookAt = Date.now();
+                void look(true);
             })
         );
 

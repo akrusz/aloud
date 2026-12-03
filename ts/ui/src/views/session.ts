@@ -913,7 +913,7 @@ export async function mountSessionView(
     // facilitator's first words wait for both (tts.speak below), and come as
     // soon after as they are ready.
     const signatureSound = resolveSignatureSound(appSettings.signatureSound);
-    // When the volume banner judges "very low" (output-volume.ts).
+    // The volume banner reads nothing before it settles (output-volume.ts).
     let micOpen: Promise<unknown> = Promise.resolve();
     const openingOver = playOpening(signatureSound, () => {
         const opening = stt?.prime?.();

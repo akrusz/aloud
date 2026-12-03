@@ -1,12 +1,14 @@
 /**
  * output-volume.ts: a session on a phone says when its volume is off, or very
- * low as it loads, and nothing where the volume can't be read.
+ * low as it loads, and nothing where the volume can't be read. Nothing is read
+ * before the session's mic is open: on Android that decides the stream it
+ * plays on.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import {
     LOW_VOLUME,
-    LOW_JUDGED_AFTER_MS,
+    FIRST_LOOK_AFTER_MS,
     LOW_SHOWN_MS,
     WATCH_MS,
     mountVolumeNotice,
@@ -72,7 +74,7 @@ describe('mountVolumeNotice', () => {
         const el = banner();
         let now = reading({ level: 0, muted: true });
         const stop = mountVolumeNotice(el, { read: async () => now });
-        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(FIRST_LOOK_AFTER_MS);
         expect(el.hidden).toBe(false);
         expect(el.textContent).toBe('The volume is off.');
 
@@ -89,17 +91,51 @@ describe('mountVolumeNotice', () => {
         const micOpen = new Promise<void>((resolve) => (opened = resolve));
         // Low before the mic opens: not yet the stream the session plays on.
         let now = reading({ level: 0.05 });
-        const stop = mountVolumeNotice(el, { read: async () => now, micOpen });
+        const read = vi.fn(async () => now);
+        const stop = mountVolumeNotice(el, { read, micOpen });
         await vi.advanceTimersByTimeAsync(5000);
         expect(el.hidden).toBe(true);
+        expect(read).not.toHaveBeenCalled();
 
         // Android's call stream at its lowest step.
         now = reading({ level: 0 });
         opened();
-        await vi.advanceTimersByTimeAsync(LOW_JUDGED_AFTER_MS - 1);
+        await vi.advanceTimersByTimeAsync(FIRST_LOOK_AFTER_MS - 1);
         expect(el.hidden).toBe(true);
         await vi.advanceTimersByTimeAsync(1);
         expect(el.textContent).toBe('The volume is very low.');
+        stop();
+    });
+
+    it('says nothing of an "off" that was only the stream before the mic opened', async () => {
+        // Android before the capture: the media stream at zero. The session
+        // plays on the call stream, which never reaches zero.
+        const el = banner();
+        let opened!: () => void;
+        const micOpen = new Promise<void>((resolve) => (opened = resolve));
+        let now = reading({ level: 0, muted: true });
+        const stop = mountVolumeNotice(el, { read: async () => now, micOpen });
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(el.hidden).toBe(true);
+        opened();
+        now = reading({ level: 0.5 });
+        await vi.advanceTimersByTimeAsync(WATCH_MS);
+        expect(el.hidden).toBe(true);
+        stop();
+    });
+
+    it('still says "off" when the stream the session plays on is off', async () => {
+        // A session with no capture of ours (a phone's own recognizer) plays
+        // on the media stream, and there zero is silent.
+        const el = banner();
+        let opened!: () => void;
+        const micOpen = new Promise<void>((resolve) => (opened = resolve));
+        const stop = mountVolumeNotice(el, { read: async () => reading({ level: 0, muted: true }), micOpen });
+        opened();
+        await vi.advanceTimersByTimeAsync(FIRST_LOOK_AFTER_MS - 1);
+        expect(el.hidden).toBe(true);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(el.textContent).toBe('The volume is off.');
         stop();
     });
 
@@ -107,7 +143,7 @@ describe('mountVolumeNotice', () => {
         const el = banner();
         let now = reading();
         const stop = mountVolumeNotice(el, { read: async () => now });
-        await vi.advanceTimersByTimeAsync(LOW_JUDGED_AFTER_MS);
+        await vi.advanceTimersByTimeAsync(FIRST_LOOK_AFTER_MS);
         now = reading({ level: 0 });
         await vi.advanceTimersByTimeAsync(WATCH_MS);
         expect(el.hidden).toBe(true);
@@ -118,7 +154,7 @@ describe('mountVolumeNotice', () => {
         const el = banner();
         let now = reading({ level: 0.05 });
         const stop = mountVolumeNotice(el, { read: async () => now });
-        await vi.advanceTimersByTimeAsync(LOW_JUDGED_AFTER_MS + LOW_SHOWN_MS - 500);
+        await vi.advanceTimersByTimeAsync(FIRST_LOOK_AFTER_MS + LOW_SHOWN_MS - 500);
         expect(el.textContent).toBe('The volume is very low.');
         await vi.advanceTimersByTimeAsync(600);
         expect(el.hidden).toBe(true);
@@ -135,7 +171,7 @@ describe('mountVolumeNotice', () => {
         const el = banner();
         let now = reading({ level: 0.05 });
         const stop = mountVolumeNotice(el, { read: async () => now });
-        await vi.advanceTimersByTimeAsync(LOW_JUDGED_AFTER_MS);
+        await vi.advanceTimersByTimeAsync(FIRST_LOOK_AFTER_MS);
         expect(el.textContent).toBe('The volume is very low.');
         now = reading();
         await vi.advanceTimersByTimeAsync(2000);
@@ -183,7 +219,8 @@ describe('mountVolumeNotice', () => {
         const el = banner();
         const read = vi.fn(async () => reading({ level: 0, muted: true }));
         const stop = mountVolumeNotice(el, { read });
-        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(FIRST_LOOK_AFTER_MS);
+        expect(read).toHaveBeenCalled();
         stop();
         const looks = read.mock.calls.length;
         await vi.advanceTimersByTimeAsync(10_000);

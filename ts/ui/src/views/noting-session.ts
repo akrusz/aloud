@@ -369,8 +369,8 @@ export async function mountNotingSessionView(
         ttsEnabled = !ttsEnabled;
         ttsToggle.classList.toggle('active', ttsEnabled);
     });
-    // Settled by playOpening below, which opens the mic: when the banner
-    // judges "very low" (output-volume.ts).
+    // Settled by playOpening below, which opens the mic: the volume banner
+    // reads nothing before it (output-volume.ts).
     let micOpened!: (opening: unknown) => void;
     const micOpen = new Promise<unknown>((resolve) => (micOpened = resolve));
     viewCleanup.signal.addEventListener(
