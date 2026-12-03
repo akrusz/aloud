@@ -56,6 +56,7 @@ describe('the setup screen', () => {
         const update = fn(setup, 'updateBeginButton', '    ');
         expect(update).toMatch(/const disabled =\s*beginning \|\|/);
         expect(update).toContain('beginBtn.disabled = disabled;');
+        expect(update).toContain("beginBtn.textContent = t(beginning ? 'Starting…' : 'Begin Session');");
         expect(begin).toMatch(/beginning = true;\s*updateBeginButton\(\);/);
         expect(begin).toMatch(/\.finally\(\(\) => \{\s*beginning = false;[\s\S]*if \(isLiveMount\(\)\) updateBeginButton\(\);/);
     });

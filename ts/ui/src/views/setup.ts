@@ -2260,6 +2260,7 @@ export async function mountSetupView(
             whisperStatus.state !== 'ready';
         beginBtn.disabled = disabled;
         beginBtn.classList.toggle('btn-disabled', disabled);
+        beginBtn.textContent = t(beginning ? 'Starting…' : 'Begin Session');
         void syncVoiceStart();
     }
 
