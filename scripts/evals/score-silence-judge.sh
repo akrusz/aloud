@@ -4,8 +4,9 @@
 # cents. npm run jev:ab in ts/ (ts/scripts/jev-ab.ts lists every flag).
 #
 # Usage:
-#   scripts/evals/score-silence-judge.sh            every classifier
+#   scripts/evals/score-silence-judge.sh            every classifier, then the crisis card
 #   scripts/evals/score-silence-judge.sh resume     one
+#   scripts/evals/score-silence-judge.sh card       the crisis card alone: first ask and second look
 #   scripts/evals/score-silence-judge.sh --runs 3   repeat each call, to show verdict flips
 
 set -euo pipefail

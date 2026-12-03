@@ -59,7 +59,7 @@ Every script lives in a folder named for what it does; the top level holds short
 - `score-command-judge.sh`: score the spoken-command judge on its corpus.
 - `score-setup-judge.sh`: score the setup screen's judge on its corpus.
 - `score-setup-voice.sh`: score what local Whisper hears of setup requests.
-- `score-silence-judge.sh`: A/B the silence classifiers, Jev against Haiku.
+- `score-silence-judge.sh`: A/B the silence classifiers, Jev against Haiku; `card` scores the crisis card and its second look.
 - `write-lead-in.sh`: write the mid-session lead-in a new stepping-out fixture needs, a line at a time.
 
 ## assets/

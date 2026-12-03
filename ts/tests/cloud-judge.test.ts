@@ -54,6 +54,12 @@ describe('CloudJudge', () => {
         expect(calls[1]).not.toHaveProperty('earlier');
     });
 
+    it("posts the crisis card's second look with the session's last lines", async () => {
+        const earlier = ['facilitator: What is here?', 'meditator: I miss him so much.'];
+        await judge().judge('crisis-card', 'I wanted to die too.', { earlier });
+        expect(calls[0]).toMatchObject({ classifier: 'crisis-card', text: 'I wanted to die too.', earlier });
+    });
+
     it('posts what was said just before, when the caller has it', async () => {
         const before = { facilitator: "  When you're ready, you can end the session. " };
         await judge().judge('command', 'Can you actually do that?', { before });

@@ -45,6 +45,7 @@ import {
     troubleNoteAfterTheirWords,
     troubleReplyOwedAfterSec,
     CrisisCardFlag,
+    crisisCardContext,
     SharedTroubleAsks,
     type TroubleAnswer,
     type TroubleVerdict,
@@ -2086,16 +2087,34 @@ export async function mountSessionView(
         undefined,
         (text) => crisisJudge() !== undefined && !crisisFlag.shown && !isMuteCommand(text) && !isEndCommand(text)
     );
-    /** A final utterance: its card verdict, asked once more if it failed. */
+    /** What the card's second look is shown (core crisisCardContext): the
+     *  facilitator's lines only on aloud cloud (judgeContextFor's rule), and
+     *  what a hold still on has heard, which the log has not taken. Read when
+     *  the words are final, before the log takes them. */
+    const crisisContextNow = (): string[] =>
+        crisisCardContext(session.state?.exchanges ?? [], {
+            withFacilitator: judgeAccess === 'hosted',
+            heldSilence: silenceMode ? silenceBuffer : [],
+        });
+    /** A final utterance: its card verdict, asked once more if it failed, and
+     *  a yes looked at again with the session around it (core
+     *  CrisisCardFlag.confirm), which can only take the card back. */
     function watchForCrisis(text: string): void {
         const early = crisisPrefetch.take(text);
         const judge = crisisJudge();
         if (!judge || crisisFlag.shown || isEndCommand(text)) return;
+        const earlier = crisisContextNow();
         const ask = (): Promise<JudgeAnswers> => judge.judge('trouble', text);
         void (early ?? ask())
             .catch(ask)
-            .then((answers) => {
-                if (!crisisFlag.take(answers)) return;
+            .then((answers) =>
+                crisisFlag.confirm(judge, text, answers, earlier, (look) => {
+                    diag(`[crisis-card] second look: ${look.verdict}`);
+                    tapEvent('note', 'crisis-card:second-look', { ...look });
+                })
+            )
+            .then((raised) => {
+                if (!raised) return;
                 // Ended meanwhile: straight to the page that follows.
                 raiseCrisisCard(torn ? null : root.querySelector<HTMLElement>('#crisis-card-slot'));
                 countCrisisCard();

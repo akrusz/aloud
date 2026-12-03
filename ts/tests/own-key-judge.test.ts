@@ -48,6 +48,14 @@ describe('OwnKeyJudge', () => {
         });
     });
 
+    it("carries the crisis card's second look and its session lines, which the shell relays as they are", async () => {
+        const { judge, calls } = judgeWith({ model: 'jev-1', answers: { danger: { type: 'noul', noul: 0.04 } } });
+        const earlier = ['meditator: It has been eleven years and it still catches me.'];
+        expect(await judge.judge('crisis-card', 'I wanted to die too.', { earlier })).toEqual({ danger: 0.04 });
+        expect(Object.keys(calls[0]!.body['questions'] as object)).toEqual(['danger']);
+        expect(calls[0]!.body['state']).toMatchObject({ earlier_in_this_session: earlier, utterance: 'I wanted to die too.' });
+    });
+
     it('rejects a partial answer and an upstream failure, so the LLM classifier takes over', async () => {
         await expect(judgeWith({ answers: {} }).judge.judge('hold-confirm', 'Sure.')).rejects.toThrow(/no noul answer/);
         await expect(judgeWith({ error: 'bad key' }, 502).judge.judge('hold-confirm', 'Sure.')).rejects.toThrow(/502/);

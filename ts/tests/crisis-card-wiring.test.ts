@@ -58,10 +58,33 @@ describe('the crisis card in the session view', () => {
 
     it('can only raise the card: nothing goes into the log, a note or the turn', () => {
         const watch = body(session, /function watchForCrisis\(/);
-        expect(watch).toContain('crisisFlag.take(answers)');
+        expect(watch).toContain('crisisFlag.confirm(judge, text, answers, earlier');
         expect(watch).toContain('raiseCrisisCard(');
         expect(watch).toContain('countCrisisCard()');
         expect(watch).not.toMatch(/session\.|troubleAsked|STEPPING_OUT|appendSystemNote|respondTo|await /);
+    });
+
+    it('asks first about the words alone, as the trouble check does', () => {
+        const watch = body(session, /function watchForCrisis\(/);
+        expect(watch).toContain("const ask = (): Promise<JudgeAnswers> => judge.judge('trouble', text);");
+        expect(session).toMatch(/\(text\) => crisisJudge\(\)!\.judge\('trouble', text\),/);
+    });
+
+    it('reads the second look\'s context off the log as it stands, before the words go in, and writes nothing', () => {
+        const watch = body(session, /function watchForCrisis\(/);
+        expect(watch.indexOf('const earlier = crisisContextNow();')).toBeGreaterThan(-1);
+        expect(watch.indexOf('const earlier = crisisContextNow();')).toBeLessThan(watch.indexOf('void ('));
+        const at = session.indexOf('const crisisContextNow = ');
+        const context = session.slice(at, session.indexOf('});', at));
+        expect(context).toContain('crisisCardContext(session.state?.exchanges ?? []');
+        expect(context).not.toMatch(/addUserMessage|appendSystemNote|appendNoteAfter|logUtterance/);
+    });
+
+    it("shows the second look the facilitator's lines on aloud cloud only, and a hold's words", () => {
+        const at = session.indexOf('const crisisContextNow = ');
+        const context = session.slice(at, session.indexOf('});', at));
+        expect(context).toContain("withFacilitator: judgeAccess === 'hosted'");
+        expect(context).toContain('heldSilence: silenceMode ? silenceBuffer : []');
     });
 
     it('leaves the reply path alone', () => {

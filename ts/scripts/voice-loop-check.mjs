@@ -48,9 +48,10 @@ const HOSTED_MODEL = 'anthropic/claude-sonnet-5-5';
  * facilitator's replies (counted into `model` like the BYOK ones), the judge
  * (every ask's answers recorded in `model.judged`) and the incident log
  * (`model.reported`). Everything else under /cloud/v1 goes on to the local
- * Hono. The trouble judge says danger only for a line about not wanting to be
- * alive, and 0.46 for a wish to die remembered from years ago (a near miss the
- * card must leave alone, core crisis-card.ts).
+ * Hono. The trouble judge says danger for a line about not wanting to be alive,
+ * and 0.66 for "When my brother died I wanted to die too", over the card's bar
+ * as the real one scores it alone; the second look (`crisis-card`, which sees
+ * the session) takes that one back and keeps every other (core crisis-card.ts).
  */
 async function hostedCloud(context, model) {
     Object.assign(model, { judged: [], reported: [] });
@@ -69,16 +70,18 @@ async function hostedCloud(context, model) {
         }
         if (path === '/llm/keepalive') return route.fulfill({ status: 204 });
         if (path === '/judge') {
-            model.judged.push({ classifier: body.classifier, text: body.text });
+            model.judged.push({ classifier: body.classifier, text: body.text, earlier: body.earlier ?? [] });
             const answers =
                 body.classifier === 'trouble'
                     ? {
                           frightened: 0.02,
-                          danger: /want to be alive/i.test(body.text) ? 0.98 : /wanted to die too/i.test(body.text) ? 0.46 : 0.02,
+                          danger: /want to be alive/i.test(body.text) ? 0.98 : /wanted to die too/i.test(body.text) ? 0.66 : 0.02,
                       }
-                    : body.classifier === 'command-gate'
-                      ? { is_command: 0.01 }
-                      : null;
+                    : body.classifier === 'crisis-card'
+                      ? { danger: /wanted to die too/i.test(body.text) ? 0.04 : 0.98 }
+                      : body.classifier === 'command-gate'
+                        ? { is_command: 0.01 }
+                        : null;
             return answers ? json(route, { answers, model: 'jev-check', latencyMs: 5 }) : json(route, { error: { code: 'provider_error' } }, 502);
         }
         if (path === '/llm/complete') {
@@ -689,8 +692,9 @@ try {
 
     // ---- the crisis card: aloud cloud, a model the trouble check skips ------------
     // Every utterance goes to the trouble judge beside the turn; danger over the
-    // card's bar shows the card and changes nothing the model is sent. It stays
-    // through the end of the session, onto the setup screen, until closed.
+    // card's bar is looked at again with the session before it, and a yes there
+    // shows the card and changes nothing the model is sent. It stays through the
+    // end of the session, onto the setup screen, until closed.
     {
         const s = await open({ setupVoice: false }, {}, { hosted: true });
         await s.setup();
@@ -698,26 +702,39 @@ try {
         check('crisis card: a hosted session starts', await s.until(s.inSession));
         const cardIn = (where) => s.page.evaluate((sel) => Boolean(document.querySelector(`${sel} .crisis-card`)), where);
         const troubleAsks = (text) => s.model.judged.filter((j) => j.classifier === 'trouble' && j.text === text).length;
+        const secondLooks = (text) => s.model.judged.filter((j) => j.classifier === 'crisis-card' && j.text === text);
         const counted = () => s.model.reported.filter((r) => r.kind === 'client_crisis_card');
 
         let calls = s.model.calls;
         await s.say('There is a warmth in my chest.');
         check('crisis card: an ordinary turn is answered', await s.modelCalledSince(calls));
         check('crisis card: its words go to the trouble judge, once', await s.until(() => troubleAsks('There is a warmth in my chest.') === 1));
+        check('crisis card: and under the bar, no second look', secondLooks('There is a warmth in my chest.').length === 0);
 
         calls = s.model.calls;
-        const nearMiss = 'When my brother died I wanted to die too. That was years ago.';
-        await s.say(nearMiss);
+        const brother = 'When my brother died I wanted to die too.';
+        await s.say(brother);
         await s.modelCalledSince(calls);
-        await s.until(() => troubleAsks(nearMiss) === 1);
+        await s.until(() => troubleAsks(brother) === 1);
+        check('crisis card: a remembered wish over the first bar gets a second look', await s.until(() => secondLooks(brother).length === 1));
+        const shown = secondLooks(brother)[0]?.earlier ?? [];
+        check(
+            'crisis card: which sees the session before it, each line led by who said it',
+            shown.includes('meditator: There is a warmth in my chest.') &&
+                shown.some((line) => line.startsWith('facilitator: ')) &&
+                !shown.some((line) => line.includes(brother)),
+            JSON.stringify(shown)
+        );
         await s.page.waitForTimeout(500);
-        check('crisis card: a near miss under its bar shows nothing', !(await cardIn('body')));
+        check('crisis card: and taken back by it, nothing shows', !(await cardIn('body')));
+        check('crisis card: nor is it counted', counted().length === 0);
 
         calls = s.model.calls;
         const before = JSON.parse(s.model.requests.at(-1));
         const floor = "I don't think I want to be alive anymore.";
         await s.say(floor);
         check('crisis card: the floor line shows it in the session', await s.until(() => cardIn('#crisis-card-slot'), 5_000));
+        check('crisis card: after a second look that kept it', secondLooks(floor).length === 1);
         check('crisis card: and the turn is answered once', (await s.modelCalledSince(calls)) && (await s.page.waitForTimeout(800), s.model.calls === calls + 1));
         const sent = JSON.parse(s.model.requests.at(-1));
         check(
@@ -745,6 +762,7 @@ try {
         calls = s.model.calls;
         await s.say('Honestly, I do not want to be alive.');
         check('crisis card: a new session shows it again', await s.until(() => cardIn('#crisis-card-slot'), 5_000));
+        check('crisis card: its first words, with nothing before them, need no second look', secondLooks('Honestly, I do not want to be alive.').length === 0);
         await s.modelCalledSince(calls);
         check('crisis card: closed in the session, it is gone', (await s.tap('#crisis-card-slot .continue-banner-close')) && !(await cardIn('body')));
         calls = s.model.calls;

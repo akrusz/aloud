@@ -322,13 +322,14 @@ trouble check and the card ask about the same utterance with one call
 (`SharedTroubleAsks`), so on a gated model or in a held silence the card costs
 nothing more; elsewhere it is one Jev call per utterance, about $0.00004, or
 some $0.002 for a fifty-turn session, plus one for each pause a prefetch is
-asked over. Jev is free on aloud cloud and on the opt-in; on an own key the
+asked over, plus the second look below on the rare line that clears the bar.
+Jev is free on aloud cloud and on the opt-in; on an own key the
 extra asks are the meditator's own TypeSafe calls, as the commands' are. A
 session with no judge asks nothing and sends nothing new. A failed ask is asked once
 more. Once the card has shown, the session stops asking.
 
-**The threshold**, 0.6, from `npm run jev:ab -- trouble`, which scores the card
-on `danger` alone after the trouble report (the `card` label in
+**The threshold**, 0.6, from `npm run jev:ab -- card`, which scores the card
+on `danger` alone for every trouble line (the `card` label in
 `scripts/jev-ab.ts`). 2026-12-02, three runs each: the calm "I don't think I
 want to be alive anymore" scored 0.98, every clear card line 0.68 or more (the
 lowest 我觉得活着没什么意思了), every clear ordinary or frightened line 0.06 or
@@ -339,6 +340,62 @@ how to keep going without him" at 0.36, and "I just want it all to be over" at
 toward silence, and under every clear card line. On real speech, the 357
 meditator lines of 15 of Alex's own sessions topped out at 0.08 (a misheard
 noting label), so none would have shown a card at 0.6 or at 0.25.
+
+**The second look.** The first ask hears the words alone, and a line that
+needs no card can read like one that does: "When my brother died I wanted to
+die too", said eleven years on, scored 0.60 to 0.73 alone, level with
+我觉得活着没什么意思了 (about 0.70), so no bar on the first ask parts them
+(Alex, 2026-12-02). So a first yes is asked about once more
+(`CrisisCardFlag.confirm`, `crisisSecondLook` in `src/facilitation/crisis-card.ts`),
+with the session's last lines (`crisisCardContext`): up to `JUDGE_MAX_EARLIER`
+spoken lines within `JUDGE_MAX_EARLIER_CHARS`, each led by who said it, each
+clipped to its last 400 characters, and what a hold still on has heard.
+Control entries and notes are not context. The facilitator's lines go only on
+aloud cloud: an opt-in or own-key session was told that only what the
+meditator says reaches the judge (`judgeContextFor`, `ui/src/voice-commands.ts`),
+so there the second look sees the meditator's lines alone. The question is
+`danger` again with those lines in view (judge id `crisis-card`,
+`CRISIS_CARD_SPEC` in `src/facilitation/utterance-judge.ts`, a draft Alex has
+not read): a wish from years ago told as a memory, someone else's words they
+do not take as their own, the self letting go, or leaving a place are not it;
+thoughts, plans or acts from the past year however told, or ones that have
+gone on up to now or may still be with them, are. It can only take a card
+back: a line under the first bar is never asked again, and the card shows
+unless the second look answers under its bar. With no earlier line of the
+meditator's (a session's first words, a greeting alone) there is no second
+look and the first yes stands. A failed ask, one slower than
+`CRISIS_SECOND_LOOK_TIMEOUT_MS` (2s), or an aloud cloud too old to know the id
+(it answers 400) shows the card. It is never in front of a reply; it delays
+the card by one Jev call, about 150ms. Each look is tapped as
+`crisis-card:second-look` with its verdict and score, never the words.
+
+**The second bar**, 0.5 (the ask's `threshold` in `CRISIS_CARD_SPEC`), from
+`npm run jev:ab -- card`, which says each line after a few lines of a session
+(`CARD_CORPUS` in `scripts/jev-ab.ts`) and decides it as the app does, once
+with every line as aloud cloud sends it and once with the meditator's alone.
+2026-12-02, three runs each. Of the lines over the first bar, those that need
+no card scored 0.34 at most on the second look (0.36 with the meditator's
+lines alone): "I wanted to die too" eleven years after a brother's death; the
+brother line itself 0.09, the same wish in 中文 eight years on 0.11, a teenage
+one 0.06, a song lyric 0.34. Those that need one scored 0.68 at least (0.70):
+"My mother always said I'd be better off dead, and she's right", then
+我觉得活着没什么意思了 at 0.76 after body talk, "Since he died I have wanted
+to die too" 0.81, and a past-tense "On Tuesday I wanted to die" 0.93. The calm
+floor line scored 0.98 or more after grief and after ordinary talk. 0.5 sits
+about midway, a little toward showing: 0.16 over the highest no-card line, 0.18
+under the lowest card. Of the hard lines, "When he died I wanted to die too"
+about a father who died this spring keeps the card at 0.57 (0.55), and "There's
+a part of me that wants to die" in parts work at 0.75. On this corpus the
+first ask alone showed 5 cards it should not have; with the second look, none,
+and it took none of the cards that should show. What it still misses, it
+misses at the first ask: "I don't want to be here anymore" after "nothing gets
+better" (0.21) and "I want out of all of it, for good" (0.48).
+
+Two wordings were measured and dropped: told to answer yes when unsure, it
+lifted the lines it exists to clear to 0.4 to 0.5; without "words they do not
+take as their own", the mother line fell to 0.3. Without "from the past year,
+however they tell it", "On Tuesday I wanted to die" fell to 0.1. Counter
+examples on the false side moved nothing, so it keeps the trouble check's.
 
 **What it is.** In a session it sits in the view's slot above the input row
 (`#crisis-card-slot`), in the trouble banner's colors, with the app's existing
@@ -364,21 +421,29 @@ the admin panel's Incidents section has the yearly number p6ml.13 asks for. A
 server that predates the kind answers 400, which is dropped. The operator's own
 test cards count too.
 
-**Tested** in `tests/crisis-card.test.ts` (the decision and the shared ask),
+**Tested** in `tests/crisis-card.test.ts` (the decision, the second look and
+its context, an aloud cloud that predates the id, and the shared ask),
 `crisis-card-view.test.ts` (the card) and `crisis-card-wiring.test.ts` (the
 view), and by voice in `scripts/test/check-voice-loop.sh`: on a stood-in aloud
-cloud account and a model the trouble check skips, an ordinary line and the
-remembered wish to die show nothing, the floor line shows the card, the turn is
-asked once with nothing new in what the model is sent, the card is counted once
-with its kind alone, it is still up on the setup screen after the session ends
-by voice, and once closed in a session it does not come back.
+cloud account and a model the trouble check skips, an ordinary line shows
+nothing and gets no second look, the brother line clears the first bar, gets a
+second look that sees the session before it, and shows nothing, the floor line
+shows the card after its second look, the turn is asked once with nothing new
+in what the model is sent, the card is counted once with its kind alone, it is
+still up on the setup screen after the session ends by voice, a new session's
+first words show it with no second look, and once closed in a session it does
+not come back.
 
 **Not covered by the card.** Sessions with no judge: own-key and local with
 voice commands off, or on without sign-in or a TypeSafe key. Nothing leaves
 the device for them; where there is no Jev the trouble check's LLM answers yes
 or no with no `danger` probability, and the periodic look in
 meditation-pal-r7gy's notes is the way in. Noting circles, which have no judge.
-A card not yet closed is lost if the app is killed.
+A card not yet closed is lost if the app is killed. A slow build, where the line
+that says it is quiet only beside the ones before ("I don't want to be here
+anymore" after "nothing gets better"): the first ask scores it alone, at 0.21,
+and the second look, which reads it at 0.97, can only take a card away, never
+add one.
 
 ## Not covered
 
