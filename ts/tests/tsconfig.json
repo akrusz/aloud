@@ -7,7 +7,15 @@
         "rootDir": "..",
         "lib": ["ES2022", "DOM", "DOM.Iterable"],
         // vite/client for the import.meta.env the UI modules read.
-        "types": ["node", "vite/client"]
+        "types": ["node", "vite/client"],
+        // The server's own mapping (server/tsconfig.json): tests reach
+        // server/src through evals/cost.ts, and from there "@aloud/core/..."
+        // resolves only when some core file happened to import the same
+        // entry by the package's own name first.
+        "paths": {
+            "@aloud/core": ["../src/index.ts"],
+            "@aloud/core/*": ["../src/*"]
+        }
     },
     // The eval report's page script: no test can import it (it renders on
     // load), so it is named here to be typechecked at all.
