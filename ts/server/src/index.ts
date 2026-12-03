@@ -176,15 +176,19 @@ async function main(): Promise<void> {
         if (shuttingDown) return;
         shuttingDown = true;
         log.info('shutting down', { signal });
-        const cap = setTimeout(() => process.exit(0), 4000);
+        // The judge's score counts wait in memory for up to a minute; write
+        // them on either way out. flush() never rejects.
+        const cap = setTimeout(() => void deps.judgeCounts.flush().then(() => process.exit(0)), 4000);
         cap.unref();
         server.close(() => {
-            try {
-                deps.store.close?.();
-            } catch (err) {
-                log.warn('store close failed during shutdown', { error: String(err) });
-            }
-            process.exit(0);
+            void deps.judgeCounts.flush().then(() => {
+                try {
+                    deps.store.close?.();
+                } catch (err) {
+                    log.warn('store close failed during shutdown', { error: String(err) });
+                }
+                process.exit(0);
+            });
         });
     };
     process.on('SIGTERM', () => shutdown('SIGTERM'));

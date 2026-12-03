@@ -34,6 +34,7 @@ import type {
 } from './store.js';
 import type { Incident, IncidentKind } from './incidents.js';
 import type { AiReport } from './ai-reports.js';
+import type { JudgeCallCount, JudgeOutcome, JudgeScoreCount } from './judge-counts.js';
 import type { UsageEvent, UsageKind, UsagePurpose } from './usage.js';
 import type { ClientPlatform } from '../contract.js';
 import { normalizeEmail } from '../auth/email-key.js';
@@ -187,6 +188,27 @@ CREATE TABLE IF NOT EXISTS ai_reports (
     platform TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ai_reports_ts ON ai_reports(ts);
+-- Judge score counts (the admin Classifiers section): per UTC day (day = its
+-- midnight, epoch seconds), the answers each classifier's asks got at each
+-- score in hundredths, and each classifier's calls by outcome and latency
+-- bucket. Counts only: no utterance, account or session column on purpose
+-- (credits/judge-counts.ts). Kept like usage_events and incidents.
+CREATE TABLE IF NOT EXISTS judge_scores (
+    day        INTEGER NOT NULL,
+    classifier TEXT NOT NULL,
+    ask        TEXT NOT NULL,
+    score      INTEGER NOT NULL,
+    n          INTEGER NOT NULL,
+    PRIMARY KEY (day, classifier, ask, score)
+);
+CREATE TABLE IF NOT EXISTS judge_calls (
+    day        INTEGER NOT NULL,
+    classifier TEXT NOT NULL,
+    outcome    TEXT NOT NULL, -- 'answered' | 'failed'
+    latency_ms INTEGER NOT NULL, -- the bucket's lower edge
+    n          INTEGER NOT NULL,
+    PRIMARY KEY (day, classifier, outcome, latency_ms)
+);
 -- NOTE: idx_usage_pass (on the pass_id column) is created in the constructor
 -- AFTER migrateAddUsagePassId(), not here. On a DB created before retreat passes
 -- the usage_events table predates pass_id, so indexing it inside SCHEMA (which
@@ -317,6 +339,26 @@ function rowToAiReport(r: Row): AiReport {
         language: String(r['language']),
         version: String(r['version']),
         platform: String(r['platform']),
+    };
+}
+
+function rowToJudgeScore(r: Row): JudgeScoreCount {
+    return {
+        day: Number(r['day']),
+        classifier: String(r['classifier']),
+        ask: String(r['ask']),
+        score: Number(r['score']),
+        n: Number(r['n']),
+    };
+}
+
+function rowToJudgeCall(r: Row): JudgeCallCount {
+    return {
+        day: Number(r['day']),
+        classifier: String(r['classifier']),
+        outcome: String(r['outcome']) as JudgeOutcome,
+        latencyMs: Number(r['latency_ms']),
+        n: Number(r['n']),
     };
 }
 
@@ -962,6 +1004,34 @@ export class SqliteCreditsStore implements CreditsStore {
 
     async deleteAiReportsBefore(cutoff: number): Promise<number> {
         return Number(this.db.prepare('DELETE FROM ai_reports WHERE ts < ?').run(cutoff).changes);
+    }
+
+    async addJudgeCounts(scores: JudgeScoreCount[], calls: JudgeCallCount[]): Promise<void> {
+        const score = this.db.prepare(
+            `INSERT INTO judge_scores (day, classifier, ask, score, n) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(day, classifier, ask, score) DO UPDATE SET n = n + excluded.n`
+        );
+        const call = this.db.prepare(
+            `INSERT INTO judge_calls (day, classifier, outcome, latency_ms, n) VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(day, classifier, outcome, latency_ms) DO UPDATE SET n = n + excluded.n`
+        );
+        // One transaction: one fsync for the batch, and never half of it.
+        this.db.exec('BEGIN');
+        try {
+            for (const r of scores) score.run(r.day, r.classifier, r.ask, r.score, r.n);
+            for (const r of calls) call.run(r.day, r.classifier, r.outcome, r.latencyMs, r.n);
+            this.db.exec('COMMIT');
+        } catch (e) {
+            this.db.exec('ROLLBACK');
+            throw e;
+        }
+    }
+
+    async judgeCountsSince(sinceDay: number): Promise<{ scores: JudgeScoreCount[]; calls: JudgeCallCount[] }> {
+        return {
+            scores: this.many('SELECT * FROM judge_scores WHERE day >= ?', rowToJudgeScore, sinceDay),
+            calls: this.many('SELECT * FROM judge_calls WHERE day >= ?', rowToJudgeCall, sinceDay),
+        };
     }
 
     async getSetting(key: string): Promise<string | undefined> {

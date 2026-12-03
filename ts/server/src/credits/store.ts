@@ -16,6 +16,7 @@
 import type { UsageEvent } from './usage.js';
 import type { Incident } from './incidents.js';
 import type { AiReport } from './ai-reports.js';
+import type { JudgeCallCount, JudgeScoreCount } from './judge-counts.js';
 import type { ClientPlatform } from '../contract.js';
 
 export type LedgerKind =
@@ -298,6 +299,16 @@ export interface CreditsStore {
     aiReportsSince(sinceTs: number): Promise<AiReport[]>;
     /** Delete every report taken before `cutoff`. Returns rows removed. */
     deleteAiReportsBefore(cutoff: number): Promise<number>;
+
+    // ---- Judge score counts (the admin Classifiers section) -----------------
+    // Daily counts per classifier, ask and score, and per classifier, outcome
+    // and latency bucket: no utterance, account or session (judge-counts.ts).
+    // Kept like usage and incident rows.
+
+    /** Add each row's n to what is stored under the same key, in one write. */
+    addJudgeCounts(scores: JudgeScoreCount[], calls: JudgeCallCount[]): Promise<void>;
+    /** Every count from the UTC day starting at `sinceDay` on. */
+    judgeCountsSince(sinceDay: number): Promise<{ scores: JudgeScoreCount[]; calls: JudgeCallCount[] }>;
 
     // ---- Operator settings (durable runtime config) -------------------------
     // Key→value store for operator-tunable knobs (free-credit grant, hourly

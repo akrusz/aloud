@@ -307,6 +307,53 @@ describe('POST /cloud/v1/judge', () => {
         }
     });
 
+    it("counts each answer's scores and each failure, with no words, account or session", async () => {
+        const store = new MemoryCreditsStore();
+        const deps = buildDeps(loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', OPENAI_API_KEY: 'sk-test', TYPESAFE_API_KEY: 'ts-test' }), { store });
+        const a = createApp(deps);
+        const auth = (await (await a.request('/cloud/v1/auth/dev', { method: 'POST' })).json()) as AuthResponse;
+        reply = (body) =>
+            new Response(
+                JSON.stringify({
+                    model: 'jev-1.13.0',
+                    answers: Object.fromEntries(Object.keys(body.questions).map((k) => [k, { type: 'noul', noul: k === 'danger' ? 0.41 : 0.02 }])),
+                }),
+                { status: 200 }
+            );
+        await post(a, auth.token, { classifier: 'trouble', text: 'my secret utterance', sessionId: 'sess-secret' });
+        reply = () => new Response('you said: my secret utterance', { status: 529 });
+        await post(a, auth.token, { classifier: 'trouble', text: 'my secret utterance', sessionId: 'sess-secret' });
+        await deps.judgeCounts.flush();
+
+        const { scores, calls: rows } = await store.judgeCountsSince(0);
+        expect(scores.map((r) => [r.classifier, r.ask, r.score, r.n]).sort()).toEqual([
+            ['trouble', 'danger', 41, 1],
+            ['trouble', 'frightened', 2, 1],
+        ]);
+        expect(rows.map((r) => [r.classifier, r.outcome, r.n]).sort()).toEqual([
+            ['trouble', 'answered', 1],
+            ['trouble', 'failed', 1],
+        ]);
+        expect(JSON.stringify({ scores, rows })).not.toMatch(new RegExp(`secret|${auth.account.id}`));
+    });
+
+    it('answers without waiting on the count write, which a broken store cannot reach', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        try {
+            const store = new MemoryCreditsStore();
+            const add = vi.spyOn(store, 'addJudgeCounts').mockRejectedValue(new Error('disk full'));
+            const deps = buildDeps(loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', OPENAI_API_KEY: 'sk-test', TYPESAFE_API_KEY: 'ts-test' }), { store });
+            const a = createApp(deps);
+            const res = await post(a, await devToken(a), { classifier: 'resume', text: 'hi' });
+            expect(res.status).toBe(200);
+            expect(add).not.toHaveBeenCalled();
+            await expect(deps.judgeCounts.flush()).resolves.toBeUndefined();
+            expect(add).toHaveBeenCalledTimes(1);
+        } finally {
+            warn.mockRestore();
+        }
+    });
+
     it('advertises itself on /health only when configured', async () => {
         expect(((await (await app().a.request('/health')).json()) as { judge: boolean }).judge).toBe(true);
         expect(((await (await app({}).a.request('/health')).json()) as { judge: boolean }).judge).toBe(false);

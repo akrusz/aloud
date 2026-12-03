@@ -9,6 +9,7 @@ import type { CreditsStore } from './credits/store.js';
 import { MemoryCreditsStore } from './credits/memory-store.js';
 import { SqliteCreditsStore } from './credits/sqlite-store.js';
 import { Ledger } from './credits/ledger.js';
+import { JudgeCounts } from './credits/judge-counts.js';
 import { Forwarder } from './providers/forward.js';
 import { DailyCap, FreeGrantBreaker, RateGuard } from './quota/freetier.js';
 import { InFlightSum } from './quota/in-flight.js';
@@ -55,6 +56,10 @@ export interface Deps {
      *  per-account cap can't give, since an email signup costs nothing to
      *  repeat. Like that cap it only binds accounts with no credits. */
     judgeGlobalCap: DailyCap;
+    /** Daily score counts per classifier and ask, gathered in memory and
+     *  written a minute later, so a judge answer never waits on the store
+     *  (credits/judge-counts.ts). index.ts flushes it at shutdown. */
+    judgeCounts: JudgeCounts;
     /** Free setup-screen STT seconds, per account and across all of them
      *  (SETUP_STT_SECONDS_PER_DAY*). Unlike the judge caps these bind every
      *  account: past them a clip is metered, not refused. */
@@ -98,6 +103,7 @@ export function buildDeps(config: Config, options: BuildDepsOptions = {}): Deps 
         judgeGuard: new RateGuard(JUDGE_REQUESTS_PER_MINUTE),
         judgeDailyCap: new DailyCap(JUDGE_REQUESTS_PER_DAY),
         judgeGlobalCap: new DailyCap(config.judgeCallsPerDay),
+        judgeCounts: new JudgeCounts(store),
         setupSttDailyCap: new DailyCap(SETUP_STT_SECONDS_PER_DAY),
         setupSttGlobalCap: new DailyCap(SETUP_STT_SECONDS_PER_DAY_ALL_ACCOUNTS),
         grantBreaker: new FreeGrantBreaker(config.freeGrantBudgetPerHour),

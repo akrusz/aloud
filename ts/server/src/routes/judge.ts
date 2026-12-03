@@ -131,10 +131,12 @@ export function judgeRoutes(deps: Deps, now: () => number = Date.now): Hono<{ Va
                 providerCostUsd: result.inputTokens * JEV_USD_PER_INPUT_TOKEN,
                 credits: 0,
             });
+            deps.judgeCounts.answered(body.classifier, result.answers, latencyMs);
             return c.json({ answers: result.answers, model: result.model, latencyMs } satisfies JudgeResponse);
         } catch (err) {
             log.warn('judge failed', { err: failureLabel(err), classifier: body.classifier, latencyMs: Date.now() - t0 });
             noteFailure(account.id, body.classifier, sessionId, err);
+            deps.judgeCounts.failed(body.classifier, Date.now() - t0);
             return errorJson(c, 'provider_error', 'upstream judge error');
         }
     });

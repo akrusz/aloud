@@ -20,6 +20,7 @@ import type {
 import type { UsageEvent } from './usage.js';
 import type { Incident } from './incidents.js';
 import type { AiReport } from './ai-reports.js';
+import { addCount, callKey, scoreKey, type JudgeCallCount, type JudgeScoreCount } from './judge-counts.js';
 import { normalizeEmail } from '../auth/email-key.js';
 
 const idKey = (provider: IdentityProvider, sub: string): string => `${provider}\0${sub}`;
@@ -33,6 +34,8 @@ export class MemoryCreditsStore implements CreditsStore {
     private usage: UsageEvent[] = [];
     private incidents: Incident[] = [];
     private aiReports: AiReport[] = [];
+    private judgeScores = new Map<string, JudgeScoreCount>(); // keyed by scoreKey
+    private judgeCalls = new Map<string, JudgeCallCount>(); // keyed by callKey
     private grantKeys = new Set<string>(); // email grant keys ever granted
     private retreatPasses = new Map<string, RetreatPass>(); // keyed by id
     private retreatMembers: RetreatMembership[] = [];
@@ -267,6 +270,18 @@ export class MemoryCreditsStore implements CreditsStore {
         const before = this.aiReports.length;
         this.aiReports = this.aiReports.filter((r) => r.ts >= cutoff);
         return before - this.aiReports.length;
+    }
+
+    async addJudgeCounts(scores: JudgeScoreCount[], calls: JudgeCallCount[]): Promise<void> {
+        for (const r of scores) addCount(this.judgeScores, scoreKey(r), r);
+        for (const r of calls) addCount(this.judgeCalls, callKey(r), r);
+    }
+
+    async judgeCountsSince(sinceDay: number): Promise<{ scores: JudgeScoreCount[]; calls: JudgeCallCount[] }> {
+        return {
+            scores: [...this.judgeScores.values()].filter((r) => r.day >= sinceDay).map((r) => ({ ...r })),
+            calls: [...this.judgeCalls.values()].filter((r) => r.day >= sinceDay).map((r) => ({ ...r })),
+        };
     }
 
     async getSetting(key: string): Promise<string | undefined> {
