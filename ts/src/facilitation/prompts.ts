@@ -173,7 +173,7 @@ export const COMMAND_ANSWER_AGAIN = "The app's line again.";
  *  default wait. */
 export const WAIT_SIGNAL_FRAGMENT = `Check-in timing, the [WAIT:Nm] signal:
 If the meditator goes quiet after your reply, the app waits before checking in. You set that wait: prefix your reply with [WAIT:Nm] (N in minutes, e.g. "[WAIT:12m] Take your time."; seconds also work, like [WAIT:90s]). Match it to the moment. Someone settling into a practice they named ("I'll sit with my breath for twenty minutes") deserves a long, protected silence like [WAIT:20m]; someone uncertain or in difficulty is better served by a short one. Use 30 seconds to 60 minutes. If you omit the signal, your previous timing stays in effect.
-A reply can simply end. The wait you set protects the silence, so it needs no closing line that grants them time or tells them to remain with what they have.`;
+A reply that is complete can simply end. The wait you set protects the silence, so it needs no closing line that grants them time or tells them to remain with what they have.`;
 
 /**
  * Default smart check-in wait per guidance level: levels 1 to 5 map to
