@@ -54,7 +54,7 @@ src/
   app.ts / index.ts   Hono app + entrypoint
   routes/             one file per route group
   auth/               Google/Apple ID-token verify (jose+JWKS), email/password, our session JWT, middleware
-  credits/            CreditsStore interface (in-memory + SQLite), append-only Ledger, usage + incident logs, AI reports
+  credits/            CreditsStore interface (in-memory + SQLite), append-only Ledger, usage + incident logs, AI reports, judge score counts
   pricing/            cost tables, commission-by-(channel,jurisdiction), the meter, estimates
   providers/          forwarder (reuses @aloud/core provider classes at runtime), STT, TTS, voice catalog
   billing/            Stripe checkout + webhook verify (fetch + node:crypto, no SDK); x402

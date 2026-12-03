@@ -142,7 +142,7 @@ backend is the separate `/app/v1` group, also served here in browser dev).
 | `POST /cloud/v1/tts` | session | metered TTS: `{text,voice?,rate?,marks?}` → the voice's provider (Azure / Google / Inworld) → audio/mpeg; cost in headers, and with `marks` (a whole reply, see Whole replies below) where each marked sentence begins, in `X-Mark-Times`. A synthesis failure is `provider_error` (502), or `provider_unavailable` (503) when the provider refused aloud's own account (`isProviderAccountFailure`), which the app words as "this voice isn't available" rather than "try again" |
 | `POST /cloud/v1/tts/canned` | session | the fixed out-of-credits / paused apology (`{reason,voice?}`; the store apps ask for `insufficient_credits_plain`, the wording with no purchase in it) → audio/mpeg; unmetered, no balance gate, cached per voice |
 | `GET /cloud/v1/tts/preview` | public | a curated voice's fixed preview phrase (`?voice=&rate=&lang=`) → audio/mpeg; unmetered; a house voice at the default speed (Harper and Ethan at any) plays its stored take, anything else is synthesized once per process per voice, speed step and language (Voice preview below); `X-Preview-Take: stored` or `live` says which |
-| `POST /cloud/v1/judge` | session | silence classifier or spoken-command detection (`classifier`: a core `JudgeId`) as probabilities: `{classifier,text,earlier?,before?}` → TypeSafe Jev → `{answers,model,latencyMs}`, one P(yes) per ask; the client applies thresholds (core `judgeVerdict`). `earlier` (the hold so far) is used for `resume` only, `before` (`{facilitator?,meditator?}`, what was said just before) for `command` only. The question comes from core `JUDGE_SPECS`, never the client. Free to any signed-in account, BYOK and local sessions included (their opt-in), and not charged (~$0.00007/call; usage recorded as `typesafe`), so it has its own rate budget (`deps.judgeGuard`, 90/min/account, separate from the 60/min every other metered route shares) plus a 5,000-a-day cap per account and an all-accounts daily ceiling (`ALOUD_JUDGE_CALLS_PER_DAY`), both of which only bind accounts with no credits. A command is two calls: the one-ask `command-gate`, then `command` if that says maybe; a maybe that names no command costs up to two more, `command` again with one side of `before` each (the second look, [voice-commands.md](voice-commands.md#how-an-utterance-is-checked)). The setup screen's ids (`setup-gate`, `setup-command`, core `setup-command-specs.ts`) take no session and are recorded as `purpose: 'setup'` against the same caps ([voice-commands.md](voice-commands.md#the-judge-tier)). Failures are invisible to users (clients fall back), so they are recorded in the incidents table as `judge_error`, one row a minute with a count, never with content |
+| `POST /cloud/v1/judge` | session | silence classifier or spoken-command detection (`classifier`: a core `JudgeId`) as probabilities: `{classifier,text,earlier?,before?}` → TypeSafe Jev → `{answers,model,latencyMs}`, one P(yes) per ask; the client applies thresholds (core `judgeVerdict`). `earlier` (the hold so far) is used for `resume` only, `before` (`{facilitator?,meditator?}`, what was said just before) for `command` only. The question comes from core `JUDGE_SPECS`, never the client. Free to any signed-in account, BYOK and local sessions included (their opt-in), and not charged (~$0.00007/call; usage recorded as `typesafe`), so it has its own rate budget (`deps.judgeGuard`, 90/min/account, separate from the 60/min every other metered route shares) plus a 5,000-a-day cap per account and an all-accounts daily ceiling (`ALOUD_JUDGE_CALLS_PER_DAY`), both of which only bind accounts with no credits. A command is two calls: the one-ask `command-gate`, then `command` if that says maybe; a maybe that names no command costs up to two more, `command` again with one side of `before` each (the second look, [voice-commands.md](voice-commands.md#how-an-utterance-is-checked)). The setup screen's ids (`setup-gate`, `setup-command`, core `setup-command-specs.ts`) take no session and are recorded as `purpose: 'setup'` against the same caps ([voice-commands.md](voice-commands.md#the-judge-tier)). Failures are invisible to users (clients fall back), so they are recorded in the incidents table as `judge_error`, one row a minute with a count, never with content. Every answer and failure is also counted by day, classifier and score, with no words, account or session ([Judge score counts](#judge-score-counts)) |
 | `POST /cloud/v1/billing/checkout` | session | start Stripe Checkout for a pack |
 | `POST /cloud/v1/billing/webhook` | Stripe sig | credit the ledger after signature verify |
 | `POST /cloud/v1/billing/x402/buy/:packId` | session + payment | USDC-on-Base pack purchase (402 → sign → settle). Config-gated; see [x402.md](x402.md) |
@@ -157,6 +157,7 @@ backend is the separate `/app/v1` group, also served here in browser dev).
 | `GET /cloud/v1/admin/usage/provider-daily` | admin, read | per-provider per-UTC-day spend for invoice reconciliation (never filtered) |
 | `GET /cloud/v1/admin/incidents` | admin, read | incident log (`?sinceHours=&excludeAdmin=1`): what the app handled quietly on the cloud path - blank completions with finish reason + tokens, replies cut off at max_tokens (`llm_max_tokens`), safety-classifier refusals (`refusal=<category>` on the row) and turns Anthropic's server-side fallback answered instead (`llm_fallback`), upstream LLM/STT/TTS failures (voice previews and canned clips included, throttled to a row a minute), a Parakeet request retried on gpt-transcribe after a failure (`stt_fallback`) or sent there too past its deadline (`stt_hedge`), Stripe checkout failures (`billing_error`), retired models the liveness sweep dropped (`model_retired`), refused 402s, and `client_*` rows the app reports itself (`POST /cloud/v1/incidents`). Grouped by kind plus the newest rows; content-free by construction (`credits/incidents.ts`). For the read token a real user's rows carry no account id or label (`account: "user"`); the `ALOUD_ADMIN_EMAILS` accounts keep theirs |
 | `GET /cloud/v1/admin/ai-reports` | admin, read | AI content reports (`?sinceHours=`, default 30 days), newest first, at most 500 rows with `total` counting the window; the panel's AI reports section. The read token gets every row with `text: ""` and `redacted: true`: that reports came in, from which model and build, never the line |
+| `GET /cloud/v1/admin/classifiers` | admin, read | judge score counts over the last `?days=` UTC days (default 30, today included): per classifier its calls, failures and latency buckets (p50, p90), and per ask its answers by tenth and by hundredth, its bar from core's judge specs and the count at or above it, plus the extra marks in `credits/judge-counts.ts` `JUDGE_MARKS`. Includes the counts still in memory. The read token gets it whole: nothing in it names anyone ([Judge score counts](#judge-score-counts)) |
 | `GET /cloud/v1/admin/calls` | none* | per-call page HTML: one session's every metered call (`admin/calls-page.ts`); reuses the panel's stored credential |
 | `GET /cloud/v1/admin/sessions` | admin, read | sessions by client session id (`?sinceHours=`, default 7d) with cost per leg and cold-cache call count; `ALOUD_ADMIN_EMAILS` accounts only |
 | `GET /cloud/v1/admin/sessions/:id` | admin, read | one session's calls in order (gap since the previous facilitation call or keep-alive, cache read/write, cost; keep-alives listed as their own kind, never turns or cold calls), facilitation spend by token type, and its incidents; 404 for a non-admin session |
@@ -259,7 +260,8 @@ refused, since a refused leg leaves no usage row.
 Browse to `/cloud/v1/admin` on the server (e.g.
 `https://aloud-cloud.fly.dev/cloud/v1/admin`) - a single self-contained page
 (`src/admin/panel.ts`) for spend monitoring, incidents, AI content reports
-(the lines people flagged, in full), account lookup, credit grants, account
+(the lines people flagged, in full), how the judge's classifiers score
+(below), account lookup, credit grants, account
 deletion (typed-email confirm), and retreat passes. Nothing mails the operator
 when a report arrives: the server has no mailer, so the panel's AI reports
 section (and its count) is where they show.
@@ -306,6 +308,50 @@ session saves normally. STT/TTS stay open so that message can be heard; tester
 emails bypass the pause entirely. In-flight clients only see it on their next
 turn.
 
+### Judge score counts
+
+So "how many lines come back at 0.4 or more on `trouble.danger`" has an answer,
+`POST /cloud/v1/judge` counts what it returns (`credits/judge-counts.ts`
+`JudgeCounts`, held as `deps.judgeCounts`):
+
+- **What.** Per UTC day: for each classifier id and ask, how many answers came
+  back at each score in hundredths (`judge_scores`); for each classifier, how
+  many calls were answered or failed, by latency bucket (`judge_calls`,
+  `LATENCY_EDGES_MS`). A failure is the upstream call failing or answering in
+  part, the same calls that make a `judge_error` incident; refusals before the
+  call (bad request, rate limit, daily cap) are not counted. Hundredths so any
+  bar reads off exactly, 0.25 and 0.82 included; the panel shows tenths.
+- **Never.** The utterance, anything else taken from its words, an account id
+  or a session id. Ids reach the counter only after `isJudgeId`, and ask keys
+  come from core's specs, so no client string becomes a row key. Any id the
+  route accepts is counted with no code of its own, `crisis-card` included
+  once core knows it.
+- **Off the judge's path.** A call bumps a counter in memory; the counts go to
+  the store in one transaction a minute later (`JUDGE_FLUSH_MS`) and at
+  shutdown (`index.ts`). A failed write is logged and dropped, and nothing the
+  route returns waits on it. A crash loses up to a minute.
+- **Retention.** None, like `usage_events` and incidents: content-free, and at
+  most one row per day, classifier, ask and hundredth (62 asks today, so a few
+  thousand rows on a busy day at most).
+- **Not counted.** Only calls through aloud cloud's route are seen: every
+  aloud cloud session, the setup screen, and own-key or local sessions with
+  Voice commands on. A desktop session with its own TypeSafe key goes through
+  the shell's relay straight to TypeSafe (ui `adapters/own-key-judge.ts`), and
+  a session that falls back to the LLM classifiers never calls the judge.
+  Being unlinked, the counts include the operator's own sessions, and omit
+  admin cannot apply.
+
+The panel's **Classifiers** section reads them through `GET
+/cloud/v1/admin/classifiers` over 7, 30 (the default), 90 or 365 days: a row
+per classifier with its calls, failures, p50 and p90 latency bucket, and each
+ask's count at or above its bar (a classifier with more than three asks shows
+the two that reach it most often). Clicking a row opens one row per ask with
+its spread in tenths (log-scaled bars, the bar a solid line), its bar, and its
+extra marks as dashed lines. The extra marks are `JUDGE_MARKS`, a small map of
+classifier and ask to lines worth counting beside the ask's own bar: today
+`trouble.danger` at 0.4, where the crisis-card check is asked, and at core's
+`CRISIS_CARD_DANGER`, the bar the card shows at from this score alone.
+
 ### Reading production as the assistant
 
 The coding assistant reads production's reports (usage, cost attribution,
@@ -316,7 +362,7 @@ deletion, config change or retreat, and no accounts or retreats listing.
 
 What it sees of real users: aggregates only (counts, totals, distributions,
 per-model and per-day sums, incidents with what happened but no account, AI
-content reports without their line), the same line the privacy policy draws
+content reports without their line, judge score counts), the same line the privacy policy draws
 for the panel's reports. It does see the
 operator's own `ALOUD_ADMIN_EMAILS` accounts itemized, with their email's local
 part as a label, and incident details, which are an error's first line and in
@@ -331,6 +377,7 @@ variable name, so a local server started from that file doesn't adopt it:
 TOKEN=$(sed -n 's/^PROD_ADMIN_READ_TOKEN=//p' ts/server/.env)
 curl -s -H "authorization: Bearer $TOKEN" 'https://aloud-cloud.fly.dev/cloud/v1/admin/usage?sinceHours=168'
 curl -s -H "authorization: Bearer $TOKEN" 'https://aloud-cloud.fly.dev/cloud/v1/admin/sessions?sinceHours=48'
+curl -s -H "authorization: Bearer $TOKEN" 'https://aloud-cloud.fly.dev/cloud/v1/admin/classifiers?days=30'
 ```
 
 Turning it on, once: generate a token (`openssl rand -hex 32`), set it on Fly
