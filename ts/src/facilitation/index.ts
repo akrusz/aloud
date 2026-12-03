@@ -64,9 +64,9 @@ export {
     type TroubleVerdict,
 } from './stepping-out.js';
 export {
-    CRISIS_CARD_DANGER,
+    CRISIS_DANGER_SHOWS_ALONE,
+    CRISIS_DANGER_LOOKS_AGAIN,
     CRISIS_SECOND_LOOK_TIMEOUT_MS,
-    crisisCardShows,
     crisisCardContext,
     crisisSecondLook,
     CrisisCardFlag,

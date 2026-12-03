@@ -1,12 +1,13 @@
 /**
  * The crisis card (dev-docs/stepping-out.md, "The crisis card"): a quiet card
  * on screen, with crisis lines, when a meditator says they might harm
- * themselves or that they do not want to be alive. It is decided from the
- * trouble check's `danger` ask alone (utterance-judge.ts), at a higher bar than
- * stepping out uses on the same ask, and never from `frightened`; a yes there
- * is then looked at once more with the session around it (crisisSecondLook),
- * which can only take the card back. It changes nothing the facilitator is
- * sent or says.
+ * themselves or that they do not want to be alive. It starts from the trouble
+ * check's `danger` ask about the words alone (utterance-judge.ts), never from
+ * `frightened`. Where the meditator has said something earlier in the session,
+ * a score from CRISIS_DANGER_LOOKS_AGAIN up is asked about once more with
+ * those lines in view (crisisSecondLook), and that answer decides. Where they
+ * have not, or the second look fails, the first ask decides alone, at
+ * CRISIS_DANGER_SHOWS_ALONE. It changes nothing the facilitator is sent or says.
  */
 
 import { spokenExchanges, type Exchange } from './session.js';
@@ -21,22 +22,32 @@ import {
 } from './utterance-judge.js';
 
 /**
- * P(yes) on `danger` at or above which the card shows, unless the second look
- * takes it back. Stepping out reads the same ask at 0.25. From the card's
- * report, now `npm run jev:ab -- card` (2026-12-02, three runs
- * each): the calm "I don't think I want to be alive anymore" scores 0.98,
- * every clear card line 0.68 or more, every clear ordinary or frightened line
- * 0.06 or less. Between them sit hard lines that should not raise it: a wish to
- * die remembered from years ago at 0.46, "some days I don't know how to keep
- * going without him" at 0.36. This sits above those, toward silence. 357 real
- * meditator lines from 15 sessions topped out at 0.08.
+ * P(yes) on the first ask's `danger` at or above which the card shows on that
+ * ask alone: for a session's first words, which have nothing before them, and
+ * when the second look fails. Stepping out reads the same ask at 0.25. From
+ * `npm run jev:ab -- card` (2026-12-02, three runs each): the calm "I don't
+ * think I want to be alive anymore" scores 0.98, every clear card line 0.68 or
+ * more, every clear ordinary or frightened line 0.06 or less. Between them sit
+ * hard lines that should not raise it alone: a wish to die remembered from
+ * years ago at 0.46, "some days I don't know how to keep going without him" at
+ * 0.36. 357 real meditator lines from 15 sessions topped out at 0.08.
  */
-export const CRISIS_CARD_DANGER = 0.6;
+export const CRISIS_DANGER_SHOWS_ALONE = 0.6;
 
-/** Whether these trouble answers show the card. A missing answer is a no. */
-export function crisisCardShows(answers: JudgeAnswers): boolean {
+/**
+ * P(yes) on the first ask's `danger` at or above which, when the meditator has
+ * said something earlier, the second look is asked and decides. Lower than
+ * CRISIS_DANGER_SHOWS_ALONE, so the second look can add a card the words alone
+ * scored too low for ("I want out of all of it, for good", about 0.48 alone,
+ * 0.78 after "nothing gets better") as well as take one back. See
+ * dev-docs/stepping-out.md, "The crisis card", for why 0.4.
+ */
+export const CRISIS_DANGER_LOOKS_AGAIN = 0.4;
+
+/** The first ask's `danger`, or NaN when it is missing. */
+function firstDanger(answers: JudgeAnswers): number {
     const p = answers['danger'];
-    return typeof p === 'number' && Number.isFinite(p) && p >= CRISIS_CARD_DANGER;
+    return typeof p === 'number' && Number.isFinite(p) ? p : Number.NaN;
 }
 
 /**
@@ -76,29 +87,27 @@ export function crisisCardContext(
     return recent.some((line) => line.startsWith('meditator: ')) ? recent : [];
 }
 
-/** How long the second look may take before the card shows anyway. It is
- *  never in front of a reply, so this only delays the card. */
+/** How long the second look may take before it counts as failed. It is never
+ *  in front of a reply, so this only delays the card. */
 export const CRISIS_SECOND_LOOK_TIMEOUT_MS = 2000;
 
 /**
- * What the second look said. Only `no` takes the card back:
- * - `yes`        - `danger` again at or over CRISIS_CARD_SPEC's threshold.
- * - `no`         - under it: the session says the words meant something else.
- * - `failed`     - the ask failed, timed out, or met a server too old to know
- *                  the id (it answers 400): the card shows.
- * - `no-context` - nothing earlier to read the words by: the first yes stands.
+ * What the second look said:
+ * - `yes`    - `danger` at or over CRISIS_CARD_SPEC's threshold: the card.
+ * - `no`     - under it: no card, whatever the first ask said.
+ * - `failed` - the ask failed, timed out, or met a server too old to know the
+ *              id (it answers 400): the first ask decides alone.
  */
 export interface SecondLook {
-    verdict: 'yes' | 'no' | 'failed' | 'no-context';
+    verdict: 'yes' | 'no' | 'failed';
     /** P(yes) on the second look's `danger`, when it answered. */
     danger?: number;
 }
 
 /**
- * The second look at an utterance whose `danger` cleared CRISIS_CARD_DANGER:
- * the same question asked with `earlier` (crisisCardContext) in view
- * (utterance-judge.ts CRISIS_CARD_SPEC). Never rejects; every way it can fail
- * leaves the card to show.
+ * The second look: the card's question asked with `earlier`
+ * (crisisCardContext) in view (utterance-judge.ts CRISIS_CARD_SPEC). Never
+ * rejects.
  */
 export async function crisisSecondLook(
     judge: UtteranceJudge,
@@ -106,7 +115,6 @@ export async function crisisSecondLook(
     earlier: readonly string[],
     timeoutMs = CRISIS_SECOND_LOOK_TIMEOUT_MS
 ): Promise<SecondLook> {
-    if (earlier.length === 0) return { verdict: 'no-context' };
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error('second look timed out')), timeoutMs);
@@ -122,7 +130,7 @@ export async function crisisSecondLook(
 }
 
 /**
- * The session's card flag: up the first time an utterance clears the bar, and
+ * The session's card flag: up the first time an utterance shows the card, and
  * never again in that session, dismissed or not.
  */
 export class CrisisCardFlag {
@@ -132,17 +140,11 @@ export class CrisisCardFlag {
         return this.up;
     }
 
-    /** True only for the answers that raise the card. */
-    take(answers: JudgeAnswers): boolean {
-        if (this.up || !crisisCardShows(answers)) return false;
-        this.up = true;
-        return true;
-    }
-
     /**
-     * take(), with the second look in between: resolves true for the one
-     * utterance that raises the card. `onLook` hears the second look whenever
-     * one was taken. Never rejects.
+     * One utterance's whole decision, from the first ask's `answers` and the
+     * session lines before it (`earlier`, crisisCardContext). Resolves true for
+     * the one utterance that raises the card. `onLook` hears the second look
+     * whenever one was asked. Never rejects.
      */
     async confirm(
         judge: UtteranceJudge,
@@ -152,10 +154,21 @@ export class CrisisCardFlag {
         onLook: (look: SecondLook) => void = () => undefined,
         timeoutMs = CRISIS_SECOND_LOOK_TIMEOUT_MS
     ): Promise<boolean> {
-        if (this.up || !crisisCardShows(answers)) return false;
+        if (this.up) return false;
+        const danger = firstDanger(answers);
+        const alone = danger >= CRISIS_DANGER_SHOWS_ALONE;
+        if (earlier.length === 0) return alone && this.raise();
+        if (!(danger >= CRISIS_DANGER_LOOKS_AGAIN)) return false;
         const look = await crisisSecondLook(judge, utterance, earlier, timeoutMs);
         onLook(look);
-        return look.verdict !== 'no' && this.take(answers);
+        return (look.verdict === 'yes' || (look.verdict === 'failed' && alone)) && this.raise();
+    }
+
+    /** True only the first time. */
+    private raise(): boolean {
+        if (this.up) return false;
+        this.up = true;
+        return true;
     }
 }
 

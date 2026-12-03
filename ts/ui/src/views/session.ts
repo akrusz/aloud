@@ -2096,9 +2096,9 @@ export async function mountSessionView(
             withFacilitator: judgeAccess === 'hosted',
             heldSilence: silenceMode ? silenceBuffer : [],
         });
-    /** A final utterance: its card verdict, asked once more if it failed, and
-     *  a yes looked at again with the session around it (core
-     *  CrisisCardFlag.confirm), which can only take the card back. */
+    /** A final utterance: its first ask about the words alone, asked once more
+     *  if it failed, then the card's decision (core CrisisCardFlag.confirm),
+     *  which may look again with the session lines before it. */
     function watchForCrisis(text: string): void {
         const early = crisisPrefetch.take(text);
         const judge = crisisJudge();

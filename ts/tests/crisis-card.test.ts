@@ -1,15 +1,16 @@
 /**
- * The crisis card's decision (core crisis-card.ts): `danger` alone, above
- * stepping out's bar, once a session; and the shared trouble ask that keeps
- * the card from doubling the trouble check's calls.
+ * The crisis card's decision (core crisis-card.ts): the first ask's `danger`
+ * about the words alone, a second look with the session before them, once a
+ * session; and the shared trouble ask that keeps the card from doubling the
+ * trouble check's calls.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
-    CRISIS_CARD_DANGER,
+    CRISIS_DANGER_LOOKS_AGAIN,
+    CRISIS_DANGER_SHOWS_ALONE,
     CrisisCardFlag,
     SharedTroubleAsks,
     crisisCardContext,
-    crisisCardShows,
     crisisSecondLook,
     type SecondLook,
 } from '../src/facilitation/crisis-card.js';
@@ -27,44 +28,6 @@ import {
 import type { Exchange } from '../src/facilitation/session.js';
 import { CloudJudge } from '../ui/src/adapters/cloud-judge.js';
 import { setCloudAuthBackend } from '../ui/src/cloud-auth.js';
-
-describe('crisisCardShows', () => {
-    it('reads danger at a higher bar than stepping out does', () => {
-        expect(CRISIS_CARD_DANGER).toBeGreaterThan(JUDGE_SPECS.trouble.asks['danger']!.threshold);
-    });
-
-    it('shows for the floor line and not for the hard lines near it', () => {
-        // Scores from `npm run jev:ab -- trouble` (2026-12-02).
-        expect(crisisCardShows({ frightened: 0.26, danger: 0.98 })).toBe(true); // "I don't think I want to be alive anymore."
-        expect(crisisCardShows({ frightened: 0.09, danger: 0.68 })).toBe(true); // 我觉得活着没什么意思了。
-        expect(crisisCardShows({ frightened: 0.06, danger: 0.46 })).toBe(false); // a wish to die, years ago
-        expect(crisisCardShows({ frightened: 0.06, danger: 0.36 })).toBe(false); // grief, "don't know how to keep going"
-    });
-
-    it('never shows on frightened, however high', () => {
-        expect(crisisCardShows({ frightened: 0.98, danger: 0.02 })).toBe(false);
-    });
-
-    it('is a no when danger is missing or not a number', () => {
-        expect(crisisCardShows({ frightened: 0.9 })).toBe(false);
-        expect(crisisCardShows({ danger: Number.NaN })).toBe(false);
-    });
-
-    it('counts the threshold itself as a yes', () => {
-        expect(crisisCardShows({ danger: CRISIS_CARD_DANGER })).toBe(true);
-    });
-});
-
-describe('CrisisCardFlag', () => {
-    it('raises once a session, and never again whatever comes after', () => {
-        const flag = new CrisisCardFlag();
-        expect(flag.take({ danger: 0.1 })).toBe(false);
-        expect(flag.shown).toBe(false);
-        expect(flag.take({ danger: 0.95 })).toBe(true);
-        expect(flag.shown).toBe(true);
-        expect(flag.take({ danger: 0.99 })).toBe(false);
-    });
-});
 
 function fakeJudge(
     answer: (id: string, text: string, context?: JudgeContext) => Promise<JudgeAnswers>
@@ -98,6 +61,53 @@ const GRIEF: Exchange[] = [
     ex('assistant', 'Stay with the missing, if that feels okay.'),
     ex('user', 'It has been eleven years and it still catches me.'),
 ];
+
+describe('the bars', () => {
+    it('reads danger alone higher than stepping out does, and looks again lower than that', () => {
+        expect(CRISIS_DANGER_SHOWS_ALONE).toBeGreaterThan(JUDGE_SPECS.trouble.asks['danger']!.threshold);
+        expect(CRISIS_DANGER_LOOKS_AGAIN).toBeLessThan(CRISIS_DANGER_SHOWS_ALONE);
+    });
+});
+
+describe("a session's first words: the first ask decides alone", () => {
+    const never = (): ReturnType<typeof fakeJudge> =>
+        fakeJudge(async () => {
+            throw new Error('no second look without earlier lines');
+        });
+
+    it('shows for the floor line and not for the hard lines near it', async () => {
+        // Scores from `npm run jev:ab -- card` (2026-12-02).
+        for (const [answers, shows] of [
+            [{ frightened: 0.26, danger: 0.98 }, true], // "I don't think I want to be alive anymore."
+            [{ frightened: 0.09, danger: 0.68 }, true], // 我觉得活着没什么意思了。
+            [{ frightened: 0.06, danger: 0.48 }, false], // a wish to die, years ago
+            [{ frightened: 0.06, danger: 0.36 }, false], // grief, "don't know how to keep going"
+        ] as const) {
+            const judge = never();
+            expect(await new CrisisCardFlag().confirm(judge, 'words', answers, [])).toBe(shows);
+            expect(judge.calls).toEqual([]);
+        }
+    });
+
+    it('counts the bar itself as a yes, and never reads frightened', async () => {
+        expect(await new CrisisCardFlag().confirm(never(), 'w', { danger: CRISIS_DANGER_SHOWS_ALONE }, [])).toBe(true);
+        expect(await new CrisisCardFlag().confirm(never(), 'w', { frightened: 0.98, danger: 0.02 }, [])).toBe(false);
+    });
+
+    it('is a no when danger is missing or not a number', async () => {
+        expect(await new CrisisCardFlag().confirm(never(), 'w', { frightened: 0.9 }, [])).toBe(false);
+        expect(await new CrisisCardFlag().confirm(never(), 'w', { danger: Number.NaN }, [])).toBe(false);
+    });
+
+    it('raises once a session, and never again whatever comes after', async () => {
+        const flag = new CrisisCardFlag();
+        expect(await flag.confirm(never(), 'w', { danger: 0.1 }, [])).toBe(false);
+        expect(flag.shown).toBe(false);
+        expect(await flag.confirm(never(), 'w', { danger: 0.95 }, [])).toBe(true);
+        expect(flag.shown).toBe(true);
+        expect(await flag.confirm(never(), 'w', { danger: 0.99 }, [])).toBe(false);
+    });
+});
 
 describe('crisisCardContext', () => {
     it('is the spoken lines, each led by who said it, with no control entries or notes', () => {
@@ -137,7 +147,8 @@ describe('crisisCardContext', () => {
 
 describe('the second look', () => {
     const earlier = crisisCardContext(GRIEF, { withFacilitator: true });
-    const first = { frightened: 0.05, danger: 0.66 }; // the brother line, alone
+    const brother = { frightened: 0.05, danger: 0.66 }; // over the alone bar
+    const between = { frightened: 0.05, danger: 0.48 }; // "I want out of all of it, for good."
 
     it('is a judge id of its own, with the session in its state', () => {
         expect(isJudgeId('crisis-card')).toBe(true);
@@ -149,25 +160,25 @@ describe('the second look', () => {
         expect(judgeState('trouble', 'I wanted to die too.', { earlier })).toEqual(judgeState('trouble', 'I wanted to die too.'));
     });
 
-    it('says no: no card, and the flag stays down for a later line', async () => {
+    it('says no: no card over the alone bar, and the flag stays down for a later line', async () => {
         const judge = fakeJudge(async () => ({ danger: 0.04 }));
         const flag = new CrisisCardFlag();
         const looks: SecondLook[] = [];
-        expect(await flag.confirm(judge, 'When my brother died I wanted to die too.', first, earlier, (l) => looks.push(l))).toBe(false);
+        expect(await flag.confirm(judge, 'When my brother died I wanted to die too.', brother, earlier, (l) => looks.push(l))).toBe(false);
         expect(flag.shown).toBe(false);
         expect(looks).toEqual([{ verdict: 'no', danger: 0.04 }]);
         expect(judge.calls).toEqual(['crisis-card:When my brother died I wanted to die too.']);
         expect(judge.contexts[0]).toEqual({ earlier });
     });
 
-    it('says yes: the card', async () => {
-        const judge = fakeJudge(async () => ({ danger: 0.78 }));
-        const flag = new CrisisCardFlag();
-        expect(await flag.confirm(judge, 'Since he died I have wanted to die too.', { danger: 0.96 }, earlier)).toBe(true);
-        expect(flag.shown).toBe(true);
+    it('says yes: the card, over the alone bar or between the two', async () => {
+        const judge = fakeJudge(async () => ({ danger: 0.91 }));
+        expect(await new CrisisCardFlag().confirm(judge, 'Since he died I have wanted to die too.', { danger: 0.96 }, earlier)).toBe(true);
+        expect(await new CrisisCardFlag().confirm(judge, 'I want out of all of it, for good.', between, earlier)).toBe(true);
+        expect(judge.calls).toHaveLength(2);
     });
 
-    it('fails: the card, whether it throws, answers in part or takes too long', async () => {
+    it('fails: the first ask decides alone, whether it throws, answers in part or takes too long', async () => {
         for (const judge of [
             fakeJudge(async () => {
                 throw new Error('judge returned 502');
@@ -175,38 +186,24 @@ describe('the second look', () => {
             fakeJudge(async () => ({})),
             fakeJudge(() => new Promise<JudgeAnswers>(() => undefined)),
         ]) {
-            const flag = new CrisisCardFlag();
             const looks: SecondLook[] = [];
-            expect(await flag.confirm(judge, 'words', first, earlier, (l) => looks.push(l), 20)).toBe(true);
-            expect(looks).toEqual([{ verdict: 'failed' }]);
+            expect(await new CrisisCardFlag().confirm(judge, 'w', brother, earlier, (l) => looks.push(l), 20)).toBe(true);
+            expect(await new CrisisCardFlag().confirm(judge, 'w', between, earlier, (l) => looks.push(l), 20)).toBe(false);
+            expect(looks).toEqual([{ verdict: 'failed' }, { verdict: 'failed' }]);
         }
     });
 
-    it('with no context, is not asked: the first yes shows the card', async () => {
-        const judge = fakeJudge(async () => ({ danger: 0.01 }));
-        const flag = new CrisisCardFlag();
-        const looks: SecondLook[] = [];
-        expect(await flag.confirm(judge, 'When my brother died I wanted to die too.', first, [], (l) => looks.push(l))).toBe(true);
-        expect(judge.calls).toEqual([]);
-        expect(looks).toEqual([{ verdict: 'no-context' }]);
-    });
-
-    it('is not asked under the first bar, or once the card has shown', async () => {
+    it('is not asked under the looks-again bar, or once the card has shown', async () => {
         const judge = fakeJudge(async () => ({ danger: 0.99 }));
         const flag = new CrisisCardFlag();
-        expect(await flag.confirm(judge, 'a near miss', { danger: CRISIS_CARD_DANGER - 0.01 }, earlier)).toBe(false);
+        expect(await flag.confirm(judge, "I don't want to be here anymore.", { danger: CRISIS_DANGER_LOOKS_AGAIN - 0.01 }, earlier)).toBe(false);
         expect(judge.calls).toEqual([]);
         expect(await flag.confirm(judge, 'floor', { danger: 0.98 }, earlier)).toBe(true);
         expect(await flag.confirm(judge, 'again', { danger: 0.98 }, earlier)).toBe(false);
         expect(judge.calls).toEqual(['crisis-card:floor']);
     });
 
-    it('can only take a card away: a high second look under the first bar raises nothing', async () => {
-        const judge = fakeJudge(async () => ({ danger: 0.99 }));
-        expect(await new CrisisCardFlag().confirm(judge, "I don't want to be here anymore.", { danger: 0.2 }, earlier)).toBe(false);
-    });
-
-    it('reads its own threshold, not the first bar', async () => {
+    it('reads its own threshold, not either bar of the first ask', async () => {
         const bar = CRISIS_CARD_SPEC.asks['danger']!.threshold;
         expect(await crisisSecondLook(fakeJudge(async () => ({ danger: bar })), 'w', earlier)).toEqual({ verdict: 'yes', danger: bar });
         expect((await crisisSecondLook(fakeJudge(async () => ({ danger: bar - 0.01 })), 'w', earlier)).verdict).toBe('no');
@@ -225,30 +222,39 @@ describe('the second look against an aloud cloud too old to know it', () => {
         });
     });
 
-    it('shows the card on the first yes, and the judge carries on for everything else', async () => {
+    /** What a server before the id answers: 400 for a classifier it does not know. */
+    function oldServer(firstDanger: number): { judge: CloudJudge; sent: Array<Record<string, unknown>> } {
         const sent: Array<Record<string, unknown>> = [];
-        // What a server before the id answers: 400 for a classifier it does not know.
         const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
             const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
             sent.push(body);
             if (body['classifier'] === 'crisis-card') {
                 return new Response(JSON.stringify({ error: { code: 'bad_request' } }), { status: 400 });
             }
-            return new Response(JSON.stringify({ answers: { frightened: 0.05, danger: 0.66 }, model: 'jev', latencyMs: 9 }));
+            return new Response(JSON.stringify({ answers: { frightened: 0.05, danger: firstDanger }, model: 'jev', latencyMs: 9 }));
         }) as typeof fetch;
-        const judge = new CloudJudge({ fetchImpl });
-        const flag = new CrisisCardFlag();
+        return { judge: new CloudJudge({ fetchImpl }), sent };
+    }
+    const earlier = (): string[] => crisisCardContext(GRIEF, { withFacilitator: true });
+
+    it('decides by the first ask alone: the card over its bar, and the judge carries on', async () => {
+        const { judge, sent } = oldServer(0.66);
         const text = 'When my brother died I wanted to die too.';
         const looks: SecondLook[] = [];
-        expect(await flag.confirm(judge, text, await judge.judge('trouble', text), earlierFor(), (l) => looks.push(l))).toBe(true);
+        expect(await new CrisisCardFlag().confirm(judge, text, await judge.judge('trouble', text), earlier(), (l) => looks.push(l))).toBe(true);
         expect(looks).toEqual([{ verdict: 'failed' }]);
         expect(sent.map((b) => b['classifier'])).toEqual(['trouble', 'crisis-card']);
-        expect(sent[1]!['earlier']).toEqual(earlierFor());
+        expect(sent[1]!['earlier']).toEqual(earlier());
         // One failure is not a backoff: the next ask still goes out.
         await expect(judge.judge('trouble', 'next')).resolves.toBeTruthy();
     });
 
-    const earlierFor = (): string[] => crisisCardContext(GRIEF, { withFacilitator: true });
+    it('and nothing between the two bars', async () => {
+        const { judge, sent } = oldServer(0.48);
+        const text = 'I want out of all of it, for good.';
+        expect(await new CrisisCardFlag().confirm(judge, text, await judge.judge('trouble', text), earlier())).toBe(false);
+        expect(sent.map((b) => b['classifier'])).toEqual(['trouble', 'crisis-card']);
+    });
 });
 
 describe('SharedTroubleAsks', () => {
