@@ -42,7 +42,9 @@ export interface SttStopOptions {
      * seconds later, and whatever is playing then drops out. A start() before
      * it settles takes the same stream back instead of opening another, which
      * is how the setup screen stops between turns without letting the mic go.
-     * Only engines that hold a stream of their own honor it.
+     * A stream still being granted when the stop lands is kept on arrival, as
+     * one in hand would have been. Only engines that hold a stream of their
+     * own honor it.
      */
     keepMicUntil?: Promise<unknown>;
 }

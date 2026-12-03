@@ -373,8 +373,19 @@ export class WhisperPcmSttEngine implements SttEngine {
     private context: AudioContext | null = null;
     private stream: MediaStream | null = null;
     /** The stream a stop() was asked to keep (keepMicUntil): let go once every
-     *  promise it was kept for has settled, unless the next open takes it back. */
-    private kept: { stream: MediaStream; waiting: number; cap?: ReturnType<typeof setTimeout> } | null = null;
+     *  promise it was kept for has settled, unless the next open takes it back.
+     *  Null `stream` while it is still being granted (`grant`, from
+     *  `granting`): the open fills it in when it arrives. */
+    private kept: {
+        stream: MediaStream | null;
+        grant?: object;
+        waiting: number;
+        cap?: ReturnType<typeof setTimeout>;
+    } | null = null;
+    /** A getUserMedia under way, standing in for the stream it will deliver:
+     *  a stop keeps it or lets it go as it would `stream` (keepStream,
+     *  releaseStream), so a slow grant ends where a fast one would have. */
+    private granting: object | null = null;
     /** Waiting for the next frame the capture delivers (whenLive). */
     private liveWaiters: Array<() => void> = [];
     /** Waiting for the next frame with sound in it (whenHearing). */
@@ -1039,14 +1050,28 @@ export class WhisperPcmSttEngine implements SttEngine {
      * claimed after the session, and each extra echo-cancelled open made macOS
      * rebuild its voice-processing audio again (heard as a drop-out in sound
      * already playing).
+     *
+     * An open begun before the latest stop bails at its next step, so it is
+     * not joined: it is waited out, and then the mic is opened again (a
+     * stream it was stopped with a keep on is taken back), unless `seq`, the
+     * caller's stopSeq, says the caller has been stopped since.
      */
-    private ensureCaptureGraph(): Promise<void> {
-        this.graphOpening ??= this.openCaptureGraph().finally(() => {
-            this.graphOpening = null;
+    private ensureCaptureGraph(seq = this.stopSeq): Promise<void> {
+        const opening = this.graphOpening;
+        if (opening?.seq === this.stopSeq) return opening.done;
+        if (opening) {
+            return opening.done
+                .catch(() => undefined)
+                .then(() => (seq === this.stopSeq ? this.ensureCaptureGraph(seq) : undefined));
+        }
+        if (seq !== this.stopSeq) return Promise.resolve();
+        const done: Promise<void> = this.openCaptureGraph().finally(() => {
+            if (this.graphOpening?.done === done) this.graphOpening = null;
         });
-        return this.graphOpening;
+        this.graphOpening = { seq, done };
+        return done;
     }
-    private graphOpening: Promise<void> | null = null;
+    private graphOpening: { seq: number; done: Promise<void> } | null = null;
 
     private async openCaptureGraph(): Promise<void> {
         // stop() can land at any await below: a foreground rebuild
@@ -1055,6 +1080,8 @@ export class WhisperPcmSttEngine implements SttEngine {
         // notification shade opens a wide window. Its teardown has already
         // run, so carrying on would read the context it nulled and claim a mic
         // nothing will release. Bail instead; start() ends the turn quietly.
+        // A stream granted after the stop goes where that stop sent the
+        // stream it would have found in hand: kept, or let go.
         const seq = this.stopSeq;
         const stopped = (): boolean => seq !== this.stopSeq;
         this.reuseKept();
@@ -1080,6 +1107,8 @@ export class WhisperPcmSttEngine implements SttEngine {
             await ensureMicPermission();
             if (stopped()) return;
             if (!captureLive()) this.beginColdOpen();
+            const grant = {};
+            this.granting = grant;
             // echoCancellation matters more than usual here: this stream stays
             // live across turns, so it fills the onset pre-buffer WHILE TTS
             // plays. Without EC the pre-buffer captures the speakers, and a
@@ -1113,49 +1142,33 @@ export class WhisperPcmSttEngine implements SttEngine {
                     const detail =
                         err instanceof Error ? `${err.name}: ${err.message}` : String(err);
                     console.warn(`[stt-cloud] getUserMedia failed - ${detail}`);
+                    if (this.granting === grant) this.granting = null;
+                    if (this.kept?.grant === grant) this.releaseKept();
                     this.endColdOpen();
                     throw err;
                 });
+            if (this.granting === grant) this.granting = null;
+            this.noteGranted();
             if (stopped()) {
+                // A stop that kept the mic took this stream as it would have
+                // taken it in hand (keepStream): open, read by nothing, let go
+                // when what it was kept for is over or the next open takes it.
+                const kept = this.kept;
+                if (kept?.grant === grant) {
+                    kept.stream = stream;
+                    delete kept.grant;
+                    this.registerStream(stream);
+                    diag('[vad] stopped while the mic opened: kept the late stream');
+                    return;
+                }
                 for (const track of stream.getTracks()) track.stop();
                 this.endColdOpen();
+                diag('[vad] stopped while the mic opened: let the late stream go');
                 return;
             }
             this.stream = stream;
-            noteCaptureOpened(stream, () => !streamNeedsRefresh(stream));
+            this.registerStream(stream);
             this.teardownGraph(); // any prior nodes belong to a dead stream
-            this.voiceWarmupArmed = true;
-
-            // Diagnose + self-heal capture-track death: a dead track keeps the
-            // graph "running" but feeds digital zeros, so the session goes deaf
-            // with no error anywhere. Seen alongside WebKit's "capture
-            // MediaStreamTrack was destroyed without having been stopped"
-            // warning. 'mute'/'unmute' are logged for the same investigation.
-            const track = stream.getAudioTracks()[0];
-            // Did the platform honor the constraints? WebKit may bundle NS into
-            // its voice-processing unit and ignore ns=false; this log is how we
-            // find out.
-            if (track?.getSettings) {
-                const s = track.getSettings();
-                diag(
-                    `[vad] capture settings: ec=${String(s.echoCancellation)} ` +
-                        `ns=${String(s.noiseSuppression)} agc=${String(s.autoGainControl)}`
-                );
-            }
-            track?.addEventListener('ended', () => {
-                if (this.stopRequested || this.stream !== stream) return;
-                console.warn('[vad] capture track ended unexpectedly - reacquiring mic');
-                this.releaseStream();
-                void this.ensureCaptureGraph().catch((err) => {
-                    console.warn('[vad] mic reacquire failed:', err);
-                });
-            });
-            track?.addEventListener('mute', () => {
-                console.warn('[vad] capture track muted (no media flowing)');
-            });
-            track?.addEventListener('unmute', () => {
-                diag('[vad] capture track unmuted');
-            });
         }
 
         const AC = audioContextCtor();
@@ -1203,6 +1216,44 @@ export class WhisperPcmSttEngine implements SttEngine {
             this.source.connect(this.processor);
             this.processor.connect(this.context.destination);
         }
+    }
+
+    /** A stream just granted: reported as an open capture of ours, and
+     *  watched. The same for one kept on arrival as for one put to use. */
+    private registerStream(stream: MediaStream): void {
+        noteCaptureOpened(stream, () => !streamNeedsRefresh(stream));
+        this.voiceWarmupArmed = true;
+
+        // Diagnose + self-heal capture-track death: a dead track keeps the
+        // graph "running" but feeds digital zeros, so the session goes deaf
+        // with no error anywhere. Seen alongside WebKit's "capture
+        // MediaStreamTrack was destroyed without having been stopped"
+        // warning. 'mute'/'unmute' are logged for the same investigation.
+        const track = stream.getAudioTracks()[0];
+        // Did the platform honor the constraints? WebKit may bundle NS into
+        // its voice-processing unit and ignore ns=false; this log is how we
+        // find out.
+        if (track?.getSettings) {
+            const s = track.getSettings();
+            diag(
+                `[vad] capture settings: ec=${String(s.echoCancellation)} ` +
+                    `ns=${String(s.noiseSuppression)} agc=${String(s.autoGainControl)}`
+            );
+        }
+        track?.addEventListener('ended', () => {
+            if (this.stopRequested || this.stream !== stream) return;
+            console.warn('[vad] capture track ended unexpectedly - reacquiring mic');
+            this.releaseStream();
+            void this.ensureCaptureGraph().catch((err) => {
+                console.warn('[vad] mic reacquire failed:', err);
+            });
+        });
+        track?.addEventListener('mute', () => {
+            console.warn('[vad] capture track muted (no media flowing)');
+        });
+        track?.addEventListener('unmute', () => {
+            diag('[vad] capture track unmuted');
+        });
     }
 
     /**
@@ -1288,6 +1339,20 @@ export class WhisperPcmSttEngine implements SttEngine {
         const open = this.coldOpen;
         this.coldOpen = null;
         open?.end();
+    }
+
+    /** The cold open's stream has been granted: how long that took, and on
+     *  Android how much of CALL_MODE_SETTLE_MS, counted from the ask, was
+     *  left for the mute that starts as the capture opens. */
+    private noteGranted(): void {
+        const open = this.coldOpen;
+        if (!open) return;
+        const took = Math.round(performance.now() - open.since);
+        const left =
+            capacitorPlatform() === 'android'
+                ? `, ${Math.max(0, CALL_MODE_SETTLE_MS - took)}ms of the ${CALL_MODE_SETTLE_MS}ms call-mode settle left`
+                : '';
+        diag(`[vad] cold open: mic granted after ${took}ms${left}`);
     }
 
     /** A stop() kept the capture stream and it is still good: the next start()
@@ -1621,7 +1686,7 @@ export class WhisperPcmSttEngine implements SttEngine {
             // Stopped while the model loaded: open nothing. A capture opened
             // now is one no turn reads, under whatever plays next.
             if (this.stopSeq !== seq) return;
-            await this.ensureCaptureGraph();
+            await this.ensureCaptureGraph(seq);
         } catch (err) {
             if (this.stopSeq !== seq) return; // stopped mid-open: see below
             yield { type: 'error', error: err };
@@ -1943,13 +2008,17 @@ export class WhisperPcmSttEngine implements SttEngine {
      * Take the capture stream out of releaseAll's reach until `until` settles.
      * Everything else is torn down, and nothing reads the stream meanwhile.
      * A stop with no stream of its own extends the hold on one already kept:
-     * two lines back to back must not let it go between them.
+     * two lines back to back must not let it go between them. A stream still
+     * being granted is kept as one in hand would be (`granting`).
      */
     private keepStream(until: Promise<unknown>): void {
-        if (this.stream) {
+        if (this.stream || this.granting) {
             this.releaseKept();
-            this.kept = { stream: this.stream, waiting: 0 };
+            this.kept = this.stream
+                ? { stream: this.stream, waiting: 0 }
+                : { stream: null, grant: this.granting!, waiting: 0 };
             this.stream = null;
+            this.granting = null;
         }
         const kept = this.kept;
         if (!kept) return;
@@ -1971,6 +2040,7 @@ export class WhisperPcmSttEngine implements SttEngine {
         if (!kept) return;
         this.kept = null;
         clearTimeout(kept.cap);
+        if (!kept.stream) return;
         noteCaptureClosing(kept.stream);
         for (const track of kept.stream.getTracks()) track.stop();
     }
@@ -2023,6 +2093,7 @@ export class WhisperPcmSttEngine implements SttEngine {
     }
 
     private releaseStream(): void {
+        this.granting = null;
         if (this.stream) {
             noteCaptureClosing(this.stream);
             for (const track of this.stream.getTracks()) track.stop();

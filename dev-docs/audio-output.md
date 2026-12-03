@@ -101,6 +101,19 @@ A session's capture is open across everything the session makes audible:
   `[signature] close: setup mic waited ...` and
   `[signature] close: session mic let go at ...` show the order.
 - **Mute** really closes the capture, as before.
+- **A slow mic ends where a fast one does.** A stop that keeps the mic and
+  lands while getUserMedia is still pending keeps the stream when it arrives,
+  read by nothing and reported as a capture of ours, as it would have kept a
+  stream in hand (`granting` and `keepStream` in `whisper-pcm-stt.ts`). A stop
+  that keeps nothing still lets the late stream go. The first stop decides,
+  as with a stream in hand: a plain stop after a keep leaves the keep alone,
+  and a keep after a plain stop has nothing to keep. A start or prime after
+  such a stop waits out the open under way and then takes the kept stream
+  back, or opens afresh (`ensureCaptureGraph`); it never asks for a second
+  stream beside the pending one (meditation-pal-fx9i). The diag lines `[vad] stopped while the mic opened: kept the late stream` (or `let
+  the late stream go`) say which happened, and `[vad] cold open: mic granted
+  after ...` gives the grant's time and, on Android, how much of
+  `CALL_MODE_SETTLE_MS` (counted from the ask, `coldOpening`) was left.
 
 Why, measured on an Android phone (2026-11-19, hosted STT and voice): the
 WebView puts the app in call mode exactly while a getUserMedia capture is open
