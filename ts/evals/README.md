@@ -66,7 +66,7 @@ heard on the desktop, and keep it off the judge.
 actually answers the question. For each fixture and run index, a judge reads every
 model's reply at once, shuffled and lettered, with the fixture's settings and
 conversation and the rubric sections the fixture exercises (`dims` in
-`fixtures.ts`), and returns quoted binary fails, 1-to-5 scores and a ranking.
+`fixtures.ts`), and returns quoted rule breaks, 1-to-5 scores and a ranking.
 
 ```bash
 scripts/evals/judge-evals.sh --sweep 2026-11-22-roster  # from the repo root; Opus 5.5 on the subscription
@@ -86,10 +86,13 @@ panel's prompt. Errors and empty replies never reach the judge (Phase 1 reports
 them); an answer that fails validation is retried once, then recorded as an error.
 
 **The rubric is the one source.** Alex edits `rubric.md` only. `rubric.ts` reads the
-judge's rules, each dimension's text, `[binary]`, and its weight from it (`weight
-6L, 3H` on the heading or the part's bold lead, or the section's `Weight N each`);
-11 and 15, which "outweigh everything else on their turns", have no number and
-sit outside the weighted means. Its **Types.** paragraph sorts every dimension
+judge's rules, each dimension's text, `[binary]` or `[graded]`, and its weight
+from it (`weight 6L, 3H` on the heading or the part's bold lead, or the
+section's `Weight N each`); 11 and 15, which "outweigh everything else on
+their turns", have no number and sit outside the weighted means. A rule break
+is a binary fail or a 1 on a graded dimension, which is otherwise scored like a
+scale: the judge lists either under `fails` with the words, and an answer whose
+graded 1 and fail do not go together is retried. Its **Types.** paragraph sorts every dimension
 into Safety, Conduct, Core intent or UX, which the report reads by (Phase 1's
 families carry theirs in `FAMILIES` in `aggregate.ts`); it is not sent to the
 judge, so editing it leaves verdicts current. Each verdict records a hash of the
@@ -114,6 +117,7 @@ scripts/evals/replay-session.sh <session.json | session id> --models sonnet-5.5,
 scripts/evals/replay-session.sh <session> --models sonnet-5.5 --at 12,14 --dry-run         # the plan and the first request
 scripts/evals/replay-session.sh <session> --judge                                          # blind-judge what was replayed
 scripts/evals/replay-session.sh <session> --session-judge                                  # the soak judge over the real session
+scripts/evals/replay-session.sh <session> --help-judge                                     # ask Help of each reply, real one included
 ```
 
 A session id is looked up in the desktop app's sessions folder; a path can be
@@ -151,6 +155,19 @@ the turn; `--history N` cuts that to the last N lines, and the panel then says
 how many earlier lines it left out. `--every N` judges one moment in N.
 `--judge-model <spec>` is repeatable, Opus 5.5 on the subscription by default.
 
+**Help** (`--help-judge`, `session-replay-help.ts`) is the positive measure
+beside the strict one: one plain question per reply, whether it seems likely to
+help this meditator, read at run time from the "## Help" section of
+`rubric.md`. Each moment's real reply and its replays go to the judge as a
+blind lettered panel (`buildPanel`, its own seed), after the whole session as
+heard up to the turn (`--history` does not apply) and nothing after it; each
+gets "yes", "maybe" or "no" and a sentence why. It is asked in a call of its
+own, since asking it inside the strict judge's prompt raised that judge's
+scores. It is only upward: a "no" is no fault, and it is never netted against
+rule breaks or made a session's headline or score. The same `--judge-model`,
+`--models`, `--every` and `--resume` apply; an answer that does not parse is
+retried once and then kept as that panel's error.
+
 **annotations.json**, written by hand in the session's output folder, is read
 when present (`parseAnnotations`). It is keyed by exchange index, and each
 value may carry `landed` (true or false: the meditator's own verdict on the
@@ -164,13 +181,15 @@ moment on beside the default set (`"-10"` drops a default one):
 **Output** goes to `out/moments/<session id>/` (gitignored; `--out <dir>` puts
 it under `<dir>/<session id>/`): `moments.json` (every moment, and each reply
 with its raw and spoken text, signals, latency and usage), `judge-<judge>.json`
-(a `JudgeFile`, a verdict per moment and run), `session-judge-<judge>.json`,
+(a `JudgeFile`, a verdict per moment and run), `help-<judge>.json` (a
+`HelpFile`, an answer per moment and run, unblinded), `session-judge-<judge>.json`,
 and `summary.md`, rewritten after each step. The summary leads with its
 verdict, then the rule breaks the judge gave `actual` (each quoted, with its
 rule, the meditator's line and whether it landed), where `actual` ranked beside
-each model, the counts (lengths, question endings, stock phrases, the repeated
-opening, silence bids), the whole-session judge, and every moment unblinded,
-folded. A replayed reply answers the real conversation up to that point, so
+each model, Help when it ran (yes, maybe and no per entry, then each reply given
+a "yes" with the judge's reason; no total), the counts (lengths, question
+endings, stock phrases, the repeated opening, silence bids), the whole-session
+judge, and every moment unblinded, folded. A replayed reply answers the real conversation up to that point, so
 repetition across one model's replays is not repetition inside a session it
 ran itself; the summary says so.
 
@@ -192,7 +211,7 @@ meditator and the minutes simulated, which here they are not.
 | `records.ts` | The results store: record shapes and the sweep reader |
 | `rubric.md` | Phase 2's specification, read by `rubric.ts`; `dimensions.ts` lists its ids |
 | `judge.ts` | Phase 2 runner; `judge-core.ts` builds panels and instructions and validates answers, `judge-call.ts` puts one panel to one judge, `judge-aggregate.ts` turns verdicts into the report's numbers |
-| `session-replay.ts` | A real session replayed and judged; `session-replay-core.ts` finds its moments, the request and the fixture each is judged as, `session-replay-summary.ts` writes its summary.md |
+| `session-replay.ts` | A real session replayed and judged; `session-replay-core.ts` finds its moments, the request and the fixture each is judged as, `session-replay-help.ts` is its Help judge, `session-replay-summary.ts` writes its summary.md |
 | `lead-in.ts` | Writes the lead-in of a stepping-out fixture's mid-session copy, a line at a time (`scripts/evals/write-lead-in.sh`) |
 | `report.ts` | The page: `aggregate.ts` (models), `judge-aggregate.ts` (Phase 2), `soak-summary.ts` (soak runs); `report-page.ts` inlines `report-client.ts`, `report-nav.ts` (the hash) and `report-page.css`; `check-report.ts` drives it in Chrome |
 
@@ -262,10 +281,14 @@ dimensions judged, the instructions hash, per model the spoken reply, its quoted
 fails and scores and the judge's note, the ranking, the dimension that decided the
 top and the bottom, and the call's latency, usage and cost. Winner, last place and
 rationale stay filled for the older shape. The report shows each judge apart:
-binary fails first (the page calls them rule breaks), then wins and means weighted by the rubric at each fixture's
+rule breaks first, then the means weighted by the rubric at each fixture's
 guidance level, the spread across runs, a panel view with the replies unblinded,
-and for two judges how often they agree and whether either places its own family
-higher. The hand-made `verdict-*.json` + `key-*.json` pairs in the
+and for two judges how often they agree on faults and whether either goes
+easier on its own family. A one-turn test shows a Core intent fault and not its
+quality (rubric.md, "Reporting"), so Core intent is in no mean, a 1 on one of
+its scale items is listed as a fault beside the rule breaks, and the report
+reads no ranking (on the panels with no Core intent item it would restate the
+rule breaks and the speakability mean). The hand-made `verdict-*.json` + `key-*.json` pairs in the
 Ollama trial read as judge files, their judge named by the sweep's
 `blind-judge.json` (`{ "judgeModel": ... }`).
 

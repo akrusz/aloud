@@ -1,13 +1,15 @@
 /**
  * summary.md for a replayed session (session-replay.ts), written for someone
  * reading it later, verdict first: the rule breaks the judge gave the real
- * reply, where the real reply ranked beside each model, the counts, the
- * whole-session judge when it ran, then every moment with its replies
- * unblinded, folded. Pure: the runner reads the files.
+ * reply, where the real reply ranked beside each model, the Help judge's
+ * answers when it ran, the counts, the whole-session judge when it ran, then
+ * every moment with its replies unblinded, folded. Pure: the runner reads the
+ * files.
  */
 
 import { DIMENSION_IDS } from './dimensions.js';
 import type { JudgeFile, JudgeVerdictRecord } from './records.js';
+import { HELP_ANSWERS, type HelpFile, type HelpReply } from './session-replay-help.js';
 import {
     ACTUAL,
     countsFor,
@@ -23,6 +25,8 @@ export interface SummaryInput {
     replay: ReplayFile;
     judges: readonly JudgeFile[];
     sessionJudges: readonly SessionJudgeFile[];
+    /** help-<judge>.json files (session-replay-help.ts). */
+    helps?: readonly HelpFile[];
     annotations: ReadonlyMap<number, Annotation>;
     /** A rubric dimension's name ("Non-interpretation"). */
     dimName: (id: string) => string;
@@ -73,6 +77,74 @@ function landedWord(a: Annotation | undefined): string {
 
 function signalsText(signals: readonly string[]): string {
     return signals.length ? ` [${signals.join(' ')}]` : '';
+}
+
+/**
+ * The Help judge's answers: per judge, how often each entry was given each
+ * answer, the real reply first; then every moment where a reply was given a
+ * "yes", with the judge's reason. Counts only: no total, score or ranking,
+ * since Help is only upward and is no measure of a session.
+ */
+export function helpSection(
+    helps: readonly HelpFile[],
+    annotations: ReadonlyMap<number, Annotation>,
+    label: (entry: string) => string,
+    runs: number
+): string[] {
+    const out: string[] = [
+        '## Help',
+        '',
+        'Only upward: a "yes" is credit, a "no" is no fault, and none of it is netted against rule breaks. ' +
+            'The question is rubric.md\'s "Help", asked blind in a call of its own.',
+        '',
+    ];
+    const many = helps.length > 1;
+    for (const f of helps) {
+        const judged = f.panels.filter((p) => p.replies);
+        const failed = f.panels.filter((p) => !p.replies);
+        out.push(`Judge ${f.meta.judgeModel}, ${plural(judged.length, 'panel')}:`, '');
+        const answers = judged.flatMap((p) => Object.entries(p.replies ?? {}).map(([entry, r]) => ({ entry, help: r.help })));
+        const entries = [...new Set(answers.map((a) => a.entry))].sort((a, b) => Number(b === ACTUAL) - Number(a === ACTUAL) || a.localeCompare(b));
+        out.push('| Entry | Yes | Maybe | No |', '|---|---|---|---|');
+        for (const e of entries) {
+            const n = (h: string) => answers.filter((a) => a.entry === e && a.help === h).length;
+            out.push(`| ${cell(label(e))} | ${HELP_ANSWERS.map(n).join(' | ')} |`);
+        }
+        out.push('');
+        if (failed.length) {
+            out.push(
+                `${plural(failed.length, 'panel')} could not be judged (${failed.map((p) => `#${p.moment}${runs > 1 ? ` run ${p.run}` : ''}`).join(', ')}); ` +
+                    "each one's error is kept in this judge's help file.",
+                ''
+            );
+        }
+    }
+    const yes: Array<{ judge: string; moment: number; run: number; entry: string; r: HelpReply }> = helps.flatMap((f) =>
+        f.panels.flatMap((p) =>
+            Object.entries(p.replies ?? {})
+                .filter(([, r]) => r.help === 'yes')
+                .map(([entry, r]) => ({ judge: f.meta.judgeModel, moment: p.moment, run: p.run, entry, r }))
+        )
+    );
+    if (yes.length === 0) {
+        out.push('No reply was given a "yes".', '');
+        return out;
+    }
+    for (const moment of [...new Set(yes.map((y) => y.moment))].sort((a, b) => a - b)) {
+        const a = annotations.get(moment);
+        const landed = landedWord(a);
+        out.push(`### #${moment}${landed ? ` · the meditator's next words say the real reply ${landed}` : ''}`, '');
+        if (a?.note) out.push(`Annotation: ${a.note}`, '');
+        const these = yes
+            .filter((y) => y.moment === moment)
+            .sort((x, y) => Number(y.entry === ACTUAL) - Number(x.entry === ACTUAL) || x.entry.localeCompare(y.entry) || x.run - y.run || x.judge.localeCompare(y.judge));
+        for (const y of these) {
+            const by = [runs > 1 ? `run ${y.run}` : '', many ? y.judge : ''].filter(Boolean).join(', ');
+            out.push(`- **${label(y.entry)}**${by ? ` (${by})` : ''}: "${y.r.spoken}"`, `  - ${y.r.why}`);
+        }
+        out.push('');
+    }
+    return out;
 }
 
 export function renderSummary(input: SummaryInput): string {
@@ -196,6 +268,8 @@ export function renderSummary(input: SummaryInput): string {
             );
         }
     }
+
+    if (input.helps?.length) out.push(...helpSection(input.helps, annotations, label, runs));
 
     // --- (c) Counts ---
     out.push(

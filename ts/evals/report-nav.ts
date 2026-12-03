@@ -23,13 +23,13 @@ export type Item =
     | { k: 'session'; run: string; i: number; turn?: number }
     /** A judge panel; `model` marks one reply in it. */
     | { k: 'panel'; id: string; model?: string }
-    /** One model's binary fails of one type under one judge. */
+    /** One model's judged replies of one type under one judge, rule breaks (and Core intent 1s) first. */
     | { k: 'fails'; judge: string; model: string; type: string }
-    /** A model's binary fails in every tagged judge pass, or only those that also judged `with`. */
+    /** A model's rule breaks in every tagged judge pass, or only those that also judged `with`. */
     | { k: 'tagged'; model: string; with?: string }
     /** One judge's whole judging. */
     | { k: 'judge'; judge: string }
-    /** The panels two judges both ranked, side by side. */
+    /** The panels two judges both read, their faults side by side. */
     | { k: 'pair'; a: string; b: string }
     | { k: 'soak'; tier: string; facilitator: string; scenario: string }
     | { k: 'check'; tier: string; check: string }

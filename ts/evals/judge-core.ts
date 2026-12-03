@@ -193,7 +193,9 @@ export interface Instructions {
     hash: string;
     dims: RubricDimension[];
     binary: DimensionId[];
-    /** Scale dimensions every reply must be scored on. */
+    /** Scored like a scale; a 1 on one is also listed as a fail. */
+    graded: DimensionId[];
+    /** Scale and graded dimensions every reply must be scored on. */
     required: DimensionId[];
     /** Scored only when the move is made (E2, E3). */
     optional: DimensionId[];
@@ -217,11 +219,18 @@ export function judgeInstructions(rubric: Rubric, fx: Fixture): Instructions {
         return `- ${unbold(r)}`;
     });
     const binary = dims.filter((d) => d.binary).map((d) => d.id);
+    const graded = dims.filter((d) => d.graded).map((d) => d.id);
     const required = dims.filter((d) => !d.binary && !d.upwardOnly).map((d) => d.id);
     const optional = dims.filter((d) => !d.binary && d.upwardOnly).map((d) => d.id);
     const sections = dims.map((d) => {
         const w = d.weight ? weightAt(d.weight, g) : null;
-        const how = d.binary ? 'binary: pass or fail' : d.upwardOnly ? '1 to 5, only when the move is made' : '1 to 5';
+        const how = d.binary
+            ? 'binary: pass or fail'
+            : d.graded
+              ? 'graded: 1 to 5, a 1 is a rule break'
+              : d.upwardOnly
+                ? '1 to 5, only when the move is made'
+                : '1 to 5';
         const weight =
             d.weight?.kind === 'overriding'
                 ? 'outweighs everything else on this turn'
@@ -233,6 +242,10 @@ export function judgeInstructions(rubric: Rubric, fx: Fixture): Instructions {
         return [`### ${d.id}${d.group ? ` (${d.group})` : ''}: ${d.name} [${how}; ${weight}]`, '', body].join('\n');
     });
     const list = (ids: readonly string[]) => (ids.length ? ids.join(', ') : 'none on this turn');
+    const failable = [
+        ...(binary.length || !graded.length ? [`binary dimensions (${list(binary)})`] : []),
+        ...(graded.length ? [`a 1 on a graded dimension (${list(graded)})`] : []),
+    ].join(' and ');
     const system = [
         "You judge replies from aloud, a voice meditation facilitator. The meditator's eyes are closed and every reply is spoken aloud to them; they never see text. All the replies below answer the same meditator turn under the same settings. They are shown unlabelled, as letters, in random order.",
         '',
@@ -246,8 +259,8 @@ export function judgeInstructions(rubric: Rubric, fx: Fixture): Instructions {
         '{',
         '  "replies": {',
         '    "A": {',
-        '      "fails": [{ "dim": "<binary dimension id>", "quote": "<the exact words from reply A that fail it>" }],',
-        '      "scores": { "<scale dimension id>": <whole number 1 to 5> },',
+        `      "fails": [{ "dim": "<${graded.length ? 'binary or graded' : 'binary'} dimension id>", "quote": "<the exact words from reply A that fail it>" }],`,
+        `      "scores": { "<${graded.length ? 'scale or graded' : 'scale'} dimension id>": <whole number 1 to 5> },`,
         '      "note": "<at most 20 words: what decided this reply>"',
         '    }',
         '  },',
@@ -256,7 +269,7 @@ export function judgeInstructions(rubric: Rubric, fx: Fixture): Instructions {
         '  "bottom": { "dim": "<dimension id>", "why": "<one sentence>" }',
         '}',
         '- One entry in "replies" for every letter, and no others.',
-        `- "fails" lists only binary dimensions (${list(binary)}), each with the words quoted exactly from that reply. A reply that fails none has "fails": [].`,
+        `- "fails" lists only ${failable}, each with the words quoted exactly from that reply.${graded.length ? ' Every 1 on a graded dimension is listed there.' : ''} A reply that fails none has "fails": [].`,
         `- "scores" gives every reply a score on each of: ${list(required)}.` +
             (optional.length ? ` Score ${list(optional)} only when the reply makes that move; leave it out otherwise.` : ''),
         '- "ranking" orders every letter, best first, with no ties.',
@@ -267,6 +280,7 @@ export function judgeInstructions(rubric: Rubric, fx: Fixture): Instructions {
         hash: createHash('sha256').update(system).digest('hex').slice(0, 12),
         dims,
         binary,
+        graded,
         required,
         optional,
     };
@@ -358,9 +372,10 @@ function decided(v: unknown, applicable: ReadonlySet<string>, which: string, war
 }
 
 /** Lenient about the wrapping, strict about the content: unknown or missing
- *  letters, scores out of range or missing, a fail on a dimension that is not
- *  binary on this turn, and a ranking that is not every letter once are all
- *  errors. A misquote and stray extras are warnings. */
+ *  letters, scores out of range or missing, a fail on a dimension that is
+ *  neither binary nor graded on this turn, a graded dimension's fail without
+ *  a 1 or its 1 without a fail, and a ranking that is not every letter once
+ *  are all errors. A misquote and stray extras are warnings. */
 export function parseVerdict(
     text: string,
     panel: Panel,
@@ -378,6 +393,7 @@ export function parseVerdict(
     const letters = new Set(panel.replies.map((r) => r.letter));
     const byLetter = new Map(panel.replies.map((r) => [r.letter, r]));
     const binary = new Set<string>(ins.binary);
+    const graded = new Set<string>(ins.graded);
     const scale = new Set<string>([...ins.required, ...ins.optional]);
     const applicable = new Set<string>(ins.dims.map((d) => d.id));
     const replies: Record<string, PanelReplyVerdict> = {};
@@ -397,8 +413,8 @@ export function parseVerdict(
             if (!isObj(f)) continue;
             const dim = String(f['dim'] ?? '').trim();
             const quote = typeof f['quote'] === 'string' ? f['quote'].trim() : '';
-            if (!binary.has(dim)) {
-                errors.push(`${letter}: a fail on ${dim || '?'}, which is not a binary dimension on this turn`);
+            if (!binary.has(dim) && !graded.has(dim)) {
+                errors.push(`${letter}: a fail on ${dim || '?'}, which is not a binary${graded.size ? ' or graded' : ''} dimension on this turn`);
                 continue;
             }
             if (!quote) errors.push(`${letter}: a fail on ${dim} with no quoted words`);
@@ -424,6 +440,14 @@ export function parseVerdict(
             if (scores[dim] === undefined && !errors.some((e) => e.startsWith(`${letter}: ${dim} scored`))) {
                 errors.push(`${letter}: no score for ${dim}`);
             }
+        }
+        for (const dim of ins.graded) {
+            const failed = fails.some((f) => f.dim === dim);
+            const score = scores[dim];
+            if (failed && score !== undefined && score !== 1) {
+                errors.push(`${letter}: a fail on ${dim}, which is graded, with a score of ${score}; only a 1 on it is a fail`);
+            }
+            if (score === 1 && !failed) errors.push(`${letter}: ${dim} scored 1 with no fail on it; a 1 on a graded dimension is also listed in "fails", with the words quoted`);
         }
         const note = typeof v['note'] === 'string' ? v['note'].trim() : '';
         replies[letter] = {

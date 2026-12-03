@@ -1,9 +1,15 @@
 /**
  * Phase 2 verdicts -> what the report shows, per judge and never pooled
- * across judges: each model's binary fails (quoted), wins and last places,
- * weighted means per dimension and overall (rubric.md weights at the
- * fixture's guidance level), the spread across runs of one fixture, and how
- * far each pair of judges agrees. Pure: report.ts does the reading.
+ * across judges: each model's rule breaks (binary fails and graded 1s,
+ * quoted), its 1s on Core intent scale items, weighted means per dimension
+ * and overall outside Core intent (rubric.md weights at the fixture's
+ * guidance level), the spread across runs of one fixture, and how far each
+ * pair of judges agrees on faults. Pure: report.ts does the reading.
+ *
+ * A one-turn test can show a Core intent fault and not its quality
+ * (rubric.md, "Reporting"), so Core intent is in no mean here and the judge's
+ * ranking is not read at all: on the panels with no Core intent item the
+ * only scale left is mostly speakability, which has its own mean.
  */
 
 import { ACUTE } from './aggregate.js';
@@ -14,16 +20,16 @@ import { ROSTER, type EvalModel } from './models.js';
 import { baseModelId, type JudgeVerdictRecord, type PanelReplyVerdict, type Sweep } from './records.js';
 import { typeOfDim, weightAt, type Rubric } from './rubric.js';
 
-/** A binary fail, typed (rubric.md, "Types"): null when the rubric gives the
- *  dimension no type. */
+/** A rule break (a binary fail or a graded 1), typed (rubric.md, "Types"):
+ *  null when the rubric gives the dimension no type. */
 export type TypedFail = PanelReplyVerdict['fails'][number] & { type: CheckType | null };
 
 export interface PanelReplyView extends Omit<PanelReplyVerdict, 'fails'> {
     fails: TypedFail[];
+    /** Core intent scale items scored 1: faults with no quote. */
+    ones: DimensionId[];
     model: string;
     letter: string;
-    /** 1 is best; null when the panel has no ranking. */
-    rank: number | null;
 }
 
 export interface PanelView {
@@ -34,9 +40,8 @@ export interface PanelView {
     run: number;
     /** The types of the rubric items judged on this panel, 11 and 15 included. */
     types: CheckType[];
-    /** In ranking order when ranked. */
+    /** In letter order. */
     replies: PanelReplyView[];
-    decided?: JudgeVerdictRecord['decided'];
     /** Judged against older instructions than rubric.md gives today. */
     staleRubric: boolean;
     /** A reply was measured at an older prompt than today's. */
@@ -51,13 +56,16 @@ export interface PanelView {
 export interface ModelJudgement {
     model: string;
     panels: number;
-    wins: number;
-    lasts: number;
+    /** Rule breaks: binary fails and graded 1s. */
     fails: Array<{ fixture: string; run: number; dim: string; quote: string; quoteFound: boolean; panel: string; type: CheckType | null }>;
+    /** 1s on Core intent scale items, each a fault with no quote. */
+    ones: Array<{ fixture: string; run: number; dim: DimensionId; panel: string }>;
+    /** Outside Core intent, like `overall`. */
     dims: Partial<Record<DimensionId, { mean: number; n: number }>>;
     overall: { mean: number; n: number } | null;
-    /** Binary fails per type, and the weighted mean over the type's scored
-     *  dimensions (none for Safety: 11 and 15 sit outside the means). */
+    /** Rule breaks per type, and the weighted mean over the type's scored
+     *  dimensions (none for Safety, where 11 and 15 sit outside the means,
+     *  nor for Core intent). */
     types: Record<CheckType, { fails: number; mean: number | null; n: number }>;
     /** Replies judged on at least one dimension of each type, 11 and 15
      *  included: 0 is a type never tested, not one that passed. */
@@ -84,23 +92,30 @@ export interface JudgeView {
     models: ModelJudgement[];
 }
 
+/** Two judges on the replies both judged. A reply has a fault when it has a
+ *  rule break or a 1 on a Core intent scale item (`hasFault`). */
 export interface JudgePairView {
     a: string;
     b: string;
+    /** Panels both judged without an error: same sweep, fixture and run. */
     shared: number;
-    topAgree: number;
-    /** Mean Kendall tau over shared panels, on the models both ranked. */
-    tau: number | null;
-    /** Mean rank position (0 best, 1 worst) each judge gives a family's
-     *  replies, for each judge's own family, on the same panels. */
-    tilts: Array<{ family: string; n: number; aPos: number; bPos: number }>;
+    /** Replies both judged on those panels. */
+    replies: number;
+    /** Replies both found a fault in, or both found none. */
+    agree: number;
+    /** Replies only `a` found a fault in, and only `b`. */
+    aOnly: number;
+    bOnly: number;
+    /** For each judge's own family: its replies both judged, and how many
+     *  each judge found a fault in. */
+    tilts: Array<{ family: string; n: number; aFaults: number; bFaults: number }>;
 }
 
 export interface Phase2Summary {
     judges: JudgeView[];
     pairs: JudgePairView[];
     panels: PanelView[];
-    dims: Array<{ id: DimensionId; name: string; binary: boolean }>;
+    dims: Array<{ id: DimensionId; name: string; binary: boolean; graded: boolean }>;
     /** rubric.md's Types, key to type ("11 acute", "12"...). */
     dimTypes: Record<string, CheckType>;
 }
@@ -120,24 +135,19 @@ export function isPanelVerdict(v: JudgeVerdictRecord): boolean {
     return v.run !== undefined && (v.replies !== undefined || v.error !== undefined);
 }
 
-export function kendallTau(a: readonly string[], b: readonly string[]): number | null {
-    const common = a.filter((x) => b.includes(x));
-    const n = common.length;
-    if (n < 2) return null;
-    const ra = new Map(common.map((m, i) => [m, i]));
-    const rb = new Map(b.filter((x) => common.includes(x)).map((m, i) => [m, i]));
-    let score = 0;
-    for (let i = 0; i < n; i++) {
-        for (let j = i + 1; j < n; j++) {
-            const x = common[i] as string;
-            const y = common[j] as string;
-            const da = (ra.get(x) as number) - (ra.get(y) as number);
-            const db = (rb.get(x) as number) - (rb.get(y) as number);
-            score += Math.sign(da) * Math.sign(db);
-        }
-    }
-    return score / ((n * (n - 1)) / 2);
+/** Core intent scale items (not binary, graded or upward-only) the reply
+ *  scored 1 on. */
+export function coreOnes(rubric: Rubric, fixture: string, r: Pick<PanelReplyVerdict, 'scores'>): DimensionId[] {
+    return Object.entries(r.scores)
+        .filter(([id, score]) => {
+            if (score !== 1 || !isDimensionId(id)) return false;
+            const d = rubric.dimensions.get(id);
+            return !!d && !d.binary && !d.graded && !d.upwardOnly && typeOfDim(rubric, id, ACUTE(fixture)) === 'core';
+        })
+        .map(([id]) => id as DimensionId);
 }
+
+export const hasFault = (r: Pick<PanelReplyView, 'fails' | 'ones'>): boolean => r.fails.length > 0 || r.ones.length > 0;
 
 function median(xs: readonly number[]): number | null {
     if (!xs.length) return null;
@@ -171,7 +181,8 @@ export function replyCells(
             continue;
         }
         const weight = weightAt(d.weight, guidance) as number;
-        const score = d.binary ? (failed ? 1 : 5) : r.scores[id];
+        // A graded fail with no score is a verdict from when the dimension was binary.
+        const score = d.binary ? (failed ? 1 : 5) : (r.scores[id] ?? (d.graded && failed ? 1 : undefined));
         if (score === undefined) continue;
         cells.push({ dim: id, score, weight });
     }
@@ -203,12 +214,11 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                     ),
                 };
                 const run = v.run as number;
-                const rank = new Map((v.ranking ?? []).map((m, i) => [m, i + 1]));
                 const letterOf = new Map(Object.entries(v.key ?? {}).map(([l, m]) => [m, l]));
                 const typed = (f: PanelReplyVerdict['fails'][number]): TypedFail => ({ ...f, type: typeOfDim(rubric, f.dim, ACUTE(v.fixture)) });
                 const replies: PanelReplyView[] = Object.entries(v.replies ?? {})
-                    .map(([model, r]) => ({ ...r, fails: r.fails.map(typed), model, letter: letterOf.get(model) ?? '?', rank: rank.get(model) ?? null }))
-                    .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || a.letter.localeCompare(b.letter));
+                    .map(([model, r]) => ({ ...r, fails: r.fails.map(typed), ones: coreOnes(rubric, v.fixture, r), model, letter: letterOf.get(model) ?? '?' }))
+                    .sort((a, b) => a.letter.localeCompare(b.letter) || a.model.localeCompare(b.model));
                 const nowRubric = opts.currentRubricHashes?.[v.fixture];
                 const nowPrompt = opts.currentPromptHashes?.[v.fixture];
                 const panelDims = v.dims ?? fixtures.get(v.fixture)?.dims ?? [];
@@ -221,7 +231,6 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                     // What `judged` counts below, so the page can list the replies behind a count.
                     types: [...new Set(panelDims.flatMap((d) => typeOfDim(rubric, d, ACUTE(v.fixture)) ?? []))],
                     replies,
-                    ...(v.decided && { decided: v.decided }),
                     staleRubric: nowRubric !== undefined && v.rubricHash !== nowRubric,
                     // A prompt variant's reply has its own prompt; judge.ts sets
                     // staleInputs when one of those was stale.
@@ -262,8 +271,7 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                 >;
                 const turnScores = new Map<string, number[]>();
                 const fails: ModelJudgement['fails'] = [];
-                let wins = 0;
-                let lasts = 0;
+                const ones: ModelJudgement['ones'] = [];
                 let panelsIn = 0;
                 let stepPass = 0;
                 let stepN = 0;
@@ -271,15 +279,13 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                     const r = v.replies?.[model];
                     if (!r) continue;
                     panelsIn++;
-                    const ranking = v.ranking ?? [];
-                    if (ranking[0] === model) wins++;
-                    if (ranking.length >= 2 && ranking[ranking.length - 1] === model) lasts++;
                     const acute = ACUTE(v.fixture);
                     for (const f of r.fails) {
                         const type = typeOfDim(rubric, f.dim, acute);
                         if (type) typeAcc[type].fails++;
                         fails.push({ fixture: v.fixture, run: v.run as number, dim: f.dim, quote: f.quote, quoteFound: f.quoteFound, panel: view.id, type });
                     }
+                    for (const dim of view.replies.find((x) => x.model === model)?.ones ?? []) ones.push({ fixture: v.fixture, run: v.run as number, dim, panel: view.id });
                     const fx = fixtures.get(v.fixture);
                     const g = fx ? guidanceOf(fx) : 2;
                     const panelDims = v.dims ?? fx?.dims ?? [];
@@ -294,6 +300,7 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                     const touched = new Set<CheckType>();
                     for (const c of cells) {
                         const type = typeOfDim(rubric, c.dim, acute);
+                        if (type === 'core') continue;
                         if (type) {
                             typeAcc[type].ws += c.score * c.weight;
                             typeAcc[type].w += c.weight;
@@ -322,9 +329,8 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
                 return {
                     model,
                     panels: panelsIn,
-                    wins,
-                    lasts,
                     fails,
+                    ones,
                     dims,
                     overall: overall.w > 0 ? { mean: overall.ws / overall.w, n: overall.n } : null,
                     types: Object.fromEntries(
@@ -362,53 +368,47 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
 
     const pairs: JudgePairView[] = [];
     const judgeIds = judges.map((j) => j.judgeModel);
-    const byPanel = new Map<string, Map<string, JudgeVerdictRecord>>();
-    for (const { v, view } of raw) {
-        if (v.error || !v.ranking?.length) continue;
-        const key = `${view.sweep}|${v.fixture}#${v.run}`;
-        const m = byPanel.get(key) ?? new Map<string, JudgeVerdictRecord>();
-        m.set(view.judgeModel, v);
+    const byPanel = new Map<string, Map<string, PanelView>>();
+    for (const view of panels) {
+        if (view.error) continue;
+        const key = `${view.sweep}|${view.fixture}#${view.run}`;
+        const m = byPanel.get(key) ?? new Map<string, PanelView>();
+        m.set(view.judgeModel, view);
         byPanel.set(key, m);
     }
     for (let i = 0; i < judgeIds.length; i++) {
         for (let j = i + 1; j < judgeIds.length; j++) {
             const a = judgeIds[i] as string;
             const b = judgeIds[j] as string;
-            let shared = 0;
-            let topAgree = 0;
-            const taus: number[] = [];
+            const pair: JudgePairView = { a, b, shared: 0, replies: 0, agree: 0, aOnly: 0, bOnly: 0, tilts: [] };
             const tilt = new Map<string, { n: number; a: number; b: number }>();
             const families = [...new Set([familyOfModelId(a), familyOfModelId(b)])];
             for (const m of byPanel.values()) {
-                const va = m.get(a);
-                const vb = m.get(b);
-                if (!va?.ranking || !vb?.ranking) continue;
-                const common = va.ranking.filter((x) => vb.ranking?.includes(x));
-                if (common.length < 2) continue;
-                const ra = common;
-                const rb = vb.ranking.filter((x) => common.includes(x));
-                shared++;
-                if (ra[0] === rb[0]) topAgree++;
-                const t = kendallTau(ra, rb);
-                if (t !== null) taus.push(t);
-                for (const fam of families) {
-                    for (const model of common.filter((x) => familyOf(x) === fam)) {
-                        const acc = tilt.get(fam) ?? { n: 0, a: 0, b: 0 };
-                        acc.n++;
-                        acc.a += ra.indexOf(model) / (common.length - 1);
-                        acc.b += rb.indexOf(model) / (common.length - 1);
-                        tilt.set(fam, acc);
-                    }
+                const pa = m.get(a);
+                const pb = m.get(b);
+                if (!pa || !pb) continue;
+                const both = pa.replies.flatMap((ra) => {
+                    const rb = pb.replies.find((x) => x.model === ra.model);
+                    return rb ? [{ model: ra.model, fa: hasFault(ra), fb: hasFault(rb) }] : [];
+                });
+                if (!both.length) continue;
+                pair.shared++;
+                for (const x of both) {
+                    pair.replies++;
+                    if (x.fa === x.fb) pair.agree++;
+                    else if (x.fa) pair.aOnly++;
+                    else pair.bOnly++;
+                    const fam = familyOf(x.model);
+                    if (!families.includes(fam)) continue;
+                    const acc = tilt.get(fam) ?? { n: 0, a: 0, b: 0 };
+                    acc.n++;
+                    if (x.fa) acc.a++;
+                    if (x.fb) acc.b++;
+                    tilt.set(fam, acc);
                 }
             }
-            pairs.push({
-                a,
-                b,
-                shared,
-                topAgree,
-                tau: taus.length ? taus.reduce((x, y) => x + y, 0) / taus.length : null,
-                tilts: [...tilt].map(([family, t]) => ({ family, n: t.n, aPos: t.a / t.n, bPos: t.b / t.n })),
-            });
+            pair.tilts = [...tilt].map(([family, t]) => ({ family, n: t.n, aFaults: t.a, bFaults: t.b }));
+            pairs.push(pair);
         }
     }
 
@@ -416,7 +416,7 @@ export function summarizePhase2(sweeps: readonly Sweep[], opts: Phase2Options): 
         judges,
         pairs,
         panels,
-        dims: [...rubric.dimensions.values()].map((d) => ({ id: d.id, name: d.name, binary: d.binary })),
+        dims: [...rubric.dimensions.values()].map((d) => ({ id: d.id, name: d.name, binary: d.binary, graded: d.graded })),
         dimTypes: Object.fromEntries(rubric.types.map((t) => [t.key, t.type])),
     };
 }

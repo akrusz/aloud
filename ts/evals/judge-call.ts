@@ -24,7 +24,8 @@ export function viaOfSpec(spec: string): Via {
     return 'api';
 }
 
-function priceProvider(spec: string): string {
+/** The provider name a spec is priced under (cost.ts). */
+export function priceProvider(spec: string): string {
     const name = spec.split(':')[0] ?? '';
     return name === 'anthropic_api' ? 'anthropic' : name;
 }
@@ -38,7 +39,7 @@ export function readJudgeFile(path: string): JudgeFile | null {
     }
 }
 
-function addUsage(into: TrialUsage | undefined, more: TrialUsage): TrialUsage {
+export function addUsage(into: TrialUsage | undefined, more: TrialUsage): TrialUsage {
     const sum = (a: number | null | undefined, b: number | null) => (a === null || a === undefined ? b : b === null ? a : a + b);
     return {
         inputTokens: sum(into?.inputTokens, more.inputTokens),

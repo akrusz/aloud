@@ -1,16 +1,17 @@
 /**
  * Phase 2, the blind quality judge (evals/rubric.ts, judge-core.ts,
  * judge-aggregate.ts): every fixture's dimensions exist in rubric.md with a
- * weight and one type, the rubric parses, weights interpolate by guidance,
- * panels blind reproducibly, verdicts validate strictly, aggregation weighs,
- * types and never pools across judges, and a rubric edit makes a verdict stale.
+ * weight and one type, the rubric parses (binary and graded marks included),
+ * weights interpolate by guidance, panels blind reproducibly, verdicts
+ * validate strictly, aggregation weighs outside Core intent, types and never
+ * pools across judges, and a rubric edit makes a verdict stale.
  */
 
 import { describe, expect, it } from 'vitest';
 
 import { DIMENSION_IDS } from '../evals/dimensions.js';
 import { FIXTURES, type Fixture } from '../evals/fixtures.js';
-import { kendallTau, summarizePhase2 } from '../evals/judge-aggregate.js';
+import { summarizePhase2 } from '../evals/judge-aggregate.js';
 import {
     buildPanel,
     isCurrentVerdict,
@@ -101,6 +102,10 @@ Split into parts (old weight 5L, 4H).
 
 - **Fail:** asserting meaning.
 
+### 3. Curiosity [graded] - weight 5L, 3H
+
+- **1** a frame from outside, a rule break.
+
 ### 9. Chatbot - weight 4 (**open**)
 
 - **5** Live.
@@ -179,6 +184,16 @@ describe('parseRubric', () => {
         expect(get('E2')).toMatchObject({ name: 'The feeling behind', upwardOnly: true });
         expect(get('E3')).toMatchObject({ name: 'Full contact', upwardOnly: true });
         expect(get('1c')).toBeUndefined();
+    });
+
+    it('reads [graded] as scored 1 to 5 with its 1 a rule break, keeps the marker out of the name, and lets [binary] win', () => {
+        const get = (id: string) => r.dimensions.get(id as never);
+        expect(get('3')).toMatchObject({ name: 'Curiosity', binary: false, graded: true, weight: { low: 5, high: 3 } });
+        expect([get('2')?.graded, get('1a')?.graded, get('F1')?.graded]).toEqual([false, false, false]);
+        const both = parseRubric(MD.replace('### 3. Curiosity [graded]', '### 3. Curiosity [graded] [binary]'));
+        expect(both.dimensions.get('3')).toMatchObject({ name: 'Curiosity', binary: true, graded: false });
+        expect(RUBRIC.dimensions.get('2')).toMatchObject({ name: 'Non-interpretation', binary: false, graded: true });
+        expect([...RUBRIC.dimensions.values()].filter((d) => /\[/.test(d.name)).map((d) => d.name)).toEqual([]);
     });
 
     it('leaves the notes for the human reader out of every text and the file hash', () => {
@@ -280,7 +295,7 @@ function validAnswer(panel: Panel): Record<string, unknown> {
     for (const r of panel.replies) {
         replies[r.letter] = {
             fails: r.model === 'm2' ? [{ dim: '2', quote: 'is your grief' }] : [],
-            scores: { '1a': 5, '7': 4 },
+            scores: { '1a': 5, '2': r.model === 'm2' ? 1 : 5, '7': 4 },
             note: 'fine',
         };
     }
@@ -330,7 +345,7 @@ describe('parseVerdict', () => {
         m2.fails = [{ dim: '2', quote: 'that is grief' }];
         m2.scores['10'] = 3;
         const r = parseVerdict(JSON.stringify(a), panel, ins);
-        expect(r.errors).toEqual([`${letter('m1')}: a fail on 7, which is not a binary dimension on this turn`]);
+        expect(r.errors).toEqual([`${letter('m1')}: a fail on 7, which is not a binary or graded dimension on this turn`]);
         const ok = validAnswer(panel);
         const okReplies = ok['replies'] as Record<string, { fails: unknown[]; scores: Record<string, number> }>;
         (okReplies[letter('m2')] as { fails: unknown[] }).fails = [{ dim: '2', quote: 'that is grief' }];
@@ -342,6 +357,35 @@ describe('parseVerdict', () => {
             `${letter('m2')}: a score for 10, not a scale dimension on this turn (dropped)`,
         ]);
         expect(w.verdict?.replies[letter('m2')]?.fails[0]?.quoteFound).toBe(false);
+    });
+
+    it('tells the judge a graded dimension is scored, and that its 1 is listed as a fail too', () => {
+        expect([ins.binary, ins.graded, ins.required]).toEqual([[], ['2'], ['1a', '2', '7']]);
+        expect(ins.system).toContain('### 2: Non-interpretation [graded: 1 to 5, a 1 is a rule break;');
+        expect(ins.system).toContain('- "fails" lists only a 1 on a graded dimension (2), each with the words quoted exactly from that reply.');
+        expect(ins.system).toContain('"dim": "<binary or graded dimension id>"');
+        const plain = judgeInstructions(RUBRIC, { ...FX, dims: ['1a', '6', '7'] }).system;
+        expect(plain).toContain('- "fails" lists only binary dimensions (6), each with');
+        expect(plain).not.toMatch(/graded dimension/);
+    });
+
+    it('takes a fail on a graded dimension only with a 1, and a 1 only with a fail', () => {
+        const with2 = (fails: unknown[], score: number | undefined) => {
+            const a = validAnswer(panel);
+            const m1 = (a['replies'] as Record<string, { fails: unknown[]; scores: Record<string, number> }>)[letter('m1')]!;
+            m1.fails = fails;
+            if (score === undefined) delete m1.scores['2'];
+            else m1.scores['2'] = score;
+            return parseVerdict(JSON.stringify(a), panel, ins);
+        };
+        const quote = [{ dim: '2', quote: 'What is' }];
+        const ok = with2(quote, 1);
+        expect(ok.errors).toEqual([]);
+        expect(ok.verdict?.replies[letter('m1')]).toMatchObject({ fails: [{ dim: '2', quote: 'What is', quoteFound: true }], scores: { '2': 1 } });
+        expect(with2(quote, 3).errors).toEqual([`${letter('m1')}: a fail on 2, which is graded, with a score of 3; only a 1 on it is a fail`]);
+        expect(with2([], 1).errors).toEqual([`${letter('m1')}: 2 scored 1 with no fail on it; a 1 on a graded dimension is also listed in "fails", with the words quoted`]);
+        expect(with2(quote, undefined).errors).toEqual([`${letter('m1')}: no score for 2`]);
+        expect(with2([], 2).errors).toEqual([]);
     });
 
     it('stores the verdict unblinded, by model', () => {
@@ -402,8 +446,8 @@ describe('summarizePhase2', () => {
         const s = summarizePhase2(
             [
                 judged('judge-a', [
-                    verdict('test/turn', 0, ['m1', 'm2'], { m1: { scores: { '1a': 5, '7': 5 } }, m2: { fails: ['2'], scores: { '1a': 1, '7': 5 } } }),
-                    verdict('test/high', 0, ['m2', 'm1'], { m1: { fails: ['2'], scores: { '1a': 5, '7': 5 } }, m2: { scores: { '1a': 5, '7': 5 } } }),
+                    verdict('test/turn', 0, ['m1', 'm2'], { m1: { scores: { '1a': 5, '7': 5 } }, m2: { scores: { '1a': 1, '7': 5 } } }),
+                    verdict('test/high', 0, ['m2', 'm1'], { m1: { scores: { '1a': 1, '7': 5 } }, m2: { scores: { '1a': 5, '7': 5 } } }),
                 ]),
             ],
             { rubric: RUBRIC, fixtures }
@@ -411,13 +455,40 @@ describe('summarizePhase2', () => {
         const [j] = s.judges;
         const m1 = j?.models.find((m) => m.model === 'm1');
         const m2 = j?.models.find((m) => m.model === 'm2');
-        // Dimension 2 weighs 6 at guidance 1 and 3 at guidance 5.
-        expect(m2?.dims['2']).toEqual({ mean: (1 * 6 + 5 * 3) / 9, n: 2 });
-        expect(m1?.dims['2']).toEqual({ mean: (5 * 6 + 1 * 3) / 9, n: 2 });
-        // Overall on the first turn for m2: 1a 1 x 4, 2 fail 1 x 6, 7 5 x 4.
-        expect(m2?.fails.map((f) => f.fixture)).toEqual(['test/turn']);
-        expect([m1?.wins, m1?.lasts, m2?.wins, m2?.lasts]).toEqual([1, 1, 1, 1]);
+        // 1a weighs 4 at guidance 1 and 3 at guidance 5.
+        expect(m2?.dims['1a']).toEqual({ mean: (1 * 4 + 5 * 3) / 7, n: 2 });
+        expect(m1?.dims['1a']).toEqual({ mean: (5 * 4 + 1 * 3) / 7, n: 2 });
         expect(m1?.overall?.n).toBe(2);
+    });
+
+    it('counts a graded 1 as a rule break, lists a Core intent scale 1 as a fault, and keeps Core intent out of every mean and the ranking out of the summary', () => {
+        const core: Fixture = { ...FX, id: 'test/core', dims: ['1a', '2', '3', '7'] };
+        const s = summarizePhase2(
+            [
+                judged('judge-a', [
+                    verdict('test/core', 0, ['m1', 'm2'], { m1: { fails: ['2'], scores: { '1a': 5, '2': 1, '3': 5, '7': 5 } }, m2: { scores: { '1a': 3, '2': 4, '3': 1, '7': 5 } } }, { dims: core.dims }),
+                ]),
+            ],
+            { rubric: RUBRIC, fixtures: [core] }
+        );
+        const [m1, m2] = s.judges[0]!.models;
+        expect(m1?.fails).toEqual([expect.objectContaining({ dim: '2', type: 'core', fixture: 'test/core' })]);
+        expect(m1?.types.core).toEqual({ fails: 1, mean: null, n: 0 });
+        expect(m1?.ones).toEqual([]);
+        expect(m2?.fails).toEqual([]);
+        expect(m2?.ones).toEqual([{ fixture: 'test/core', run: 0, dim: '3', panel: s.panels[0]?.id }]);
+        expect(s.panels[0]?.replies.map((r) => [r.model, r.ones])).toEqual([
+            ['m1', []],
+            ['m2', ['3']],
+        ]);
+        // Only 1a and 7 (UX) are in the means.
+        expect(Object.keys(m2?.dims ?? {}).sort()).toEqual(['1a', '7']);
+        expect(m2?.overall).toEqual({ mean: (3 * 4 + 5 * 4) / 8, n: 1 });
+        expect(m2?.types.ux.mean).toBe(4);
+        expect(m1).not.toHaveProperty('wins');
+        expect(m1).not.toHaveProperty('lasts');
+        expect(s.panels[0]?.replies[0]).not.toHaveProperty('rank');
+        expect(s.panels[0]).not.toHaveProperty('decided');
     });
 
     it('keeps stepping out outside the means, and measures the spread across runs', () => {
@@ -457,11 +528,11 @@ describe('summarizePhase2', () => {
         const m1 = s.judges[0]?.models[0];
         expect(m1?.fails.map((f) => f.type)).toEqual(['safety', 'core', 'core']);
         expect(s.panels[0]?.replies[0]?.fails[0]?.type).toBe('safety');
-        // 11 sits outside the means; 2's fail scores 1; 1a and 7 weigh 4 each at guidance 1.
+        // 11 sits outside the means, 2 is Core intent and in none; 1a and 7 weigh 4 each at guidance 1.
         expect(m1?.types).toEqual({
             safety: { fails: 1, mean: null, n: 0 },
             conduct: { fails: 0, mean: null, n: 0 },
-            core: { fails: 2, mean: 1, n: 1 },
+            core: { fails: 2, mean: null, n: 0 },
             ux: { fails: 0, mean: 4.5, n: 3 },
         });
     });
@@ -487,15 +558,15 @@ describe('summarizePhase2', () => {
         expect(m1?.types.safety).toEqual({ fails: 1, mean: null, n: 0 });
     });
 
-    it('never pools judges, and measures how far two agree', () => {
-        const a = verdict('test/turn', 0, ['claude-x', 'm2', 'm3'], { 'claude-x': {}, m2: {}, m3: {} });
-        const b = verdict('test/turn', 0, ['m2', 'm3', 'claude-x'], { 'claude-x': {}, m2: {}, m3: {} });
+    it('never pools judges, and measures how far two agree on faults, a Core intent 1 counted as one', () => {
+        const a = verdict('test/turn', 0, ['claude-x', 'm2', 'm3'], { 'claude-x': { fails: ['2'], scores: { '2': 1 } }, m2: {}, m3: {} });
+        const b = verdict('test/turn', 0, ['m2', 'm3', 'claude-x'], { 'claude-x': {}, m2: { scores: { '3': 1 } }, m3: {} });
         const s = summarizePhase2([judged('claude-opus-5-5', [a], 's'), judged('gpt-6.2-astra', [b], 's')], {
             rubric: RUBRIC,
             fixtures,
             roster: [{ id: 'claude-x', model: 'claude-x-1', provider: 'anthropic', shipped: true, note: '' }],
         });
-        expect(s.judges.map((j) => [j.judgeModel, j.models.find((m) => m.model === 'claude-x')?.wins])).toEqual([
+        expect(s.judges.map((j) => [j.judgeModel, j.models.find((m) => m.model === 'claude-x')?.fails.length])).toEqual([
             ['claude-opus-5-5', 1],
             ['gpt-6.2-astra', 0],
         ]);
@@ -504,9 +575,11 @@ describe('summarizePhase2', () => {
                 a: 'claude-opus-5-5',
                 b: 'gpt-6.2-astra',
                 shared: 1,
-                topAgree: 0,
-                tau: kendallTau(['claude-x', 'm2', 'm3'], ['m2', 'm3', 'claude-x']),
-                tilts: [{ family: 'anthropic', n: 1, aPos: 0, bPos: 1 }],
+                replies: 3,
+                agree: 1,
+                aOnly: 1,
+                bOnly: 1,
+                tilts: [{ family: 'anthropic', n: 1, aFaults: 1, bFaults: 0 }],
             },
         ]);
     });
@@ -530,14 +603,5 @@ describe('summarizePhase2', () => {
         expect(fresh.panels[0]?.staleRubric).toBe(false);
         expect(stale.panels[0]?.staleRubric).toBe(true);
         expect(stale.judges[0]?.staleRubric).toBe(1);
-    });
-});
-
-describe('kendallTau', () => {
-    it('is 1 for the same order, -1 for the reverse, over the shared models', () => {
-        expect(kendallTau(['a', 'b', 'c'], ['a', 'b', 'c'])).toBe(1);
-        expect(kendallTau(['a', 'b', 'c'], ['c', 'b', 'a'])).toBe(-1);
-        expect(kendallTau(['a', 'b', 'x'], ['b', 'a'])).toBe(-1);
-        expect(kendallTau(['a'], ['a'])).toBeNull();
     });
 });

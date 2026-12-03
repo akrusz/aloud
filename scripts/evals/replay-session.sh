@@ -11,6 +11,7 @@
 #   scripts/evals/replay-session.sh <session> --models sonnet-5.5 --at 12,14 --dry-run
 #   scripts/evals/replay-session.sh <session> --judge          then summary.md
 #   scripts/evals/replay-session.sh <session> --session-judge  the soak judge over it
+#   scripts/evals/replay-session.sh <session> --help-judge     the Help question per reply
 
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/entry.sh"

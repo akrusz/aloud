@@ -5,8 +5,9 @@
  * panel (open, step, Esc, Back, focus back on the row), the hover box, a
  * failed check's rule and passing replies, a judge's replies behind a count,
  * every reply shown under the meditator line it answered and opening its whole
- * transcript, a soak check landing on its turn, an old-style link, and narrow
- * windows. Local files only, no model calls;
+ * transcript, a soak check landing on its turn, Core intent shown as faults
+ * only (no mean, no ranking, a 1 listed with its note), an old-style link, and
+ * narrow windows. Local files only, no model calls;
  * writes only under evals/out/check-report/.
  *
  *   scripts/evals/check-report.sh                        # = npm run evals:check-report in ts/
@@ -59,7 +60,8 @@ const pageProblems: string[] = [];
 
 /** A page with gaps: a trial with nothing but its ids, a variant, a fixture
  *  that no longer exists, a judge file with no judge name and partial
- *  replies, no soak runs, and a finding of a type the page has no label for. */
+ *  replies, no soak runs, and a finding of a type the page has no label for.
+ *  Also a reply scored 1 on a Core intent item, which the page lists. */
 function oddData(): ReportData {
     const trial = (model: string, fixture: string, run: number, extra: Partial<Trial> = {}): Trial =>
         ({ model, fixture, run, latencyMs: 900, raw: 'Quiet now.', spoken: 'Quiet now.', checks: [], score: 1, description: '', ...extra }) as Trial;
@@ -101,6 +103,23 @@ function oddData(): ReportData {
                             rationale: '',
                             ranking: ['gpt-6-sol', 'opus-5.5'],
                             replies: { 'gpt-6-sol': { spoken: 'Quiet now.' }, 'opus-5.5': {} } as never,
+                        },
+                        {
+                            fixture: 'brevity/open-invitation',
+                            run: 0,
+                            models: ['gpt-6-sol'],
+                            winner: 'gpt-6-sol',
+                            rationale: '',
+                            dims: ['1a', '1b', '1c', '3', '7', 'O1'],
+                            replies: {
+                                'gpt-6-sol': {
+                                    spoken: 'Notice your breath now.',
+                                    signals: [],
+                                    fails: [],
+                                    scores: { '1a': 4, '1b': 4, '1c': 1, '3': 4, '7': 4, O1: 4 },
+                                    note: 'Steers to the breath where the turn left it open.',
+                                },
+                            },
                         },
                     ],
                 },
@@ -539,6 +558,30 @@ async function main(): Promise<void> {
             const s = await state(page);
             expect(s.hash === `#models/${key}`, `the hash is ${s.hash}`);
             expect(s.open && s.marked === key, 'the cell is not open and marked');
+        });
+
+        await check('Core intent shows faults only: no mean, no ranking, and a 1 listed with its note', async () => {
+            await load(page, `${real}#judging`);
+            const g = await page.evaluate(() => {
+                const tab = document.getElementById('tab-judging') as HTMLElement;
+                const types = (JSON.parse(document.getElementById('report-data')!.textContent!) as { phase2: { dimTypes: Record<string, string> } }).phase2.dimTypes;
+                const core = Object.entries(types).filter(([, t]) => t === 'core').map(([k]) => k);
+                const heads = [...tab.querySelectorAll('details.judge .grid thead th')].map((th) => th.textContent?.trim() ?? '');
+                return { text: tab.innerText, coreCols: heads.filter((x) => core.includes(x)) };
+            });
+            const ranked = [/\bRanked (first|last)\b/i, /\branked \d/i, /\bplace decided by\b/i, /\bRank correlation\b/i].filter((re) => re.test(g.text));
+            expect(!ranked.length, `a ranking is still shown: ${ranked.map((re) => re.source).join('; ')}`);
+            expect(!g.coreCols.length, `the scores table has Core intent columns: ${g.coreCols.join(', ')}`);
+            expect(g.text.includes('Core intent is scored inside whole sessions; one-turn tests show its faults only.'), 'no line saying where Core intent is scored');
+            await load(page, `${odd}#judging`);
+            const one = await page.evaluate(() => {
+                const row = [...document.querySelectorAll<HTMLElement>('#tab-judging .fail-item')].find((r) => /scored 1/.test(r.querySelector('.where')?.textContent ?? ''));
+                return { row: !!row, quote: row?.querySelector('.quote')?.textContent ?? '', note: row?.querySelector('.note')?.textContent ?? '' };
+            });
+            expect(one.row, 'a Core intent 1 is not listed on the judging tab');
+            expect(one.quote.includes('Notice your breath now.') && one.note.includes('Steers to the breath'), `the 1 lacks its reply or note: ${JSON.stringify(one)}`);
+            await load(page, `${odd}#overview`);
+            expect((await page.locator('#tab-overview .findings li:has-text("Scores 1 on a Core intent item")').count()) === 1, 'no finding for the Core intent 1');
         });
 
         for (const width of [1000, 700]) {

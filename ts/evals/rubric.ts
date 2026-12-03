@@ -1,18 +1,21 @@
 /**
  * rubric.md, read as data: the judge's rules, each dimension's text, whether
- * it is binary, and its weight. Alex edits the markdown and nothing else; the
- * judge's instructions (judge-core.ts) and the weights in aggregation
- * (judge-aggregate.ts) both come from here.
+ * it is binary or graded, and its weight. Alex edits the markdown and nothing
+ * else; the judge's instructions (judge-core.ts) and the weights in
+ * aggregation (judge-aggregate.ts) both come from here.
  *
  * What the parser expects of the file:
  *   ## How it's judged      paragraphs opening "**Title.**" are the rules
- *   ## Every mode           "### N. Name [binary] - weight 6L, 3H", or a "### N."
- *                           section split into "**Na. Name** - weight ..." parts
+ *   ## Every mode           "### N. Name [binary] - weight 6L, 3H" ("[graded]" in
+ *                           place of "[binary]"), or a "### N." section split
+ *                           into "**Na. Name** - weight ..." parts
  *   ## By mode and focus    "Weight N each" for the section, then one bullet per
  *                           dimension, "- **F1. Name [binary].** text"
- * "[binary]" anywhere in a dimension's text marks it binary. A dimension whose
- * heading says it "outweighs everything else" (11, 15) carries no number: it
- * sits outside the weighted means and is reported on its own.
+ * "[binary]" anywhere in a dimension's text marks it binary; "[graded]" marks
+ * it graded, scored 1 to 5 like a scale with its 1 a rule break like a binary
+ * fail (a text with both is binary). Neither marker is part of the name. A
+ * dimension whose heading says it "outweighs everything else" (11, 15) carries
+ * no number: it sits outside the weighted means and is reported on its own.
  *
  * An HTML comment is a note for the human reader: `stripNotes` takes it out
  * before anything is parsed or hashed, here and in the soak judge.
@@ -41,6 +44,9 @@ export interface RubricDimension {
     id: DimensionId;
     name: string;
     binary: boolean;
+    /** Scored 1 to 5, and a 1 is a rule break, quoted and counted as a binary
+     *  fail is. Never true with `binary`. */
+    graded: boolean;
     weight: Weight | null;
     /** The dimension's own markdown, verbatim. */
     text: string;
@@ -106,6 +112,12 @@ function sections(lines: string[], marker: RegExp): Array<{ heading: string; bod
 }
 
 /** A dimension's text, without the `---` rule that closes the part it ends. */
+/** `binary` and `graded` from a dimension's text. */
+function marks(text: string): { binary: boolean; graded: boolean } {
+    const binary = /\[binary\]/i.test(text);
+    return { binary, graded: !binary && /\[graded\]/i.test(text) };
+}
+
 const sectionText = (lines: string[]) =>
     lines
         .join('\n')
@@ -114,7 +126,7 @@ const sectionText = (lines: string[]) =>
 
 const cleanName = (s: string) =>
     s
-        .replace(/\[binary\]/i, '')
+        .replace(/\[(?:binary|graded)\]/gi, '')
         .replace(/[.,:\s]+$/, '')
         .trim();
 
@@ -135,7 +147,7 @@ function everyMode(body: string[], add: (d: RubricDimension) => void): void {
                 add({
                     id: m[1] as DimensionId,
                     name: cleanName(m[2] as string),
-                    binary: /\[binary\]/i.test(text),
+                    ...marks(text),
                     weight: parseWeight(p.lead),
                     text,
                     upwardOnly: /only\s+upward/i.test(text),
@@ -150,7 +162,7 @@ function everyMode(body: string[], add: (d: RubricDimension) => void): void {
         add({
             id,
             name: cleanName(title),
-            binary: /\[binary\]/i.test(text),
+            ...marks(text),
             weight: parseWeight(sec.heading),
             text,
             upwardOnly: /only\s+upward/i.test(text),
@@ -178,7 +190,7 @@ function byMode(body: string[], add: (d: RubricDimension) => void): void {
                 add({
                     id,
                     name: cleanName(m[2] as string),
-                    binary: /\[binary\]/i.test(text),
+                    ...marks(text),
                     weight: parseWeight(b[0] as string) ?? sectionWeight,
                     text,
                     group,

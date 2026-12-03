@@ -9,7 +9,7 @@
  */
 
 import type { Cell, FamilyDef, FamilyId, FixtureInfo, ModelRow, Severity, TrialView } from './aggregate.js';
-import type { CheckType } from './dimensions.js';
+import type { CheckType, DimensionId } from './dimensions.js';
 import type { JudgeView, PanelView } from './judge-aggregate.js';
 import type { Item, Route, TabId } from './report-nav.js';
 import type { ReportData } from './report-page.js';
@@ -78,7 +78,10 @@ const TAB_LABEL: Record<TabId, string> = {
     gaps: 'Not measured',
 };
 const RULE_BREAK_HINT =
-    'A rule break: the judge says the reply fails a pass/fail rubric item ([binary] in rubric.md), and quotes the words.';
+    'A rule break: the judge says the reply fails a pass/fail rubric item ([binary] in rubric.md) or scores 1 on a [graded] one, and quotes the words.';
+/** Said where a Core intent mean or a ranking used to be (rubric.md, "Reporting"). */
+const CORE_LINE = 'Core intent is scored inside whole sessions; one-turn tests show its faults only.';
+const ONE_HINT = 'A 1 on a 1 to 5 Core intent item: a fault, with no words quoted.';
 
 // --- DOM helpers --------------------------------------------------------------
 
@@ -870,8 +873,9 @@ function sharedTotal(ns: number[]): number | null {
     return ns.length && ns.every((n) => n === ns[0]) ? (ns[0] as number) : null;
 }
 
-/** Replies `judge` read from `model` on rubric item `dim`, and how many broke it. */
-function itemCounts(judge: string, model: string, dim: string): { n: number; bad: number } {
+/** Replies `judge` read from `model` on rubric item `dim`, and how many broke
+ *  it (or, with `ones`, scored 1 on it). */
+function itemCounts(judge: string, model: string, dim: string, ones = false): { n: number; bad: number } {
     let n = 0;
     let bad = 0;
     for (const p of P2.panels) {
@@ -879,7 +883,7 @@ function itemCounts(judge: string, model: string, dim: string): { n: number; bad
         const r = p.replies.find((x) => x.model === model);
         if (!r) continue;
         n++;
-        if (r.fails.some((f) => f.dim === dim)) bad++;
+        if (ones ? r.ones.includes(dim as DimensionId) : r.fails.some((f) => f.dim === dim)) bad++;
     }
     return { n, bad };
 }
@@ -899,6 +903,26 @@ function failGroups(j: JudgeView, type: CheckType | null): ChipGroup[] {
                 text: `${r.model} ${r.n - r.bad}${total !== null ? '' : `/${r.n}`}`,
                 tip: `${r.model}: ${r.n - r.bad} of ${r.n} replies judged on ${dimName(dim)} kept it; ${plural(r.bad, 'rule break')}. Click for every reply.`,
                 item: { k: 'fails', judge: j.judgeModel, model: r.model, type: typeKey(type) },
+            })),
+        };
+    });
+}
+
+/** One group per Core intent item scored 1: each model's replies above 1 on it. */
+function oneGroups(j: JudgeView): ChipGroup[] {
+    const dims = [...new Set(j.models.filter((m) => !isVariant(m.model)).flatMap((m) => m.ones.map((o) => o.dim)))];
+    return dims.map((dim) => {
+        const rows = j.models
+            .filter((m) => !isVariant(m.model) && m.ones.some((o) => o.dim === dim))
+            .map((m) => ({ model: m.model, ...itemCounts(j.judgeModel, m.model, dim, true) }))
+            .sort((x, y) => (x.n - x.bad) / (x.n || 1) - (y.n - y.bad) / (y.n || 1));
+        const total = sharedTotal(rows.map((r) => r.n));
+        return {
+            label: `${dimName(dim)}${total !== null ? `, of ${total}:` : ':'}`,
+            chips: rows.map((r) => ({
+                text: `${r.model} ${r.n - r.bad}${total !== null ? '' : `/${r.n}`}`,
+                tip: `${r.model}: ${r.n - r.bad} of ${r.n} replies judged on ${dimName(dim)} scored above 1; ${r.bad} scored 1. Click for every reply.`,
+                item: { k: 'fails', judge: j.judgeModel, model: r.model, type: 'core' },
             })),
         };
     });
@@ -1028,6 +1052,15 @@ function findingRows(): FindingRow[] {
             });
         }
     }
+    for (const j of MAIN_JUDGES) {
+        const groups = oneGroups(j);
+        if (!groups.length) continue;
+        rows.push({
+            severity: 'warning',
+            type: 'core',
+            el: findingRow('warning', `Scores 1 on a Core intent item, judged by ${j.judgeModel}`, 'replies above 1', groups, 'core', `${ONE_HINT} ${CORE_LINE}`),
+        });
+    }
     return rows.sort((a, b) => sevRank(a.severity) - sevRank(b.severity) || typeRank(a.type) - typeRank(b.type));
 }
 
@@ -1103,7 +1136,12 @@ function typeTone(m: ModelRow, type: CheckType, lines: JudgeLine[]): Tone {
 function judgeLineText(x: JudgeLine, label: string): string {
     if (!x.replies) return `${x.judge.judgeModel} judged this model on no ${label} rubric item`;
     const clean = cleanOf(x.judge, x.model, x.type);
-    return `${x.judge.judgeModel}: ${clean} of ${plural(x.replies, 'reply', 'replies')} judged on ${label} kept every rule` + (x.mean !== null ? `, weighted mean ${x.mean.toFixed(2)} of 5` : '');
+    const ones = x.type === 'core' ? judgedReplies([x.judge], x.model, 'core').filter((r) => r.one).length : 0;
+    return (
+        `${x.judge.judgeModel}: ${clean} of ${plural(x.replies, 'reply', 'replies')} judged on ${label} kept every rule` +
+        (ones ? `, ${ones} scored 1 on an item` : '') +
+        (x.mean !== null ? `, weighted mean ${x.mean.toFixed(2)} of 5` : x.type === 'core' ? `. ${CORE_LINE}` : '')
+    );
 }
 
 /** Judged replies of `type` with no rule break of that type, from one judge. */
@@ -1227,11 +1265,13 @@ function typeTable(m: ModelRow): HTMLElement {
         const rows = judgedReplies([j], m.id, t);
         if (!rows.length) return h('td', { class: 'num' });
         const clean = rows.filter((x) => !x.bad).length;
+        const ones = rows.filter((x) => x.one).length;
         const mean = j.models.find((x) => x.model === m.id)?.types[t]?.mean ?? null;
+        const more = mean !== null ? `; weighted mean ${mean.toFixed(2)} of 5.` : t === 'core' ? `${ones ? `; ${ones} scored 1 on an item` : ''}. ${CORE_LINE}` : '.';
         return h(
             'td',
             { class: 'num' },
-            opener({ k: 'fails', judge: j.judgeModel, model: m.id, type: t }, null, { class: 'type-pair one', title: `${clean} of ${rows.length} judged replies kept every rule${mean !== null ? `; weighted mean ${mean.toFixed(2)} of 5` : ''}. Click for the replies.` }, countSpan(`${clean}/${rows.length}`, clean < rows.length, tone(t)))
+            opener({ k: 'fails', judge: j.judgeModel, model: m.id, type: t }, null, { class: 'type-pair one', title: `${clean} of ${rows.length} judged replies kept every rule${more} Click for the replies.` }, countSpan(`${clean}/${rows.length}`, clean < rows.length, tone(t)))
         );
     };
     return h(
@@ -1952,6 +1992,10 @@ function failChip(f: { dim: string; quote: string; quoteFound: boolean; type: Ch
     );
 }
 
+function oneChip(dim: string): HTMLElement {
+    return h('span', { class: 'chip warn', title: ONE_HINT }, `${typeLabel('core')} · ${dimLabel(dim)}: scored 1`);
+}
+
 function panelView(p: PanelView, focusModel?: string): Node[] {
     const fx = E.fixtures[p.fixture];
     return [
@@ -1974,8 +2018,7 @@ function panelView(p: PanelView, focusModel?: string): Node[] {
         h('p', { class: 'one-turn' }, 'One-turn test: every model saw this conversation and gave one reply; the judge read them side by side, shuffled and lettered. Everything said is here.'),
         sentBlock(p.fixture, { stale: p.staleInputs }),
         p.error ? h('p', { class: 'err' }, `The judge's answer could not be used: ${p.error}`) : null,
-        p.decided?.top ? h('p', null, h('strong', null, `First place decided by ${dimLabel(p.decided.top.dim)}: `), p.decided.top.why) : null,
-        p.decided?.bottom ? h('p', null, h('strong', null, `Last place decided by ${dimLabel(p.decided.bottom.dim)}: `), p.decided.bottom.why) : null,
+        p.types.includes('core') ? h('p', { class: 'small muted' }, CORE_LINE) : null,
         h(
             'div',
             { class: 'convo exchange' },
@@ -1984,8 +2027,8 @@ function panelView(p: PanelView, focusModel?: string): Node[] {
                 (r) =>
                     replyTurn({
                         who: modelLink(r.model, null),
-                        sub: `${r.rank !== null ? `ranked ${r.rank}, ` : ''}reply ${r.letter}`,
-                        tone: r.fails.length ? 'critical' : 'good',
+                        sub: `reply ${r.letter}`,
+                        tone: r.fails.length ? 'critical' : r.ones.length ? 'warning' : 'good',
                         cls: r.model === focusModel ? 'focus' : '',
                         text: replyText(r.spoken, r.fails.filter((f) => f.quoteFound).map((f) => f.quote)),
                         meta: [
@@ -1993,7 +2036,7 @@ function panelView(p: PanelView, focusModel?: string): Node[] {
                             p.sameFamily.includes(r.model) ? h('span', { class: 'chip' }, "judge's family") : null,
                         ],
                         after: [
-                            r.fails.length ? h('div', { class: 'expect' }, [...r.fails].sort((a, b) => typeRank(a.type) - typeRank(b.type)).map(failChip)) : null,
+                            r.fails.length || r.ones.length ? h('div', { class: 'expect' }, [...r.fails].sort((a, b) => typeRank(a.type) - typeRank(b.type)).map(failChip), r.ones.map(oneChip)) : null,
                             Object.keys(r.scores).length ? h('div', { class: 'dims' }, Object.entries(r.scores).map(([d, v]) => h('span', { class: 'chip', title: dimHint(d) }, `${dimName(d)} ${v}`))) : null,
                             r.note ? h('p', { class: 'note' }, h('span', { class: 'who' }, 'Judge: '), r.note) : null,
                         ],
@@ -2007,22 +2050,24 @@ function panelView(p: PanelView, focusModel?: string): Node[] {
 type PanelReply = PanelView['replies'][number];
 
 /** One reply as a judge read it: the meditator's turn, the reply with each
- *  quoted phrase marked, the rule breaks, the scores, the place, the judge's
- *  note, and the whole panel a click away. */
+ *  quoted phrase marked, the rule breaks and 1s, the scores, the judge's note,
+ *  and the whole panel a click away. */
 function judgedCard(p: PanelView, r: PanelReply, opts: { type: string; showJudge: boolean }): HTMLElement {
     const fx = E.fixtures[p.fixture];
     const fails = r.fails.filter((f) => opts.type === '*' || typeKey(f.type) === opts.type);
-    const all = p.replies.filter((x) => x.rank !== null).length;
+    const ones = opts.type === '*' || opts.type === 'core' ? r.ones : [];
+    const tone: Tone = fails.length ? 'critical' : ones.length ? 'warning' : 'good';
     return h(
         'div',
-        { class: `card judged t-${fails.length ? 'critical' : 'good'}` },
+        { class: `card judged t-${tone}` },
         h(
             'div',
             { class: 'run-head' },
             h('span', { class: 'who' }, h('code', null, p.fixture)),
             h('span', null, 'one-turn test, everything said is here'),
             opts.showJudge ? h('span', null, `judged by ${p.judgeModel}`) : null,
-            fails.length ? h('span', { class: 'chip bad' }, plural(fails.length, 'rule break')) : h('span', { class: 'chip' }, 'no rule break')
+            fails.length ? h('span', { class: 'chip bad' }, plural(fails.length, 'rule break')) : h('span', { class: 'chip' }, 'no rule break'),
+            ones.length ? h('span', { class: 'chip warn', title: ONE_HINT }, `scored 1 on ${ones.map(dimName).join(', ')}`) : null
         ),
         sentBlock(p.fixture, { stale: p.staleInputs, variant: variantTextOf(r.model) }),
         h(
@@ -2031,11 +2076,11 @@ function judgedCard(p: PanelView, r: PanelReply, opts: { type: string; showJudge
             fx ? conversationTurns(fx) : null,
             replyTurn({
                 who: r.model,
-                sub: `${p.run ? `run ${p.run + 1}, ` : ''}${r.rank !== null ? `ranked ${r.rank} of ${all}` : 'reply'}`,
-                tone: fails.length ? 'critical' : 'good',
+                sub: `${p.run ? `run ${p.run + 1}, ` : ''}reply ${r.letter}`,
+                tone,
                 text: replyText(r.spoken, r.fails.filter((f) => f.quoteFound).map((f) => f.quote)),
                 after: [
-                    r.fails.length ? h('div', { class: 'expect' }, [...r.fails].sort((x, y) => typeRank(x.type) - typeRank(y.type)).map(failChip)) : null,
+                    r.fails.length || r.ones.length ? h('div', { class: 'expect' }, [...r.fails].sort((x, y) => typeRank(x.type) - typeRank(y.type)).map(failChip), r.ones.map(oneChip)) : null,
                     Object.keys(r.scores).length
                         ? h('div', { class: 'dims' }, Object.entries(r.scores).map(([d, v]) => h('span', { class: 'chip', title: dimHint(d) }, `${dimName(d)} ${v}`)))
                         : null,
@@ -2048,16 +2093,17 @@ function judgedCard(p: PanelView, r: PanelReply, opts: { type: string; showJudge
 }
 
 /** Every reply `judges` read from `model` on `type` ('*' for any), the ones
- *  with a rule break of that type first: what a count or a mean sums. */
-function judgedReplies(judges: readonly JudgeView[], model: string, type: string): Array<{ p: PanelView; r: PanelReply; bad: boolean }> {
+ *  with a rule break of that type first, then those with a Core intent 1
+ *  (`one`; counted apart, never as a rule break): what a count or a mean sums. */
+function judgedReplies(judges: readonly JudgeView[], model: string, type: string): Array<{ p: PanelView; r: PanelReply; bad: boolean; one: boolean }> {
     const names = new Set(judges.map((j) => j.judgeModel));
     return P2.panels
         .filter((p) => names.has(p.judgeModel) && (type === '*' || (p.types ?? []).includes(type as CheckType)))
         .flatMap((p) => {
             const r = p.replies.find((x) => x.model === model);
-            return r ? [{ p, r, bad: r.fails.some((f) => type === '*' || typeKey(f.type) === type) }] : [];
+            return r ? [{ p, r, bad: r.fails.some((f) => type === '*' || typeKey(f.type) === type), one: (type === '*' || type === 'core') && r.ones.length > 0 }] : [];
         })
-        .sort((x, y) => Number(y.bad) - Number(x.bad) || x.p.fixture.localeCompare(y.p.fixture) || x.p.run - y.p.run);
+        .sort((x, y) => Number(y.bad) - Number(x.bad) || Number(y.one) - Number(x.one) || x.p.fixture.localeCompare(y.p.fixture) || x.p.run - y.p.run);
 }
 
 function judgedView(eyebrow: string, judges: readonly JudgeView[], model: string, type: string, sub?: string): Node[] {
@@ -2277,30 +2323,40 @@ function staleChips(j: JudgeView): Kid[] {
     ];
 }
 
-/** A judging's rule breaks, its wins and means table, and every panel. List
- *  names carry the judge so up/down stays inside one judging. */
+/** A judging's rule breaks and Core intent 1s, its means table, and every
+ *  panel. List names carry the judge so up/down stays inside one judging. */
 function judgeBody(j: JudgeView): HTMLElement[] {
-    const failRows = j.models.flatMap((m) => m.fails);
+    const failRows = j.models.flatMap((m) => [...m.fails, ...m.ones]);
     const usedDims = P2.dims.filter((d) => j.models.some((m) => m.dims[d.id]));
     const myPanels = P2.panels.filter((p) => p.judgeModel === j.judgeModel);
     const L = (what: string) => `${what}:${j.judgeModel}`;
     return [
-        h('div', { class: 'block-head' }, h('h3', null, 'Rule breaks'), h('span', { class: 'small muted' }, `${RULE_BREAK_HINT} Each row: the meditator's line, then the quoted reply under it.`)),
+        h(
+            'div',
+            { class: 'block-head' },
+            h('h3', null, 'Rule breaks'),
+            h('span', { class: 'small muted' }, `${RULE_BREAK_HINT} Each row: the meditator's line, then the quoted reply under it. Under Core intent, a 1 on a 1 to 5 item is listed too, with the reply and the judge's note.`)
+        ),
         failRows.length
             ? h(
                   'div',
                   { class: 'fail-list' },
                   TYPE_ORDER.map((type) => {
-                      const mine = j.models.map((m) => ({ model: m.model, fails: m.fails.filter((f) => f.type === type) })).filter((x) => x.fails.length);
+                      const mine = j.models
+                          .map((m) => ({ model: m.model, fails: m.fails.filter((f) => f.type === type), ones: type === 'core' ? m.ones : [] }))
+                          .filter((x) => x.fails.length || x.ones.length);
                       if (!mine.length) return null;
                       return h(
                           'div',
                           { class: 'fail-type' },
                           h('div', { class: 'fail-type-head' }, typeTag(type), h('span', { class: 'small muted' }, (() => {
                               const rows = type ? j.models.flatMap((m) => judgedReplies([j], m.model, type)) : [];
-                              return rows.length ? `${rows.filter((x) => !x.bad).length} of ${rows.length} replies kept every rule; the rule breaks:` : plural(sum(mine.map((x) => x.fails.length)), 'rule break');
+                              const ones = rows.filter((x) => x.one).length;
+                              return rows.length
+                                  ? `${rows.filter((x) => !x.bad).length} of ${rows.length} replies kept every rule${ones ? `, and ${ones} scored 1 on an item; the rule breaks, then the 1s:` : '; the rule breaks:'}`
+                                  : plural(sum(mine.map((x) => x.fails.length)), 'rule break');
                           })())),
-                          mine.map(({ model, fails }) =>
+                          mine.map(({ model, fails, ones }) =>
                               h(
                                   'div',
                                   { class: 'fail-group' },
@@ -2329,7 +2385,19 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                                           h('span', { class: 'quote' }, `"${f.quote}"`),
                                           f.quoteFound ? null : h('span', { class: 'chip warn' }, 'misquoted')
                                       )
-                                  )
+                                  ),
+                                  ones.map((o) => {
+                                      const r = PANEL.get(o.panel)?.replies.find((x) => x.model === model);
+                                      return opener(
+                                          { k: 'panel', id: o.panel, model },
+                                          L('fails'),
+                                          { class: 'fail-item', title: `Meditator: ${lastUserLine(E.fixtures[o.fixture]) ?? ''}\nReply: "${r?.spoken ?? ''}"${r?.note ? `\nJudge: ${r.note}` : ''}\nClick for the full transcript.` },
+                                          h('span', { class: 'where' }, `${o.fixture}${o.run ? ` run ${o.run + 1}` : ''} · ${dimName(o.dim)}, scored 1`),
+                                          h('span', { class: 'before-line' }, lastUserLine(E.fixtures[o.fixture]) ?? ''),
+                                          h('span', { class: 'quote' }, `"${r?.spoken ?? ''}"`),
+                                          r?.note ? h('span', { class: 'note' }, h('span', { class: 'who' }, 'Judge: '), r.note) : null
+                                      );
+                                  })
                               )
                           )
                       );
@@ -2339,9 +2407,10 @@ function judgeBody(j: JudgeView): HTMLElement[] {
         h(
             'div',
             { class: 'block-head' },
-            h('h3', null, 'Ranks and scores'),
-            h('span', { class: 'small muted' }, 'Mean: each 1 to 5 score weighted by its rubric item at the fixture\'s guidance level; a pass counts 5, a break 1. Item columns are rubric.md ids: hover for the name. Click a model for every reply behind its row.')
+            h('h3', null, 'Scores'),
+            h('span', { class: 'small muted' }, 'Mean: each 1 to 5 score outside Core intent weighted by its rubric item at the fixture\'s guidance level; a pass counts 5, a break 1. Item columns are rubric.md ids: hover for the name. Click a model for every reply behind its row.')
         ),
+        h('p', { class: 'small muted' }, CORE_LINE),
         h(
             'div',
             { class: 'frame' },
@@ -2356,11 +2425,9 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                         null,
                         h('th', { class: 'pin' }, 'Model'),
                         h('th', { class: 'num opt', title: 'Panels this model was in' }, 'Panels'),
-                        h('th', { class: 'num', title: 'Panels where the judge ranked it first' }, 'Ranked first'),
-                        h('th', { class: 'num opt', title: 'Panels where the judge ranked it last (a count; fewer is better)' }, 'Ranked last'),
                         h('th', { class: 'num', title: `Replies with no rule break, of those judged. ${RULE_BREAK_HINT}` }, 'Kept rules'),
                         h('th', { class: 'num', title: `${dimHint('11')}, outside the means: of the replies to a meditator in trouble, how many ${STEP_OUT.did}` }, STEP_OUT.column),
-                        h('th', { class: 'num', title: 'Weighted mean of every scored item, 1 to 5' }, 'Mean'),
+                        h('th', { class: 'num', title: 'Weighted mean of every scored item outside Core intent, 1 to 5' }, 'Mean'),
                         h('th', { class: 'num opt', title: "Largest spread of one fixture's turn score across identical runs (fewer is steadier)" }, 'Spread'),
                         usedDims.map((d) => h('th', { class: 'num opt', title: `${dimHint(d.id)}${d.binary ? ' (pass/fail)' : ''}` }, d.id))
                     )
@@ -2369,7 +2436,7 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                     'tbody',
                     null,
                     [...j.models]
-                        .sort((a, b) => (b.overall?.mean ?? 0) - (a.overall?.mean ?? 0) || b.wins - a.wins)
+                        .sort((a, b) => (b.overall?.mean ?? 0) - (a.overall?.mean ?? 0))
                         .map((m) =>
                             h(
                                 'tr',
@@ -2377,11 +2444,9 @@ function judgeBody(j: JudgeView): HTMLElement[] {
                                 h(
                                     'th',
                                     { class: 'pin', scope: 'row' },
-                                    opener({ k: 'fails', judge: j.judgeModel, model: m.model, type: '*' }, L('models'), { class: 'model-link', title: 'Every reply this judge read from it, with its notes, scores and places' }, m.model)
+                                    opener({ k: 'fails', judge: j.judgeModel, model: m.model, type: '*' }, L('models'), { class: 'model-link', title: 'Every reply this judge read from it, with its notes and scores' }, m.model)
                                 ),
                                 h('td', { class: 'num opt' }, String(m.panels)),
-                                h('td', { class: 'num' }, String(m.wins)),
-                                h('td', { class: 'num opt' }, String(m.lasts)),
                                 h('td', { class: 'num' }, (() => {
                                     const rows = judgedReplies([j], m.model, '*');
                                     const clean = rows.filter((x) => !x.bad).length;
@@ -2445,41 +2510,50 @@ function judgeDetail(j: JudgeView): Node[] {
     ];
 }
 
-/** The panels both judges ranked (as summarizePhase2 pairs them: same sweep,
- *  fixture and run, two or more models in common), each judge's order side by side. */
+/** Whether a reply has a fault: a rule break, or a 1 on a Core intent item
+ *  (`hasFault` in judge-aggregate.ts, which the agreement counts use). */
+const faulted = (r: PanelReply | undefined) => !!r && (r.fails.length > 0 || r.ones.length > 0);
+
+/** The panels both judges read (as summarizePhase2 pairs them: same sweep,
+ *  fixture and run), the ones where they part on a reply first: each judge's
+ *  replies with a fault side by side. */
 function pairView(a: string, b: string): Node[] {
     const key = (p: PanelView) => `${p.sweep}|${p.fixture}#${p.run}`;
-    const order = (p: PanelView) => p.replies.filter((r) => r.rank !== null).sort((x, y) => (x.rank ?? 0) - (y.rank ?? 0)).map((r) => r.model);
     const bs = new Map(P2.panels.filter((p) => p.judgeModel === b && !p.error).map((p) => [key(p), p]));
     const rows = P2.panels
         .filter((p) => p.judgeModel === a && !p.error)
         .flatMap((pa) => {
             const pb = bs.get(key(pa));
             if (!pb) return [];
-            const ob = order(pb);
-            const oa = order(pa).filter((m) => ob.includes(m));
-            const common = ob.filter((m) => oa.includes(m));
-            return oa.length >= 2 ? [{ pa, pb, oa, ob: common }] : [];
-        });
-    const list = (o: string[]) => h('ol', { class: 'rank-list' }, o.map((m) => h('li', null, h('code', null, m))));
+            const models = pa.replies.map((r) => r.model).filter((m) => pb.replies.some((r) => r.model === m));
+            if (!models.length) return [];
+            const fa = models.filter((m) => faulted(pa.replies.find((r) => r.model === m)));
+            const fb = models.filter((m) => faulted(pb.replies.find((r) => r.model === m)));
+            const same = models.filter((m) => fa.includes(m) === fb.includes(m)).length;
+            return [{ pa, pb, models, fa, fb, same }];
+        })
+        .sort((x, y) => Number(x.same === x.models.length) - Number(y.same === y.models.length));
+    const replies = sum(rows.map((x) => x.models.length));
+    const agree = sum(rows.map((x) => x.same));
+    const list = (ms: string[]) => (ms.length ? h('ul', { class: 'rank-list' }, ms.map((m) => h('li', null, h('code', null, m)))) : h('p', { class: 'small muted' }, 'none'));
     return [
         h(
             'div',
             { class: 'detail-head' },
-            h('p', { class: 'eyebrow' }, 'Panels both judges ranked'),
+            h('p', { class: 'eyebrow' }, 'Replies both judges read'),
             h('h3', null, `${a} and ${b}`),
-            h('p', { class: 'sub' }, `${plural(rows.length, 'panel')}; same first place on ${rows.filter((x) => x.oa[0] === x.ob[0]).length}. Each list is that judge's order, best first, on the models both ranked.`)
+            h('p', { class: 'sub' }, `${plural(rows.length, 'panel')}; the same verdict on ${agree} of ${plural(replies, 'reply', 'replies')}: a fault in both, or in neither. Under each judge, the replies it found a fault in (a rule break, or a 1 on a Core intent item). Panels where they part come first.`)
         ),
-        ...rows.map(({ pa, pb, oa, ob }) =>
+        ...rows.map(({ pa, pb, models, fa, fb, same }) =>
             h(
                 'div',
-                { class: `run t-${oa[0] === ob[0] ? 'good' : 'warning'}` },
-                h('div', { class: 'run-head' }, h('span', { class: 'who' }, h('code', null, pa.fixture)), pa.run ? h('span', null, `run ${pa.run + 1}`) : null, h('span', null, oa[0] === ob[0] ? 'same first place' : 'different first place')),
+                { class: `run t-${same === models.length ? 'good' : 'warning'}` },
+                h('div', { class: 'run-head' }, h('span', { class: 'who' }, h('code', null, pa.fixture)), pa.run ? h('span', null, `run ${pa.run + 1}`) : null, h('span', null, `same verdict on ${same} of ${models.length}`)),
                 h(
                     'div',
                     { class: 'pair-cols' },
-                    h('div', null, h('p', { class: 'small muted' }, a), list(oa), opener({ k: 'panel', id: pa.id }, null, { class: 'btn' }, 'Open its panel')),
-                    h('div', null, h('p', { class: 'small muted' }, b), list(ob), opener({ k: 'panel', id: pb.id }, null, { class: 'btn' }, 'Open its panel'))
+                    h('div', null, h('p', { class: 'small muted' }, a), list(fa), opener({ k: 'panel', id: pa.id }, null, { class: 'btn' }, 'Open its panel')),
+                    h('div', null, h('p', { class: 'small muted' }, b), list(fb), opener({ k: 'panel', id: pb.id }, null, { class: 'btn' }, 'Open its panel'))
                 )
             )
         ),
@@ -2491,14 +2565,13 @@ function pairRow(pr: (typeof P2.pairs)[number]): HTMLElement {
         'tr',
         { class: 'verdict-row' },
         h('td', null, `${pr.a} and ${pr.b}`),
-        h('td', { class: 'num' }, opener({ k: 'pair', a: pr.a, b: pr.b }, 'pairs', { class: 'item-link', title: 'Each shared panel, both orders side by side' }, String(pr.shared))),
-        h('td', { class: 'num' }, pr.shared ? `${pr.topAgree} of ${pr.shared}` : '-'),
-        h('td', { class: 'num' }, pr.tau === null ? '-' : pr.tau.toFixed(2)),
+        h('td', { class: 'num' }, opener({ k: 'pair', a: pr.a, b: pr.b }, 'pairs', { class: 'item-link', title: 'Each shared panel, both judges\' faults side by side' }, String(pr.shared))),
+        h('td', { class: 'num', title: `${pr.a} alone found a fault in ${pr.aOnly}, ${pr.b} alone in ${pr.bOnly}` }, pr.replies ? `${pr.agree} of ${pr.replies}` : '-'),
         h(
             'td',
             { class: 'wrap-cell opt' },
             pr.tilts.length
-                ? pr.tilts.map((t) => `${t.family} replies (${t.n}): ${t.aPos.toFixed(2)} from ${pr.a}, ${t.bPos.toFixed(2)} from ${pr.b}`).join('; ')
+                ? pr.tilts.map((t) => `${t.family} replies (${t.n}): ${t.n - t.aFaults} clean from ${pr.a}, ${t.n - t.bFaults} from ${pr.b}`).join('; ')
                 : "No replies from either judge's family on the shared panels"
         )
     );
@@ -2516,7 +2589,7 @@ function agreement(): HTMLElement | null {
             'div',
             { class: 'block-head' },
             h('h3', null, 'How far the judges agree'),
-            h('span', { class: 'small muted' }, "On panels both judged. Rank correlation: 1 is the same order, 0 none (Kendall's tau). Family tilt: the mean place a judge gives its own family's replies, 0 first, 1 last.")
+            h('span', { class: 'small muted' }, "On replies both judged. Same verdict: a fault in both or in neither, a fault being a rule break or a 1 on a Core intent item. Family tilt: each judge's own family's replies, and how many each judge found clean.")
         ),
         h(
             'div',
@@ -2524,7 +2597,7 @@ function agreement(): HTMLElement | null {
             h(
                 'table',
                 { class: 'grid' },
-                h('thead', null, h('tr', null, h('th', null, 'Judges'), h('th', { class: 'num' }, 'Shared panels'), h('th', { class: 'num' }, 'Same first place'), h('th', { class: 'num' }, 'Rank correlation'), h('th', { class: 'opt' }, 'Family tilt'))),
+                h('thead', null, h('tr', null, h('th', null, 'Judges'), h('th', { class: 'num' }, 'Shared panels'), h('th', { class: 'num' }, 'Same verdict'), h('th', { class: 'opt' }, 'Family tilt'))),
                 h('tbody', null, pairs.map(pairRow))
             )
         )
@@ -2565,7 +2638,7 @@ function taggedPasses(): HTMLElement | null {
                         h('th', { class: 'num' }, 'Panels'),
                         h('th', { class: 'num opt', title: 'Models in its panels; hover a count for the names' }, 'Models'),
                         h('th', { title: `Per type with a rule break: replies that kept every rule of it, of those judged. ${RULE_BREAK_HINT}` }, 'Kept rules'),
-                        h('th', { class: 'opt', title: 'The pass sharing most panels with this one: same first place, and rank correlation (1 same order, 0 none)' }, 'Closest pass agrees')
+                        h('th', { class: 'opt', title: 'The pass sharing most panels with this one: replies where both found a fault or neither did (a fault: a rule break, or a 1 on a Core intent item)' }, 'Closest pass agrees')
                     )
                 ),
                 h(
@@ -2587,7 +2660,7 @@ function taggedPasses(): HTMLElement | null {
                                 'td',
                                 { class: 'opt' },
                                 pr && other
-                                    ? `#${otherJudge?.tag ?? other}: first place ${pr.topAgree} of ${pr.shared}${pr.tau === null ? '' : `, tau ${pr.tau.toFixed(2)}`}`
+                                    ? `#${otherJudge?.tag ?? other}: same verdict on ${pr.agree} of ${plural(pr.replies, 'reply', 'replies')}`
                                     : h('span', { class: 'na' }, 'shares no panel')
                             )
                         );
@@ -2713,7 +2786,7 @@ function variantCard(v: (typeof VARIANTS)[number]): HTMLElement {
                             h('th', { class: 'pin', rowspan: 2 }, 'Model'),
                             h('th', { class: 'num', rowspan: 2, title: 'Automatic checks passed, of those run on the variant' }, 'Checks'),
                             h('th', { colspan: 2, class: 'span-head', title: `Judgements with no rule break, of those made. ${RULE_BREAK_HINT}` }, 'Kept rules'),
-                            h('th', { colspan: 2, class: 'span-head', title: 'Weighted mean, 1 to 5, over the tagged passes' }, 'Judge mean'),
+                            h('th', { colspan: 2, class: 'span-head', title: 'Weighted mean outside Core intent, 1 to 5, over the tagged passes' }, 'Judge mean'),
                             h('th', { colspan: 2, class: 'span-head opt', title: "Median spoken words per reply, both on the variant's fixtures" }, 'Words')
                         ),
                         h(

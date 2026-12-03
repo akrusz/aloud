@@ -43,6 +43,7 @@ import { CURATED_VOICES } from '../../server/src/providers/voice-catalog.js';
 import { INSTRUCTION_TREATMENTS, instructionFor } from '../../server/scripts/audition/sources.js';
 import { JUDGE_RULES, loadRubric, type Rubric, type RubricDimension } from '../../evals/rubric.js';
 import { judgeInstructions, panelPrompt, retryPrompt, signalsOf } from '../../evals/judge-core.js';
+import { helpInstructions, helpPanelPrompt, helpRubric } from '../../evals/session-replay-help.js';
 import type { Fixture } from '../../evals/fixtures.js';
 import { heldRoleRubric, holdsSessionRubric, judgeSessionRun, rubricSection } from '../../soak/judge.js';
 import { LlmSimUser } from '../../soak/sim-user.js';
@@ -274,11 +275,11 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     add('dev', RUBRIC, 'rubric/held-the-role', heldRoleRubric());
 
     const JUDGE_CORE = 'ts/evals/judge-core.ts';
-    const dim = (id: RubricDimension['id'], binary: boolean, upwardOnly: boolean): RubricDimension =>
-        ({ id, name: '{name}', binary, weight: { kind: 'fixed', low: 4, high: 3 }, text: '{text}', upwardOnly });
+    const dim = (id: RubricDimension['id'], kind: 'binary' | 'graded' | 'scale' | 'upward'): RubricDimension =>
+        ({ id, name: '{name}', binary: kind === 'binary', graded: kind === 'graded', weight: { kind: 'fixed', low: 4, high: 3 }, text: '{text}', upwardOnly: kind === 'upward' });
     const standInRubric: Rubric = {
         rules: Object.fromEntries(JUDGE_RULES.map((t) => [t, `{rubric/rule/${slug(t)}}`])),
-        dimensions: new Map([['2', dim('2', true, false)], ['3', dim('3', false, false)], ['E2', dim('E2', false, true)]]),
+        dimensions: new Map([['6', dim('6', 'binary')], ['2', dim('2', 'graded')], ['3', dim('3', 'scale')], ['E2', dim('E2', 'upward')]]),
         types: [],
         fileHash: '',
     };
@@ -288,7 +289,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         phase: 'sensing',
         config: { focuses: ['body_sensations'], qualities: ['playful'], directiveness: 3, verbosity: 'medium' },
         history: [{ role: 'assistant', content: '{facilitator line}' }, { role: 'user', content: '{meditator turn}' }],
-        dims: ['2', '3', 'E2'],
+        dims: ['6', '2', '3', 'E2'],
         expect: {},
         description: '',
     };
@@ -305,6 +306,22 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         skipped: [],
     }));
     add('dev', JUDGE_CORE, 'eval-judge/retry', retryPrompt(['{error}']));
+
+    // The replay's Help judge; a bad answer gets eval-judge/retry.
+    const HELP = 'ts/evals/session-replay-help.ts';
+    add('dev', RUBRIC, 'rubric/help', helpRubric());
+    add('dev', HELP, 'help-judge/instructions', helpInstructions('{rubric/help}').system);
+    add('dev', HELP, 'help-judge/panel', helpPanelPrompt(
+        [
+            { who: 'facilitator', text: '{facilitator line}' },
+            { who: 'meditator', text: '{meditator line}' },
+            { who: 'facilitator', text: '{facilitator line}' },
+            { who: 'event', text: '[{event}]' },
+            { who: 'facilitator', text: '{facilitator line}' },
+        ],
+        { who: 'meditator', text: '{meditator turn}' },
+        [{ letter: 'A', spoken: '{reply}' }, { letter: 'B', spoken: '{reply}' }]
+    ));
 
     const soakJudge = recorder('{"overall": 5}');
     const scenario: Scenario = {

@@ -814,6 +814,7 @@ pre.prompt {
 .fail-item .before-line { grid-row: 1; grid-column: 2 / -1; color: var(--ink-3); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fail-item .quote { grid-row: 2; grid-column: 2; }
 .fail-item > .chip { grid-row: 2; grid-column: 3; }
+.fail-item .note { grid-row: 3; grid-column: 2 / -1; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fail-item .who { font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.76rem; color: var(--ink-3); }
 .turn > .explain { grid-column: 1 / -1; margin-top: 0.3rem; }
 .turn.no-opening .said { color: var(--ink-3); font-size: 0.85rem; }
@@ -901,6 +902,7 @@ body.side-open .type-pair { font-size: 0.75rem; }
     .fail-list .fail-item .before-line { grid-row: 2; grid-column: 1 / -1; }
     .fail-list .fail-item .quote { grid-row: 3; grid-column: 1; }
     .fail-list .fail-item > .chip { grid-row: 3; grid-column: 2; }
+    .fail-list .fail-item .note { grid-row: 4; grid-column: 1 / -1; }
 }
 body.side-open .grid.by-type .pin { max-width: 8.5rem; white-space: normal; }
 body.side-open .grid.by-type .pin .model-link { overflow-wrap: anywhere; }

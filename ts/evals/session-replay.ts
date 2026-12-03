@@ -11,6 +11,7 @@
  *       [--runs N] [--from i --to j | --at i,j,k] [--no-events] [--concurrency N] [--out dir] [--resume] [--dry-run]
  *   scripts/evals/replay-session.sh <same> --judge [--judge-model spec]... [--every N] [--history N] [--models a,b]
  *   scripts/evals/replay-session.sh <same> --session-judge [--judge-model spec]...
+ *   scripts/evals/replay-session.sh <same> --help-judge [--judge-model spec]... [--every N] [--models a,b]
  *
  * scripts/evals/replay-session.sh is `npm run evals:replay -- <args>` in ts/.
  *
@@ -19,15 +20,18 @@
  * take exchange indices, the "#" of a moment in summary.md. --every N judges
  * one selected moment in N. The judge reads the whole session before the
  * turn; --history N cuts that to the last N spoken lines, and the panel says
- * how many were left out.
+ * how many were left out. --help-judge asks the Help question of each reply
+ * (session-replay-help.ts), always over the whole session: only upward, in a
+ * call of its own, never inside the strict judge's prompt.
  *
  * Writes <out>/<session id>/ (default ts/evals/out/moments/, gitignored):
  * moments.json (every moment, and each reply with its raw text, spoken text,
  * signals, latency and usage), judge-<judge>.json (a JudgeFile, one verdict
- * per moment and run), session-judge-<judge>.json, and summary.md, rewritten
- * after every step. Reads annotations.json there when one has been written by
- * hand (session-replay-core.ts parseAnnotations). A rerun merges; --resume
- * skips a reply or verdict already made from the same request.
+ * per moment and run), help-<judge>.json (a HelpFile, one answer per moment
+ * and run), session-judge-<judge>.json, and summary.md, rewritten after every
+ * step. Reads annotations.json there when one has been written by hand
+ * (session-replay-core.ts parseAnnotations). A rerun merges; --resume skips a
+ * reply, verdict or Help answer already made from the same request.
  *
  * Real sessions are private: none of this is read into results/ or the
  * report (records.ts readSweeps), and nothing leaves the machine but the
@@ -63,6 +67,7 @@ import {
     asSoakResult,
     dimsFor,
     findMoments,
+    heardBefore,
     mergeReplies,
     momentFixture,
     momentKey,
@@ -76,6 +81,7 @@ import {
     selectMoments,
     sessionModelId,
     spokenBy,
+    turnLine,
     wireMessages,
     type Annotation,
     type LeftOut,
@@ -86,6 +92,21 @@ import {
     type Selection,
     type SessionJudgeFile,
 } from './session-replay-core.js';
+import {
+    HELP_KIND,
+    askHelp,
+    helpInstructions,
+    helpKey,
+    helpPanelPrompt,
+    helpRequestHash,
+    helpRubric,
+    isCurrentHelp,
+    mergeHelpPanels,
+    parseHelpFile,
+    type HelpFile,
+    type HelpInstructions,
+    type HelpPanelRecord,
+} from './session-replay-help.js';
 import { renderSummary } from './session-replay-summary.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -112,7 +133,7 @@ function parseArgs(argv: string[]) {
     const get = (flag: string): string | undefined => all(flag)[0];
     const sessions = argv.filter((a, i) => !a.startsWith('--') && !VALUE_FLAGS.has(argv[i - 1] ?? ''));
     const unknownFlags = argv.filter(
-        (a) => a.startsWith('--') && !VALUE_FLAGS.has(a) && !['--resume', '--dry-run', '--judge', '--session-judge', '--no-events'].includes(a)
+        (a) => a.startsWith('--') && !VALUE_FLAGS.has(a) && !['--resume', '--dry-run', '--judge', '--session-judge', '--help-judge', '--no-events'].includes(a)
     );
     if (unknownFlags.length) fail(`Unknown flag(s): ${unknownFlags.join(', ')}. evals/session-replay.ts lists every flag.`);
     if (sessions.length === 0) fail('Name a session: a session file, a folder holding session.json, or a session id from the desktop app.');
@@ -142,6 +163,7 @@ function parseArgs(argv: string[]) {
         dryRun: argv.includes('--dry-run'),
         judge: argv.includes('--judge'),
         sessionJudge: argv.includes('--session-judge'),
+        helpJudge: argv.includes('--help-judge'),
         judges: all('--judge-model').length ? all('--judge-model') : [DEFAULT_JUDGE],
         every: wholeNumber('--every', get('--every'), 1, 1),
         history: wholeNumber('--history', get('--history'), DEFAULT_HISTORY, 0),
@@ -358,6 +380,17 @@ async function replay(session: SavedSession, source: string, moments: Moment[], 
 
 const panelKey = (v: { fixture: string; run?: number }) => `${v.fixture}#${v.run ?? 0}`;
 
+/** An entry's model family: the session's own for `actual`, else its roster model's. */
+function familyOfEntry(session: SavedSession, model: string): string {
+    if (model === ACTUAL) return familyOfModelId(sessionModelId(session));
+    return familyOfModelId(ROSTER.find((m) => m.id === baseModelId(model))?.model ?? model);
+}
+
+/** The moments --judge and --help-judge take: selected, replayed, one in --every. */
+function judgedMoments(selected: readonly Moment[], replies: readonly MomentReply[], every: number): Moment[] {
+    return selected.filter((m) => replies.some((r) => r.moment === m.index)).filter((_, i) => i % every === 0);
+}
+
 async function judge(session: SavedSession, selected: Moment[], dir: string, annotations: Map<number, Annotation>, opts: Opts, rubric: Rubric) {
     const file = readReplay(dir);
     if (!file || file.replies.length === 0) {
@@ -366,10 +399,8 @@ async function judge(session: SavedSession, selected: Moment[], dir: string, ann
     const sid = session.sessionId;
     const system = session.run.systemPrompt;
     const modelFilter = opts.modelIds.length ? new Set(opts.modelIds) : null;
-    const picked = selected.filter((m) => file.replies.some((r) => r.moment === m.index)).filter((_, i) => i % opts.every === 0);
-    const actualFamily = familyOfModelId(sessionModelId(session));
-    const familyOf = (model: string) =>
-        model === ACTUAL ? actualFamily : familyOfModelId(ROSTER.find((m) => m.id === baseModelId(model))?.model ?? model);
+    const picked = judgedMoments(selected, file.replies, opts.every);
+    const familyOf = (model: string) => familyOfEntry(session, model);
     const startedAt = new Date().toISOString();
     const tasks: Array<() => Promise<void>> = [];
     for (const spec of opts.judges) {
@@ -444,6 +475,93 @@ async function judge(session: SavedSession, selected: Moment[], dir: string, ann
     await pool(tasks, opts.concurrency);
 }
 
+// --- Help ------------------------------------------------------------------------
+
+async function helpJudge(session: SavedSession, selected: Moment[], dir: string, opts: Opts) {
+    const file = readReplay(dir);
+    if (!file || file.replies.length === 0) {
+        fail(`Nothing to ask Help about for ${session.sessionId}: no replies in ${dir}. Replay it first (the same command with --models, without --help-judge).`);
+    }
+    const sid = session.sessionId;
+    const system = session.run.systemPrompt;
+    const modelFilter = opts.modelIds.length ? new Set(opts.modelIds) : null;
+    const picked = judgedMoments(selected, file.replies, opts.every);
+    let ins: HelpInstructions;
+    try {
+        ins = helpInstructions(helpRubric());
+    } catch (err) {
+        fail(message(err));
+    }
+    const startedAt = new Date().toISOString();
+    const tasks: Array<() => Promise<void>> = [];
+    for (const spec of opts.judges) {
+        const provider = buildProviderFromSpec(spec);
+        const judgeModel = provider.model;
+        const via = viaOfSpec(spec);
+        const path = join(dir, `help-${safeName(judgeModel)}.json`);
+        const existing = parseHelpFile(readJson(path));
+        let panels: HelpPanelRecord[] = existing?.panels ?? [];
+        const have = new Map(panels.map((p) => [helpKey(p), p]));
+        const out: HelpFile = {
+            kind: HELP_KIND,
+            version: 1,
+            meta: {
+                sessionId: sid,
+                startedAt: existing?.meta.startedAt ?? startedAt,
+                updatedAt: startedAt,
+                judgeModel,
+                judgeVia: via,
+                judgeSpec: spec,
+                gitSha: git(['rev-parse', '--short=10', 'HEAD']),
+            },
+            panels,
+        };
+        let queued = 0;
+        let skipped = 0;
+        for (const m of picked) {
+            const { fixture } = momentFixture(session, m, []);
+            const heard = heardBefore(session, m);
+            const hash = promptHash(system, wireMessages(session.exchanges, m.index));
+            const replies = file.replies.filter((r) => r.moment === m.index && (!modelFilter || modelFilter.has(r.model)));
+            for (const run of [...new Set(replies.map((r) => r.run))].sort((a, b) => a - b)) {
+                const trials = [...replies.filter((r) => r.run === run).map((r) => replyTrial(r, fixture.id)), actualTrial(m, fixture.id, run, hash)];
+                const panel = buildPanel(fixture, run, trials, `help#${judgeModel}`);
+                if (panel.replies.length < 2) continue;
+                if (panel.replies.length > 26) fail(`#${m.index} has ${panel.replies.length} replies, more than the 26 letters: ask fewer --models at a time.`);
+                const prompt = helpPanelPrompt(heard, turnLine(m), panel.replies);
+                if (opts.resume && isCurrentHelp(have.get(helpKey({ moment: m.index, run })), helpRequestHash(ins, prompt))) {
+                    skipped++;
+                    continue;
+                }
+                const sameFamily = panel.replies.filter((r) => familyOfEntry(session, r.model) === familyOfModelId(judgeModel)).map((r) => r.model);
+                queued++;
+                if (opts.dryRun) {
+                    if (queued === 1) console.log(`\n--- Help, ${judgeModel}: first panel (#${m.index}, run ${run}), system ---\n${ins.system}\n--- user ---\n${prompt}\n`);
+                    continue;
+                }
+                tasks.push(async () => {
+                    const record = await askHelp(provider, spec, via, panel, ins, prompt, m.index, sameFamily);
+                    panels = mergeHelpPanels(panels, [record]);
+                    out.panels = panels;
+                    out.meta.updatedAt = new Date().toISOString();
+                    writeJson(path, out);
+                    const counts = Object.values(record.replies ?? {}).map((r) => r.help);
+                    const status = record.error
+                        ? `ERROR ${record.error.slice(0, 160)}`
+                        : `real reply ${record.replies?.[ACTUAL]?.help ?? 'not in the panel'}; ` +
+                          `${counts.filter((h) => h === 'yes').length} yes, ${counts.filter((h) => h === 'maybe').length} maybe of ${counts.length}` +
+                          `${record.attempts > 1 ? ' (retried)' : ''}, ${(record.latencyMs / 1000).toFixed(1)} s`;
+                    console.log(`Help ${judgeModel.padEnd(20)} #${String(m.index).padEnd(4)} run ${run}  ${status}`);
+                });
+            }
+        }
+        console.log(`Help, ${judgeModel} (${via}): ${queued} panels to ask${skipped ? `, ${skipped} already current` : ''} -> ${path}`);
+    }
+    if (opts.dryRun || tasks.length === 0) return;
+    await checkIsolation(usesClaude(opts.judges));
+    await pool(tasks, opts.concurrency);
+}
+
 // --- Whole-session judge ---------------------------------------------------------
 
 async function sessionJudge(session: SavedSession, dir: string, opts: Opts) {
@@ -482,9 +600,13 @@ function writeSummary(dir: string, annotations: ReadonlyMap<number, Annotation>,
         .filter((f) => /^session-judge-.+\.json$/.test(f))
         .map((f) => readJson(join(dir, f)))
         .filter((j): j is SessionJudgeFile => typeof j === 'object' && j !== null && (j as SessionJudgeFile).kind === SESSION_JUDGE_KIND);
+    const helps = files
+        .filter((f) => /^help-.+\.json$/.test(f))
+        .map((f) => parseHelpFile(readJson(join(dir, f))))
+        .filter((f): f is HelpFile => f !== null);
     const dimName = (id: string) => rubric.dimensions.get(id as DimensionId)?.name ?? id;
     const path = join(dir, 'summary.md');
-    writeFileSync(path, renderSummary({ replay, judges, sessionJudges, annotations, dimName }));
+    writeFileSync(path, renderSummary({ replay, judges, sessionJudges, helps, annotations, dimName }));
     console.log(`Summary -> ${path}`);
 }
 
@@ -508,8 +630,9 @@ async function main() {
         if (selected.length === 0) fail(`${session.sessionId}: no moment in the range chosen.`);
         const dir = join(opts.out, session.sessionId);
         const annotations = readAnnotations(dir, moments);
-        if (!opts.judge && !opts.sessionJudge) await replay(session, source, moments, leftOut, selected, dir, opts);
+        if (!opts.judge && !opts.sessionJudge && !opts.helpJudge) await replay(session, source, moments, leftOut, selected, dir, opts);
         if (opts.judge) await judge(session, selected, dir, annotations, opts, rubric);
+        if (opts.helpJudge) await helpJudge(session, selected, dir, opts);
         if (opts.sessionJudge) {
             if (!opts.dryRun && !readReplay(dir)) writeJson(join(dir, SESSION_REPLAY_FILE), replayFor(session, source, moments, leftOut, dir));
             await sessionJudge(session, dir, opts);

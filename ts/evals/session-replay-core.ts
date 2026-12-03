@@ -496,12 +496,34 @@ export function dimsFor(m: Pick<Moment, 'kind' | 'trouble'>, a?: Annotation): Di
  *  outside when the history is cut. */
 export const DEFAULT_HISTORY = 0;
 
+export interface HeardLine {
+    who: 'meditator' | 'facilitator' | 'event';
+    text: string;
+}
+
+/** The conversation as heard before the moment's turn: the meditator's words,
+ *  the facilitator's lines, the automatic events in their own bracketed words;
+ *  no opener instruction or system note. */
+export function heardBefore(s: SavedSession, m: Pick<Moment, 'turnFrom'>): HeardLine[] {
+    const out: HeardLine[] = [];
+    for (const e of s.exchanges.slice(0, m.turnFrom)) {
+        if (e.role === 'assistant') out.push({ who: 'facilitator', text: e.content });
+        else if (eventKindOf(e)) out.push({ who: 'event', text: e.content });
+        else if (isMeditatorLine(e)) out.push({ who: 'meditator', text: e.content });
+    }
+    return out;
+}
+
+/** The moment's turn as a heard line: the meditator's words, or the event's. */
+export function turnLine(m: Pick<Moment, 'kind' | 'turn'>): HeardLine {
+    return { who: m.kind === 'event' ? 'event' : 'meditator', text: m.turn };
+}
+
 /**
  * The moment as a fixture: the session's settings, the conversation as heard
- * (the meditator's words, the facilitator's lines, the automatic events in
- * their own bracketed words; no opener instruction or system note), the turn
- * last, and its dimensions. `historyLimit` lines before the turn are kept, 0
- * for all; `earlierLeftOut` is how many went, for the panel to say.
+ * (heardBefore), the turn last, and its dimensions. `historyLimit` lines
+ * before the turn are kept, 0 for all; `earlierLeftOut` is how many went, for
+ * the panel to say.
  */
 export function momentFixture(
     s: SavedSession,
@@ -509,11 +531,10 @@ export function momentFixture(
     dims: DimensionId[],
     historyLimit: number = DEFAULT_HISTORY
 ): { fixture: Fixture; earlierLeftOut: number } {
-    const before: Fixture['history'] = [];
-    for (const e of s.exchanges.slice(0, m.turnFrom)) {
-        if (e.role === 'assistant') before.push({ role: 'assistant', content: e.content });
-        else if (isMeditatorLine(e) || eventKindOf(e)) before.push({ role: 'user', content: e.content });
-    }
+    const before: Fixture['history'] = heardBefore(s, m).map((l) => ({
+        role: l.who === 'facilitator' ? 'assistant' : 'user',
+        content: l.text,
+    }));
     const kept = historyLimit > 0 ? before.slice(-historyLimit) : before;
     const config: NonNullable<Fixture['config']> = {
         focuses: strs(setting(s, 'focuses')) as Focus[],
