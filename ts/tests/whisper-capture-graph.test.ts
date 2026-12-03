@@ -7,15 +7,49 @@ vi.mock('../ui/src/adapters/silero-vad.js', () => ({
 }));
 
 let opened: Array<{ stopped: boolean }>;
-// How long getUserMedia and AudioContext.resume() take. iOS holds both while
-// the app is inactive (notification shade down), which is the window a
-// foreground rebuild's stop() lands in.
-let micDelayMs: number;
-let resumeDelayMs: number;
+// How long getUserMedia and AudioContext.resume() take, or a gate the test
+// opens. iOS holds both while the app is inactive (notification shade down),
+// which is the window a foreground rebuild's stop() lands in.
+let micDelay: number | Promise<void>;
+let resumeDelay: number | Promise<void>;
 let contextsMade: number;
+// Where an open has got to, for `until`.
+let micAsks: number;
+let resumesBegun: number;
+let graphsWired: number;
+
+const elapse = (delay: number | Promise<void>): Promise<unknown> =>
+    typeof delay === 'number' ? new Promise((r) => setTimeout(r, delay)) : delay;
+
+/** A step held until the test opens it: for acting while it is under way. */
+function gate(): { wait: Promise<void>; open: () => void } {
+    let open!: () => void;
+    const wait = new Promise<void>((r) => (open = r));
+    return { wait, open };
+}
+
+/** Until the open has got somewhere. Never a fixed sleep: before the mic is
+ *  even asked for there is a dynamic import, which a loaded machine stretches
+ *  past any margin, and a stop() that lands mid-open keeps nothing. */
+const until = (reached: () => boolean): Promise<unknown> =>
+    vi.waitUntil(reached, { interval: 1, timeout: 2000 });
+
+/** A turn on `engine`, read to its end. */
+const listen = (engine: { start(): AsyncIterable<unknown> }): Promise<void> =>
+    (async () => {
+        for await (const _ of engine.start()) void _;
+    })();
+
+/** A turn on `engine` once it has its mic: its capture graph is wired. */
+async function listening(engine: { start(): AsyncIterable<unknown> }): Promise<{ turn: Promise<void> }> {
+    const before = graphsWired;
+    const turn = listen(engine);
+    await until(() => graphsWired > before);
+    return { turn };
+}
 
 class FakeContext {
-    state = resumeDelayMs > 0 ? 'suspended' : 'running';
+    state = resumeDelay === 0 ? 'running' : 'suspended';
     sampleRate = 48000;
     destination = {};
     constructor() {
@@ -23,7 +57,8 @@ class FakeContext {
     }
     addEventListener(): void {}
     async resume(): Promise<void> {
-        await new Promise((r) => setTimeout(r, resumeDelayMs));
+        resumesBegun++;
+        await elapse(resumeDelay);
         this.state = 'running';
     }
     close(): Promise<void> {
@@ -33,6 +68,7 @@ class FakeContext {
         return { connect(): void {}, disconnect(): void {} };
     }
     createScriptProcessor() {
+        graphsWired++;
         const processor = { connect(): void {}, disconnect(): void {}, onaudioprocess: null };
         lastProcessor = processor;
         return processor;
@@ -49,16 +85,20 @@ function deliverFrame(level = 0): void {
 
 beforeEach(() => {
     opened = [];
-    micDelayMs = 20;
-    resumeDelayMs = 0;
+    micDelay = 20;
+    resumeDelay = 0;
     contextsMade = 0;
+    micAsks = 0;
+    resumesBegun = 0;
+    graphsWired = 0;
     vi.stubGlobal('AudioContext', FakeContext);
     vi.stubGlobal('navigator', {
         mediaDevices: {
             getUserMedia: async () => {
+                micAsks++;
                 // A real device takes a moment, which is the window the
                 // concurrent callers used to race in.
-                await new Promise((r) => setTimeout(r, micDelayMs));
+                await elapse(micDelay);
                 const state = { stopped: false };
                 opened.push(state);
                 const track = {
@@ -124,10 +164,7 @@ describe('the capture graph', () => {
         async function listenThenStop(keep: Promise<unknown>) {
             const { WhisperPcmSttEngine } = await import('../ui/src/adapters/whisper-pcm-stt.js');
             const engine = new WhisperPcmSttEngine();
-            const turn = (async () => {
-                for await (const _ of engine.start()) void _;
-            })();
-            await new Promise((r) => setTimeout(r, 30));
+            const { turn } = await listening(engine);
             await engine.stop({ keepMicUntil: keep });
             await turn;
             return engine;
@@ -135,10 +172,7 @@ describe('the capture graph', () => {
 
         it('takes the same stream back instead of opening another', async () => {
             const engine = await listenThenStop(new Promise(() => undefined));
-            const turn = (async () => {
-                for await (const _ of engine.start()) void _;
-            })();
-            await new Promise((r) => setTimeout(r, 30));
+            const { turn } = await listening(engine);
             expect(opened).toHaveLength(1);
             expect(opened[0]!.stopped).toBe(false);
             await engine.stop();
@@ -149,10 +183,7 @@ describe('the capture graph', () => {
         it('is not let go by the promise it was kept for once it is back in use', async () => {
             let over = (): void => {};
             const engine = await listenThenStop(new Promise<void>((r) => (over = r)));
-            const turn = (async () => {
-                for await (const _ of engine.start()) void _;
-            })();
-            await new Promise((r) => setTimeout(r, 30));
+            const { turn } = await listening(engine);
             over();
             await new Promise((r) => setTimeout(r, 0));
             expect(opened[0]!.stopped).toBe(false);
@@ -181,10 +212,7 @@ describe('the capture graph', () => {
             const engine = new WhisperPcmSttEngine();
             let live = false;
             void engine.whenLive().then(() => (live = true));
-            const turn = (async () => {
-                for await (const _ of engine.start()) void _;
-            })();
-            await new Promise((r) => setTimeout(r, 30));
+            const { turn } = await listening(engine);
             expect(live).toBe(false);
             deliverFrame();
             await Promise.resolve();
@@ -203,10 +231,7 @@ describe('the capture graph', () => {
             let hearing = false;
             void engine.whenLive().then(() => (live = true));
             void engine.whenHearing().then(() => (hearing = true));
-            const turn = (async () => {
-                for await (const _ of engine.start()) void _;
-            })();
-            await new Promise((r) => setTimeout(r, 30));
+            const { turn } = await listening(engine);
             deliverFrame();
             await Promise.resolve();
             expect(live).toBe(true);
@@ -223,10 +248,7 @@ describe('the capture graph', () => {
             let over = (): void => {};
             const engine = await listenThenStop(new Promise<void>((r) => (over = r)));
             expect(engine.micKept).toBe(true);
-            const turn = (async () => {
-                for await (const _ of engine.start()) void _;
-            })();
-            await new Promise((r) => setTimeout(r, 30));
+            const { turn } = await listening(engine);
             expect(opened).toHaveLength(1);
             expect(engine.micKept).toBe(false);
             await engine.stop();
@@ -244,10 +266,7 @@ describe('the capture graph', () => {
             // A device pulled while it was kept: the track has ended.
             const stream = (engine as unknown as { kept: { stream: MediaStream } }).kept.stream;
             (stream.getAudioTracks()[0] as unknown as { readyState: string }).readyState = 'ended';
-            const turn = (async () => {
-                for await (const _ of engine.start()) void _;
-            })();
-            await new Promise((r) => setTimeout(r, 60));
+            const { turn } = await listening(engine);
             expect(opened).toHaveLength(2);
             expect(opened[0]!.stopped).toBe(true);
             await engine.stop();
@@ -259,33 +278,37 @@ describe('the capture graph', () => {
         // A foreground rebuild (restartSttAfterForeground) stops the old engine
         // wherever its start() is. The turn is over, not failed: a "Mic error"
         // here is what iOS testers saw after pulling down the notification shade.
-        async function stopMidOpen(): Promise<unknown[]> {
+        /** Stopped once the open has `reached` the step `held` holds, then let through. */
+        async function stopMidOpen(reached: () => boolean, held: { open: () => void }): Promise<unknown[]> {
             const { WhisperPcmSttEngine } = await import('../ui/src/adapters/whisper-pcm-stt.js');
             const engine = new WhisperPcmSttEngine();
             const events: unknown[] = [];
             const done = (async () => {
                 for await (const event of engine.start()) events.push(event);
             })();
-            await new Promise((r) => setTimeout(r, 10));
+            await until(reached);
             await engine.stop();
+            held.open();
             await done;
             return events;
         }
 
         it('while the mic is being granted: ends quietly and lets go of the late stream', async () => {
-            micDelayMs = 40;
-            expect(await stopMidOpen()).toEqual([]);
-            await new Promise((r) => setTimeout(r, 60));
+            const grant = gate();
+            micDelay = grant.wait;
+            expect(await stopMidOpen(() => micAsks === 1, grant)).toEqual([]);
             expect(opened).toHaveLength(1);
             expect(opened[0]!.stopped).toBe(true);
             expect(contextsMade).toBe(0);
         });
 
         it('while the audio context resumes: ends quietly', async () => {
-            micDelayMs = 0;
-            resumeDelayMs = 40;
-            expect(await stopMidOpen()).toEqual([]);
-            expect(opened.every((s) => s.stopped)).toBe(true);
+            micDelay = 0;
+            const resume = gate();
+            resumeDelay = resume.wait;
+            expect(await stopMidOpen(() => resumesBegun === 1, resume)).toEqual([]);
+            expect(opened).toHaveLength(1);
+            expect(opened[0]!.stopped).toBe(true);
         });
 
         it('while the model loads: opens no mic at all', async () => {
@@ -317,10 +340,6 @@ describe('the capture graph', () => {
             const { WhisperPcmSttEngine } = await import('../ui/src/adapters/whisper-pcm-stt.js');
             return { WhisperPcmSttEngine, engine: new WhisperPcmSttEngine() };
         }
-        const listen = (engine: { start(): AsyncIterable<unknown> }) =>
-            (async () => {
-                for await (const _ of engine.start()) void _;
-            })();
         const settledFlag = (promise: Promise<unknown> | null) => {
             const state = { settled: false };
             void promise?.then(() => (state.settled = true));
@@ -328,16 +347,18 @@ describe('the capture graph', () => {
         };
 
         it('is coming up from the ask until its first frame with sound', async () => {
-            micDelayMs = 40;
+            const grant = gate();
+            micDelay = grant.wait;
             const { engine } = await freshEngine();
             expect(engine.coldOpening()).toBeNull();
             const turn = listen(engine);
-            await new Promise((r) => setTimeout(r, 10));
+            await until(() => micAsks === 1);
             // Asked for, not yet granted: already coming up.
             const opening = engine.coldOpening();
             expect(opening).toBeInstanceOf(Promise);
             const state = settledFlag(opening);
-            await new Promise((r) => setTimeout(r, 50));
+            grant.open();
+            await until(() => graphsWired === 1);
             deliverFrame();
             await Promise.resolve();
             expect(state.settled).toBe(false);
@@ -354,6 +375,7 @@ describe('the capture graph', () => {
             try {
                 const { engine } = await freshEngine();
                 const turn = listen(engine);
+                await until(() => micAsks === 1);
                 await vi.advanceTimersByTimeAsync(100);
                 const state = settledFlag(engine.coldOpening());
                 deliverFrame();
@@ -373,8 +395,7 @@ describe('the capture graph', () => {
 
         it('is not cold beside a capture of ours that is still open, a kept one included', async () => {
             const { WhisperPcmSttEngine, engine: old } = await freshEngine();
-            const oldTurn = listen(old);
-            await new Promise((r) => setTimeout(r, 30));
+            const { turn: oldTurn } = await listening(old);
             deliverFrame(1e-4);
             // A listener replaced for another recognizer keeps its mic until
             // the new one can hear (createMicHandover).
@@ -382,9 +403,10 @@ describe('the capture graph', () => {
             await oldTurn;
             const next = new WhisperPcmSttEngine();
             const turn = listen(next);
-            await new Promise((r) => setTimeout(r, 5));
+            // Cold or not is settled as the mic is asked for.
+            await until(() => micAsks === 2);
             expect(next.coldOpening()).toBeNull();
-            await new Promise((r) => setTimeout(r, 30));
+            await until(() => graphsWired === 2);
             expect(opened).toHaveLength(2);
             expect(next.coldOpening()).toBeNull();
             await next.stop();
@@ -392,11 +414,10 @@ describe('the capture graph', () => {
         });
 
         it('is over when the capture is let go, or never arrives', async () => {
-            micDelayMs = 40;
             const { engine } = await freshEngine();
-            let turn = listen(engine);
-            await new Promise((r) => setTimeout(r, 50));
+            let { turn } = await listening(engine);
             let state = settledFlag(engine.coldOpening());
+            expect(engine.coldOpening()).toBeInstanceOf(Promise);
             await engine.stop();
             await turn;
             await Promise.resolve();
@@ -404,13 +425,16 @@ describe('the capture graph', () => {
             expect(engine.coldOpening()).toBeNull();
 
             // Stopped while the mic was still being granted.
+            const grant = gate();
+            micDelay = grant.wait;
             turn = listen(engine);
-            await new Promise((r) => setTimeout(r, 10));
+            await until(() => micAsks === 2);
             state = settledFlag(engine.coldOpening());
             expect(engine.coldOpening()).toBeInstanceOf(Promise);
             await engine.stop();
+            grant.open();
             await turn;
-            await new Promise((r) => setTimeout(r, 60));
+            await Promise.resolve();
             expect(state.settled).toBe(true);
             expect(engine.coldOpening()).toBeNull();
         });
