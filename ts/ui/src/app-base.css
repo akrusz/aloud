@@ -1392,13 +1392,12 @@ input[type="range"].slider-stops {
     content: "- ";
 }
 
-/* Below the label: the active picks, one line each, small, ellipsized. Muted
-   color and size carry the de-emphasis. */
+/* Below the label: the active picks, one line each, ellipsized, at the page's
+   text size. Muted color carries the de-emphasis. */
 .customize-toggle-summary {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    font-size: 0.8rem;
     color: var(--text-muted);
 }
 
