@@ -245,14 +245,24 @@ function quantileBucket(buckets: Array<{ fromMs: number; calls: number }>, q: nu
     return rangeOf(buckets[buckets.length - 1]!.fromMs);
 }
 
+/** Core's asks for an id, or none. An id can pass isJudgeId with its spec
+ *  kept somewhere judgeSpec doesn't look, and the report must still render. */
+function specAsks(classifier: string): Readonly<Record<string, { threshold: number }>> {
+    if (!isJudgeId(classifier)) return {};
+    try {
+        return judgeSpec(classifier)?.asks ?? {};
+    } catch {
+        return {};
+    }
+}
+
 function threshold(classifier: string, ask: string): number | null {
-    if (!isJudgeId(classifier)) return null;
-    return judgeSpec(classifier).asks[ask]?.threshold ?? null;
+    return specAsks(classifier)[ask]?.threshold ?? null;
 }
 
 /** Spec order for the asks core knows, then any others by name. */
 function askOrder(classifier: string, asks: string[]): string[] {
-    const known = isJudgeId(classifier) ? Object.keys(judgeSpec(classifier).asks) : [];
+    const known = Object.keys(specAsks(classifier));
     const rank = (a: string): number => (known.includes(a) ? known.indexOf(a) : known.length);
     return [...asks].sort((x, y) => rank(x) - rank(y) || x.localeCompare(y));
 }
