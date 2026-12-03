@@ -809,8 +809,13 @@ replaced (`setupMounts` / `isLiveMount` in `views/setup.ts`), and a begin that
 is under way holds the mic closed until it has become a session or been
 turned back (`beginning`). Both were found the hard way: a second listener on
 the next setup screen, and one that reopened for half a second under a
-starting session. A listener rebuilt mid-line (a mode with its own recognizer
-pick) waits for the line to finish (`speaking`).
+starting session. `beginning` also makes it one begin at a time: Begin is
+disabled and `beginFromSetup` ignores any other start meanwhile. `app.ts`
+backs this up: a second start is refused (`claimStart`), a start whose route
+was left before it mounted gives up, and a route asked for during the mount
+waits for the session to take it as a leave (`mountLive`). A listener rebuilt
+mid-line (a mode with its own recognizer pick) waits for the line to finish
+(`speaking`).
 
 ### Measured on synthetic speech
 

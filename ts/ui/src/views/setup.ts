@@ -2056,6 +2056,9 @@ export async function mountSetupView(
      * unlock need it).
      */
     function beginFromSetup(runSetup: SessionSetup, continueFrom: SessionState | null): void {
+        // One at a time: each would bring up a whole session of its own, all
+        // live on one screen.
+        if (beginning) return;
         // The mic open on this screen stops listening but stays open until
         // the session's own can hear beside it (holdCaptureForSession), along
         // with any held for a listener being replaced. (When "begin" was
@@ -2071,13 +2074,16 @@ export async function mountSetupView(
         // built, not one a late probe asks for.
         voiceStartGen++;
         beginning = true;
+        updateBeginButton();
         // Over when the session is up or the attempt was turned back (no mic,
         // sign-in dismissed). Only the second leaves this screen, and then it
         // may listen again, and no session will take the held mic over.
         void Promise.resolve(onBegin(runSetup, continueFrom)).finally(() => {
             beginning = false;
             if (document.body.dataset['sessionActive'] === undefined) endCaptureHandover();
-            void syncVoiceStart();
+            // Begin and the mic back as the gate has them. Not on a setup
+            // screen that has replaced this one: its Begin is its own.
+            if (isLiveMount()) updateBeginButton();
         });
     }
 
@@ -2103,6 +2109,8 @@ export async function mountSetupView(
             ...(request.minutes !== undefined ? [{ kind: 'length', minutes: request.minutes } as const] : []),
         ]);
         await settingsSaved;
+        // A tap on Begin got there first: its session takes the held mic over.
+        if (beginning) return;
         // The mode switch may have closed the gate (a mode that needs a
         // provider this setup doesn't have): then there is nothing to begin,
         // and nothing to keep the listener's mic for.
@@ -2246,6 +2254,7 @@ export async function mountSetupView(
         // there's nothing to start. Only the certain cases reach here (see
         // probeMic); the rest are caught by the Begin handler's own check.
         const disabled =
+            beginning ||
             (needsLLM() && !providerAvailable()) ||
             micStatus !== 'ok' ||
             whisperStatus.state !== 'ready';

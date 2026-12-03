@@ -69,6 +69,15 @@ function viewFromPath(path: string): Exclude<View, 'session'> {
 
 let currentSession: SessionViewHandle | null = null;
 let currentNoting: NotingSessionViewHandle | null = null;
+// Bumped by every go*. A session start awaits the update check, the mic and
+// sign-in with the setup screen still up; it gives up after any await once
+// another route has begun, and it is the only start while it lasts
+// (claimStart).
+let routeGen = 0;
+let startGen: number | null = null;
+// Set while a session view mounts, holding a leave asked for meanwhile
+// (routeTo, mountLive).
+let mounting: { leave: Exclude<View, 'session'> | null } | null = null;
 // null until the first routeTo completes, so the initial-load deep-link isn't
 // treated as "already on setup" and skipped.
 let currentView: View | null = null;
@@ -390,6 +399,15 @@ async function routeTo(
     view: Exclude<View, 'session'>,
     options: { replace?: boolean; fromPopstate?: boolean; anchor?: string | undefined } = {}
 ): Promise<void> {
+    // A session view is mounting, writing into root across awaits until it
+    // resolves: nothing else may mount there yet. Once it is up it takes this
+    // as a leave, the way it would a moment later (mountLive). Back has
+    // already moved the URL: held on the session, as wirePopstate does.
+    if (mounting) {
+        if (options.fromPopstate) window.history.pushState({ view: 'session' }, '', routePath('/session'));
+        mounting.leave = view;
+        return;
+    }
     // Already there with nothing to tear down. currentView is null on the very
     // first mount, so the deep-link still routes.
     if (currentView === view && currentSession === null && currentNoting === null) return;
@@ -471,6 +489,7 @@ function wireHomeOrbBounce(): void {
 }
 
 async function goSetup(root: HTMLElement): Promise<void> {
+    routeGen++;
     teardownInflightSessions();
     setActiveNav('setup');
     // Returned, so the setup view knows when a begin attempt is over: it
@@ -486,29 +505,79 @@ async function goSession(
     setup: SessionSetup,
     continueFrom: SessionState | null = null
 ): Promise<void> {
-    setActiveNav('setup'); // session is still under Setup tab conceptually
-    const outdated = updateBlockAtBegin(root);
-    if (outdated && (await outdated)) return;
-    if (!(await ensureMicAvailable(setup.meditationType))) return;
-    // A voice nobody picked is never stored (app-settings.ts fieldsToStore),
-    // and resolved by the setup screen once its catalog loads; a Begin before
-    // that resolves it here, ahead of the sign-in check that asks about it.
-    setup.voice = await sessionVoice(setup.voice, setup.language);
-    // Pre-flight hosted sign-in: if this session will hit a credit-metered cloud
-    // service (hosted LLM, Cloud STT/TTS - all gated on a session token) and
-    // we're not signed in, prompt now rather than failing on the first
-    // utterance. Dismissing aborts the start and leaves the user on setup.
-    if (!(await ensureCloudAccess(setup, await loadAppSettings(), setup.meditationType))) return;
+    const start = claimStart();
+    if (!start) return;
+    try {
+        setActiveNav('setup'); // session is still under Setup tab conceptually
+        const outdated = updateBlockAtBegin(root);
+        if (outdated && (await outdated)) return;
+        if (start.stale() || !(await ensureMicAvailable(setup.meditationType))) return;
+        // A voice nobody picked is never stored (app-settings.ts fieldsToStore),
+        // and resolved by the setup screen once its catalog loads; a Begin before
+        // that resolves it here, ahead of the sign-in check that asks about it.
+        setup.voice = await sessionVoice(setup.voice, setup.language);
+        const settings = await loadAppSettings();
+        // Pre-flight hosted sign-in: if this session will hit a credit-metered cloud
+        // service (hosted LLM, Cloud STT/TTS - all gated on a session token) and
+        // we're not signed in, prompt now rather than failing on the first
+        // utterance. Dismissing aborts the start and leaves the user on setup.
+        if (start.stale() || !(await ensureCloudAccess(setup, settings, setup.meditationType))) return;
+        if (start.stale()) return;
+        await mountLive(
+            () =>
+                mountSessionView(
+                    root,
+                    setup,
+                    (destination) => void routeTo(root, destination ?? 'setup'),
+                    continueFrom
+                ),
+            (handle) => {
+                currentSession = handle;
+            }
+        );
+    } finally {
+        start.release();
+    }
+}
+
+/**
+ * Claim the one session start allowed at a time: null while another is
+ * under way, since a second would mount a whole session beside the first.
+ * `stale` turns true once another route has begun. Check it after every
+ * await up to the mount: giving up is clean only before it.
+ */
+function claimStart(): { stale: () => boolean; release: () => void } | null {
+    if (startGen === routeGen) return null;
+    const gen = ++routeGen;
+    startGen = gen;
+    return {
+        stale: () => gen !== routeGen,
+        release: () => {
+            if (startGen === gen) startGen = null;
+        },
+    };
+}
+
+/**
+ * Mount a session view and make it the live one. It writes into root across
+ * awaits before it resolves, so routeTo holds any route asked for meanwhile
+ * and this hands it to the session as a leave once it is up.
+ */
+async function mountLive<H extends SessionViewHandle | NotingSessionViewHandle>(
+    mount: () => Promise<H>,
+    goLive: (handle: H) => void
+): Promise<void> {
     // Give the browser Back button something to pop while the session is live;
-    // wirePopstate intercepts it to confirm before leaving. Normal exits below
+    // wirePopstate intercepts it to confirm before leaving. Normal exits
     // route via routeTo, which replaces this URL.
     window.history.pushState({ view: 'session' }, '', routePath('/session'));
-    currentSession = await mountSessionView(
-        root,
-        setup,
-        (destination) => void routeTo(root, destination ?? 'setup'),
-        continueFrom
-    );
+    const pending: { leave: Exclude<View, 'session'> | null } = { leave: null };
+    mounting = pending;
+    const handle = await mount().finally(() => {
+        mounting = null;
+    });
+    goLive(handle);
+    if (pending.leave) handle.requestLeave(pending.leave);
 }
 
 /**
@@ -546,22 +615,32 @@ async function ensureMicAvailable(mode: MeditationType): Promise<boolean> {
 }
 
 async function goNotingSession(root: HTMLElement, setup: SessionSetup): Promise<void> {
-    setActiveNav('setup');
-    const outdated = updateBlockAtBegin(root);
-    if (outdated && (await outdated)) return;
-    if (!(await ensureMicAvailable('noting'))) return;
-    setup.voice = await sessionVoice(setup.voice, setup.language);
-    // Same sign-in pre-flight as goSession; 'noting' so participant voices
-    // count toward the cloud-usage decision.
-    if (!(await ensureCloudAccess(setup, await loadAppSettings(), 'noting'))) return;
-    // Same back-button trap as goSession (see wirePopstate).
-    window.history.pushState({ view: 'session' }, '', routePath('/session'));
-    currentNoting = await mountNotingSessionView(root, setup, (destination) =>
-        void routeTo(root, destination ?? 'setup')
-    );
+    const start = claimStart();
+    if (!start) return;
+    try {
+        setActiveNav('setup');
+        const outdated = updateBlockAtBegin(root);
+        if (outdated && (await outdated)) return;
+        if (start.stale() || !(await ensureMicAvailable('noting'))) return;
+        setup.voice = await sessionVoice(setup.voice, setup.language);
+        const settings = await loadAppSettings();
+        // Same sign-in pre-flight as goSession; 'noting' so participant voices
+        // count toward the cloud-usage decision.
+        if (start.stale() || !(await ensureCloudAccess(setup, settings, 'noting'))) return;
+        if (start.stale()) return;
+        await mountLive(
+            () => mountNotingSessionView(root, setup, (destination) => void routeTo(root, destination ?? 'setup')),
+            (handle) => {
+                currentNoting = handle;
+            }
+        );
+    } finally {
+        start.release();
+    }
 }
 
 async function goHistory(root: HTMLElement): Promise<void> {
+    routeGen++;
     teardownInflightSessions();
     setActiveNav('history');
     await mountHistoryView(root, () => {
@@ -570,12 +649,14 @@ async function goHistory(root: HTMLElement): Promise<void> {
 }
 
 async function goSettings(root: HTMLElement): Promise<void> {
+    routeGen++;
     teardownInflightSessions();
     setActiveNav('settings');
     await mountSettingsView(root);
 }
 
 async function goAccount(root: HTMLElement): Promise<void> {
+    routeGen++;
     teardownInflightSessions();
     setActiveNav('account');
     await mountAccountView(root);
