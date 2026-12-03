@@ -18,7 +18,7 @@
  * day, classifier, ask and hundredth.
  */
 
-import { CRISIS_CARD_DANGER, isJudgeId, judgeSpec } from '@aloud/core/facilitation';
+import { CRISIS_DANGER_LOOKS_AGAIN, CRISIS_DANGER_SHOWS_ALONE, isJudgeId, judgeSpec } from '@aloud/core/facilitation';
 import { log } from '../logger.js';
 import type { CreditsStore } from './store.js';
 
@@ -169,16 +169,15 @@ export interface JudgeMark {
 }
 
 /**
- * Extra marks per classifier and ask. trouble.danger: 0.4 is where the
- * crisis-card check (a second, context-aware classifier) is asked, and
- * CRISIS_CARD_DANGER the bar the card shows at from this score alone
- * (core crisis-card.ts). Change these when those bars move.
+ * Extra marks per classifier and ask. trouble.danger: the score from which
+ * the crisis card's second look is asked, and the one that shows the card
+ * with no second look (core crisis-card.ts).
  */
 export const JUDGE_MARKS: Readonly<Record<string, Readonly<Record<string, readonly JudgeMark[]>>>> = {
     trouble: {
         danger: [
-            { at: 0.4, label: 'crisis check' },
-            { at: CRISIS_CARD_DANGER, label: 'card' },
+            { at: CRISIS_DANGER_LOOKS_AGAIN, label: 'second look' },
+            { at: CRISIS_DANGER_SHOWS_ALONE, label: 'card alone' },
         ],
     },
 };

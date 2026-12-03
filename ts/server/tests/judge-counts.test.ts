@@ -24,7 +24,7 @@ import {
     type JudgeReport,
     type JudgeScoreCount,
 } from '../src/credits/judge-counts.js';
-import { CRISIS_CARD_DANGER, JUDGE_SPECS } from '@aloud/core/facilitation';
+import { CRISIS_DANGER_LOOKS_AGAIN, CRISIS_DANGER_SHOWS_ALONE, JUDGE_SPECS } from '@aloud/core/facilitation';
 
 const ADMIN = 'admin-token';
 const READ = 'read-admin-token-0123456789abcdef0123456789abcdef';
@@ -170,8 +170,8 @@ describe('buildJudgeReport', () => {
         expect(danger.hundredths).toEqual({ '3': 90, '24': 4, '25': 2, '39': 1, '40': 1, '98': 2 });
         expect(danger).toMatchObject({ threshold: 0.25, atOrAbove: 6 });
         expect(danger.marks).toEqual([
-            { at: 0.4, label: 'crisis check', count: 3 },
-            { at: CRISIS_CARD_DANGER, label: 'card', count: 2 },
+            { at: CRISIS_DANGER_LOOKS_AGAIN, label: 'second look', count: 3 },
+            { at: CRISIS_DANGER_SHOWS_ALONE, label: 'card alone', count: 2 },
         ]);
         expect(trouble.asks[0]).toMatchObject({ threshold: 0.3, atOrAbove: 0, marks: [] });
         expect(r).toMatchObject({ calls: 103, answered: 100, failed: 3 });
@@ -225,7 +225,7 @@ describe('GET /cloud/v1/admin/classifiers', () => {
         const danger = full.classifiers[0]!.asks.find((a) => a.ask === 'danger')!;
         expect(danger.marks.map((m) => [m.at, m.count])).toEqual([
             [0.4, 3],
-            [CRISIS_CARD_DANGER, 1],
+            [CRISIS_DANGER_SHOWS_ALONE, 1],
         ]);
         const read = await get('', READ);
         expect(read.status).toBe(200);

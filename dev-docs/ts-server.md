@@ -349,8 +349,9 @@ the two that reach it most often). Clicking a row opens one row per ask with
 its spread in tenths (log-scaled bars, the bar a solid line), its bar, and its
 extra marks as dashed lines. The extra marks are `JUDGE_MARKS`, a small map of
 classifier and ask to lines worth counting beside the ask's own bar: today
-`trouble.danger` at 0.4, where the crisis-card check is asked, and at core's
-`CRISIS_CARD_DANGER`, the bar the card shows at from this score alone.
+`trouble.danger` at core's `CRISIS_DANGER_LOOKS_AGAIN`, from which the crisis
+card's second look is asked, and at `CRISIS_DANGER_SHOWS_ALONE`, where the
+card shows with no second look.
 
 ### Reading production as the assistant
 
