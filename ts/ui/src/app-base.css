@@ -1373,18 +1373,24 @@ input[type="range"].slider-stops {
     padding: 0.75rem 1rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    /* Same disclosure treatment as .advanced-settings ("Additional
-       instructions"): note surface, muted text, +/- marker. */
+    /* The note surface and +/- marker of .advanced-settings ("Special
+       requests"), but at the page's text size with a brighter label. */
     background: var(--bg-note);
     color: var(--text-secondary);
     font-family: var(--font);
-    font-size: 0.9rem;
+    font-size: 1rem;
     text-align: left;
     cursor: pointer;
 }
 
+.customize-toggle-label {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
 .customize-toggle-label::before {
     content: "+ ";
+    font-weight: 400;
     color: var(--text-muted);
 }
 
@@ -1480,13 +1486,13 @@ input[type="range"].slider-stops {
 }
 
 .modifier-name {
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 500;
     color: var(--text-primary);
 }
 
 .modifier-desc {
-    font-size: 0.875rem;
+    font-size: 1rem;
     color: var(--text-secondary);
 }
 
