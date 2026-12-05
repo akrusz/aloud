@@ -42,32 +42,32 @@ describe('selectedTile', () => {
     });
 });
 
-describe('the length rocker', () => {
-    it('reads the timer, and no reminder when none is set', () => {
-        expect(lengthLabel(timerLength({ mode: 'timer', timerMin: 10 }))).toBe('10 min');
-        expect(lengthLabel(timerLength({ mode: 'elapsed', timerMin: 10 }))).toBe('No reminder');
-        expect(lengthLabel(timerLength({ mode: 'wall', timerMin: 30 }))).toBe('No reminder');
+describe('the reminder rocker', () => {
+    it('reads the timer, and off when none is set', () => {
+        expect(lengthLabel(timerLength({ mode: 'timer', timerMin: 10 }))).toBe('Reminder: 10 min');
+        expect(lengthLabel(timerLength({ mode: 'elapsed', timerMin: 10 }))).toBe('Reminder: Off');
+        expect(lengthLabel(timerLength({ mode: 'wall', timerMin: 30 }))).toBe('Reminder: Off');
     });
 
-    it('steps through its stops, with no timer below the first', () => {
+    it('steps through its stops', () => {
         expect(stepLength(10, 1)).toBe(15);
         expect(stepLength(10, -1)).toBe(5);
-        expect(stepLength(5, -1)).toBeNull();
-        expect(stepLength(null, 1)).toBe(LENGTH_STOPS[0]);
         expect(stepLength(30, 1)).toBe(45);
     });
 
     it('steps from a length that is no stop to the nearest one that way', () => {
         expect(stepLength(12, 1)).toBe(15);
         expect(stepLength(12, -1)).toBe(10);
-        expect(stepLength(3, -1)).toBeNull();
         expect(stepLength(120, -1)).toBe(90);
     });
 
-    it('has nowhere to go past either end', () => {
-        expect(stepLength(null, -1)).toBeUndefined();
-        expect(stepLength(90, 1)).toBeUndefined();
-        expect(stepLength(120, 1)).toBeUndefined();
+    it('wraps through off at either end', () => {
+        const last = LENGTH_STOPS[LENGTH_STOPS.length - 1]!;
+        expect(stepLength(5, -1)).toBeNull();
+        expect(stepLength(null, -1)).toBe(last);
+        expect(stepLength(last, 1)).toBeNull();
+        expect(stepLength(null, 1)).toBe(LENGTH_STOPS[0]);
+        expect(stepLength(120, 1)).toBeNull();
     });
 });
 

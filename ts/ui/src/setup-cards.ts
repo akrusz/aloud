@@ -46,7 +46,8 @@ export async function loadSetupFace(): Promise<SetupFace> {
 /** The tile that reads as picked when the setup is no preset. */
 export const OWN_TILE = 'own';
 
-/** The stops the length rocker moves through. Below the first is no timer. */
+/** The stops the reminder rocker moves through. Off sits between the last
+ *  and the first, so it wraps. */
 export const LENGTH_STOPS: readonly number[] = [5, 10, 15, 20, 25, 30, 45, 60, 75, 90];
 
 /** The timer a fresh install's first look at the cards starts on. */
@@ -74,18 +75,18 @@ export function timerLength(clock: ClockState): number | null {
 }
 
 export function lengthLabel(minutes: number | null): string {
-    return minutes === null ? t('No reminder') : t('{min} min', { min: minutes });
+    return t('Reminder: {length}', { length: minutes === null ? t('Off') : t('{min} min', { min: minutes }) });
 }
 
 /**
  * One press of the rocker: the next stop that way, from wherever the timer is
- * (a length said aloud or set in the clock dialog need not be a stop). Down
- * from the first stop is no timer. Undefined when there is nowhere to go.
+ * (a length said aloud or set in the clock dialog need not be a stop). Null is
+ * off, which is what lies past either end.
  */
-export function stepLength(minutes: number | null, dir: 1 | -1): number | null | undefined {
-    if (minutes === null) return dir === 1 ? LENGTH_STOPS[0] : undefined;
-    if (dir === 1) return LENGTH_STOPS.find((stop) => stop > minutes);
-    return [...LENGTH_STOPS].reverse().find((stop) => stop < minutes) ?? null;
+export function stepLength(minutes: number | null, dir: 1 | -1): number | null {
+    const stops = dir === 1 ? LENGTH_STOPS : [...LENGTH_STOPS].reverse();
+    if (minutes === null) return stops[0] ?? null;
+    return stops.find((stop) => (dir === 1 ? stop > minutes : stop < minutes)) ?? null;
 }
 
 /** The form's collapsed Customize summary, a line per group. */
@@ -224,7 +225,7 @@ function faceHTML(firstRun: boolean): string {
         <div class="setup-chips">
             <div class="setup-length" role="group" aria-label="${escapeHtml(t('Session length'))}">
                 <button type="button" class="setup-length-btn" data-step="-1" aria-label="${escapeHtml(t('Decrease'))}">&minus;</button>
-                <span class="setup-length-value" aria-live="polite"></span>
+                <button type="button" class="setup-length-value"></button>
                 <button type="button" class="setup-length-btn" data-step="1" aria-label="${escapeHtml(t('Increase'))}">+</button>
             </div>
             <button type="button" class="setup-chip setup-voice-chip"></button>
@@ -261,7 +262,7 @@ export function mountSetupCards(
     const own = section.querySelector<HTMLButtonElement>('.setup-card-own')!;
     const summary = section.querySelector<HTMLElement>('.setup-card-summary')!;
     const applies = section.querySelector<HTMLButtonElement>('.setup-cards-applies')!;
-    const lengthValue = section.querySelector<HTMLElement>('.setup-length-value')!;
+    const lengthValue = section.querySelector<HTMLButtonElement>('.setup-length-value')!;
     const lengthBtns = [...section.querySelectorAll<HTMLButtonElement>('.setup-length-btn')];
     const stepOf = (btn: HTMLButtonElement): 1 | -1 => (btn.dataset['step'] === '1' ? 1 : -1);
     const voiceChip = section.querySelector<HTMLButtonElement>('.setup-voice-chip')!;
@@ -291,14 +292,16 @@ export function mountSetupCards(
         paint();
     }
 
-    // aria-disabled, not disabled: a button that disables itself under the
-    // finger drops focus, and the next key press goes nowhere.
     function paintLength(): void {
         const minutes = timerLength(hooks.clock());
         lengthValue.textContent = lengthLabel(minutes);
-        for (const btn of lengthBtns) {
-            btn.setAttribute('aria-disabled', String(stepLength(minutes, stepOf(btn)) === undefined));
-        }
+        lengthValue.setAttribute('aria-pressed', String(minutes !== null));
+    }
+
+    function setLength(minutes: number | null): void {
+        if (minutes === null) hooks.form.clearTimer();
+        else hooks.form.setTimer(minutes);
+        paint();
     }
 
     function paint(): void {
@@ -367,14 +370,13 @@ export function mountSetupCards(
     own.addEventListener('click', () => show('form', true, true));
     applies.addEventListener('click', () => show('form', true, true));
     for (const btn of lengthBtns) {
-        btn.addEventListener('click', () => {
-            const next = stepLength(timerLength(hooks.clock()), stepOf(btn));
-            if (next === undefined) return;
-            if (next === null) hooks.form.clearTimer();
-            else hooks.form.setTimer(next);
-            paint();
-        });
+        btn.addEventListener('click', () => setLength(stepLength(timerLength(hooks.clock()), stepOf(btn))));
     }
+    // Off and back on at the length it was: the clock keeps its minutes while off.
+    lengthValue.addEventListener('click', () => {
+        const clock = hooks.clock();
+        setLength(clock.mode === 'timer' ? null : clock.timerMin);
+    });
     voiceChip.addEventListener('click', () => hooks.openVoicePicker());
     back.addEventListener('click', () => show('cards', true, true));
     offer.querySelector('[data-offer="take"]')?.addEventListener('click', () => {

@@ -45,12 +45,12 @@ async function needsFreeCloudsHint(): Promise<boolean> {
     }
 }
 
-/** Signed in, the cloud is the unit of the balance: "You have 102 ☁". Whole
- *  ☁, rounded down so it never promises more than there is. On the art's own
- *  row, so the dialog, which fills a phone screen, grows no taller. */
+/** Signed in, the cloud is the unit of the balance: "You have 102.3 ☁", to
+ *  the decimal the account page shows. On the art's own row, so the dialog,
+ *  which fills a phone screen, grows no taller. */
 function artWithBalance(balance: number | null): string {
     if (balance === null) return ART;
-    const figure = escapeHtml(t('You have {amount}', { amount: String(Math.floor(balance)) }));
+    const figure = escapeHtml(t('You have {amount}', { amount: balance.toFixed(1) }));
     return `<div class="clouds-explainer-head"><strong>${figure}</strong>${ART.replace('alt=""', 'alt="☁"')}</div>`;
 }
 

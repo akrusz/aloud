@@ -37,7 +37,7 @@ export const SETUP_PRESETS: readonly SetupPreset[] = [
     {
         id: 'freeform',
         name: 'Freeform exploration',
-        line: 'Say what you’re noticing, and the facilitator follows your vibes.',
+        line: 'Say what you’re noticing. The facilitator follows your vibes.',
         mode: 'exploration',
         focuses: ['body_sensations', 'emotions'],
         qualities: [],

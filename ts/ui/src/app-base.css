@@ -1661,7 +1661,7 @@ input[type="range"].slider-stops {
     flex-wrap: wrap;
     align-items: stretch;
     justify-content: center;
-    gap: 0.5rem 0.8rem;
+    gap: 0.5rem 0.6rem;
 }
 
 /* The length rocker and the voice chip: one surface, the clock dialog's
@@ -1704,24 +1704,34 @@ input[type="range"].slider-stops {
     outline-offset: -2px;
 }
 
-.setup-length-btn[aria-disabled="true"] {
-    color: var(--card-dot);
+/* The reading is the on/off switch. Wide enough for its longest, so the
+   buttons hold still. */
+.setup-length-value {
+    align-self: stretch;
+    min-width: 8.2em;
+    padding: 0.4rem 0.1rem;
+    border: none;
     background: none;
-    cursor: default;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
-/* Wide enough for its longest reading, so the buttons hold still. */
-.setup-length-value {
-    min-width: 7.2em;
-    padding: 0.4rem 0.2rem;
-    text-align: center;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+.setup-length-value[aria-pressed="false"] {
+    color: var(--text-muted);
+}
+
+.setup-length-value:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 .setup-chip {
     max-width: 100%;
-    padding: 0.4rem 0.85rem;
+    padding: 0.4rem 0.75rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1769,16 +1779,17 @@ input[type="range"].slider-stops {
         position: fixed;
         top: var(--top-chrome-mid);
         left: auto;
-        right: calc(50% - 2.2rem + 0.2rem);
+        right: calc(50% - 2.4rem + 0.45rem);
         z-index: 95;
-        padding: 0.3rem 0.7rem 0.3rem 0.55rem;
+        height: var(--top-chip-h);
+        padding: 0 0.75rem 0 0.6rem;
         border: 1px solid var(--border);
         border-radius: 999px;
         background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
         font-size: 0.92rem;
     }
     .tab-bar:has(.setup-cards-back:not(.hidden)) .info-btn {
-        left: calc(50% + 2.2rem + 0.2rem);
+        left: calc(50% + 2.4rem + 0.45rem);
         transform: translateY(-50%);
     }
 }
@@ -1801,11 +1812,11 @@ input[type="range"].slider-stops {
    all seven, the chips and the line clear the Begin bar on a 390x844 screen. */
 @media (max-width: 767px), (max-height: 500px) {
     .setup-cards {
-        gap: 0.6rem;
+        gap: 0.45rem;
     }
     .setup-cards-tiles,
     .setup-cards-grid {
-        gap: 0.4rem;
+        gap: 0.35rem;
     }
     .setup-card {
         padding: 0.5rem 0.75rem;
@@ -6834,12 +6845,14 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
 
     :root {
         /* Vertical midline of the floating top chrome, from the viewport top:
-           the nav's inset-aware padding plus half the brand chip (the row's
-           tallest piece: 1.4rem x 1.6 line-height + 0.6rem padding = 2.84rem).
+           the nav's inset-aware padding plus half the orb's box (.nav-center,
+           the row's tallest piece at 3.6rem; the brand chip is 2.84rem).
            The brand and orb center on this via the nav's flex row; fixed
            top-center chips (setup "?", session phase) anchor to it with
            translate(-50%, -50%) so all of them share one midline. */
-        --top-chrome-mid: calc(max(0.5rem, var(--safe-top) - 0.4rem) + 1.42rem);
+        --top-chrome-mid: calc(max(0.5rem, var(--safe-top) - 0.4rem) + 1.8rem);
+        /* The height the chips between the brand and the orb share. */
+        --top-chip-h: 2.1rem;
     }
 
     /* Top nav becomes a thin transparent floating header on mobile - only the brand (left) and the session orb (right) remain visible. */
@@ -7427,8 +7440,11 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         left: 50%;
         transform: translate(-50%, -50%);
         z-index: 95;
+        width: var(--top-chip-h);
+        height: var(--top-chip-h);
         margin-left: 0;
-        /* The glyph a little larger than the other "?"s, in the same circle. */
+        /* A circle the height of the chip it may share the row with
+           (.setup-cards-back), its glyph a little larger than the other "?"s. */
         font-size: 0.97rem;
         color: var(--accent-text);
         border-color: var(--border);
