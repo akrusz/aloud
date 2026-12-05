@@ -190,6 +190,13 @@ export interface SessionSetup {
      * a persisted true would turn every later session into a first sit.
      */
     firstSit?: boolean;
+    /**
+     * With firstSit: begun from the preset cards (first-sit.ts
+     * firstSitFromCards), where the length was on screen to see and change.
+     * The session keeps the timer as set and queues no follow-up card. One-off
+     * like firstSit, never saved.
+     */
+    firstSitAsChosen?: boolean;
 }
 
 export type NotingReactive = 'none' | 'low' | 'high';

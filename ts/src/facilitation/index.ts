@@ -117,6 +117,8 @@ export { parseSetupPick, namedIn } from './setup-pick.js';
 export { displayVoiceName } from './voice-names.js';
 export { isNoveltyVoice, NOVELTY_VOICE_NOTE } from './novelty-voice.js';
 export type { SetupPick, PickContext } from './setup-pick.js';
+export { SETUP_PRESETS, presetMatches, matchSetupPreset, setupPresetChanges } from './setup-presets.js';
+export type { SetupPreset, SetupPresetState, SetupPresetChanges } from './setup-presets.js';
 export {
     SETUP_SPECS,
     SETUP_JUDGE_IDS,

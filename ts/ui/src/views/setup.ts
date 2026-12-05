@@ -23,9 +23,7 @@ import {
     sessionNeedsLlm,
     type ProviderAvailabilityOpts,
     FOCUS_LABELS,
-    FOCUS_SHORT_LABELS,
     QUALITY_LABELS,
-    QUALITY_SHORT_LABELS,
     VERBOSITY_LABELS,
     loadSetup,
     saveSetup,
@@ -160,12 +158,21 @@ import { playChime, playCue, primeSounds } from '../sound-player.js';
 import {
     autoStart as autoStartGuide,
     closeIfActive as closeGuideIfActive,
+    isFirstRun,
     resetAndStart as resetGuide,
     tourMicFailed,
     type QuickStart,
     type TourVoice,
 } from '../tour/index-guide.js';
-import { firstSitSetup } from '../first-sit.js';
+import { firstSitFromCards, firstSitSetup } from '../first-sit.js';
+import { isSetupCardsOn } from '../dev-mode.js';
+import {
+    customizeSummaryLines,
+    loadSetupFace,
+    mountSetupCards,
+    type SetupCardsHandle,
+    type SetupFace,
+} from '../setup-cards.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { getNavHeight } from '../tour/tour-common.js';
 import { bottomBarsTop } from '../toast.js';
@@ -289,6 +296,12 @@ export async function mountSetupView(
     // Before first render so the provider menu shows only what's reachable.
     await detectCapabilities();
     const appSettings = await loadAppSettings();
+    // The preset cards over the form (setup-cards.ts), behind a Developer
+    // switch. Settled before the first render, so the face doesn't flip.
+    const cardsOn = isSetupCardsOn();
+    const firstRun = cardsOn && (await isFirstRun());
+    const storedFace: SetupFace = cardsOn ? await loadSetupFace() : 'cards';
+    let cards: SetupCardsHandle | null = null;
     // BYOK visibility: always in local mode; opt-in in web mode.
     const byokOpts: ProviderAvailabilityOpts = {
         webMode: isWebMode(),
@@ -426,6 +439,7 @@ export async function mountSetupView(
         root.querySelectorAll<HTMLButtonElement>('.tab-bar .tab-btn').forEach((btn) => {
             btn.disabled = locked !== null && btn.dataset['tab'] !== locked;
         });
+        cards?.lock(locked !== null);
         const banner = root.querySelector<HTMLElement>('#continue-banner');
         const text = root.querySelector<HTMLElement>('#continue-banner-text');
         if (!banner || !text) return;
@@ -502,6 +516,7 @@ export async function mountSetupView(
             updateSessionEstimate();
         }
         paintContinuation();
+        cards?.paint();
         return true;
     }
 
@@ -520,20 +535,12 @@ export async function mountSetupView(
     function updateCustomizeSummary(): void {
         const el = root.querySelector<HTMLElement>('#customize-summary');
         if (!el) return;
-        const line = (label: string, words: string[]): HTMLElement => {
+        const rows = customizeSummaryLines(setup.focuses, setup.qualities).map((text) => {
             const row = document.createElement('span');
             row.className = 'customize-summary-line';
-            row.textContent = `${t(label)}: ${words.map((w) => t(w)).join(', ')}`;
+            row.textContent = text;
             return row;
-        };
-        const rows = [
-            line('Focus', setup.focuses.length > 0
-                ? setup.focuses.map((f) => FOCUS_SHORT_LABELS[f])
-                : [FOCUS_SHORT_LABELS.open_awareness]),
-        ];
-        if (setup.qualities.length > 0) {
-            rows.push(line('Vibe', setup.qualities.map((q) => QUALITY_SHORT_LABELS[q])));
-        }
+        });
         el.replaceChildren(...rows);
     }
 
@@ -568,6 +575,7 @@ export async function mountSetupView(
         persist();
         paintModifiers('focus', list);
         paintPresets();
+        cards?.paint();
     }
 
     function setQualities(list: Quality[]): void {
@@ -575,6 +583,7 @@ export async function mountSetupView(
         persist();
         paintModifiers('quality', list);
         paintPresets();
+        cards?.paint();
     }
 
     function paintGuidance(): void {
@@ -590,6 +599,7 @@ export async function mountSetupView(
         persist();
         paintGuidance();
         paintPresets();
+        cards?.paint();
     }
 
     function paintVerbosity(): void {
@@ -615,6 +625,7 @@ export async function mountSetupView(
         setup.intentionByMode[mode] = text;
         if (setup.meditationType === mode) setup.intention = text;
         persist();
+        cards?.paint();
         const selector = INTENTION_FIELDS.find(([, m]) => m === mode)?.[0];
         const el = selector ? root.querySelector<HTMLTextAreaElement>(selector) : null;
         if (!el) return;
@@ -632,6 +643,7 @@ export async function mountSetupView(
         if (el) el.value = text;
         paintRequestsPreview();
         openSpecialRequests();
+        cards?.paint();
     }
 
     /** Folded shut, the field still shows it holds something: a dot, and its
@@ -707,6 +719,7 @@ export async function mountSetupView(
     function setClock(choice: Partial<Pick<typeof appSettings, 'sessionClockMode' | 'sessionTimerMin' | 'showSessionClock' | 'endSessionOnTimer'>>): void {
         Object.assign(appSettings, choice);
         paintClockBtns();
+        cards?.paint();
         void saveAppPatch(choice);
     }
 
@@ -840,6 +853,7 @@ export async function mountSetupView(
             text = scoredVoices.length > 0 ? t('Default') : t('Voice');
         }
         for (const btn of btns) btn.textContent = text;
+        cards?.paint();
         // The voice leg feeds the combined estimate.
         updateSessionEstimate();
     }
@@ -1017,6 +1031,8 @@ export async function mountSetupView(
     }
 
     function render(): void {
+        const face = cards?.face() ?? storedFace;
+        cards = null;
         root.innerHTML = renderSetupHTML(byokOpts, sttSetupChoice());
         wireTabBar();
         wireInfoButtons();
@@ -1227,7 +1243,28 @@ export async function mountSetupView(
             dropPendingContinue();
             paintContinuation();
         });
+        if (cardsOn) mountCards(face);
         paintContinuation();
+    }
+
+    function mountCards(face: SetupFace): void {
+        cards = mountSetupCards(
+            root,
+            {
+                form: setupForm,
+                setup: () => setup,
+                clock: () => ({ mode: appSettings.sessionClockMode, timerMin: appSettings.sessionTimerMin }),
+                voice: () => {
+                    const name = stripVoicePrefix(setup.voice);
+                    return { name: name ? voiceLabel(name) : null, loaded: scoredVoices.length > 0 };
+                },
+                openVoicePicker: () => openVoiceModal(),
+                // The intention box sizes itself only while it shows.
+                formShown: () => applyTabSelection(setup.meditationType),
+                startTour: takeTour,
+            },
+            { face, firstRun }
+        );
     }
 
     // Provider status from /app/v1/providers - see provider-markers.ts.
@@ -2096,7 +2133,14 @@ export async function mountSetupView(
             pendingContinue = null;
             clearContinueStorage();
         }
-        beginFromSetup(setup, queued);
+        beginFromSetup(firstFromCards() ? firstSitFromCards(setup) : setup, queued);
+    }
+
+    /** A first session begun on the preset cards (first-sit.ts). Exploration
+     *  only: a mode with its own opener takes no explainer (core
+     *  buildOpenerPrompt). */
+    function firstFromCards(): boolean {
+        return firstRun && cards?.face() === 'cards' && setup.meditationType === 'exploration';
     }
 
     /** "Begin a twenty minute felt sense session": make the two choices the
@@ -2466,6 +2510,16 @@ export async function mountSetupView(
         }
     }
 
+    /** "Take the full tour", and the cards' offer of it on the form. */
+    function takeTour(): void {
+        // The tour walks every mode's tab, which a continuation locks.
+        if (continuationMode() !== null) {
+            dropPendingContinue();
+            paintContinuation();
+        }
+        void resetGuide();
+    }
+
     /**
      * The `?` info buttons themselves need no wiring: tour/index-guide.ts
      * installs one delegated document-level handler for all
@@ -2478,12 +2532,7 @@ export async function mountSetupView(
         if (guideLink) {
             guideLink.addEventListener('click', (e) => {
                 e.preventDefault();
-                // The tour walks every mode's tab, which a continuation locks.
-                if (continuationMode() !== null) {
-                    dropPendingContinue();
-                    paintContinuation();
-                }
-                void resetGuide();
+                takeTour();
             });
         }
         wireCloudsExplainer(root, 'clouds-help');
@@ -2815,8 +2864,9 @@ export async function mountSetupView(
     // after the first render so its tab-select + banner paint hit a live DOM.
     // autoStart short-circuits when the user has already dismissed, completed,
     // or used the app; it follows the load so it knows whether to hold the card.
+    // The preset cards hold it for good: they take the welcome card's place.
     void initPendingContinue().finally(
-        () => void autoStartGuide(quickStart, continuationMode() !== null, tourVoice)
+        () => void autoStartGuide(quickStart, continuationMode() !== null || cardsOn, tourVoice)
     );
     void loadVoiceCatalog();
     watchWhisper(sttSetupChoice());
@@ -2829,7 +2879,7 @@ export async function mountSetupView(
                     sttSetupChoice()
             );
             await loadVoiceCatalog();
-            void autoStartGuide(quickStart, continuationMode() !== null, tourVoice);
+            void autoStartGuide(quickStart, continuationMode() !== null || cardsOn, tourVoice);
         },
         hide() {
             closeGuideIfActive();

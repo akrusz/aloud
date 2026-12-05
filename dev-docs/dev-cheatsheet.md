@@ -212,12 +212,19 @@ every Parakeet request, and hedges a stall ("Parakeet requests" in
 the select, with developer mode off, and so does a stored Parakeet pick, which
 runs as Hybrid in English (`succeededBy` in `stt-picker.ts`).
 
-Five switches also live there with no URL twin:
+Six switches also live there with no URL twin:
 
 - **Setup welcome card** (`devQueueWelcome` in `tour/index-guide.ts`, one
   sessionStorage read): opens the setup page on the first-run card or the
   after-a-first-session one, with the tour behind it, and resets nothing, so
   a card can be seen again without clearing app data.
+- **Setup preset cards** (`isSetupCardsOn`, `dev-mode.ts`, localStorage
+  `aloud:setupCards`, honored only in developer mode): the setup page opens on
+  the preset cards (`ui/src/setup-cards.ts`, table in
+  `src/facilitation/setup-presets.ts`, meditation-pal-qavo), or on the form
+  if that was the face last used, and the welcome card stays away. A new
+  user's first visit: Advanced, "Show the tour and tips again" and "Reset
+  session setup".
 - **Cloud mic without echo cancellation** (`isAecOffDebug`, `dev-mode.ts`,
   localStorage `aloud:debugAecOff`) opens the next session's PCM capture with
   `echoCancellation: false` - the Android call-stream measurement; judge it by

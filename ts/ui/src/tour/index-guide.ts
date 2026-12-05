@@ -34,6 +34,9 @@ const CLIENT_ID_KEY = 'aloud-client-id';
 const FOLLOW_UP_KEY = 'aloud-first-sit-follow-up';
 /** Set once someone has switched the tour's reading off; it stays off. */
 const QUIET_KEY = 'aloud-tour-quiet';
+/** Set once the form's one-line offer of the tour (setup-cards.ts) has been
+ *  closed or taken. */
+const TOUR_OFFER_KEY = 'aloud-tour-offer-spent';
 
 const PADDING = 10;
 
@@ -976,8 +979,24 @@ export async function resetAndStart(): Promise<void> {
 /** Back to a first run: the welcome card on the next visit to setup, the tour
  *  read aloud again (settings-reset.ts). */
 export async function forgetGuideProgress(): Promise<void> {
-    for (const key of [GUIDE_DONE_KEY, CLIENT_ID_KEY, FOLLOW_UP_KEY, QUIET_KEY]) await sharedKv.delete(key);
+    for (const key of [GUIDE_DONE_KEY, CLIENT_ID_KEY, FOLLOW_UP_KEY, QUIET_KEY, TOUR_OFFER_KEY]) await sharedKv.delete(key);
     if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(GUIDE_REMIND_KEY);
+}
+
+/** Nobody here has started a session yet. Wider than pendingWelcome's first
+ *  run: someone who took the tour and left is still new to a session. */
+export async function isFirstRun(): Promise<boolean> {
+    return !(await sharedKv.get(CLIENT_ID_KEY));
+}
+
+/** Whether the form still offers the tour: it hasn't been done, and the offer
+ *  hasn't been closed or taken. */
+export async function tourOfferPending(): Promise<boolean> {
+    return !(await sharedKv.get(GUIDE_DONE_KEY)) && !(await sharedKv.get(TOUR_OFFER_KEY));
+}
+
+export function spendTourOffer(): Promise<void> {
+    return sharedKv.set(TOUR_OFFER_KEY, '1');
 }
 
 // The auto-start's delayed timer, so leaving the setup view can cancel it.

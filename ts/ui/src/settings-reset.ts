@@ -18,6 +18,7 @@ import { forgetGuideProgress } from './tour/index-guide.js';
 import { forgetSettingsTourDismissal } from './tour/settings-tour.js';
 import { forgetVoiceHints } from './voice-command-hints.js';
 import { forgetNarratorNotice } from './cloud-gate.js';
+import { SETUP_FACE_KEY } from './setup-cards.js';
 import { sharedKv } from './state.js';
 
 /** Which engine, provider, model or voice. Unset, each resolves at use:
@@ -66,6 +67,7 @@ export async function resetModelAndVoicePicks(): Promise<void> {
 export async function resetSessionSetup(): Promise<void> {
     await unsetAppSettings(SETUP_SETTINGS);
     await unsetSetupFieldsExcept(SETUP_FIELDS_KEPT);
+    await sharedKv.delete(SETUP_FACE_KEY);
 }
 
 export async function resetTourAndTips(): Promise<void> {

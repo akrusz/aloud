@@ -1496,6 +1496,351 @@ input[type="range"].slider-stops {
     color: var(--text-secondary);
 }
 
+/* ---- Setup preset cards (setup-cards.ts) ----
+   The simple face over the setup form. While it shows, the form's header and
+   controls step out of the page; the form itself stays, for its three notices
+   that say why Begin is disabled (no mic, Whisper still downloading, the
+   provider's hint), which then show under the cards. */
+.setup-cards:not(.hidden) ~ .setup-header,
+.setup-cards:not(.hidden) ~ #setup-form > :not(#setup-no-mic, #setup-whisper-wait, #provider-hint) {
+    display: none;
+}
+
+.setup-cards {
+    --card-border: var(--border);
+    --card-dot: var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    width: 100%;
+    margin: 0 auto 1rem;
+}
+
+/* --border all but vanishes on the dark card surface: lift the unpicked
+   radios, and the outlines a little less. */
+[data-theme="dark"] .setup-cards {
+    --card-border: color-mix(in srgb, var(--text-muted) 28%, var(--border));
+    --card-dot: color-mix(in srgb, var(--text-muted) 65%, var(--border));
+}
+
+.setup-cards-welcome {
+    text-align: center;
+    color: var(--text-primary);
+    line-height: 1.5;
+}
+
+.setup-cards-tiles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.setup-cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}
+
+/* "Make your own" (not a preset, so outside the radio group): a tile of the
+   same width, centered under the six. */
+.setup-cards-own-row {
+    display: flex;
+    justify-content: center;
+}
+
+.setup-cards-own-row .setup-card {
+    width: calc(50% - 0.25rem);
+}
+
+/* The focus/vibe cards' surface and selected tint (.modifier-toggle), with
+   the accent border a radio group needs to say which one is picked. */
+.setup-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-note);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition);
+}
+
+.setup-card:hover {
+    border-color: var(--text-muted);
+}
+
+.setup-card:has(input:checked),
+.setup-card-own.selected {
+    border-color: var(--accent);
+    background: hsl(from var(--accent-dim) h calc(s * 0.65) l / alpha);
+}
+
+.setup-card:has(input:focus-visible),
+.setup-card-own:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* "Make your own" wears the radios' dot too (drawn, not a radio), filled when
+   it is the picked tile, so its text lines up with theirs. */
+.setup-card input[type="radio"],
+.setup-card-dot {
+    -webkit-appearance: none;
+    appearance: none;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin: calc((1.4em - 16px) / 2) 0 0;
+    border: 2px solid var(--card-dot);
+    border-radius: 50%;
+    background: var(--bg-surface);
+    cursor: pointer;
+    outline: none;
+}
+
+.setup-card input[type="radio"]:checked,
+.setup-card-own.selected .setup-card-dot {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 3px var(--bg-surface);
+}
+
+.setup-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    line-height: 1.4;
+}
+
+.setup-card-name {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.setup-card-line,
+.setup-card-summary {
+    color: var(--text-secondary);
+}
+
+.setup-card-summary {
+    display: none;
+}
+
+.setup-card-own.selected .setup-card-summary {
+    display: flex;
+    flex-direction: column;
+}
+
+.setup-card-go {
+    flex-shrink: 0;
+    align-self: center;
+    margin-left: auto;
+    color: var(--text-muted);
+}
+
+.setup-cards-applies {
+    align-self: center;
+    padding: 0.2rem 0;
+    background: none;
+    border: none;
+    font: inherit;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+}
+
+.setup-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0.5rem 0.8rem;
+}
+
+/* The length rocker and the voice chip: one surface, the clock dialog's
+   chips (.clock-preset) on the cards' ground. */
+.setup-length,
+.setup-chip {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    background: var(--bg-note);
+    color: var(--text-primary);
+    font: inherit;
+}
+
+.setup-length {
+    overflow: hidden;
+}
+
+.setup-length-btn {
+    align-self: stretch;
+    min-width: 2.6rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+}
+
+.setup-length-btn:hover {
+    background: var(--accent-dim);
+}
+
+.setup-length-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.setup-length-btn[aria-disabled="true"] {
+    color: var(--card-dot);
+    background: none;
+    cursor: default;
+}
+
+/* Wide enough for its longest reading, so the buttons hold still. */
+.setup-length-value {
+    min-width: 7.2em;
+    padding: 0.4rem 0.2rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.setup-chip {
+    max-width: 100%;
+    padding: 0.4rem 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: border-color var(--transition);
+}
+
+.setup-chip:hover {
+    border-color: var(--accent);
+}
+
+.setup-cards-note {
+    text-align: center;
+    color: var(--text-secondary);
+}
+
+/* The way back to the cards rides the tab row's left end, so the form gives
+   it no line of its own. The tabs stay centered: at the narrowest desktop
+   width the row still has a clear gap beside them. */
+.setup-header:has(.setup-cards-back) .tab-bar {
+    position: relative;
+}
+
+.setup-cards-back {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0;
+    background: none;
+    border: none;
+    font: inherit;
+    color: var(--accent-text);
+    cursor: pointer;
+}
+
+/* On phones the three tabs fill the row, so it goes up into the top chrome
+   with the "?" (which is centered there when alone): the pair sits between
+   the wordmark and the orb, as chips of the same make. */
+@media (max-width: 767px) {
+    .setup-cards-back {
+        position: fixed;
+        top: var(--top-chrome-mid);
+        left: auto;
+        right: calc(50% - 2.2rem + 0.2rem);
+        z-index: 95;
+        padding: 0.3rem 0.7rem 0.3rem 0.55rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
+        font-size: 0.92rem;
+    }
+    .tab-bar:has(.setup-cards-back:not(.hidden)) .info-btn {
+        left: calc(50% + 2.2rem + 0.2rem);
+        transform: translateY(-50%);
+    }
+}
+
+.setup-cards-back:hover {
+    text-decoration: underline;
+}
+
+/* Two classes: .continue-banner, later in this file, sets a margin. */
+.continue-banner.setup-tour-offer {
+    gap: 0.75rem;
+    margin-bottom: 0;
+}
+
+.setup-tour-offer-text {
+    flex: 1;
+}
+
+/* Phone layout: one tile line where it fits, name and line run together, so
+   all seven, the chips and the line clear the Begin bar on a 390x844 screen. */
+@media (max-width: 767px), (max-height: 500px) {
+    .setup-cards {
+        gap: 0.6rem;
+    }
+    .setup-cards-tiles,
+    .setup-cards-grid {
+        gap: 0.4rem;
+    }
+    .setup-card {
+        padding: 0.5rem 0.75rem;
+    }
+    .setup-card-text {
+        display: block;
+        line-height: 1.35;
+    }
+    .setup-card-name::after {
+        content: ':';
+    }
+    :lang(zh) .setup-card-name::after {
+        content: '：';
+    }
+    .setup-card input[type="radio"],
+    .setup-card-dot {
+        margin-top: calc((1.35em - 16px) / 2);
+    }
+    .setup-card-summary {
+        margin-top: 0.15rem;
+    }
+}
+
+@media (max-width: 767px) {
+    .setup-cards {
+        max-width: 500px;
+    }
+    .setup-cards-grid {
+        grid-template-columns: 1fr;
+    }
+    .setup-cards-own-row .setup-card {
+        width: 100%;
+    }
+}
+
 /* Advanced settings */
 
 .advanced-settings {
@@ -7442,12 +7787,12 @@ body.keyboard-up .settings-footer {
 @media (pointer: coarse) {
     :where(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
         .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
-        .about-eggs-btn) {
+        .about-eggs-btn, .setup-cards-back, .setup-cards-applies) {
         position: relative;
     }
     :is(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
         .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
-        .about-eggs-btn)::after {
+        .about-eggs-btn, .setup-cards-back, .setup-cards-applies)::after {
         content: '';
         position: absolute;
         inset: min(0px, calc((100% - 44px) / 2));
@@ -7467,8 +7812,13 @@ body.keyboard-up .settings-footer {
     select:not(.participant-row select),
     .setup-clock-btn,
     .setup-voice-btn,
-    .clock-preset {
+    .clock-preset,
+    .setup-chip,
+    .setup-length {
         min-height: 44px;
+    }
+    .setup-length-btn {
+        min-width: 44px;
     }
     .stepper:not(.participant-row .stepper) {
         min-height: 46px; /* its buttons sit inside a 1px border */

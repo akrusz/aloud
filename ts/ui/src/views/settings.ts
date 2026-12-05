@@ -44,6 +44,8 @@ import {
     setSttClipsDebug,
     isSessionFilesDebug,
     setSessionFilesDebug,
+    getSetupCardsSetting,
+    setSetupCards,
     getJevClassifierMode,
     setJevClassifierMode,
     typedUrlParams,
@@ -1380,6 +1382,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             devQueueWelcome(welcome.value as WelcomeVariant);
             window.location.assign(routePath('/'));
         });
+        const setupCards = root.querySelector<HTMLInputElement>('#s-dev-setup-cards');
+        setupCards?.addEventListener('change', () => setSetupCards(setupCards.checked));
         const preview = root.querySelector<HTMLInputElement>('#s-dev-preview-update');
         preview?.addEventListener('change', () => {
             try {
@@ -2504,6 +2508,10 @@ function renderDeveloperSection(): string {
                     `<select id="s-dev-welcome"><option value="">show…</option><option value="first-run">first run</option><option value="after-first-sit">after a first session</option></select>`
                 ),
                 `Opens setup on that card and the tour behind it, as a new install or the visit after a first session would. Resets nothing. The tour alone: "Take the full tour" under the ? beside the methods.`
+            )}
+            ${devRow(
+                devCheck('s-dev-setup-cards', 'Setup preset cards', getSetupCardsSetting()),
+                `Setup opens on the preset cards (meditation-pal-qavo), or on the form if that was the face last used. No welcome card while on. Applies on the next visit to setup. A new user's first visit: Advanced, "Show the tour and tips again" and "Reset session setup".`
             )}
             ${devRow(
                 devCheck('s-dev-aec-off', 'Cloud mic without echo cancellation', isAecOffDebug()),

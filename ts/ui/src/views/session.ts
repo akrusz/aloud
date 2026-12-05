@@ -491,7 +491,7 @@ export async function mountSessionView(
     }
     // Mark the user as no-longer-new so the setup-page tour stops auto-popping
     // on later boots (fire-and-forget).
-    void markSessionStarted(setup.firstSit === true);
+    void markSessionStarted(setup.firstSit === true && !setup.firstSitAsChosen);
     // Tag every metered cloud call with one opaque grouping id so the server's
     // cost report attributes them to this session (cloud-session.ts). No
     // content/PII; cleared at endSession().
@@ -1697,12 +1697,12 @@ export async function mountSessionView(
     // tapping it. The mode and any timer length persist to app settings, so a
     // daily twenty-minute sit re-arms itself next session.
     let clockChangeByVoice = false;
-    // A first sit runs on a timer nobody chose. It must not become the saved
-    // default, and the clock reports its whole state on every change: until
-    // the meditator picks a mode or length of their own, a change that keeps
-    // the countdown (hiding the readout, the end-on-timer toggle) saves only
-    // the part they touched.
-    let unchosenTimer = setup.firstSit === true;
+    // A first sit from the welcome card runs on a timer nobody chose. It must
+    // not become the saved default, and the clock reports its whole state on
+    // every change: until the meditator picks a mode or length of their own, a
+    // change that keeps the countdown (hiding the readout, the end-on-timer
+    // toggle) saves only the part they touched.
+    let unchosenTimer = setup.firstSit === true && !setup.firstSitAsChosen;
     const sessionClock = new SessionClock(
         timerEl,
         sessionStartMs,

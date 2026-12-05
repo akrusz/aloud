@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 
-import { firstSitSetup } from '../ui/src/first-sit.js';
+import { firstSitFromCards, firstSitSetup } from '../ui/src/first-sit.js';
 import { defaultSetup, type SessionSetup } from '../ui/src/settings.js';
 
 const edited: SessionSetup = {
@@ -56,5 +56,18 @@ describe('firstSitSetup', () => {
         expect(JSON.stringify(edited)).toBe(before);
         expect(edited.firstSit).toBeUndefined();
         expect(defaultSetup.focuses).not.toContain('open_awareness');
+    });
+});
+
+describe('firstSitFromCards', () => {
+    it('is the setup as it stands, marked a first sit as chosen', () => {
+        const sit = firstSitFromCards(edited);
+        expect(sit).toEqual({ ...edited, firstSit: true, firstSitAsChosen: true });
+    });
+
+    it('leaves the setup it was built from unmarked', () => {
+        firstSitFromCards(edited);
+        expect(edited.firstSit).toBeUndefined();
+        expect(edited.firstSitAsChosen).toBeUndefined();
     });
 });

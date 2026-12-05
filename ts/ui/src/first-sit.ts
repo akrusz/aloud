@@ -10,6 +10,10 @@
  *
  * All of it is for that one session. Nothing here reaches the saved setup or
  * Settings, so whatever the meditator configures afterwards starts clean.
+ *
+ * The preset cards (setup-cards.ts) have a first session of their own
+ * (firstSitFromCards): the same opener and check-ins, on the card and length
+ * the person can see.
  */
 
 import { defaultSetup, type SessionSetup } from './settings.js';
@@ -43,4 +47,14 @@ export function firstSitSetup(current: SessionSetup): SessionSetup {
         customInstructions: '',
         firstSit: true,
     };
+}
+
+/**
+ * A first session begun from the preset cards: the opener's explainer and the
+ * sooner check-ins, on the setup as it stands, guidance and timer included,
+ * since the cards showed both. A copy, so the flags never reach the saved
+ * setup.
+ */
+export function firstSitFromCards(current: SessionSetup): SessionSetup {
+    return { ...current, firstSit: true, firstSitAsChosen: true };
 }
