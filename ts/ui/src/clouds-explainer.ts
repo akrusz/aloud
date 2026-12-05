@@ -8,6 +8,8 @@
 
 import { alertDialog, confirmDialog } from './dialog.js';
 import { getCloudToken, fetchMe } from './cloud-auth.js';
+import { getKnownBalance } from './cloud-balance.js';
+import { escapeHtml } from './escape-html.js';
 import { showBuyCreditsModal } from './buy-credits-modal.js';
 import { purchaseChannel } from './purchase-channel.js';
 import { showSignInModal } from './sign-in-modal.js';
@@ -23,8 +25,8 @@ const ART = `<img class="clouds-explainer-art" src="${cloudArtUrl}" alt="">`;
 const EXPLAINER =
     '<strong>☁ are aloud cloud credits.</strong>\n\n' +
     "aloud cloud uses selected providers for the facilitator's AI, high-quality voices, speech recognition, summaries, and in-session decisions. \n\n" +
-    'The ☁ badge on an option shows roughly how many credits it uses per hour. This will vary depending on factors such as talking speed, response length, and session length. The estimate next to Begin is our best guess at the <em>all-in</em> usage.\n\n' +
-    '☁ are deducted only as you use them. You may use other sources, such as your device\'s speech recognition or your own API keys; these do not use any ☁.\n\n';
+    'The ☁ badge on an option shows roughly how many credits it uses per hour. Actual usage will vary depending on talking speed, response length, and session length. The button at the bottom-right is the all-in hourly estimate.\n\n' +
+    '☁ are deducted only as you use them. If you use device recognition or your own API keys these do not use any ☁, but quality will vary.\n\n';
 
 const FREE_CLOUDS_LINE =
     '<strong>Connecting {account} gets you free ☁ to start.</strong>';
@@ -43,17 +45,28 @@ async function needsFreeCloudsHint(): Promise<boolean> {
     }
 }
 
+/** Signed in, the cloud is the unit of the balance: "You have 102 ☁". Whole
+ *  ☁, rounded down so it never promises more than there is. On the art's own
+ *  row, so the dialog, which fills a phone screen, grows no taller. */
+function artWithBalance(balance: number | null): string {
+    if (balance === null) return ART;
+    const figure = escapeHtml(t('You have {amount}', { amount: String(Math.floor(balance)) }));
+    return `<div class="clouds-explainer-head"><strong>${figure}</strong>${ART.replace('alt=""', 'alt="☁"')}</div>`;
+}
+
 export async function showCloudsExplainer(): Promise<void> {
     const hint = (await needsFreeCloudsHint()) ? `${t(FREE_CLOUDS_LINE, { account: signInAccount() })}\n\n` : '';
+    // After the hint's /me, which refreshes the figure when it answers in time.
+    const art = artWithBalance((await getCloudToken()) ? getKnownBalance() : null);
     // html mode for the copy's own <strong>/<em> (EXPLAINER is our own static
     // copy, safe to inject).
     // A build that sells nothing has only the sign-in grant to offer, so once
     // signed in there is no "Get ☁" to press.
     if (purchaseChannel() === 'none' && (await getCloudToken())) {
-        await alertDialog(ART + t(EXPLAINER) + hint, t('Got it'), { html: true });
+        await alertDialog(art + t(EXPLAINER) + hint, t('Got it'), { html: true });
         return;
     }
-    const getClouds = await confirmDialog(ART + t(EXPLAINER) + hint, {
+    const getClouds = await confirmDialog(art + t(EXPLAINER) + hint, {
         okLabel: t('Get ☁'),
         cancelLabel: t('Got it'),
         // Got it is the focused primary - an explainer shouldn't upsell by default.

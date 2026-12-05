@@ -241,6 +241,17 @@
     width: 6rem;
     margin: 0 auto 1rem;
 }
+.clouds-explainer-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    font-size: 1.25rem;
+}
+.clouds-explainer-head .clouds-explainer-art {
+    margin: 0;
+}
 
 /* The "aloud." glyph in the mobile More sheet should use the brand face,
    like .nav-brand / .about-app-name (the imported CSS doesn't set it). */
