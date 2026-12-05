@@ -136,6 +136,10 @@ function setupGlobalChrome(): void {
     // and on viewport changes (rotation, browser chrome show/hide).
     document.fonts?.ready.then(syncTopChromeMid).catch(() => {});
     window.addEventListener('resize', syncTopChromeMid);
+    // And whenever the row itself changes: the orb mounting after boot makes it
+    // taller and re-centers the brand, with no resize or font event to say so.
+    const nav = document.querySelector('.nav');
+    if (nav && typeof ResizeObserver !== 'undefined') new ResizeObserver(syncTopChromeMid).observe(nav);
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', setupGlobalChrome, { once: true });
