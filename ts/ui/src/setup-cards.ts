@@ -230,7 +230,7 @@ function faceHTML(firstRun: boolean): string {
             </div>
             <button type="button" class="setup-chip setup-voice-chip"></button>
         </div>
-        <p class="setup-cards-note">${t('You talk out loud. It listens and answers. Be sure sound is on.')}</p>`;
+        <p class="setup-cards-note">${t('You talk out loud, it listens and answers. Be sure sound is on.')}</p>`;
 }
 
 /**
@@ -270,7 +270,7 @@ export function mountSetupCards(
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'setup-cards-back';
-    back.innerHTML = `${CHEVRON_LEFT}<span>${escapeHtml(t('Presets'))}</span>`;
+    back.innerHTML = `${CHEVRON_LEFT}<span>${escapeHtml(t('Easy Setup'))}</span>`;
     // In the tab bar, so it shares the tabs' row (app-base.css .setup-cards-back).
     (header.querySelector('.tab-bar') ?? header).prepend(back);
 

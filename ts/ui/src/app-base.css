@@ -1374,7 +1374,7 @@ input[type="range"].slider-stops {
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     /* The note surface and +/- marker of .advanced-settings ("Special
-       requests"), but at the page's text size with a brighter label. */
+       requests"), with a brighter label. */
     background: var(--bg-note);
     color: var(--text-secondary);
     font-family: var(--font);
@@ -1779,7 +1779,7 @@ input[type="range"].slider-stops {
         position: fixed;
         top: var(--top-chrome-mid);
         left: auto;
-        right: calc(50% - 2.4rem + 0.45rem);
+        right: calc(50% - 3.1rem + 0.45rem);
         z-index: 95;
         height: var(--top-chip-h);
         padding: 0 0.75rem 0 0.6rem;
@@ -1789,8 +1789,21 @@ input[type="range"].slider-stops {
         font-size: 0.92rem;
     }
     .tab-bar:has(.setup-cards-back:not(.hidden)) .info-btn {
-        left: calc(50% + 2.4rem + 0.45rem);
+        left: calc(50% + 3.1rem + 0.45rem);
         transform: translateY(-50%);
+    }
+}
+
+/* Too narrow for the words between the wordmark and the orb. */
+@media (max-width: 340px) {
+    .setup-cards-back {
+        right: calc(50% - 0.6rem + 0.45rem);
+    }
+    .setup-cards-back span {
+        display: none;
+    }
+    .tab-bar:has(.setup-cards-back:not(.hidden)) .info-btn {
+        left: calc(50% + 0.6rem + 0.45rem);
     }
 }
 
@@ -1867,7 +1880,6 @@ input[type="range"].slider-stops {
 .advanced-settings summary {
     padding: 0.75rem 1rem;
     cursor: pointer;
-    font-size: 0.9rem;
     color: var(--text-secondary);
     list-style: none;
     /* One line: the preview below shrinks first, so the dot stays. */
