@@ -2,9 +2,10 @@
  * Shared plumbing for the screenshot scripts (site-screenshots.mjs for the
  * landing page, store-screenshots.mjs for the store listings): headless Chrome
  * over CDP with no npm dependencies (Node 22's WebSocket + the Chrome you
- * already have), a seeded fresh profile, a session view staged with sample
- * copy, and the moment to take it in: the orb quiet and at the height of its
- * breath, and with embers flying, the frame that shows them best.
+ * already have), a seeded fresh profile, a faked aloud cloud account, a
+ * session view staged with sample copy, and the moment to take it in: the orb
+ * quiet and at the height of its breath, and with embers flying, the frame
+ * that shows them best. Dressing as the phone shell is in mobile-shell.mjs.
  */
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -209,17 +210,122 @@ export async function launchChrome({ width, height }) {
  * localStorage keys to string values, written over a cleared localStorage:
  * one Chrome profile serves the whole run, and what an earlier shot's app
  * saved (its setup's mode, say) would otherwise carry into the next.
+ * sessionStorage is cleared too: it holds a `?mode=` override for the tab
+ * (app-mode.ts), so a phone shot's ?mode=web would carry into a desktop shot
+ * loaded after it without one.
  */
 export async function bootApp(cdp, url, storage) {
     const writes = Object.entries(storage)
         .map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(v)});`)
         .join('\n');
     const { identifier } = await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
-        source: `try { localStorage.clear(); ${writes} } catch { /* a document with no storage (about:blank) */ }`,
+        source: `try { localStorage.clear(); sessionStorage.clear(); ${writes} } catch { /* a document with no storage (about:blank) */ }`,
     });
     await cdp.send('Page.navigate', { url });
     await cdp.once('Page.loadEventFired');
     await cdp.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+}
+
+/** The token loadApp seeds for `signedIn`, and the account interceptRequests
+ *  answers it with. */
+const SHOT_TOKEN = 'app-shot';
+const ACCOUNT = {
+    id: 'app-shot',
+    email: 'you@example.com',
+    emailVerified: true,
+    creditsRemaining: 40,
+    providers: ['google'],
+    retreatCovered: false,
+    emailUpdates: false,
+};
+
+/**
+ * Load the app with a known theme, as a first run or a returning profile.
+ * Either has the update nudge's last check at now, so it waits an hour
+ * (runUpdateNudge in about.ts): a dev server bakes the app version in when it
+ * starts, and one started before the latest release puts an Update pill in
+ * the nav.
+ *
+ * A first run has nothing else stored: Easy Setup opens with its welcome line,
+ * the first card picked and a hosted voice. A returning profile has a session
+ * started and the tour done, or setup opens on the preset cards, and Easy
+ * Setup's button already seen, or it throbs the first time the form shows; its
+ * app settings run a 20 minute timer, with `settings` merged over that, and
+ * `setup` (if any) is the setup view's saved setup. Both kinds of saved state
+ * are partial, merged over the defaults on load.
+ *
+ * `signedIn` seeds a token, which the faked account answers
+ * (interceptRequests); `embers` is the level a session's embers start at.
+ */
+export async function loadApp(cdp, url, { theme, firstRun = false, signedIn = false, settings = {}, setup, embers }) {
+    const storage = {
+        themeMode: theme,
+        'aloud:lastUpdateCheck': String(Date.now()),
+        ...(signedIn && { 'aloud:server:token': SHOT_TOKEN }),
+        ...(embers !== undefined && emberSeed(embers)),
+    };
+    if (!firstRun) {
+        Object.assign(storage, {
+            'aloud:aloud-index-guide-done': '1',
+            'aloud:aloud-client-id': '1',
+            'aloud:aloud-easy-setup-seen': '1',
+            // The timer, so the clock in the input row reads as one rather
+            // than a two-second elapsed count.
+            'aloud:app:settings': JSON.stringify({
+                sessionClockMode: 'timer',
+                sessionTimerMin: 20,
+                showSessionClock: true,
+                ...settings,
+            }),
+            // loadSetup in settings.ts.
+            ...(setup && { 'aloud:preview:setup': JSON.stringify(setup) }),
+        });
+    }
+    await bootApp(cdp, url, storage);
+}
+
+/** aloud cloud's metered calls (LLM, STT, TTS, judge). */
+const METERED = /\/cloud\/v1\/(llm|stt|tts|judge)(\/|$|\?)/;
+/** A local model's generation; its model list is another path. */
+const OLLAMA_GENERATION = /\/ollama\/api\/(chat|generate)(\/|$|\?)/;
+
+/**
+ * The run's one request interception, serving every kind of shot: Fetch keeps
+ * one set of patterns, so a second Fetch.enable would drop the first's.
+ *
+ * - GET /cloud/v1/me is answered with ACCOUNT, signed in. Only a profile with
+ *   a token asks (fetchMe), so one loaded without `signedIn` stays signed out.
+ * - The metered calls are held unanswered, so nothing is billed or spoken and
+ *   a session waits rather than errors. A profile with every leg hosted (the
+ *   phone shots) gates Begin on sign-in, hence the account.
+ * - Ollama generation is held too: a warm local model returns the opener
+ *   within the waits and lands as an extra bubble under the staged transcript.
+ *
+ * Everything else passes: the rest of /cloud/v1 (voices, config, model rates)
+ * to the local Hono, which serves it without auth, and the model list.
+ */
+export async function interceptRequests(cdp) {
+    cdp.on('Fetch.requestPaused', ({ requestId, request }) => {
+        const path = new URL(request.url).pathname;
+        if (path.endsWith('/cloud/v1/me') && request.method === 'GET') {
+            void cdp.send('Fetch.fulfillRequest', {
+                requestId,
+                responseCode: 200,
+                responseHeaders: [
+                    { name: 'content-type', value: 'application/json' },
+                    { name: 'access-control-allow-origin', value: '*' },
+                ],
+                body: Buffer.from(JSON.stringify(ACCOUNT)).toString('base64'),
+            });
+        } else if (METERED.test(path) || OLLAMA_GENERATION.test(path)) {
+            /* held */
+        } else {
+            void cdp.send('Fetch.continueRequest', { requestId });
+        }
+    });
+    await cdp.send('Fetch.enable', {
+        patterns: [{ urlPattern: '*/cloud/v1/*' }, { urlPattern: '*/ollama/api/*' }],
+    });
 }
 
 /** Poll until a selector exists - the setup catalogs arrive over fetch, and a

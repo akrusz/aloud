@@ -28,8 +28,9 @@
 
   function sync() {
     updateIcon();
-    // The screenshot carousel (js/shots.js) picks its own theme variant off
-    // this; it owns the <img> src, since which shot is showing is its business.
+    // The screenshot carousel (js/shots.js) picks its own theme variants off
+    // this; it owns its pictures' src, since which shot is showing is its
+    // business.
     document.dispatchEvent(new CustomEvent('aloud:theme'));
   }
 

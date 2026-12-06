@@ -27,17 +27,20 @@ docs/
   css/style.css   ← brand tokens lifted from dev-docs/style.md
   js/download.js  ← fetches latest GitHub release at page load
   js/theme.js     ← light/dark toggle (persists choice for 4h, else follows OS)
-  js/shots.js     ← screenshot carousel: owns the `#app-screenshot` src (shot × theme)
+  js/shots.js     ← screenshot carousel: owns every picture's src (slide × theme, and the
+                    corner peeks in the other theme)
   js/faq.js       ← FAQ expand/collapse-all control
   js/hero.js, js/settle.js ← hero ripple replay, card settle-in entrance
   js/film.js      ← the promo video, click-to-load: nothing comes from YouTube until play
   assets/
     aloud.png               ← icon
     aloud-share.png         ← 1200×630 social card (og:image)
-    aloud-easy-{light,dark}.webp    ← Easy Setup screenshot (carousel 1)
+    aloud-phone-{session,easy,setup}-{light,dark}.webp ← phone screenshots, fanned out
+                                      as carousel slide 1
     aloud-session-{light,dark}.webp ← session screenshot (2)
-    aloud-screen-{light,dark}.webp  ← full setup form screenshot (3)
-    aloud-kasina-dark.webp          ← gazing at the orb, embers at level 4 (4; dark only)
+    aloud-easy-{light,dark}.webp    ← Easy Setup screenshot (3)
+    aloud-screen-{light,dark}.webp  ← full setup form screenshot (4)
+    aloud-kasina-dark.webp          ← gazing at the orb, embers at level 4 (5; dark only)
     aloud-film-poster.webp  ← the video's poster, a frame of the cut (7.9s in)
 ```
 

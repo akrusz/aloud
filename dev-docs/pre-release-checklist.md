@@ -51,10 +51,12 @@ check each of these still reflects reality:
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,
   means an edit).
-- **`docs/js/shots.js`** - the landing carousel's captions and image `alt` text.
+- **`docs/js/shots.js`** - the landing carousel's captions and image `alt` text
+  (the phones' alt text is in `docs/index.html`).
   It describes the app screen by screen ("easy setup", "an exploration
   session"), so a renamed or restructured screen means updating this too.
-- **`docs/assets/aloud-{easy,session,screen}-{light,dark}.webp`** + `aloud-kasina-dark.webp` -
+- **`docs/assets/aloud-{session,easy,screen}-{light,dark}.webp`** + `aloud-kasina-dark.webp`
+  + `aloud-phone-{session,easy,setup}-{light,dark}.webp` -
   the landing carousel's screenshots. **Generated**, not hand-made: re-run
   `scripts/site-screenshots.sh` (with `scripts/dev/web-dev.sh` up)
   whenever the setup or session UI changes, or the site shows a version of the

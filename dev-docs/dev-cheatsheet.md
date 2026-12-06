@@ -416,35 +416,47 @@ scripts/dev/dev-bundle.sh  # debug .app build + `open` (reads ~/.tauri key, prom
 Everything else iterates in `tauri:dev`; GitHub RCs are only the final "does
 the signed, shipped artifact work" gate.
 
-Landing-page screenshots are generated, not hand-taken. Four slides, shown as a
-carousel by `docs/js/shots.js` in this order: Easy Setup as a first run sees it
-(`aloud-easy-{light,dark}.webp`), an exploration session
-(`aloud-session-{light,dark}.webp`), the full setup form
+Landing-page screenshots are generated, not hand-taken. Five slides, shown as a
+carousel by `docs/js/shots.js` in this order, each in the site's theme: the
+phone apps, three phone shots fanned out in the page's HTML
+(`aloud-phone-{session,easy,setup}-{light,dark}.webp`), then desktop shots of an
+exploration session (`aloud-session-{light,dark}.webp`), Easy Setup as a first
+run sees it (`aloud-easy-{light,dark}.webp`), the full setup form
 (`aloud-screen-{light,dark}.webp`), and a session gazing at the orb with the
 embers at the easter egg's level 4 (`aloud-kasina-dark.webp`, one file: gazing
-turns the app dark). A dot per slide under the picture shows which one is up.
+turns the app dark). The fan's right phone and the desktop session show a
+sliver of the other theme past a glowing line, the other file laid over the
+picture, so a shot's two files must keep identical geometry; the "light or dark mode!" button under
+them flips the site's theme, and so does a click on the theme button drawn top
+right in the desktop setup and session shots. A dot per slide under the picture
+shows which one is up.
 
 ```bash
 scripts/dev/web-dev.sh       # must be up: the shot needs /app/v1
 scripts/site-screenshots.sh  # all of them; --width 1000 by default
-scripts/site-screenshots.sh --only session
+scripts/site-screenshots.sh --only session      # or phone-session, phone-easy, ...
 scripts/site-screenshots.sh --only embers  # the ember slide without gazing, not in the carousel
 ```
 
 It drives headless Chrome over CDP (no npm deps), tells the web UI to dress as
 the desktop shell, and draws the macOS window chrome with ImageMagick. The
+phone shots are dressed as the native shell the way the store screenshots are
+(`scripts/lib/mobile-shell.mjs`), signed in to a faked account, and get a bezel
+and Dynamic Island drawn round them. The
 session shots' transcript (`SAMPLE_TURNS`) is an excerpt from a real session of
 the developer's, used with his approval and cut only, written into the DOM -
 a live exchange needs a mic, an LLM and a person; everything around it is the
 live view. The embers move, so that shot takes several frames and keeps the one
-with the most ember showing (`--keep` leaves them all). Change `--width` and update the `width`/`height` attributes on the
-`<img>` in `docs/index.html` to match what it prints.
+with the most ember showing (`--keep` leaves them all). Change `--width` and
+update the `width`/`height` attributes on the `<img>`s in `docs/index.html` to
+match what it prints, and in `docs/css/style.css` the stage's ratio and the
+peeks' cuts (their lines are in `docs/index.html`).
 
-Store screenshots come from the same machinery (`scripts/lib/app-shots.mjs`),
+Store screenshots come from the same machinery (`scripts/lib/app-shots.mjs`,
+and `mobile-shell.mjs` for the native shell),
 at each console's exact pixel size: App Store iPhone large and medium display
 (medium is the required slot) and iPad 13", Play phone 9:16 and 10" tablet.
-One set per device, in the landing carousel's order with a noting circle
-after it: Easy Setup as a first run sees it (dark), an exploration session
+One set per device: Easy Setup as a first run sees it (dark), an exploration session
 (light), the full setup form (light), gazing at the orb with the embers at
 level 4 (dark), a noting circle (dark), each with its theme in `SHOTS`. They land in the gitignored
 `assets/store/screenshots/<device>/` as `raw-*.png`, plus a captioned copy

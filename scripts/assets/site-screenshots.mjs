@@ -1,26 +1,39 @@
 #!/usr/bin/env node
 /**
  * Re-shoot the app screenshots on the landing page. The site shows them as a
- * carousel (docs/js/shots.js), in SHOTS order:
- *   easy     aloud-easy-{light,dark}.webp     Easy Setup, as a first run sees it
- *   session  aloud-session-{light,dark}.webp  an exploration session
- *   setup    aloud-screen-{light,dark}.webp   the full form ("Make your own")
- *   kasina   aloud-kasina-dark.webp           a session gazing at the orb, embers
- *                                             at the easter egg's level (dark
- *                                             only: gazing turns the theme dark)
+ * carousel (docs/js/shots.js), each in the site's own theme, in SHOTS order:
+ *   phone-session  aloud-phone-session-{light,dark}.webp  } slide 1: the phone
+ *   phone-easy     aloud-phone-easy-{light,dark}.webp     } apps, three phones
+ *   phone-setup    aloud-phone-setup-{light,dark}.webp    } fanned out in HTML
+ *   session        aloud-session-{light,dark}.webp  an exploration session
+ *   easy           aloud-easy-{light,dark}.webp     Easy Setup, as a first run
+ *                                                   sees it
+ *   setup          aloud-screen-{light,dark}.webp   the full form ("Make your
+ *                                                   own")
+ *   kasina         aloud-kasina-dark.webp           a session gazing at the orb,
+ *                                                   embers at the easter egg's
+ *                                                   level (dark only: gazing
+ *                                                   turns the theme dark)
  * and one more, taken only when named with --only, the alternative to the
  * last: the same session not gazing, the orb in the top bar.
- *   embers   aloud-embers-{light,dark}.webp
+ *   embers         aloud-embers-{light,dark}.webp
+ *
+ * Two shots carry a sliver of the other theme over them on the page (the fan's
+ * right phone and the desktop session), so a shot's light and dark files must
+ * keep identical geometry: same canvas, same frame.
  *
  * Drives headless Chrome over CDP, so every release gets the same framing at
  * an exact pixel width in both themes, with no npm dependencies (Node 22's
  * WebSocket + the Chrome you already have + ImageMagick).
  *
- * The window chrome is drawn here rather than captured: the shot is of the web
- * UI, told to dress as the desktop shell (data-shell/data-titlebar, which is
+ * The frames are drawn here rather than captured. A desktop shot is the web
+ * UI told to dress as the desktop shell (data-shell/data-titlebar, which is
  * what insets the brand clear of the traffic lights), then rounded, dotted and
- * shadowed by ImageMagick. So the picture matches the desktop app without
- * needing a built desktop app.
+ * shadowed by ImageMagick, so the picture matches the desktop app without
+ * needing a built desktop app. A phone shot is the web UI dressed as the
+ * native shell (lib/mobile-shell.mjs, as the store screenshots are) on the
+ * iPhone medium display, signed in to a faked account, then given rounded
+ * screen corners, a bezel and the Dynamic Island; the page adds its shadow.
  *
  * Usage:
  *   scripts/dev/web-dev.sh            # UI :4649 + Hono :8787 (needed: the
@@ -30,9 +43,10 @@
  *   scripts/site-screenshots.sh --only embers --keep   # the alternative, and
  *                                                      # every frame it took
  *
- * Flags: --width (output image width in CSS px, shadow margin included),
+ * Flags: --width (desktop image width in CSS px, shadow margin included),
  *        --height, --url, --out <dir>,
- *        --only <easy|session|setup|kasina|embers>,
+ *        --only <phone-session|phone-easy|phone-setup|session|easy|setup|
+ *                kasina|embers>,
  *        --keep (leave the intermediate PNGs).
  *
  * Embers are moving particles, so a shot with them up takes several frames
@@ -51,22 +65,23 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
     bestEmberFrame,
-    bootApp,
     capture,
     clearTransients,
     emberEgg,
-    emberSeed,
     EMBERS_EGG,
     EMBERS_TOP,
     enterSession,
     gaze,
+    interceptRequests,
     launchChrome,
+    loadApp,
     preflight,
     quietOrb,
     SAMPLE_TURNS,
     sleep,
     waitFor,
 } from '../lib/app-shots.mjs';
+import { DEVICES, dressAsMobile, emulateDevice, IPHONE_BAR_HEIGHT } from '../lib/mobile-shell.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -76,8 +91,8 @@ const flag = (name, fallback) => {
     return i === -1 ? fallback : args[i + 1];
 };
 
-/** Total image width, shadow margin included - this is the number you see in
- *  the file's dimensions, and the one worth tuning. */
+/** Total desktop image width, shadow margin included - this is the number you
+ *  see in the file's dimensions, and the one worth tuning. */
 const WIDTH = Number(flag('width', 1000));
 const HEIGHT = Number(flag('height', 862));
 const URL_BASE = flag('url', 'http://localhost:4649/');
@@ -95,31 +110,71 @@ const RADIUS = 11;
 const WIN_W = WIDTH - MARGIN * 2;
 const WIN_H = HEIGHT - MARGIN * 2;
 
+/** The phone the phone shots are taken on, the store's required iPhone slot,
+ *  in the store build's app mode (?mode=web, a dev-build override in
+ *  app-mode.ts): hosted model, no Ollama. */
+const PHONE = DEVICES['iphone-medium'];
+const PHONE_URL = (() => {
+    const url = new URL(URL_BASE);
+    url.searchParams.set('mode', 'web');
+    return url.href;
+})();
+/** The phone's frame, in CSS px: the screen's corner radius, the bezel round
+ *  it, and the hairline lighter rim on the bezel's outer edge that keeps the
+ *  phone's edge visible on the site's dark ground. */
+const SCREEN_RADIUS = 55;
+const BEZEL = 10;
+const RIM = 1;
+const BEZEL_COLOR = '#0c0b0b';
+const RIM_COLOR = '#6a625b';
+/** The Dynamic Island, in CSS px, centred in the gap the 'iphone' status bar
+ *  leaves for it, on the bar's midline. */
+const ISLAND_W = 120;
+const ISLAND_H = 35;
+
 const THEMES = ['light', 'dark'];
 
-/** The narrator voice for the session shot: any voice that isn't hosted (see
- *  bootApp). Never heard - Chrome runs muted - but its name is in the picture,
- *  bottom right of the session view. */
+/** The narrator voice for a desktop session shot: any voice that isn't hosted
+ *  (see shoot). Never heard - Chrome runs muted - but its name is in the
+ *  picture, bottom right of the session view. */
 const LOCAL_VOICE = 'browser:Ava (Premium)';
 
 /** What gets shot, in carousel order. Each entry writes `file(theme)` in each
- *  of `themes` (default both). `firstRun` boots a profile that has never
- *  started a session, which opens on Easy Setup; any other boots a returning
- *  one, which opens on the form. `session` begins one and stages `turns`
- *  (SAMPLE_TURNS unless given), at ember level `embers` if given, gazing if
- *  `kasina`. `extra` shots are taken only when named by --only.
+ *  of `themes` (default both). `phone` shoots it on PHONE rather than as the
+ *  desktop window. `firstRun` boots a profile that has never started a
+ *  session, which opens on Easy Setup; any other boots a returning one, which
+ *  opens on the form. `session` begins one and stages `turns` (SAMPLE_TURNS
+ *  unless given), at ember level `embers` if given, gazing if `kasina`.
+ *  `extra` shots are taken only when named by --only.
  *
- *  The setup form keeps its historic aloud-screen-* name. */
+ *  The desktop setup form keeps its historic aloud-screen-* name. */
 const SHOTS = [
     {
-        id: 'easy',
-        file: (theme) => `aloud-easy-${theme}.webp`,
+        id: 'phone-session',
+        file: (theme) => `aloud-phone-session-${theme}.webp`,
+        phone: true,
+        session: {},
+    },
+    {
+        id: 'phone-easy',
+        file: (theme) => `aloud-phone-easy-${theme}.webp`,
+        phone: true,
         firstRun: true,
+    },
+    {
+        id: 'phone-setup',
+        file: (theme) => `aloud-phone-setup-${theme}.webp`,
+        phone: true,
     },
     {
         id: 'session',
         file: (theme) => `aloud-session-${theme}.webp`,
         session: {},
+    },
+    {
+        id: 'easy',
+        file: (theme) => `aloud-easy-${theme}.webp`,
+        firstRun: true,
     },
     {
         id: 'setup',
@@ -145,23 +200,31 @@ const SHOTS = [
     },
 ];
 
-/** Post-process one raw capture into the framed webp the site loads. */
+/** ImageMagick, through the shell for its parenthesised sub-images. */
+function magick(parts) {
+    const r = spawnSync('/bin/sh', ['-c', ['magick', ...parts].join(' ')], { stdio: 'inherit' });
+    if (r.status !== 0) throw new Error('ImageMagick failed');
+}
+
+/** Round an image's corners: a white roundrectangle composited into its alpha
+ *  channel. Spliced into a magick command after the image. */
+const roundCorners = (w, h, r) => [
+    '-alpha set',
+    `\\( +clone -alpha transparent -background none -fill white -draw 'roundrectangle 0,0 ${w - 1},${h - 1} ${r},${r}' \\)`,
+    '-compose DstIn -composite',
+    '-compose over',
+];
+
+/** Post-process one raw desktop capture into the framed webp the site loads. */
 function frame(pngPath, outPath) {
     const s = DPR;
-    const w = WIN_W * s;
-    const h = WIN_H * s;
     const dot = (cx, color) =>
         `-fill '${color}' -draw 'circle ${cx * s},${22 * s} ${cx * s},${(22 - 6) * s}'`;
-    // Round the corners (a white roundrectangle composited into the alpha
-    // channel), draw the traffic lights, then grow the canvas and lay a soft
-    // shadow under it.
-    const cmd = [
-        'magick',
+    // Round the corners, draw the traffic lights, then grow the canvas and lay
+    // a soft shadow under it.
+    magick([
         `'${pngPath}'`,
-        '-alpha set',
-        `\\( +clone -alpha transparent -background none -fill white -draw 'roundrectangle 0,0 ${w - 1},${h - 1} ${RADIUS * s},${RADIUS * s}' \\)`,
-        '-compose DstIn -composite',
-        '-compose over',
+        ...roundCorners(WIN_W * s, WIN_H * s, RADIUS * s),
         dot(20, '#ff5f57'),
         dot(40, '#febc2e'),
         dot(60, '#28c840'),
@@ -170,47 +233,39 @@ function frame(pngPath, outPath) {
         `-gravity center -background none -extent ${WIDTH * s}x${HEIGHT * s}`,
         '-define webp:lossless=false -quality 88',
         `'${outPath}'`,
-    ].join(' ');
-    const r = spawnSync('/bin/sh', ['-c', cmd], { stdio: 'inherit' });
-    if (r.status !== 0) throw new Error('ImageMagick failed');
+    ]);
 }
 
-/** Load the app with a known theme, as a first run or a returning one. */
-async function loadApp(cdp, theme, shot) {
-    // A fresh profile is a first run: nothing stored but the theme, so Easy
-    // Setup opens with its welcome line, the first card picked and the voice
-    // a visitor's first screen shows.
-    if (shot.firstRun) {
-        await bootApp(cdp, URL_BASE, { themeMode: theme });
-        return;
-    }
-    const settings = {
-        // A 20 minute timer, so the clock in the input row reads as a timer
-        // rather than a two-second elapsed count. Partial settings are merged
-        // over the defaults on load.
-        sessionClockMode: 'timer',
-        sessionTimerMin: 20,
-        showSessionClock: true,
-    };
-    // Begin gates behind sign-in when ANY leg of the session is hosted (LLM,
-    // STT or narrator voice), and no turn is ever sent. The provider stays on
-    // the local 'ollama' default, but with aloud cloud reachable the setup
-    // page fills a blank voice with a hosted one - so a session shot pins a
-    // local voice. The setup shot keeps the hosted pick, which is what a
-    // visitor's first screen shows.
-    if (shot.session) settings.defaultVoice = LOCAL_VOICE;
-    const storage = {
-        themeMode: theme,
-        // Mark a session started and the tour done, or setup opens on the
-        // preset cards; and Easy Setup's button already seen, or it throbs
-        // the first time the form shows.
-        'aloud:aloud-index-guide-done': '1',
-        'aloud:aloud-client-id': '1',
-        'aloud:aloud-easy-setup-seen': '1',
-        'aloud:app:settings': JSON.stringify(settings),
-        ...(shot.session?.embers !== undefined && emberSeed(shot.session.embers)),
-    };
-    await bootApp(cdp, URL_BASE, storage);
+/** The phone image's size in px: the screen and the bezel round it. */
+const PHONE_OUT = PHONE.css.map((n) => (n + BEZEL * 2) * DPR);
+
+/** Post-process one raw phone capture into the framed webp the site loads:
+ *  the bezel's outline filled with the rim colour and, inset by the rim, the
+ *  bezel's; the screen, its corners rounded and the island drawn on, laid
+ *  into it. Transparent round the outside, no shadow. */
+function framePhone(pngPath, outPath) {
+    const s = DPR;
+    const [w, h] = PHONE.css.map((n) => n * s);
+    const [W, H] = PHONE_OUT;
+    const b = BEZEL * s;
+    const rim = RIM * s;
+    const r = SCREEN_RADIUS * s;
+    const R = r + b;
+    const ix = (w - ISLAND_W * s) / 2;
+    const iy = (IPHONE_BAR_HEIGHT / 2) * s - (ISLAND_H * s) / 2;
+    const ir = (ISLAND_H * s) / 2;
+    magick([
+        `-size ${W}x${H} xc:none`,
+        `-fill '${RIM_COLOR}' -draw 'roundrectangle 0,0 ${W - 1},${H - 1} ${R},${R}'`,
+        `-fill '${BEZEL_COLOR}' -draw 'roundrectangle ${rim},${rim} ${W - 1 - rim},${H - 1 - rim} ${R - rim},${R - rim}'`,
+        `\\( '${pngPath}'`,
+        ...roundCorners(w, h, r),
+        `-fill black -draw 'roundrectangle ${ix},${iy} ${ix + ISLAND_W * s - 1},${iy + ISLAND_H * s - 1} ${ir},${ir}'`,
+        '\\)',
+        `-geometry +${b}+${b} -composite`,
+        '-define webp:lossless=false -quality 88',
+        `'${outPath}'`,
+    ]);
 }
 
 /** Wear the desktop shell's clothes: this is what pads the brand clear of the
@@ -226,58 +281,82 @@ async function dressAsDesktop(cdp, theme) {
     })()`);
 }
 
+/** Size the page as the desktop window, undoing a phone shot's touch screen. */
+async function emulateDesktop(cdp) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: WIN_W,
+        height: WIN_H,
+        deviceScaleFactor: DPR,
+        mobile: false,
+    });
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+}
+
+/** Stage one shot in one theme and take it, as a PNG. */
+async function shoot(cdp, shot, theme, keepPrefix) {
+    const { phone, session } = shot;
+    if (phone) await emulateDevice(cdp, PHONE, { dpr: DPR });
+    else await emulateDesktop(cdp);
+    // Begin gates behind sign-in when ANY leg of the session is hosted (LLM,
+    // STT or narrator voice). A phone profile is all hosted (the mobile app
+    // has no local model), so it signs in to the faked account. A desktop one
+    // stays signed out on the local 'ollama' default, but with aloud cloud
+    // reachable the setup page fills a blank voice with a hosted one - so a
+    // desktop session shot pins a local voice. The setup shots keep the hosted
+    // pick, which is what a visitor's first screen shows.
+    await loadApp(cdp, phone ? PHONE_URL : URL_BASE, {
+        theme,
+        firstRun: shot.firstRun,
+        signedIn: phone,
+        settings: session && !phone ? { defaultVoice: LOCAL_VOICE } : {},
+        embers: session?.embers,
+    });
+    // The setup view is the landing view either way, and Begin lives on it.
+    await waitFor(cdp, '#begin-btn');
+    if (phone) {
+        await dressAsMobile(cdp, PHONE, theme);
+        if (session) await enterSession(cdp, session.turns);
+    } else {
+        if (session) await enterSession(cdp, session.turns);
+        await dressAsDesktop(cdp, theme);
+    }
+    if (session?.embers > EMBERS_TOP) await emberEgg(cdp);
+    if (session?.kasina) await gaze(cdp);
+    // Let the orb's entrance animation and the theme transition finish before
+    // the shutter.
+    await sleep(1200);
+    await clearTransients(cdp, { session: !!session });
+    await quietOrb(cdp);
+    if (phone) await cdp.eval(`document.activeElement?.blur(); window.scrollTo(0, 0)`);
+    return session?.embers !== undefined ? bestEmberFrame(cdp, { keep: keepPrefix }) : capture(cdp);
+}
+
 async function main() {
     if (ONLY && !SHOTS.some((shot) => shot.id === ONLY)) {
         throw new Error(`--only: one of ${SHOTS.map((shot) => shot.id).join(', ')}`);
     }
     await preflight(URL_BASE);
 
-    const { cdp, profile, close } = await launchChrome({ width: WIN_W, height: WIN_H });
+    const { cdp, profile, close } = await launchChrome({
+        width: Math.max(WIN_W, PHONE.css[0]),
+        height: Math.max(WIN_H, PHONE.css[1]),
+    });
     try {
-        await cdp.send('Emulation.setDeviceMetricsOverride', {
-            width: WIN_W,
-            height: WIN_H,
-            deviceScaleFactor: DPR,
-            mobile: false,
-        });
         await mkdir(OUT_DIR, { recursive: true });
-        // Hold the session's own Ollama generation unanswered: a warm local
-        // model returns the opener within the waits and lands as an extra
-        // bubble under the staged transcript. The model list still passes.
-        cdp.on('Fetch.requestPaused', ({ requestId, request }) => {
-            if (/\/ollama\/api\/(chat|generate)(\/|$|\?)/.test(new URL(request.url).pathname)) return;
-            void cdp.send('Fetch.continueRequest', { requestId });
-        });
-        await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*/ollama/api/*' }] });
+        await interceptRequests(cdp);
 
-        for (const theme of THEMES) {
-            for (const shot of SHOTS) {
-                if (ONLY ? ONLY !== shot.id : shot.extra) continue;
-                if (shot.themes && !shot.themes.includes(theme)) continue;
-                await loadApp(cdp, theme, shot);
-                // The setup view is the landing view either way, and Begin
-                // lives on it.
-                await waitFor(cdp, '#begin-btn');
-                if (shot.session) await enterSession(cdp, shot.session.turns);
-                await dressAsDesktop(cdp, theme);
-                if (shot.session?.embers > EMBERS_TOP) await emberEgg(cdp);
-                if (shot.session?.kasina) await gaze(cdp);
-                // Let the orb's entrance animation and the theme transition
-                // finish before the shutter.
-                await sleep(1200);
-                await clearTransients(cdp, { session: !!shot.session });
-                await quietOrb(cdp);
-
+        for (const shot of SHOTS) {
+            if (ONLY ? ONLY !== shot.id : shot.extra) continue;
+            for (const theme of shot.themes ?? THEMES) {
                 const name = `${shot.id}-${theme}`;
-                const png =
-                    shot.session?.embers !== undefined
-                        ? await bestEmberFrame(cdp, { keep: KEEP && join(profile, name) })
-                        : await capture(cdp);
+                const png = await shoot(cdp, shot, theme, KEEP && join(profile, name));
                 const raw = join(profile, `${name}.png`);
                 await writeFile(raw, png);
                 const out = join(OUT_DIR, shot.file(theme));
-                frame(raw, out);
-                console.log(`${out}  ${WIDTH * DPR}x${HEIGHT * DPR}`);
+                if (shot.phone) framePhone(raw, out);
+                else frame(raw, out);
+                const [w, h] = shot.phone ? PHONE_OUT : [WIDTH * DPR, HEIGHT * DPR];
+                console.log(`${out}  ${w}x${h}`);
                 if (KEEP) console.log(`  raw: ${raw}`);
             }
         }
@@ -286,7 +365,9 @@ async function main() {
     }
 
     console.log(
-        `\nRemember: docs/index.html hardcodes the img width/height (${WIDTH * DPR}x${HEIGHT * DPR}).`
+        `\nRemember: docs/index.html hardcodes the img width/height ` +
+            `(desktop ${WIDTH * DPR}x${HEIGHT * DPR}, phones ${PHONE_OUT.join('x')}), ` +
+            `and docs/css/style.css the stage's and the fan's aspect ratios and the peeks' cuts (with the lines in index.html).`
     );
 }
 
