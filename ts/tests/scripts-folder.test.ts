@@ -90,7 +90,7 @@ describe('scripts/lib/entry.sh', () => {
     };
 
     it('prints the header and never runs the tool on --help, wherever it is', () => {
-        const res = entry('prompts/stamp-prompts.sh', '--read', 'x', '--help');
+        const res = entry('prompts/stamp-prompts.sh', '--verified', 'x', '--help');
         expect(res.status).toBe(0);
         expect(res.lines[0]).toMatch(/^Restamp ts\/prompt-ledger\.json/);
         expect(res.lines).not.toContain('prompts:stamp');
