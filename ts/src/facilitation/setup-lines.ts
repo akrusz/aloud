@@ -97,7 +97,7 @@ export const SETUP_LINES = {
     // A tile on the preset cards' face picked by voice (setup-command-cards.ts):
     // `card-` and the preset's id (setup-presets.ts), or 'yours' / 'own'.
     'card-freeform': { en: 'Okay, freeform exploration.', zh: '好的，自由探索。' },
-    'card-unwind': { en: "Okay, let's unwind.", zh: '好的，放松下来。' },
+    'card-unwind': { en: 'Okay, unwind.', zh: '好的，放松下来。' },
     'card-pleasant': { en: 'Okay, playful and pleasant.', zh: '好的，玩心与愉悦。' },
     'card-kindness': { en: 'Okay, kindness.', zh: '好的，慈心。' },
     'card-on-my-mind': { en: 'Okay, something on your mind.', zh: '好的，心里有件事。' },

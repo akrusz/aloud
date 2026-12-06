@@ -565,10 +565,10 @@
                     "text": "Okay, playful and pleasant."
                 },
                 "card-unwind": {
-                    "file": "ethan/en/card-unwind.4a1cdab8.mp3",
+                    "file": "ethan/en/card-unwind.e690060c.mp3",
                     "gainDb": 3,
                     "levelled": true,
-                    "text": "Okay, let's unwind."
+                    "text": "Okay, unwind."
                 },
                 "card-yours": {
                     "file": "ethan/en/card-yours.e4cd41ab.mp3",
@@ -1004,10 +1004,10 @@
                     "text": "Okay, playful and pleasant."
                 },
                 "card-unwind": {
-                    "file": "harper/en/card-unwind.5710d264.mp3",
+                    "file": "harper/en/card-unwind.8aa99399.mp3",
                     "gainDb": -4.5,
                     "levelled": true,
-                    "text": "Okay, let's unwind."
+                    "text": "Okay, unwind."
                 },
                 "card-yours": {
                     "file": "harper/en/card-yours.9571a799.mp3",

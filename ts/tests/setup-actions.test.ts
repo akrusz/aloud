@@ -265,7 +265,7 @@ describe('a request, start to finish', () => {
         const onCards = (text: string): string[] =>
             setupOutcomeLines(applySetupActions(f, parseSetupCard(text, 'cards') ?? []), 'en').map((line) => line.text);
         expect(onCards('Kindness for twenty minutes.')).toEqual(['Okay, kindness.', 'Timer set for twenty minutes.']);
-        expect(onCards("Let's unwind.")).toEqual(["Okay, let's unwind."]);
+        expect(onCards("Let's unwind.")).toEqual(['Okay, unwind.']);
         expect(onCards('Yours.')).toEqual(["That can't change right now."]);
     });
 
