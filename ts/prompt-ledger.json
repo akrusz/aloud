@@ -6,7 +6,7 @@
       "hash": "54aa1559e09cf2da",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
+      "status": "verified"
     },
     "prompts/HOLD_SIGNAL_FRAGMENT": {
       "hash": "2af68e9b3b35efa1",
@@ -18,19 +18,19 @@
       "hash": "56ae5278a4226971",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
+      "status": "verified"
     },
     "prompts/STEPPING_OUT_FRAGMENT": {
       "hash": "43790291f43052a2",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
+      "status": "verified"
     },
     "prompts/WAIT_SIGNAL_FRAGMENT": {
       "hash": "f214fc994ef276ef",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
+      "status": "verified"
     },
     "prompts/DIMENSIONS_PREAMBLE": {
       "hash": "131cf805bce88994",
@@ -42,19 +42,19 @@
       "hash": "af2abe8507757824",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
+      "status": "verified"
     },
     "prompts/STEPPING_OUT_LATE_NOTE": {
       "hash": "02a46938554d0e92",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
+      "status": "verified"
     },
     "prompts/BASE_SYSTEM_PROMPT": {
       "hash": "60866ff1ea9712af",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
+      "status": "verified"
     },
     "prompts/appControlsFragment/voice": {
       "hash": "e76177c0cb1654aa",
@@ -78,13 +78,13 @@
       "hash": "98abcd2954ac782b",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "read"
+      "status": "verified"
     },
     "prompts/COMMAND_ANSWER_AGAIN": {
       "hash": "b24803f61ab17a7a",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "read"
+      "status": "verified"
     },
     "prompts/waitBiasFragment/active": {
       "hash": "4dcfa02cc848568f",
@@ -228,7 +228,7 @@
       "hash": "cfb14fbba5f8f3b5",
       "reach": "session",
       "file": "ts/src/facilitation/novelty-voice.ts",
-      "status": "read"
+      "status": "verified"
     },
     "felt-sense/FELT_SENSE_SYSTEM_PROMPT": {
       "hash": "99ee4a77c5c78a4f",
@@ -246,7 +246,7 @@
       "hash": "67e51dea878eaf44",
       "reach": "session",
       "file": "ts/src/facilitation/felt-sense.ts",
-      "status": "read"
+      "status": "verified"
     },
     "felt-sense/phase/handle": {
       "hash": "54a004ccc5618626",
@@ -300,25 +300,25 @@
       "hash": "330e37cf2c05c15f",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
+      "status": "verified"
     },
     "prompts/FIRST_SESSION_INTRO/zh-CN": {
       "hash": "69454d0692540854",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "read"
+      "status": "verified"
     },
     "prompts/buildOpenerPrompt": {
       "hash": "6659917ddeea9ee7",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "read"
+      "status": "verified"
     },
     "felt-sense/opener": {
       "hash": "7c947ca30c1364c6",
       "reach": "session",
       "file": "ts/src/facilitation/felt-sense.ts",
-      "status": "read"
+      "status": "verified"
     },
     "smart-checkin/buildSmartCheckinEvent": {
       "hash": "22f508e4c66e0d6f",
@@ -336,31 +336,31 @@
       "hash": "92a474eae3410256",
       "reach": "session",
       "file": "ts/src/facilitation/session-timer.ts",
-      "status": "read"
+      "status": "verified"
     },
     "session-timer/completion": {
       "hash": "41ee1c30d8305750",
       "reach": "session",
       "file": "ts/src/facilitation/session-timer.ts",
-      "status": "read"
+      "status": "verified"
     },
     "closing-word/buildClosingWordEvent": {
       "hash": "0cc90d9ebd43a191",
       "reach": "session",
       "file": "ts/src/facilitation/closing-word.ts",
-      "status": "read"
+      "status": "verified"
     },
     "summary/SUMMARY_SYSTEM_PROMPT": {
       "hash": "fc007a5d2f104250",
       "reach": "session",
       "file": "ts/src/facilitation/summary.ts",
-      "status": "read"
+      "status": "verified"
     },
     "summary/request": {
       "hash": "0c1d6ccbab096471",
       "reach": "session",
       "file": "ts/src/facilitation/summary.ts",
-      "status": "read"
+      "status": "verified"
     },
     "resume/buildResumeContext": {
       "hash": "d406fb3ec0c5edb1",
