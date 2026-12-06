@@ -195,10 +195,10 @@
                     "text": "说“开始”就可以开始，也可以说出氛围、焦点或时长来定制这次冥想。"
                 },
                 "help-cards": {
-                    "file": "dahai/zh/help-cards.fb8834cd.mp3",
+                    "file": "dahai/zh/help-cards.c3f327c8.mp3",
                     "gainDb": 3,
                     "levelled": true,
-                    "text": "说“开始”就可以开始，也可以说出一个选项的名字。"
+                    "text": "说“开始”就可以开始，也可以说出一个选项的名字或时长。"
                 },
                 "intention-ask": {
                     "file": "dahai/zh/intention-ask.fc47c593.mp3",
@@ -689,10 +689,10 @@
                     "text": "Say begin to start, or customize the session by naming a vibe, a focus, or a length of time."
                 },
                 "help-cards": {
-                    "file": "ethan/en/help-cards.3a17918c.mp3",
+                    "file": "ethan/en/help-cards.882c5333.mp3",
                     "gainDb": 3,
                     "levelled": true,
-                    "text": "Say begin to start, or name an option."
+                    "text": "Say begin to start, or name an option or length of time."
                 },
                 "intention-ask": {
                     "file": "ethan/en/intention-ask.8610574c.mp3",
@@ -1134,10 +1134,12 @@
                     "text": "Say begin to start, or customize the session by naming a vibe, a focus, or a length of time."
                 },
                 "help-cards": {
-                    "file": "harper/en/help-cards.d5142c95.mp3",
+                    "file": "harper/en/help-cards.2c5d3ad2.mp3",
                     "gainDb": -4.5,
                     "levelled": true,
-                    "text": "Say begin to start, or name an option."
+                    "suspect": true,
+                    "suspectReason": "4 bursts for 2 phrases (gaps 0.72s, 0.67s, 0.71s): probable repeat",
+                    "text": "Say begin to start, or name an option or length of time."
                 },
                 "intention-ask": {
                     "file": "harper/en/intention-ask.65e7e193.mp3",
@@ -1603,10 +1605,10 @@
                     "text": "说“开始”就可以开始，也可以说出氛围、焦点或时长来定制这次冥想。"
                 },
                 "help-cards": {
-                    "file": "xiaoyue/zh/help-cards.e9945f61.mp3",
+                    "file": "xiaoyue/zh/help-cards.162edb68.mp3",
                     "gainDb": -1.5,
                     "levelled": true,
-                    "text": "说“开始”就可以开始，也可以说出一个选项的名字。"
+                    "text": "说“开始”就可以开始，也可以说出一个选项的名字或时长。"
                 },
                 "intention-ask": {
                     "file": "xiaoyue/zh/intention-ask.17d10215.mp3",

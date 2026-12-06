@@ -90,9 +90,9 @@ describe('setupOutcomeLines', () => {
         }
     });
 
-    it('answers help on the cards with naming an option, not a vibe or a focus', () => {
+    it('answers help on the cards with naming an option or a length, not a vibe or a focus', () => {
         expect(setupOutcomeLines([{ kind: 'help', cards: true }], 'en')).toEqual([
-            { id: 'help-cards', text: 'Say begin to start, or name an option.' },
+            { id: 'help-cards', text: 'Say begin to start, or name an option or length of time.' },
         ]);
         expect(setupOutcomeLines([{ kind: 'help' }], 'en')[0]!.id).toBe('help');
     });

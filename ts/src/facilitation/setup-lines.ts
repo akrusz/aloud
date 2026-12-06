@@ -117,7 +117,10 @@ export const SETUP_LINES = {
         zh: '说“开始”就可以开始，也可以说出氛围、焦点或时长来定制这次冥想。',
     },
     // Help asked for while the preset cards show.
-    'help-cards': { en: 'Say begin to start, or name an option.', zh: '说“开始”就可以开始，也可以说出一个选项的名字。' },
+    'help-cards': {
+        en: 'Say begin to start, or name an option or length of time.',
+        zh: '说“开始”就可以开始，也可以说出一个选项的名字或时长。',
+    },
     'belongs-exploration': { en: "That's part of exploration.", zh: '这是探索模式的设置。' },
     'belongs-felt-sense': { en: "That's part of felt sense.", zh: '这是体会模式的设置。' },
     'not-in-mode': { en: "This mode doesn't use that.", zh: '这个模式没有这一项。' },
