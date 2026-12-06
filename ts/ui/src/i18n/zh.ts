@@ -909,7 +909,7 @@ export const ZH: Record<string, string> = {
     "Kindness": "慈心",
     "Warmth, love, and goodwill toward yourself and others.": "对自己和他人的温暖、爱与善意。",
     "Something on my mind": "心里有件事",
-    "Take one thing and listen to your own body’s wisdom.": "拿出一件事，听听你自己身体的智慧。",
+    "Focus on it and listen to your own body’s wisdom.": "专注于这件事，听听你自己身体的智慧。",
     "Parts work": "内在部分工作",
     "Meet the different perspectives inside you with compassion.": "带着慈悲，认识你内在的不同视角。",
     "Yours": "我的设置",
