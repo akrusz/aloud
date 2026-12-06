@@ -19,7 +19,7 @@ no install needed: open [aloud.rest/app](https://aloud.rest/app) and start. the 
 
 ## what it does
 
-aloud has three modes: exploration, felt sense, and noting.
+aloud comes with six easy presets so you can start right away. or you can make your own session using the three modes: exploration, felt sense, and noting.
 
 **exploration**: this is a dyadic meditation format where the meditator speaks about what they are experiencing in the moment and the facilitator asks brief questions to help the meditator explore. 
 

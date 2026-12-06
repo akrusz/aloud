@@ -168,6 +168,16 @@ check each of these still reflects reality:
   joins an STT pick (`ModeSpec.sparseSpeech`), which sets its mobile default
   recognizer and so whether it needs an account (`docs/mobile-beta/`, the store
   review notes).
+- **Added/removed/renamed a preset card** (`SETUP_PRESETS` in
+  `src/facilitation/setup-presets.ts`) → its name and line in `zh.ts`, its
+  spoken words in both languages and its `card-<id>` answer in
+  `setup-lines.ts`, with clips (`tests/setup-card-voice.test.ts` checks the
+  words and the answer), and the copy that counts or names the presets: the
+  store description and review notes ("six"), the store screenshot caption
+  (`SHOTS` in `scripts/assets/store-screenshots.mjs`), the landing carousel's
+  alt text (`docs/js/shots.js` and `docs/index.html`), and the site FAQ's
+  "Parts work". A noting preset needs no account, which `docs/mobile-beta/`
+  and the review notes say only of the form's Noting today.
 - **Added/removed a hosted STT or TTS provider** → `.env.example` + the
   `ts-server.md` env table and audition table, `pricing/providers.ttsRateFor`
   and the estimate labels, and the **privacy policy's "Who runs each aloud
@@ -175,8 +185,8 @@ check each of these still reflects reality:
   ones). A hosted STT model reaches the picker only through `HOSTED_STT` in
   `ui/src/adapters/stt-picker.ts` (its label, the languages it is offered in,
   a seed rate, or for a routed choice such as Hybrid the models it routes
-  between and their `shortShare`; `listed` for one shown only in developer
-  mode, `succeededBy` for one retired into another).
+  between and their `shortShare`; `succeededBy` for one retired into
+  another).
 - **Added/removed/renamed a hosted voice** (`voice-catalog.ts`) → the privacy
   policy's model table names every hosted voice under its provider, so any
   voice in or out means an edit there. A `house` voice says its name in the

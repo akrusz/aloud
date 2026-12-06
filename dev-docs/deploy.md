@@ -65,9 +65,10 @@ leaves what shipped in place; rolling back is a separate decision.
   `ts/smoke/smoke.mjs` against the live `/app/` as a signed-out first visit:
   boot with no console errors and no failed requests of the app's own; the
   config, model and voice catalogs from `https://aloud-cloud.fly.dev` (the
-  suite's own default, so a wrong `ALOUD_CLOUD_URL` bake shows); "Try right
-  now" asking for sign-in; Settings; and a session on a placeholder own key
-  reaching Listening, its one model request answered inside the browser. It
+  suite's own default, so a wrong `ALOUD_CLOUD_URL` bake shows); the preset
+  cards, and Begin on them asking for sign-in; Settings; and a session on a
+  placeholder own key reaching Listening, its one model request answered
+  inside the browser. It
   never signs in and calls no provider, so a real turn is not covered. The
   suite comes from the app's ref; a release older than the suite skips it.
 

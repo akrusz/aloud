@@ -120,6 +120,8 @@ Box-shadow halos: orange inner (`var(--accent-glow)` ≈ `#f5a52f`) + pink outer
 
 The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, a soft highlight there, and a grey rim shade on the stops where the everyday orb turns pink and magenta. All three layers hold still and the hue rotation carries the color.
 
+There is one orb on screen at a time: the top bar's, the session's breathing one, or, while the setup screen shows its preset cards, the picked card's mark. When its home changes it flies there (`orb-flight.ts`). While the app speaks (`orb-voice.ts` sets `html[data-app-speaking]`), thin pink rings leave that orb one after another, quieter than the three-ripple hello that goes with the signature sound (`orb-pulse.ts`); under reduced motion, one still ring. Rings, not a glow: a glow pulled the eye (Alex's pick).
+
 ## Zine treatment (2026-08-03, `zine-restyle` branch)
 
 The wordmark is hand-painted pop; the chrome around it leans the same way. Three moves, shared between the landing page (`docs/css/style.css`) and the app (`app-base.css`):
@@ -139,7 +141,7 @@ Landing-page-only flourishes: marker underline on section titles (`.hl` - a thin
 Two visual modes:
 
 1. **Spotlighted step** (highlights a UI element): `.tour-spotlight` is positioned over the target, with a `9999px` outer box-shadow at 55% black to dim everything else. Glow ring around the spotlight uses `var(--accent-glow)` (orange).
-2. **Welcome / done card** (centered, no spotlight): `.tour-overlay-flat` class added to the overlay via JS (in `showCard()` toggle based on `className === 'tour-welcome'`). Renders a **flat tinted backdrop**: yellow tint via `color-mix(in srgb, var(--brand-stroke) 30%, transparent)`, plus a thin brightness-shift gradient on top (`rgba(0,0,0,0.18)` in light, `rgba(255,255,255,0.18)` in dark) to actually create dim separation. The welcome card itself has **no glow box-shadow** - just a drop shadow.
+2. **Centered card** (no spotlight: the settings tour's welcome, the setup guide's mic, voice and done cards; all carry the `tour-welcome` class): `.tour-overlay-flat` class added to the overlay via JS (in `showCard()` toggle based on `className === 'tour-welcome'`). Renders a **flat tinted backdrop**: yellow tint via `color-mix(in srgb, var(--brand-stroke) 30%, transparent)`, plus a thin brightness-shift gradient on top (`rgba(0,0,0,0.18)` in light, `rgba(255,255,255,0.18)` in dark) to actually create dim separation. The welcome card itself has **no glow box-shadow** - just a drop shadow.
 
 Don't add a glow halo to `.tour-welcome` - the flat overlay handles separation. Glow rings imply "look here, click this" which the welcome step doesn't offer.
 

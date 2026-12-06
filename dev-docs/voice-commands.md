@@ -287,15 +287,16 @@ there without changing what they mean on the form.
   `views/setup.ts`) the card vocabulary is tried first: after the tour's
   words, an answer the app asked for (an intention said as "kindness" stays
   the intention) and a pick by name, and before `parseSetupCommand`; what it doesn't claim goes on to the grammar
-  and then the judge, so "twenty minutes", "playful", "felt sense", the voice
+  and then the judge, so "twenty minutes", "spacious", "felt sense", the voice
   picker and "begin" work on the cards as on the form. While the form shows,
   only the way back is read here ("easy setup", "back to the presets",
   简易设置, 预设); card names are not commands there, and "parts" is the parts
   focus again. With no cards on the screen nothing is read.
 - **What it claims that the grammar also reads**, on the cards only:
   "exploration" (and 探索) is Freeform exploration, "parts", "inner parts",
-  "parts work" (部分, 内在部分) are Parts work, "loving kindness" is
-  Kindness. "Exploration mode" and 探索模式 stay the mode.
+  "parts work" (部分, 内在部分) are Parts work, "playful" is Playful &
+  pleasant, "loving kindness" is Kindness. "Exploration mode" and 探索模式
+  stay the mode.
 - **Where the words live.** Beside each card: `voice` on every entry of
   `SETUP_PRESETS` (`setup-presets.ts`), English and zh, the card's name first;
   `SETUP_TILE_VOICE` for Yours ("yours", "mine", "my settings", "last

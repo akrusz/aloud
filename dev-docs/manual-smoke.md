@@ -196,7 +196,7 @@ meant to work.
       patched plugin's `biasPhrases`; compiled, never run). If the setup mic
       fails on Android 13+ where sessions don't, `adb logcat -s AloudSTT`
       right after `startListening`.
-- [ ] **The tour, spoken.** A fresh profile, "Show me around". Where the mic
+- [ ] **The tour, spoken.** A fresh profile, "Take the full tour". Where the mic
       is not yet allowed: the first card offers to turn it on and a voice
       reads it; allow it. The voice card: both voices introduce themselves,
       say a name (or "the second one"), the pick confirms itself and becomes
@@ -297,6 +297,23 @@ Intention, check-ins, the mic:
     What can I say?
     Stop listening.
 
+On the preset cards (a fresh profile opens on them; from the form, say "Easy
+setup"):
+
+    Unwind.
+    Let's do kindness.
+    The parts work one.
+    Something on my mind.
+    Playful.                                 → Playful & pleasant, not the vibe
+    Exploration.                             → Freeform exploration
+    Kindness for twenty minutes.             → Kindness, with a 20-minute timer
+    My settings.                             → Yours; with none kept, "That can't change right now."
+    Make my own.                             → the form
+    Easy setup.                              → the cards again
+    Never mind.                              → no card
+    I need to unwind after work.             → no card
+    (on the form) Parts.                     → the parts focus, not the card
+
 Beginning:
 
     Begin.
@@ -331,6 +348,9 @@ Must do nothing (✗):
     试听大海。                               → plays Dahai's sample
     试听小月。
     停止聆听。
+    （预设卡片上）放松下来。                 → Unwind
+    （预设卡片上）自己搭配。                 → the form
+    简易设置。                               → the cards again
     开始。
     ✗ 今天天气不错。
 
