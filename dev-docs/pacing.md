@@ -138,23 +138,35 @@ has been spoken.
 The embers follow the countdown too, going out over its last two minutes:
 [style.md](style.md#embers), `emberEbbShare`.
 
-## First sit
+## The preset cards and a first session
 
-"Try right now" on the first-run welcome card (`tour/index-guide.ts`) starts a
-one-off exploration session built by `firstSitSetup` (`ui/src/first-sit.ts`).
-It bends three of the rules above for that session only, and saves none of it:
+The setup screen has two faces over one form: the preset cards
+(`ui/src/setup-cards.ts`, the table in `src/facilitation/setup-presets.ts`)
+and the full form behind "Make your own". It opens on the face last switched
+to by hand (`SETUP_FACE_KEY`); with none stored, on the cards for someone who
+has never started a session (`isFirstRun` in `tour/index-guide.ts`) and on the
+form for anyone who has (`openingFace`). A History "Continue" holds the form
+for that visit. "Yours" is the last session begun on a setup no card makes
+(`yoursToSave`, kept under `YOURS_KEY`); its tile shows once there is one. The
+tour starts only from "Take the full tour" or the form's offer of it, which
+someone who has started a session never sees.
+
+A first session is the first one begun from the cards in exploration
+(`firstSitFromCards` in `ui/src/first-sit.ts`). It runs on the setup as shown,
+guidance and timer included, and bends two of the rules above for that session
+only:
 
 - The opener explains the format before the invitation
-  (`buildOpenerPrompt`'s `firstSit`).
+  (`buildOpenerPrompt`'s `firstSit`). Felt sense has its own opener, so a first
+  session there is an ordinary one.
 - The default smart wait is `FIRST_SIT_CHECKIN_WAIT_SEC`, not the guidance
   level's (`PromptConfig.checkinWaitSec`; `PromptBuilder.checkinWaitSeconds`
   feeds both the bias fragment and the pacing seed).
-- The clock is seeded with a `FIRST_SIT_TIMER_MIN` timer. `views/session.ts`
-  keeps it out of the saved settings until the meditator picks a mode or
-  length of their own.
 
-The sit queues a one-time "Shape your next session" card for the next visit to
-setup (`markSessionStarted`), which is where the tour gets offered again.
+The cards' rocker, labelled "Timer", means one thing, whether tapped or said: on is a timer of that length with the
+clock showing and no end on it, off is no timer and no clock readout
+(`setReminder` on `SetupCardsHooks`). The form's Session clock keeps every
+option.
 
 ## Noting
 

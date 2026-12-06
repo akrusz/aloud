@@ -254,9 +254,9 @@ async function clearForCloud(setup: SessionSetup, wayOn: WayOn): Promise<boolean
     // with none falls back to lazy dev sign-in.
     await detectCapabilities();
     if (!isInteractiveSignInConfigured()) return true;
-    // A first sit ("Try right now", or a first Begin on the preset cards) comes
-    // from someone who has seen no ☁ option yet, so say why there is this one
-    // step. Anyone else pressed Begin on a choice of their own: name what asked.
+    // A first session (first-sit.ts) comes from someone who has seen no ☁
+    // option yet, so say why there is this one step. Anyone else pressed Begin
+    // on a choice of their own: name what asked.
     const signIn = setup.firstSit
         ? {
               title: t('Sign in first'),

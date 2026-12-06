@@ -37,8 +37,7 @@ describe('the setup screen', () => {
     const begin = fn(setup, 'beginFromSetup', '    ');
 
     it('asks for a session in one place only, beginFromSetup', () => {
-        // Begin, "begin", the welcome card's first session and a resume all
-        // come through it.
+        // Begin, "begin" and a resume all come through it.
         expect(setup.match(/\bonBegin\(/g)).toHaveLength(1);
         expect(begin).toContain('onBegin(');
         expect(setup).toContain("beginBtn.addEventListener('click', beginNow);");

@@ -185,18 +185,13 @@ export interface SessionSetup {
     /** Which cue sound to play; null = the built-in synth chime. */
     notingUserTurnCueSound: NotingSound | null;
     /**
-     * A first sit (first-sit.ts). Set only on the one-off setup "Try right now"
-     * builds, never on the saved one: loadSetup spreads whatever is stored, so
-     * a persisted true would turn every later session into a first sit.
+     * A first session, begun from the preset cards in exploration (first-sit.ts
+     * firstSitFromCards): the opener explains the format and silences are
+     * checked on sooner. Set only on the copy handed to the session, never on
+     * the saved setup: loadSetup spreads whatever is stored, so a persisted
+     * true would turn every later session into a first one.
      */
     firstSit?: boolean;
-    /**
-     * With firstSit: begun from the preset cards (first-sit.ts
-     * firstSitFromCards), where the length was on screen to see and change.
-     * The session keeps the timer as set and queues no follow-up card. One-off
-     * like firstSit, never saved.
-     */
-    firstSitAsChosen?: boolean;
 }
 
 export type NotingReactive = 'none' | 'low' | 'high';

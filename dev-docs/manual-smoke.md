@@ -218,8 +218,8 @@ meant to work.
       listening". Start "Take the full tour": the mic lights again and the
       tour goes straight to the first card. Say "stop listening" on a card and
       go on by tap: every card is still read out, "You're ready" included.
-- [ ] **No hole in a line** (desktop app, mic lit). Wait on the welcome card a
-      few seconds before "Show me around", and on each card let the line end
+- [ ] **No hole in a line** (desktop app, mic lit). Start "Take the full
+      tour", and on each card let the line end
       and wait two seconds before Next, the noting and felt sense cards
       included. Do it once with noting on a different speech recognizer from
       the other modes (its own pick, on the setup screen under the Noting

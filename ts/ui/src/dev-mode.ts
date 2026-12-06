@@ -18,7 +18,6 @@ const JEV_CLASSIFIERS_KEY = 'aloud:jevClassifiers';
 const DEBUG_STT_CLIPS_KEY = 'aloud:debugSttClips';
 const DEBUG_STT_FULL_PASSES_KEY = 'aloud:debugSttFullPasses';
 const DEBUG_SESSION_FILES_KEY = 'aloud:debugSessionFiles';
-const SETUP_CARDS_KEY = 'aloud:setupCards';
 
 /** A '1'-valued localStorage flag. Storage unavailable reads as off, and a
  *  write just doesn't persist. */
@@ -133,23 +132,6 @@ export function isSessionFilesDebug(): boolean {
 
 export function setSessionFilesDebug(on: boolean): void {
     writeFlag(DEBUG_SESSION_FILES_KEY, on);
-}
-
-/** Developer switch: the setup screen opens on the preset cards
- *  (setup-cards.ts, meditation-pal-qavo) and the welcome card stays away.
- *  Read when the setup screen mounts. Only in developer mode, so switching
- *  that off is a way back too. */
-export function isSetupCardsOn(): boolean {
-    return isDevMode() && readFlag(SETUP_CARDS_KEY);
-}
-
-/** The stored switch alone, for the Developer checkbox. */
-export function getSetupCardsSetting(): boolean {
-    return readFlag(SETUP_CARDS_KEY);
-}
-
-export function setSetupCards(on: boolean): void {
-    writeFlag(SETUP_CARDS_KEY, on);
 }
 
 /** Soak-harness switch with no UI (soak/browser/scenarios.ts `pauses-full`

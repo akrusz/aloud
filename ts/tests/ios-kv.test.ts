@@ -137,7 +137,7 @@ describe('areaFor', () => {
     });
 
     it('keeps everything else on the phone, a key added later included', () => {
-        for (const key of ['session:active', 'ageTier', 'storeVerifyNoticeShown', 'aloud-first-sit-follow-up', 'aloud-mic-disclosed', 'something-new']) {
+        for (const key of ['session:active', 'ageTier', 'storeVerifyNoticeShown', 'aloud-setup-face', 'aloud-mic-disclosed', 'something-new']) {
             expect(areaFor(key), key).toBe('device');
         }
     });

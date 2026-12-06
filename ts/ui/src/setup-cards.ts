@@ -1,24 +1,29 @@
 /**
  * The setup screen's simple face (meditation-pal-qavo): the preset cards (core
- * setup-presets.ts), a row of length chips, a voice chip, one line on what
- * Begin does, and Begin. Behind a Developer switch for now (dev-mode.ts
- * isSetupCardsOn).
+ * setup-presets.ts), "Yours", a reminder rocker, a voice chip, one line on what
+ * Begin does, and Begin.
  *
  * A face over the form, not a second form: the view (views/setup.ts) keeps the
- * full form mounted under it, hidden by CSS while this shows, and every change
- * made here goes through SetupForm, the door a click or a request said aloud
- * uses. So the form stays the one copy of the state, and what reads as picked
- * here is always read back off it (paint), whoever made the change.
+ * full form mounted under it, hidden by CSS while this shows, and every setup
+ * change made here goes through SetupForm, the door a click or a request said
+ * aloud uses (the reminder sets the session clock through the view's own
+ * setter, setReminder). So the form stays the one copy of the state, and what
+ * reads as picked here is always read back off it (paint), whoever made the
+ * change.
  */
 
 import {
     GUIDANCE_STOPS,
+    QUALITY_PROMPTS,
     SETUP_PRESETS,
     matchSetupPreset,
+    presetMatches,
     setupPresetChanges,
     type Focus,
     type Quality,
+    type SetupFocus,
     type SetupPreset,
+    type SetupPresetState,
 } from '../../src/facilitation/index.js';
 import type { SessionClockMode } from './app-settings.js';
 import { escapeHtml } from './escape-html.js';
@@ -36,15 +41,106 @@ import { spendTourOffer, tourOfferPending } from './tour/index-guide.js';
 
 export type SetupFace = 'cards' | 'form';
 
-/** The face the setup screen opens on: the one last used. */
+/** The face last switched to by hand. */
 export const SETUP_FACE_KEY = 'aloud-setup-face';
 
-export async function loadSetupFace(): Promise<SetupFace> {
-    return (await sharedKv.get(SETUP_FACE_KEY)) === 'form' ? 'form' : 'cards';
+/** The face the setup screen opens on: the one last used, or with none stored,
+ *  the cards for someone who has never started a session and the form for
+ *  anyone who has. */
+export function openingFace(stored: string | null, firstRun: boolean): SetupFace {
+    if (stored === 'cards' || stored === 'form') return stored;
+    return firstRun ? 'cards' : 'form';
 }
 
-/** The tile that reads as picked when the setup is no preset. */
+export async function loadSetupFace(firstRun: boolean): Promise<SetupFace> {
+    return openingFace(await sharedKv.get(SETUP_FACE_KEY), firstRun);
+}
+
+/** The tile that reads as picked when the setup is neither a preset nor
+ *  "Yours". */
 export const OWN_TILE = 'own';
+
+/** "Yours": the last session begun on a combination no card makes. */
+export const YOURS_TILE = 'yours';
+
+/** Where "Yours" is kept (YoursSnapshot as JSON). */
+export const YOURS_KEY = 'aloud-setup-yours';
+
+/** What "Yours" holds. Not the intention or special requests: like the cards,
+ *  it leaves those fields alone. */
+export interface YoursSnapshot {
+    mode: MeditationType;
+    focuses: SetupFocus[];
+    qualities: Quality[];
+    guidance: number;
+}
+
+function presetState(setup: Readonly<SessionSetup>): SetupPresetState {
+    return {
+        mode: setup.meditationType,
+        focuses: setup.focuses,
+        qualities: setup.qualities,
+        guidance: setup.directiveness,
+    };
+}
+
+/** "Yours" as a preset, so it matches and applies the way a card does: outside
+ *  exploration the mode is the whole of it. */
+function yoursPreset(yours: YoursSnapshot): SetupPreset {
+    const card = { id: YOURS_TILE, name: 'Yours', line: '' };
+    return yours.mode === 'exploration'
+        ? { ...card, mode: 'exploration', focuses: yours.focuses, qualities: yours.qualities, guidance: yours.guidance }
+        : { ...card, mode: yours.mode };
+}
+
+/** What to keep as "Yours" when a session begins on `setup`: its combination,
+ *  or null when a card makes it. Open awareness has no card on this screen, so
+ *  it is left out, as SetupForm.focuses has it. */
+export function yoursToSave(setup: Readonly<SessionSetup>): YoursSnapshot | null {
+    if (matchSetupPreset(presetState(setup))) return null;
+    return {
+        mode: setup.meditationType,
+        focuses: setup.focuses.filter((f): f is SetupFocus => f !== 'open_awareness'),
+        qualities: [...setup.qualities],
+        guidance: setup.directiveness,
+    };
+}
+
+/** The snapshot the tile shows, or null: none kept, or one a card now makes
+ *  (the table changed since). */
+export function shownYours(yours: YoursSnapshot | null): YoursSnapshot | null {
+    if (!yours) return null;
+    return matchSetupPreset(yours) ? null : yours;
+}
+
+const MODES: readonly MeditationType[] = ['exploration', 'felt_sense', 'noting'];
+const SETUP_FOCUSES: readonly SetupFocus[] = ['body_sensations', 'emotions', 'inner_parts'];
+
+/** A stored snapshot, or null when there is none or it doesn't read. */
+export function parseYours(raw: string | null): YoursSnapshot | null {
+    if (!raw) return null;
+    try {
+        const v = JSON.parse(raw) as Partial<YoursSnapshot> | null;
+        const listOf = <T extends string>(list: unknown, allowed: readonly T[]): T[] | null =>
+            Array.isArray(list) && list.every((x) => allowed.includes(x as T)) ? (list as T[]) : null;
+        const focuses = listOf(v?.focuses, SETUP_FOCUSES);
+        const qualities = listOf(v?.qualities, Object.keys(QUALITY_PROMPTS) as Quality[]);
+        const guidance = v?.guidance;
+        if (!v || !MODES.includes(v.mode as MeditationType) || !focuses || !qualities) return null;
+        if (typeof guidance !== 'number' || !Number.isInteger(guidance) || guidance < 1 || guidance > GUIDANCE_STOPS) return null;
+        return { mode: v.mode as MeditationType, focuses, qualities, guidance };
+    } catch {
+        return null;
+    }
+}
+
+export async function loadYours(): Promise<YoursSnapshot | null> {
+    return parseYours(await sharedKv.get(YOURS_KEY));
+}
+
+export function saveYours(yours: YoursSnapshot): Promise<void> {
+    return sharedKv.set(YOURS_KEY, JSON.stringify(yours));
+}
 
 /** The stops the reminder rocker moves through. Off sits between the last
  *  and the first, so it wraps. */
@@ -58,15 +154,12 @@ export interface ClockState {
     timerMin: number;
 }
 
-/** A preset's id, or OWN_TILE. */
-export function selectedTile(setup: Readonly<SessionSetup>): string {
-    const preset = matchSetupPreset({
-        mode: setup.meditationType,
-        focuses: setup.focuses,
-        qualities: setup.qualities,
-        guidance: setup.directiveness,
-    });
-    return preset?.id ?? OWN_TILE;
+/** A preset's id, YOURS_TILE, or OWN_TILE. */
+export function selectedTile(setup: Readonly<SessionSetup>, yours: YoursSnapshot | null = null): string {
+    const state = presetState(setup);
+    const preset = matchSetupPreset(state);
+    if (preset) return preset.id;
+    return yours && presetMatches(yoursPreset(yours), state) ? YOURS_TILE : OWN_TILE;
 }
 
 /** The timer in minutes, or null when there is none. */
@@ -75,7 +168,7 @@ export function timerLength(clock: ClockState): number | null {
 }
 
 export function lengthLabel(minutes: number | null): string {
-    return t('Reminder: {length}', { length: minutes === null ? t('Off') : t('{min} min', { min: minutes }) });
+    return t('Timer: {length}', { length: minutes === null ? t('Off') : t('{min} min', { min: minutes }) });
 }
 
 /**
@@ -164,6 +257,9 @@ export interface SetupCardsHooks {
     /** The setup as it stands. Read only: changes go through `form`. */
     setup(): Readonly<SessionSetup>;
     clock(): ClockState;
+    /** The reminder rocker: a timer this long, the clock showing, and the
+     *  session going on past it; or (null) no timer and no clock readout. */
+    setReminder(minutes: number | null): void;
     voice(): VoiceChipState;
     openVoicePicker(): void;
     /** The form is back in view: lay out again what measured itself while
@@ -177,6 +273,9 @@ export interface SetupCardsOptions {
     face: SetupFace;
     /** No session started yet (index-guide.ts isFirstRun). */
     firstRun: boolean;
+    /** The kept "Yours" (loadYours). Its tile shows only where shownYours
+     *  has it. */
+    yours: YoursSnapshot | null;
 }
 
 export interface SetupCardsHandle {
@@ -186,6 +285,13 @@ export interface SetupCardsHandle {
     /** A pending continuation holds the mode tabs: the form, for this visit,
      *  with nothing remembered and no way to the cards while it lasts. */
     lock(locked: boolean): void;
+    /** Pick a tile as a tap would: a preset by its id or YOURS_TILE, the face
+     *  left as it is, or OWN_TILE, which opens the form. False when it can't:
+     *  an unknown id, no "Yours", or a continuation holding the tabs. */
+    select(id: string): boolean;
+    /** The cards again, as Easy Setup's button shows them. False while a
+     *  continuation holds the tabs. */
+    showCards(): boolean;
 }
 
 const CHEVRON_LEFT =
@@ -203,17 +309,38 @@ function cardHTML(preset: SetupPreset): string {
         </label>`;
 }
 
-function faceHTML(firstRun: boolean): string {
+/** In the last row, outside the grid: the radiogroup takes it in (aria-owns),
+ *  and its radio shares the cards' name, so the arrow keys reach it too. */
+const YOURS_RADIO_ID = 'setup-card-yours';
+
+function yoursHTML(): string {
+    return `
+        <label class="setup-card setup-card-yours">
+            <input type="radio" name="setup-card" value="${YOURS_TILE}" id="${YOURS_RADIO_ID}">
+            <span class="setup-card-text"><span class="setup-card-name">${t('Yours')}</span> <span class="setup-card-line">${t('The settings from your last session.')}</span><span class="setup-card-summary"></span></span>
+        </label>`;
+}
+
+function faceHTML(firstRun: boolean, yours: boolean): string {
     const welcome = firstRun
         ? `<p class="setup-cards-welcome"><span class="brand-mark">aloud.</span> ${t('is an AI meditation facilitator that listens and responds to your experience in real time.')}</p>`
         : '';
     return `
         ${welcome}
+        <div class="setup-chips">
+            <div class="setup-length" role="group" aria-label="${escapeHtml(t('Session length'))}">
+                <button type="button" class="setup-length-btn" data-step="-1" aria-label="${escapeHtml(t('Decrease'))}">&minus;</button>
+                <button type="button" class="setup-length-value"></button>
+                <button type="button" class="setup-length-btn" data-step="1" aria-label="${escapeHtml(t('Increase'))}">+</button>
+            </div>
+            <button type="button" class="setup-chip setup-voice-chip"><span></span></button>
+        </div>
         <div class="setup-cards-tiles">
-            <div class="setup-cards-grid" role="radiogroup" aria-label="${escapeHtml(t('Presets'))}">
+            <div class="setup-cards-grid" role="radiogroup" aria-label="${escapeHtml(t('Presets'))}"${yours ? ` aria-owns="${YOURS_RADIO_ID}"` : ''}>
                 ${SETUP_PRESETS.map(cardHTML).join('')}
             </div>
             <div class="setup-cards-own-row">
+                ${yours ? yoursHTML() : ''}
                 <button type="button" class="setup-card setup-card-own">
                     <span class="setup-card-dot" aria-hidden="true"></span>
                     <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line">${t('Customize it! Choose the focus, the vibe, guidance level, and more.')}</span><span class="setup-card-summary"></span></span>
@@ -222,14 +349,6 @@ function faceHTML(firstRun: boolean): string {
             </div>
         </div>
         <button type="button" class="setup-cards-applies hidden"></button>
-        <div class="setup-chips">
-            <div class="setup-length" role="group" aria-label="${escapeHtml(t('Session length'))}">
-                <button type="button" class="setup-length-btn" data-step="-1" aria-label="${escapeHtml(t('Decrease'))}">&minus;</button>
-                <button type="button" class="setup-length-value"></button>
-                <button type="button" class="setup-length-btn" data-step="1" aria-label="${escapeHtml(t('Increase'))}">+</button>
-            </div>
-            <button type="button" class="setup-chip setup-voice-chip"></button>
-        </div>
         <p class="setup-cards-note">${t('You talk out loud, it listens and answers. Be sure sound is on.')}</p>`;
 }
 
@@ -252,20 +371,23 @@ export function mountSetupCards(
     // On the form because a continuation held the tabs, not by choice.
     let forced = false;
     let offerSpent = false;
+    const yours = shownYours(opts.yours);
 
     const section = document.createElement('section');
     section.className = 'setup-cards';
-    section.innerHTML = faceHTML(opts.firstRun);
+    section.innerHTML = faceHTML(opts.firstRun, yours !== null);
     header.before(section);
 
     const radios = [...section.querySelectorAll<HTMLInputElement>('input[name="setup-card"]')];
     const own = section.querySelector<HTMLButtonElement>('.setup-card-own')!;
-    const summary = section.querySelector<HTMLElement>('.setup-card-summary')!;
+    const ownSummaryEl = own.querySelector<HTMLElement>('.setup-card-summary')!;
+    const yoursSummaryEl = section.querySelector<HTMLElement>('.setup-card-yours .setup-card-summary');
     const applies = section.querySelector<HTMLButtonElement>('.setup-cards-applies')!;
     const lengthValue = section.querySelector<HTMLButtonElement>('.setup-length-value')!;
     const lengthBtns = [...section.querySelectorAll<HTMLButtonElement>('.setup-length-btn')];
     const stepOf = (btn: HTMLButtonElement): 1 | -1 => (btn.dataset['step'] === '1' ? 1 : -1);
     const voiceChip = section.querySelector<HTMLButtonElement>('.setup-voice-chip')!;
+    const voiceChipLabel = voiceChip.querySelector<HTMLElement>('span')!;
 
     const back = document.createElement('button');
     back.type = 'button';
@@ -292,6 +414,12 @@ export function mountSetupCards(
         paint();
     }
 
+    /** A preset's id or YOURS_TILE, as the preset to apply. */
+    function presetFor(id: string): SetupPreset | null {
+        if (id === YOURS_TILE) return yours ? yoursPreset(yours) : null;
+        return SETUP_PRESETS.find((p) => p.id === id) ?? null;
+    }
+
     function paintLength(): void {
         const minutes = timerLength(hooks.clock());
         lengthValue.textContent = lengthLabel(minutes);
@@ -299,28 +427,32 @@ export function mountSetupCards(
     }
 
     function setLength(minutes: number | null): void {
-        if (minutes === null) hooks.form.clearTimer();
-        else hooks.form.setTimer(minutes);
+        hooks.setReminder(minutes);
         paint();
     }
 
-    function paint(): void {
-        const setup = hooks.setup();
-        const tile = selectedTile(setup);
-        for (const radio of radios) radio.checked = radio.value === tile;
-        own.classList.toggle('selected', tile === OWN_TILE);
-        summary.replaceChildren(
-            ...(tile === OWN_TILE ? ownSummary(setup) : []).map((text) => {
+    function paintSummary(el: HTMLElement | null, lines: string[]): void {
+        el?.replaceChildren(
+            ...lines.map((text) => {
                 const row = document.createElement('span');
                 row.textContent = text;
                 return row;
             })
         );
+    }
+
+    function paint(): void {
+        const setup = hooks.setup();
+        const tile = selectedTile(setup, yours);
+        for (const radio of radios) radio.checked = radio.value === tile;
+        own.classList.toggle('selected', tile === OWN_TILE);
+        paintSummary(ownSummaryEl, tile === OWN_TILE ? ownSummary(setup) : []);
+        paintSummary(yoursSummaryEl, tile === YOURS_TILE ? ownSummary(setup) : []);
         const line = appliesLine(setup);
         applies.textContent = line ?? '';
         applies.classList.toggle('hidden', line === null);
         paintLength();
-        voiceChip.textContent = voiceChipText(hooks.voice());
+        voiceChipLabel.textContent = voiceChipText(hooks.voice());
     }
 
     /** A fresh install's first look: the first card and a short timer, so Begin
@@ -363,8 +495,8 @@ export function mountSetupCards(
         target.focus({ preventScroll: true });
     }
 
-    section.querySelector('.setup-cards-grid[role="radiogroup"]')?.addEventListener('change', (e) => {
-        const preset = SETUP_PRESETS.find((p) => p.id === (e.target as HTMLInputElement).value);
+    section.querySelector('.setup-cards-tiles')?.addEventListener('change', (e) => {
+        const preset = presetFor((e.target as HTMLInputElement).value);
         if (preset) applyPreset(preset);
     });
     own.addEventListener('click', () => show('form', true, true));
@@ -403,6 +535,22 @@ export function mountSetupCards(
                 forced = true;
                 show('form', false);
             } else void syncTourOffer();
+        },
+        select(id) {
+            if (locked) return false;
+            if (id === OWN_TILE) {
+                if (face !== 'form') show('form', true, true);
+                return true;
+            }
+            const preset = presetFor(id);
+            if (!preset) return false;
+            applyPreset(preset);
+            return true;
+        },
+        showCards() {
+            if (locked) return false;
+            if (face !== 'cards') show('cards', true, true);
+            return true;
         },
     };
 }

@@ -44,8 +44,6 @@ import {
     setSttClipsDebug,
     isSessionFilesDebug,
     setSessionFilesDebug,
-    getSetupCardsSetting,
-    setSetupCards,
     getJevClassifierMode,
     setJevClassifierMode,
     typedUrlParams,
@@ -106,7 +104,6 @@ import { routePath } from '../route-base.js';
 import { readNdjson } from '../ndjson.js';
 import { browserVoicesSettled } from '../voices.js';
 import { resetAndStart as resetSettingsTour, type TourOptions } from '../tour/settings-tour.js';
-import { devQueueWelcome, type WelcomeVariant } from '../tour/index-guide.js';
 import { confirmDialog, alertDialog } from '../dialog.js';
 import {
     TYPESAFE_KEY_HINT,
@@ -1376,14 +1373,6 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         sessionFiles?.addEventListener('change', () => setSessionFilesDebug(sessionFiles.checked));
         const jev = root.querySelector<HTMLSelectElement>('#s-dev-jev');
         jev?.addEventListener('change', () => setJevClassifierMode(jev.value as JevClassifierMode));
-        const welcome = root.querySelector<HTMLSelectElement>('#s-dev-welcome');
-        welcome?.addEventListener('change', () => {
-            if (!welcome.value) return;
-            devQueueWelcome(welcome.value as WelcomeVariant);
-            window.location.assign(routePath('/'));
-        });
-        const setupCards = root.querySelector<HTMLInputElement>('#s-dev-setup-cards');
-        setupCards?.addEventListener('change', () => setSetupCards(setupCards.checked));
         const preview = root.querySelector<HTMLInputElement>('#s-dev-preview-update');
         preview?.addEventListener('change', () => {
             try {
@@ -1469,7 +1458,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             {
                 id: 's-reset-tips',
                 reset: resetTourAndTips,
-                ask: t('The welcome card, tour and one-time tips show again.'),
+                ask: t('The tour and one-time tips show again.'),
                 done: t('The tour and tips will show again.'),
             },
         ];
@@ -2500,18 +2489,6 @@ function renderDeveloperSection(): string {
                     `<input type="text" id="s-dev-preview-update" value="${escapeHtml(preview)}" placeholder="1 or a version">`
                 ),
                 `${devParam('?previewUpdate')} Fakes an available release (nothing installs). ${devParam('?previewUpdate=2.0.0')} names the version. Empty is off.`
-            )}
-            ${devRow(
-                devField(
-                    's-dev-welcome',
-                    'Setup welcome card',
-                    `<select id="s-dev-welcome"><option value="">show…</option><option value="first-run">first run</option><option value="after-first-sit">after a first session</option></select>`
-                ),
-                `Opens setup on that card and the tour behind it, as a new install or the visit after a first session would. Resets nothing. The tour alone: "Take the full tour" under the ? beside the methods.`
-            )}
-            ${devRow(
-                devCheck('s-dev-setup-cards', 'Setup preset cards', getSetupCardsSetting()),
-                `Setup opens on the preset cards (meditation-pal-qavo), or on the form if that was the face last used. No welcome card while on. Applies on the next visit to setup. A new user's first visit: Advanced, "Show the tour and tips again" and "Reset session setup".`
             )}
             ${devRow(
                 devCheck('s-dev-aec-off', 'Cloud mic without echo cancellation', isAecOffDebug()),

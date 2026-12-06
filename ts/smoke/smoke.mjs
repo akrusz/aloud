@@ -1,8 +1,8 @@
 /**
- * The web app as a first-time visitor meets it, signed out: it boots, the
- * aloud cloud catalogs load, "Try right now" asks for sign-in, Settings opens,
- * and a session on an own key starts and reaches Listening. Each check names
- * what broke.
+ * The web app as a first-time visitor meets it, signed out: it boots onto the
+ * preset cards, the aloud cloud catalogs load, Begin asks for sign-in,
+ * Settings opens, and a session on an own key starts and reaches Listening.
+ * Each check names what broke.
  *
  *   node ts/smoke/smoke.mjs                       # production, https://aloud.rest/app/
  *   node ts/smoke/smoke.mjs --url <app> --cloud <aloud cloud origin>
@@ -122,7 +122,6 @@ async function firstVisit(browser) {
         if (Object.values(CATALOGS).includes(path)) answered.set(path, { status: r.status(), body: r.json().catch(() => null) });
     });
 
-    const quickStart = page.locator('.tour-welcome [data-action="quick-start"]');
     const boot = await step(async () => {
         await page.goto(APP.href, { waitUntil: 'domcontentloaded' });
         try {
@@ -133,19 +132,23 @@ async function firstVisit(browser) {
             return [`the setup screen never rendered; the page shows: "${shown.slice(0, 160)}"`];
         }
         try {
-            await quickStart.waitFor({ timeout: 10_000 });
+            await page.locator('.setup-cards-welcome').waitFor({ timeout: 10_000 });
         } catch {
-            return ['the first-run welcome card never showed'];
+            return ['the first-run preset cards never showed'];
         }
         try {
-            await page.waitForFunction((sel) => document.querySelector(sel)?.disabled === false, '.tour-welcome [data-action="quick-start"]', {
-                timeout: 25_000,
-            });
+            await page.waitForFunction(() => document.querySelector('#begin-btn')?.disabled === false, undefined, { timeout: 25_000 });
         } catch {
-            return [`"Try right now" stayed disabled: "${await quickStart.locator('small').textContent()}"`];
+            return ['Begin stayed disabled'];
+        }
+        // "Voice: <name>" once the voice catalog has loaded.
+        try {
+            await page.waitForFunction(() => document.querySelector('.setup-voice-chip')?.textContent?.includes(':'), undefined, { timeout: 25_000 });
+        } catch {
+            return [`the voice chip never named a voice: "${await page.locator('.setup-voice-chip').textContent()}"`];
         }
     });
-    check('boot: the setup screen and welcome card load, ready to start', [...boot, ...drain()]);
+    check('boot: the setup screen opens on the preset cards, ready to start', [...boot, ...drain()]);
 
     const catalogs = [];
     for (const [name, path] of Object.entries(CATALOGS)) {
@@ -168,11 +171,11 @@ async function firstVisit(browser) {
     }
 
     const signIn = await step(async () => {
-        await quickStart.click({ timeout: 10_000 });
+        await page.locator('#begin-btn').click({ timeout: 10_000 });
         try {
             await page.locator('#signin-modal-overlay .signin-modal').waitFor({ timeout: 10_000 });
         } catch {
-            return ['"Try right now" signed out did not ask for sign-in'];
+            return ['Begin signed out did not ask for sign-in'];
         }
         // The Google and Apple buttons are drawn by their own scripts, and
         // Google's only on an origin its client allows, so not locally.
@@ -180,7 +183,7 @@ async function firstVisit(browser) {
         await page.locator('#signin-modal-close').click({ timeout: 10_000 });
         return out;
     });
-    check('sign-in: "Try right now" signed out asks for sign-in', [...signIn, ...drain()]);
+    check('sign-in: Begin on the cards, signed out, asks for sign-in', [...signIn, ...drain()]);
 
     const settings = await step(async () => {
         await page.locator('a.nav-icon-link[data-nav="settings"]').click({ timeout: 10_000 });

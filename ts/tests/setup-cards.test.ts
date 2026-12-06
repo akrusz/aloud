@@ -1,10 +1,11 @@
 /**
  * What the setup screen's preset cards read off the form (ui/src/setup-cards.ts):
- * which tile is picked, the length chips, and the lines around them. The face
- * itself is DOM wiring over these.
+ * which face opens, which tile is picked, what "Yours" keeps, the reminder
+ * rocker, and the lines around them. The face itself is DOM wiring over these.
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { SessionSetup } from '../ui/src/settings.js';
+import type { YoursSnapshot } from '../ui/src/setup-cards.js';
 
 // state.ts opens the shared store as it loads.
 vi.stubGlobal('localStorage', {
@@ -14,15 +15,20 @@ vi.stubGlobal('localStorage', {
 });
 const {
     OWN_TILE,
+    YOURS_TILE,
     appliesLine,
     isUntouchedSetup,
     LENGTH_STOPS,
     lengthLabel,
     stepLength,
     timerLength,
+    openingFace,
     ownSummary,
+    parseYours,
     selectedTile,
+    shownYours,
     voiceChipText,
+    yoursToSave,
 } = await import('../ui/src/setup-cards.js');
 const { defaultSetup } = await import('../ui/src/settings.js');
 
@@ -42,11 +48,82 @@ describe('selectedTile', () => {
     });
 });
 
+describe('openingFace', () => {
+    it('is the face last used, whoever is here', () => {
+        expect(openingFace('form', true)).toBe('form');
+        expect(openingFace('cards', false)).toBe('cards');
+    });
+
+    it('with none stored, the cards before a first session and the form after', () => {
+        expect(openingFace(null, true)).toBe('cards');
+        expect(openingFace(null, false)).toBe('form');
+        expect(openingFace('something else', false)).toBe('form');
+    });
+});
+
+describe('"Yours"', () => {
+    const custom = setupWith({ focuses: ['inner_parts', 'open_awareness'], qualities: ['playful'], directiveness: 5 });
+    const snap = (over: Partial<YoursSnapshot> = {}): YoursSnapshot => ({
+        mode: 'exploration',
+        focuses: ['inner_parts'],
+        qualities: ['playful'],
+        guidance: 5,
+        ...over,
+    });
+    const kept = snap();
+
+    it('keeps a session begun on a combination no card makes, without open awareness', () => {
+        expect(yoursToSave(custom)).toEqual(kept);
+        expect(yoursToSave(setupWith({ meditationType: 'noting' }))).toMatchObject({ mode: 'noting' });
+    });
+
+    it('keeps nothing from a session begun on a card', () => {
+        const unwind = setupWith({ focuses: ['body_sensations'], qualities: ['effortless', 'spacious'], directiveness: 2 });
+        expect(yoursToSave(unwind)).toBeNull();
+        expect(yoursToSave(setupWith({ meditationType: 'felt_sense', directiveness: 5 }))).toBeNull();
+    });
+
+    it('is the picked tile while the form holds it, and only then', () => {
+        const yours = yoursToSave(custom);
+        expect(selectedTile(custom, yours)).toBe(YOURS_TILE);
+        expect(selectedTile(setupWith({ ...custom, directiveness: 4 }), yours)).toBe(OWN_TILE);
+        expect(selectedTile(custom, null)).toBe(OWN_TILE);
+    });
+
+    it('outside exploration is the mode alone, as a card is', () => {
+        const noting = yoursToSave(setupWith({ meditationType: 'noting', qualities: ['loving'] }));
+        expect(selectedTile(setupWith({ meditationType: 'noting', qualities: [] }), noting)).toBe(YOURS_TILE);
+    });
+
+    it('gives way to a card that makes the same setup', () => {
+        const freeform = snap({ focuses: ['body_sensations', 'emotions'], qualities: [], guidance: 4 });
+        const asFreeform = setupWith({ focuses: ['emotions', 'body_sensations'], qualities: [], directiveness: 4 });
+        expect(selectedTile(asFreeform, freeform)).toBe('freeform');
+    });
+
+    it('shows its tile only for a snapshot no card makes', () => {
+        expect(shownYours(null)).toBeNull();
+        expect(shownYours(kept)).toEqual(kept);
+        expect(shownYours(snap({ focuses: ['body_sensations'], qualities: ['effortless', 'spacious'], guidance: 2 }))).toBeNull();
+        expect(shownYours(snap({ mode: 'felt_sense' }))).toBeNull();
+    });
+
+    it('reads back what it wrote, and nothing malformed', () => {
+        expect(parseYours(JSON.stringify(kept))).toEqual(kept);
+        expect(parseYours(null)).toBeNull();
+        expect(parseYours('not json')).toBeNull();
+        expect(parseYours(JSON.stringify({ ...kept, mode: 'yoga' }))).toBeNull();
+        expect(parseYours(JSON.stringify({ ...kept, focuses: ['open_awareness'] }))).toBeNull();
+        expect(parseYours(JSON.stringify({ ...kept, qualities: ['grumpy'] }))).toBeNull();
+        expect(parseYours(JSON.stringify({ ...kept, guidance: 9 }))).toBeNull();
+    });
+});
+
 describe('the reminder rocker', () => {
     it('reads the timer, and off when none is set', () => {
-        expect(lengthLabel(timerLength({ mode: 'timer', timerMin: 10 }))).toBe('Reminder: 10 min');
-        expect(lengthLabel(timerLength({ mode: 'elapsed', timerMin: 10 }))).toBe('Reminder: Off');
-        expect(lengthLabel(timerLength({ mode: 'wall', timerMin: 30 }))).toBe('Reminder: Off');
+        expect(lengthLabel(timerLength({ mode: 'timer', timerMin: 10 }))).toBe('Timer: 10 min');
+        expect(lengthLabel(timerLength({ mode: 'elapsed', timerMin: 10 }))).toBe('Timer: Off');
+        expect(lengthLabel(timerLength({ mode: 'wall', timerMin: 30 }))).toBe('Timer: Off');
     });
 
     it('steps through its stops', () => {

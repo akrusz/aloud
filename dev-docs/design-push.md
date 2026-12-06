@@ -54,8 +54,9 @@ and how each preset was arrived at are in `assets/promo/signature-candidates/`
 
 The brand is loud at the edges (wordmark, orb, the yellow-shadowed Begin) and
 the middle of setup is a well-made preferences screen: about a dozen decisions
-before a sit. First-timers get "Try right now" (`first-sit.ts`); returning users
-see the whole screen every time.
+before a sit. First-timers open on the preset cards (`setup-cards.ts`), whose
+"Yours" tile holds the last session begun on a setup of one's own; returning
+users open on the full form unless they last chose the cards.
 
 - Lead with one line of last time's setup ("Exploration · body, emotions ·
   feeling good · 20 min · Leda") and Begin; the form opens behind "Change".

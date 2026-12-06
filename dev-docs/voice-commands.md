@@ -278,6 +278,74 @@ scores fixed asks and extracts no names.
   ("amy" for a Piper voice), else, for one word, the one name that sounds like
   it (`namedIn`).
 
+**The preset cards, by name** (`parseSetupCard`, `setup-command-cards.ts`).
+The cards face (`ui/src/setup-cards.ts`) has a vocabulary of its own, kept
+apart from the form's grammar so that parts of the titles can be commands
+there without changing what they mean on the form.
+
+- **Precedence.** While the cards show (`cards?.face()` in `heardOnSetup`,
+  `views/setup.ts`) the card vocabulary is tried first: after the tour's
+  words, an answer the app asked for (an intention said as "kindness" stays
+  the intention) and a pick by name, and before `parseSetupCommand`; what it doesn't claim goes on to the grammar
+  and then the judge, so "twenty minutes", "playful", "felt sense", the voice
+  picker and "begin" work on the cards as on the form. While the form shows,
+  only the way back is read here ("easy setup", "back to the presets",
+  简易设置, 预设); card names are not commands there, and "parts" is the parts
+  focus again. With no cards on the screen nothing is read.
+- **What it claims that the grammar also reads**, on the cards only:
+  "exploration" (and 探索) is Freeform exploration, "parts", "inner parts",
+  "parts work" (部分, 内在部分) are Parts work, "loving kindness" is
+  Kindness. "Exploration mode" and 探索模式 stay the mode.
+- **Where the words live.** Beside each card: `voice` on every entry of
+  `SETUP_PRESETS` (`setup-presets.ts`), English and zh, the card's name first;
+  `SETUP_TILE_VOICE` for Yours ("yours", "mine", "my settings", "last
+  session", "the usual", 我的设置, 老样子) and Make your own ("make my own",
+  "customize", 自己搭配, 自定义); `EASY_SETUP_VOICE` for the way back.
+  `tests/setup-card-voice.test.ts` fails when a preset has no words in either
+  language, when its first phrase is no longer its name (the zh name read from
+  `zh.ts`), when two tiles share a phrase, or when a preset has no spoken
+  answer.
+- **The rule** is the grammar's: the whole utterance has to be the request.
+  Around a name only the words people pick with (`AROUND`: "let's do", "the
+  ... one", "please", "I'd like to"), so "body parts", "never mind", "keep an
+  open mind" and "I need to unwind after work" pick nothing. One length may
+  ride along ("kindness for twenty minutes", "ten minutes of parts work",
+  放松下来，十分钟), read as the grammar reads lengths (`splitLength`,
+  `splitZhLength`). Two cards, a denial ("not kindness") or begin and start
+  anywhere is no pick. zh is matched whole after the words around a name
+  (好的, 来个, 吧, 的) come off either end.
+- **Sound-alikes.** A word near a card word by `soundKey` and edit distance
+  counts as it (`nearestCardWord`: "unwound", "pleasent"), without the asking
+  word the grammar's grade 3 needs, since the card words are not what a room
+  says by themselves and a wrong card is said back. Only words of five letters
+  or more that belong to one tile ("something" is in two names).
+- **Applied** as SetupAction `card` (a preset's id, `yours` or `own`) or
+  `cards` (the way back), through `applySetupActions` to
+  `SetupForm.cardsFace`, which is the cards' own `select` and `showCards`:
+  the same thing a tap does. Yours with nothing kept, or a continuation
+  holding the mode, answers "That can't change right now." (`unavailable`).
+- **The answer** is the card's name (`card-<id>` and `easy-setup` in
+  `setup-lines.ts`: "Okay, let's unwind.", "好的，慈心。"), a clip per house
+  voice like every other line, and the pill shows it.
+- **Not in the judge.** Its asks are built on the server from the server's
+  own copy of the specs, so a card ask would need a server deploy first, cost
+  about 190 tokens on every call whichever face shows, and need the face sent
+  along. The card names are distinct words the local match and the
+  sound-alikes already cover.
+- **Biasing.** The cards' names go to the phone recognizers' phrase lists
+  (`setupTilePhrases`, in `setupVocabulary`). The Whisper prompt is left as
+  measured: on the probe below the card words came through as well without it
+  (148 of 174) as with it (147).
+- **Measured** (2026-12-05, a scratch probe in the manner of
+  `scripts/setup-voice`: 29 English and 20 zh card phrases, three macOS voices
+  each, clean and under room noise, local Whisper base). No transcript picked
+  the wrong tile, and none of `NEGATIVES` or the prose picks one. Before the
+  sound-alikes that probe found were added, 85% of English takes and 45% of
+  zh picked the tile meant. The weak ones: "Kindness" alone (7 of 12 before
+  "findness" was taken), "Parts" alone (4 of 12: "Heart", "Pops"), "IFS" (Whisper writes "Vibes" or "Davis"), and in zh 慈心 (none of 12
+  right: 死心, 此心, 辞心, now taken), 愉悦 (音乐, 语言, not taken) and 预设.
+  The card names with more words in them came through nearly always.
+
 A recognizer writes "two" for "to" and "four" for "for" ("set the focus two
 parts", said in a room on 2026-11-14 and in the synthetic corpus). After a
 word that sets something or names a setting they are read as the word, except
@@ -1131,7 +1199,7 @@ info panel's Voice commands row opens the list.
 
 The judge-free matchers have unit tests (`tests/mute-command.test.ts`,
 `end-command.test.ts`, `begin-command.test.ts`, `return-command.test.ts`,
-`setup-command.test.ts`, `tour-command.test.ts`, with `hesitation.test.ts` and
+`setup-command.test.ts`, `setup-card-voice.test.ts`, `tour-command.test.ts`, with `hesitation.test.ts` and
 `zh-script.test.ts` for what they share), and
 `scripts/test/check-voice-loop.sh` runs a whole sitting through the real web UI
 with a scripted recognizer and a mocked model (`scripts/dev/web-dev.sh` up; no

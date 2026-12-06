@@ -18,7 +18,7 @@ import { forgetGuideProgress } from './tour/index-guide.js';
 import { forgetSettingsTourDismissal } from './tour/settings-tour.js';
 import { forgetVoiceHints } from './voice-command-hints.js';
 import { forgetNarratorNotice } from './cloud-gate.js';
-import { SETUP_FACE_KEY } from './setup-cards.js';
+import { SETUP_FACE_KEY, YOURS_KEY } from './setup-cards.js';
 import { sharedKv } from './state.js';
 
 /** Which engine, provider, model or voice. Unset, each resolves at use:
@@ -68,10 +68,14 @@ export async function resetSessionSetup(): Promise<void> {
     await unsetAppSettings(SETUP_SETTINGS);
     await unsetSetupFieldsExcept(SETUP_FIELDS_KEPT);
     await sharedKv.delete(SETUP_FACE_KEY);
+    await sharedKv.delete(YOURS_KEY);
 }
 
+/** Back to a first run: the setup screen opens on the cards again, with the
+ *  welcome line, and the form offers the tour. */
 export async function resetTourAndTips(): Promise<void> {
     await forgetGuideProgress();
+    await sharedKv.delete(SETUP_FACE_KEY);
     await forgetSettingsTourDismissal();
     await forgetNarratorNotice();
     await sharedKv.delete(SETUP_VOICE_HINT_KEY);

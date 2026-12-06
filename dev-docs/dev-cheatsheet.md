@@ -82,10 +82,10 @@ on `import.meta.env.DEV`, so `vite build` dead-code-eliminates them and a
 deployed visitor can't use them (e.g. to unlock Ollama/BYOK on the hosted site).
 
 Join several with `&`. A private window at `:4649/?mode=web&dev` is a
-first-time, signed-out web visitor, which is how to see the first-run welcome
-card and its first sit (`pacing.md`). `?dev` only skips the sign-in step: the
-sit runs on the server's dev account and its LLM/STT/TTS calls are real, billed
-to the provider keys in `server/.env`.
+first-time, signed-out web visitor, which is how to see the first-run preset
+cards and a first session from them (`pacing.md`). `?dev` only skips the
+sign-in step: the session runs on the server's dev account and its LLM/STT/TTS
+calls are real, billed to the provider keys in `server/.env`.
 
 Settings → Developer (`renderDeveloperSection` in `views/settings.ts`) lists
 each param beside the switch it sets, as a link that opens the app with it, so
@@ -178,9 +178,10 @@ Three buttons at the foot of Settings → Advanced, one function each in
 `ui/src/settings-reset.ts`: `resetModelAndVoicePicks` (speech-to-text, the
 voice and its speed, the house voice, provider and model, the model picker's
 shortlist state), `resetSessionSetup` (what the setup screen remembers, the
-session clock included) and `resetTourAndTips` (the welcome card, the tour and
-the one-time hints show again; also the way to see the first-run card without
-clearing app data). Each removes what it covers rather than writing today's
+session clock and "Yours" on the preset cards included) and `resetTourAndTips`
+(the setup screen opens on the cards with its welcome line, the form offers the
+tour, and the one-time hints show again; also the way to see a first run
+without clearing app data). Each removes what it covers rather than writing today's
 default, so a default that depends on there being no stored pick
 (`resolveSttChoice`, `setupHostedChoice`, `defaultVoicePick`) reaches that
 person again, and a later save of something else leaves it out (above). The
@@ -212,19 +213,8 @@ every Parakeet request, and hedges a stall ("Parakeet requests" in
 the select, with developer mode off, and so does a stored Parakeet pick, which
 runs as Hybrid in English (`succeededBy` in `stt-picker.ts`).
 
-Six switches also live there with no URL twin:
+Four switches also live there with no URL twin:
 
-- **Setup welcome card** (`devQueueWelcome` in `tour/index-guide.ts`, one
-  sessionStorage read): opens the setup page on the first-run card or the
-  after-a-first-session one, with the tour behind it, and resets nothing, so
-  a card can be seen again without clearing app data.
-- **Setup preset cards** (`isSetupCardsOn`, `dev-mode.ts`, localStorage
-  `aloud:setupCards`, honored only in developer mode): the setup page opens on
-  the preset cards (`ui/src/setup-cards.ts`, table in
-  `src/facilitation/setup-presets.ts`, meditation-pal-qavo), or on the form
-  if that was the face last used, and the welcome card stays away. A new
-  user's first visit: Advanced, "Show the tour and tips again" and "Reset
-  session setup".
 - **Cloud mic without echo cancellation** (`isAecOffDebug`, `dev-mode.ts`,
   localStorage `aloud:debugAecOff`) opens the next session's PCM capture with
   `echoCancellation: false` - the Android call-stream measurement; judge it by

@@ -308,8 +308,8 @@ check each of these still reflects reality:
   prefix in `isSyntheticEventTurn`, its text in the prompt ledger's registry,
   `TurnKind` and `FACILITATOR_CALL_KINDS` in `ts/soak/`, `pacing.md` and
   `voice-commands.md`, and a rerun of `scripts/test/check-voice-loop.sh`.
-- **Changed what a signed-out first visit meets** (the welcome card's "Try
-  right now", the sign-in modal, the Settings heading, the session's Listening
+- **Changed what a signed-out first visit meets** (the preset cards and
+  Begin on them, the sign-in modal, the Settings heading, the session's Listening
   status, the catalog routes) → `ts/smoke/smoke.mjs`, which finds each by its
   selector; the deploy runs it against the live app, so a stale one turns the
   run red.

@@ -51,6 +51,11 @@ export interface SetupForm {
     specialRequests(): string;
     setSpecialRequests(text: string): void;
     setCheckins(on: boolean): void;
+    /** The preset cards' face (setup-cards.ts), as a tap works it: a tile by
+     *  id (a preset's, 'yours', or 'own', which opens the form), or 'cards'
+     *  for the cards again, from the form. False where it can't: no cards on
+     *  this screen, nothing saved for Yours, a continuation holding the mode. */
+    cardsFace(id: string): boolean;
 }
 
 const VERBOSITY_ORDER: readonly Verbosity[] = ['low', 'medium', 'high'];
@@ -147,6 +152,10 @@ export function applySetupAction(form: SetupForm, action: SetupAction): SetupOut
             return { kind: 'stop-listening' };
         case 'help':
             return { kind: 'help' };
+        case 'card':
+            return form.cardsFace(action.card) ? { kind: 'card', card: action.card } : { kind: 'unavailable' };
+        case 'cards':
+            return form.cardsFace('cards') ? { kind: 'cards' } : { kind: 'unavailable' };
     }
 }
 

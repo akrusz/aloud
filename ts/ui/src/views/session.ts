@@ -194,7 +194,7 @@ import { sessionStore } from '../state.js';
 import { markSessionActive, clearActiveSession } from '../active-session.js';
 import { sessionAutosave } from '../session-autosave.js';
 import { markSessionStarted } from '../tour/index-guide.js';
-import { FIRST_SIT_CHECKIN_WAIT_SEC, FIRST_SIT_TIMER_MIN } from '../first-sit.js';
+import { FIRST_SIT_CHECKIN_WAIT_SEC } from '../first-sit.js';
 import { showEndConfirm as wireEndConfirm } from './end-confirm.js';
 import { getApiKey, ownJudgeKey } from '../api-keys.js';
 import {
@@ -489,9 +489,9 @@ export async function mountSessionView(
         // Lands right after the opener instruction.
         session.queueSystemNote(stager.phaseNote(), 'phase');
     }
-    // Mark the user as no-longer-new so the setup-page tour stops auto-popping
-    // on later boots (fire-and-forget).
-    void markSessionStarted(setup.firstSit === true && !setup.firstSitAsChosen);
+    // Mark the user as no-longer-new: setup opens on the form from now on and
+    // stops offering the tour (fire-and-forget).
+    void markSessionStarted();
     // Tag every metered cloud call with one opaque grouping id so the server's
     // cost report attributes them to this session (cloud-session.ts). No
     // content/PII; cleared at endSession().
@@ -564,7 +564,7 @@ export async function mountSessionView(
     // Smart timing: until the model's first [WAIT], the slider sets the wait
     // (12m/5m/3m/90s/30s across the stops) - guidance level, or in
     // checkinPaceSlider modes the check-in pace (already folded into
-    // `directiveness` above). A first sit brings its own, shorter one.
+    // `directiveness` above). A first session brings its own, shorter one.
     if (checkinTiming === 'smart') {
         pacing.setCheckinInterval(builder.checkinWaitSeconds());
     }
@@ -1697,32 +1697,17 @@ export async function mountSessionView(
     // tapping it. The mode and any timer length persist to app settings, so a
     // daily twenty-minute sit re-arms itself next session.
     let clockChangeByVoice = false;
-    // A first sit from the welcome card runs on a timer nobody chose. It must
-    // not become the saved default, and the clock reports its whole state on
-    // every change: until the meditator picks a mode or length of their own, a
-    // change that keeps the countdown (hiding the readout, the end-on-timer
-    // toggle) saves only the part they touched.
-    let unchosenTimer = setup.firstSit === true && !setup.firstSitAsChosen;
     const sessionClock = new SessionClock(
         timerEl,
         sessionStartMs,
-        unchosenTimer
-            ? {
-                  ...appSettings,
-                  sessionClockMode: 'timer',
-                  sessionTimerMin: FIRST_SIT_TIMER_MIN,
-                  endSessionOnTimer: false,
-              }
-            : appSettings,
+        appSettings,
         (choice) => {
             // The voice path persists through this same callback; only a timer
             // armed in the picker is news.
             if (choice.mode === 'timer' && !clockChangeByVoice) hintVoiceCommand('timer');
-            if (!choice.keepRunning) unchosenTimer = false;
             const patch = {
-                ...(unchosenTimer
-                    ? {}
-                    : { sessionClockMode: choice.mode, sessionTimerMin: choice.timerMin }),
+                sessionClockMode: choice.mode,
+                sessionTimerMin: choice.timerMin,
                 showSessionClock: choice.showClock,
                 endSessionOnTimer: choice.endOnComplete,
             };

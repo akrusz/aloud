@@ -332,8 +332,8 @@ async function loadApp(cdp, theme, setup) {
     };
     await bootApp(cdp, URL_BASE, {
         themeMode: theme,
-        // The profile is fresh every run: mark the setup tour done, or it pops
-        // its welcome card over the shot.
+        // The profile is fresh every run: mark a session started and the tour
+        // done, or setup opens on the preset cards.
         'aloud:aloud-index-guide-done': '1',
         'aloud:aloud-client-id': '1',
         'aloud:app:settings': JSON.stringify(settings),

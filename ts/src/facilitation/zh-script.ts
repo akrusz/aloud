@@ -32,7 +32,9 @@ const PAIRS =
     // stays out: simplified too (瞭望), and no matcher's 了 is ever written 瞭.
     '著着麽么覆复' +
     // The zh house voices' names as a recognizer may write them (voice-names.ts).
-    '曉晓悅悦';
+    '曉晓悅悦' +
+    // The preset cards' words (setup-presets.ts, setup-command-cards.ts).
+    '義义製制單单';
 
 const T2S: ReadonlyMap<string, string> = new Map(
     PAIRS.match(/[㐀-鿿]{2}/gu)!.map((pair) => [pair[0]!, pair[1]!] as [string, string])

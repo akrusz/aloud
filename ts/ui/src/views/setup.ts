@@ -90,6 +90,7 @@ import {
 } from '../voice-start.js';
 import {
     leavesAsk,
+    parseSetupCard,
     parseSetupCommand,
     parseSetupPick,
     looksLikePartOfLine,
@@ -133,7 +134,7 @@ import { waitForClose } from '../signature-sound.js';
 import { openAppSettings } from '../open-app-settings.js';
 import { discloseMicUse } from '../mic-disclosure.js';
 import { diag } from '../diag.js';
-import { watchWhisperReady, describeWhisperWait, whisperNotice, type WhisperStatus } from '../whisper-ready.js';
+import { watchWhisperReady, whisperNotice, type WhisperStatus } from '../whisper-ready.js';
 import { t } from '../i18n.js';
 import { sessionStore, sharedKv } from '../state.js';
 import { clearActiveSession } from '../active-session.js';
@@ -156,20 +157,21 @@ import { clampTimerMinutes, clockModeLabel, showSessionClockModal } from '../ses
 import { canPlayUntouched } from '../audio-unlock.js';
 import { playChime, playCue, primeSounds } from '../sound-player.js';
 import {
-    autoStart as autoStartGuide,
+    attachTour,
     closeIfActive as closeGuideIfActive,
     isFirstRun,
     resetAndStart as resetGuide,
     tourMicFailed,
-    type QuickStart,
     type TourVoice,
 } from '../tour/index-guide.js';
-import { firstSitFromCards, firstSitSetup } from '../first-sit.js';
-import { isSetupCardsOn } from '../dev-mode.js';
+import { firstSitFromCards } from '../first-sit.js';
 import {
     customizeSummaryLines,
     loadSetupFace,
+    loadYours,
     mountSetupCards,
+    saveYours,
+    yoursToSave,
     type SetupCardsHandle,
     type SetupFace,
 } from '../setup-cards.js';
@@ -273,16 +275,6 @@ let setupMounts = 0;
  *  been replaced is cut when the next one mounts: its mic would hear it. */
 let liveSpeaker: SetupSpeaker | null = null;
 
-/** The combinations the Exploration explainer offers, applied whole: each
- *  replaces the focuses and the vibes and sets the guidance level. */
-const EXPLORATION_PRESETS: Readonly<
-    Record<string, { focuses: readonly SetupFocus[]; qualities: readonly Quality[]; directiveness: number }>
-> = {
-    jhana: { focuses: ['body_sensations', 'emotions'], qualities: ['playful', 'feeling_good'], directiveness: 2 },
-    lovingKindness: { focuses: ['emotions'], qualities: ['loving', 'feeling_good'], directiveness: 2 },
-    partsWork: { focuses: ['inner_parts'], qualities: ['compassionate'], directiveness: 3 },
-};
-
 export async function mountSetupView(
     root: HTMLElement,
     onBegin: (setup: SessionSetup, continueFrom: SessionState | null) => void | Promise<void>
@@ -296,11 +288,11 @@ export async function mountSetupView(
     // Before first render so the provider menu shows only what's reachable.
     await detectCapabilities();
     const appSettings = await loadAppSettings();
-    // The preset cards over the form (setup-cards.ts), behind a Developer
-    // switch. Settled before the first render, so the face doesn't flip.
-    const cardsOn = isSetupCardsOn();
-    const firstRun = cardsOn && (await isFirstRun());
-    const storedFace: SetupFace = cardsOn ? await loadSetupFace() : 'cards';
+    // The preset cards over the form (setup-cards.ts). Settled before the
+    // first render, so the face doesn't flip.
+    const firstRun = await isFirstRun();
+    const storedFace: SetupFace = await loadSetupFace(firstRun);
+    const yours = await loadYours();
     let cards: SetupCardsHandle | null = null;
     // BYOK visibility: always in local mode; opt-in in web mode.
     const byokOpts: ProviderAvailabilityOpts = {
@@ -391,9 +383,6 @@ export async function mountSetupView(
     }
     // Lazy-loaded; the setup form is interactive while voices fetch.
     let scoredVoices: ScoredVoice[] = [];
-    // False until the first catalog load settles: before that setup.voice may
-    // still be the null that means "browser default" (firstSitBlocker).
-    let voicesLoaded = false;
 
     // A pending continuation: a History "Continue" (reason 'history') or a
     // cold-boot resume (reason 'resume', meditation-pal-v73p). The history view /
@@ -551,30 +540,10 @@ export async function mountSetupView(
         updateCustomizeSummary();
     }
 
-    /** A combination reads as picked for as long as the setup matches it,
-     *  however it got there. Open awareness has no card on this screen, so a
-     *  stored one doesn't count against a match. */
-    function paintPresets(): void {
-        const same = (have: readonly string[], want: readonly string[]): boolean =>
-            have.length === want.length && want.every((v) => have.includes(v));
-        const focuses = setup.focuses.filter((f) => f !== 'open_awareness');
-        root.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
-            const preset = EXPLORATION_PRESETS[btn.dataset['preset'] ?? ''];
-            const on =
-                !!preset &&
-                same(focuses, preset.focuses) &&
-                same(setup.qualities, preset.qualities) &&
-                setup.directiveness === preset.directiveness;
-            btn.classList.toggle('selected', on);
-            btn.setAttribute('aria-pressed', String(on));
-        });
-    }
-
     function setFocuses(list: Focus[]): void {
         setup.focuses = list;
         persist();
         paintModifiers('focus', list);
-        paintPresets();
         cards?.paint();
     }
 
@@ -582,7 +551,6 @@ export async function mountSetupView(
         setup.qualities = list;
         persist();
         paintModifiers('quality', list);
-        paintPresets();
         cards?.paint();
     }
 
@@ -598,7 +566,6 @@ export async function mountSetupView(
         setup.directiveness = level;
         persist();
         paintGuidance();
-        paintPresets();
         cards?.paint();
     }
 
@@ -723,18 +690,35 @@ export async function mountSetupView(
         void saveAppPatch(choice);
     }
 
+    /** The cards' reminder: a timer this long with the clock showing and the
+     *  session going on past it, or (null) no timer and no clock readout. */
+    function setReminder(minutes: number | null): void {
+        setClock(
+            minutes === null
+                ? { sessionClockMode: 'elapsed', showSessionClock: false }
+                : {
+                      sessionClockMode: 'timer',
+                      sessionTimerMin: clampTimerMinutes(minutes),
+                      showSessionClock: true,
+                      endSessionOnTimer: false,
+                  }
+        );
+    }
+
     const setupForm: SetupForm = {
         mode: () => setup.meditationType,
         selectMode,
         // The same thing a timer set by voice inside a session does
         // (SessionClock.setTimer): it becomes the timer, for this session and
         // as the default after it.
+        // On the cards a length is the reminder, clock and all, said or tapped.
         setTimer: (minutes) => {
             const timerMin = clampTimerMinutes(minutes);
-            setClock({ sessionClockMode: 'timer', sessionTimerMin: timerMin });
+            if (cards?.face() === 'cards') setReminder(timerMin);
+            else setClock({ sessionClockMode: 'timer', sessionTimerMin: timerMin });
             return timerMin;
         },
-        clearTimer: () => setClock({ sessionClockMode: 'elapsed' }),
+        clearTimer: () => (cards?.face() === 'cards' ? setReminder(null) : setClock({ sessionClockMode: 'elapsed' })),
         setClockVisible: (show) => setClock({ showSessionClock: show }),
         setClockMode: (mode) => setClock({ sessionClockMode: mode, showSessionClock: true }),
         focuses: () => setup.focuses.filter((f): f is SetupFocus => f !== 'open_awareness'),
@@ -750,6 +734,7 @@ export async function mountSetupView(
         specialRequests: () => setup.customInstructions,
         setSpecialRequests,
         setCheckins,
+        cardsFace: (id) => (id === 'cards' ? cards?.showCards() : cards?.select(id)) ?? false,
     };
 
     /** A request to change the form, from anywhere but a pointer. */
@@ -779,7 +764,6 @@ export async function mountSetupView(
         // Session language (the app-level Settings value, mirrored by
         // loadSetup) hides incompatible voices in the picker.
         scoredVoices = await loadScoredVoices(setup.language);
-        voicesLoaded = true;
         // A pick stored under a hosted voice's old name follows it; one whose
         // hosted voice is gone goes back to none picked.
         const renamed = renamedHostedVoice(pickedVoice, scoredVoices);
@@ -1243,7 +1227,7 @@ export async function mountSetupView(
             dropPendingContinue();
             paintContinuation();
         });
-        if (cardsOn) mountCards(face);
+        mountCards(face);
         paintContinuation();
     }
 
@@ -1254,6 +1238,7 @@ export async function mountSetupView(
                 form: setupForm,
                 setup: () => setup,
                 clock: () => ({ mode: appSettings.sessionClockMode, timerMin: appSettings.sessionTimerMin }),
+                setReminder,
                 voice: () => {
                     const name = stripVoicePrefix(setup.voice);
                     return { name: name ? voiceLabel(name) : null, loaded: scoredVoices.length > 0 };
@@ -1263,7 +1248,7 @@ export async function mountSetupView(
                 formShown: () => applyTabSelection(setup.meditationType),
                 startTour: takeTour,
             },
-            { face, firstRun }
+            { face, firstRun, yours }
         );
     }
 
@@ -1739,7 +1724,11 @@ export async function mountSetupView(
             await applyPick(pick);
             return true;
         }
-        const actions = parseSetupCommand(text) ?? (await judgedSetupCommand(text));
+        // The cards' own words first while they show ("parts" is the card
+        // there, the parts focus on the form); what they don't claim is the
+        // form's grammar's.
+        const actions =
+            parseSetupCard(text, cards?.face() ?? null) ?? parseSetupCommand(text) ?? (await judgedSetupCommand(text));
         if (!isLiveMount() || beginning) return false;
         if (!actions) {
             // What came to nothing is shown as heard, so a mishearing reads
@@ -2087,10 +2076,10 @@ export async function mountSetupView(
     }
 
     /**
-     * Every way a session starts from this screen: Begin, "begin", the welcome
-     * card's first session, a resume. Called from the gesture where there is
-     * one, with no await before `onBegin` (the mic prompt and the audio
-     * unlock need it).
+     * Every way a session starts from this screen: Begin, "begin", a resume.
+     * Called from the gesture where there is one, with no await before
+     * `onBegin` (the mic prompt and the audio unlock need it). A session that
+     * comes up on a combination no card makes becomes "Yours" (setup-cards.ts).
      */
     function beginFromSetup(runSetup: SessionSetup, continueFrom: SessionState | null): void {
         // One at a time: each would bring up a whole session of its own, all
@@ -2112,12 +2101,14 @@ export async function mountSetupView(
         voiceStartGen++;
         beginning = true;
         updateBeginButton();
+        const yours = yoursToSave(runSetup);
         // Over when the session is up or the attempt was turned back (no mic,
         // sign-in dismissed). Only the second leaves this screen, and then it
         // may listen again, and no session will take the held mic over.
         void Promise.resolve(onBegin(runSetup, continueFrom)).finally(() => {
             beginning = false;
             if (document.body.dataset['sessionActive'] === undefined) endCaptureHandover();
+            else if (yours) void saveYours(yours);
             // Begin and the mic back as the gate has them. Not on a setup
             // screen that has replaced this one: its Begin is its own.
             if (isLiveMount()) updateBeginButton();
@@ -2308,35 +2299,6 @@ export async function mountSetupView(
         void syncVoiceStart();
     }
 
-    /**
-     * Why the welcome card's "Try right now" can't start yet, in words short
-     * enough for the card, or null. The Begin gate above, plus the two async
-     * fills a tap on a card that opens with the page can beat: the default
-     * model (aloud cloud refuses a session without one) and the default voice
-     * (null would speak in the browser's).
-     */
-    function firstSitBlocker(): string | null {
-        const blocked =
-            describeMicRequirement(micStatus) ?? describeWhisperWait(whisperStatus);
-        if (blocked) return blocked;
-        if (!providerAvailable()) {
-            return setup.provider === 'aloud'
-                ? t('Connecting to aloud cloud…')
-                : t('Set up an AI provider first.');
-        }
-        if (!voicesLoaded || (setup.provider === 'aloud' && !setup.model)) {
-            return t('Getting ready…');
-        }
-        return null;
-    }
-
-    // The welcome card's first-sit offer. It runs on a one-off copy of the
-    // setup, so neither the form nor the saved setup changes.
-    const quickStart: QuickStart = {
-        blocker: firstSitBlocker,
-        start: () => beginFromSetup(firstSitSetup(setup), null),
-    };
-
     /** Paint the no-mic notice + Begin state from the silent probe. */
     function renderMicNotice(): void {
         const banner = root.querySelector<HTMLElement>('#setup-no-mic');
@@ -2524,8 +2486,8 @@ export async function mountSetupView(
      * The `?` info buttons themselves need no wiring: tour/index-guide.ts
      * installs one delegated document-level handler for all
      * `.info-btn[data-info]` clicks (accordion toggle, suppressed while the
-     * tour is running). Only the "Take the full tour" button and the
-     * combination buttons are wired here.
+     * tour is running). Only the "Take the full tour" button and the clouds
+     * explainer are wired here.
      */
     function wireInfoButtons(): void {
         const guideLink = root.querySelector<HTMLButtonElement>('#start-guide-link');
@@ -2536,16 +2498,6 @@ export async function mountSetupView(
             });
         }
         wireCloudsExplainer(root, 'clouds-help');
-        root.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const preset = EXPLORATION_PRESETS[btn.dataset['preset'] ?? ''];
-                if (!preset) return;
-                setupForm.setFocuses([...preset.focuses]);
-                setQualities([...preset.qualities]);
-                setGuidance(preset.directiveness);
-            });
-        });
-        paintPresets();
     }
 
     // ---- Noting circle participants ----
@@ -2860,14 +2812,10 @@ export async function mountSetupView(
     }
 
     render();
+    attachTour(tourVoice);
     // Load any pending continuation (History "Continue" / cold-boot resume) once,
     // after the first render so its tab-select + banner paint hit a live DOM.
-    // autoStart short-circuits when the user has already dismissed, completed,
-    // or used the app; it follows the load so it knows whether to hold the card.
-    // The preset cards hold it for good: they take the welcome card's place.
-    void initPendingContinue().finally(
-        () => void autoStartGuide(quickStart, continuationMode() !== null || cardsOn, tourVoice)
-    );
+    void initPendingContinue();
     void loadVoiceCatalog();
     watchWhisper(sttSetupChoice());
 
@@ -2878,8 +2826,8 @@ export async function mountSetupView(
                 root.querySelector<HTMLSelectElement>('#setup-stt-engine')?.value ??
                     sttSetupChoice()
             );
+            attachTour(tourVoice);
             await loadVoiceCatalog();
-            void autoStartGuide(quickStart, continuationMode() !== null || cardsOn, tourVoice);
         },
         hide() {
             closeGuideIfActive();
@@ -3067,12 +3015,6 @@ function renderSetupHTML(
             <div data-method="exploration">
                 <p><strong>${t('Exploration')}</strong>: ${t('In this mode, you speak about what you are experiencing in the moment and the facilitator asks brief questions to help you explore.')}</p>
                 <p>${t("Optionally set an intention and then mix and match <strong>attention focuses</strong> with <strong>vibes</strong> to build your own style. There's a guidance slider so you can dial in how actively it leads.")}</p>
-                <p>${t('Combinations to try:')}</p>
-                <div class="info-presets">
-                    <button type="button" class="btn btn-small btn-secondary" data-preset="jhana">${t('Jhana 1/2')}</button>
-                    <button type="button" class="btn btn-small btn-secondary" data-preset="lovingKindness">${t('Loving Kindness')}</button>
-                    <button type="button" class="btn btn-small btn-secondary" data-preset="partsWork">${t('Parts Work')}</button>
-                </div>
                 <p>${t('Thanks to')} <a href="https://lovingawakening.net/" target="_blank" rel="noopener">Maija Haavisto</a> ${t('and')} <a href="https://www.jhourney.io/" target="_blank" rel="noopener">Jhourney</a> ${t('for guiding me in similar practices.')}</p>
             </div>
             <div data-method="noting" class="hidden">

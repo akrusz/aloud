@@ -210,9 +210,10 @@ Options:
     }
 
     const voice = buildSimVoice(values.voice as string);
-    // A fresh profile is a first run, and the welcome card (tour/index-guide.ts
-    // GUIDE_DONE_KEY) holds the setup page inert, Begin included.
-    const rawKv: Record<string, string> = { 'aloud-index-guide-done': '1' };
+    // A fresh profile is a first run: setup would open on the preset cards and
+    // the session begun there be a first session (ui/src/first-sit.ts), which
+    // a soak is not.
+    const rawKv: Record<string, string> = { 'aloud-index-guide-done': '1', 'aloud-client-id': '1' };
     if ((values.stt as string).startsWith('aloud')) {
         rawKv['server:token'] = await devCloudToken(values.url as string);
     }

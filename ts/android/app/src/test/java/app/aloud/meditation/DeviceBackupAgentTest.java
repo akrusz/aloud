@@ -46,7 +46,7 @@ public class DeviceBackupAgentTest {
                 "ageTier", "teen",
                 "storeVerifyNoticeShown", "1",
                 "session:active", "a",
-                "aloud-first-sit-follow-up", "1",
+                "aloud-setup-face", "form",
                 "session:index", "[\"a\",\"b\"]",
                 "session:a", "{\"sessionId\":\"a\"}",
                 "session:b", "{\"sessionId\":\"b\"}",

@@ -20,6 +20,54 @@
                     "levelled": true,
                     "text": "这是体会模式的设置。"
                 },
+                "card-freeform": {
+                    "file": "dahai/zh/card-freeform.d09321b9.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，自由探索。"
+                },
+                "card-kindness": {
+                    "file": "dahai/zh/card-kindness.d03c9dc4.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，慈心。"
+                },
+                "card-on-my-mind": {
+                    "file": "dahai/zh/card-on-my-mind.d736164d.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，心里有件事。"
+                },
+                "card-own": {
+                    "file": "dahai/zh/card-own.bbe5d393.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，自己搭配。"
+                },
+                "card-parts-work": {
+                    "file": "dahai/zh/card-parts-work.22cc904c.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，内在部分工作。"
+                },
+                "card-pleasant": {
+                    "file": "dahai/zh/card-pleasant.006595a0.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，玩心与愉悦。"
+                },
+                "card-unwind": {
+                    "file": "dahai/zh/card-unwind.0a169201.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，放松下来。"
+                },
+                "card-yours": {
+                    "file": "dahai/zh/card-yours.bdfafde5.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，用上次冥想的设置。"
+                },
                 "checkins-off": {
                     "file": "dahai/zh/checkins-off.1c056e2f.mp3",
                     "gainDb": 3,
@@ -61,6 +109,12 @@
                     "gainDb": 3,
                     "levelled": true,
                     "text": "时钟会显示当前时间。"
+                },
+                "easy-setup": {
+                    "file": "dahai/zh/easy-setup.28f8d331.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "好的，简易设置。"
                 },
                 "focus-body-off": {
                     "file": "dahai/zh/focus-body-off.86c2e6d2.mp3",
@@ -474,6 +528,54 @@
                     "gainDb": 3,
                     "text": "That's part of felt sense."
                 },
+                "card-freeform": {
+                    "file": "ethan/en/card-freeform.209bda0f.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, freeform exploration."
+                },
+                "card-kindness": {
+                    "file": "ethan/en/card-kindness.c9dbaff3.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, kindness."
+                },
+                "card-on-my-mind": {
+                    "file": "ethan/en/card-on-my-mind.3ecc1f0a.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, something on your mind."
+                },
+                "card-own": {
+                    "file": "ethan/en/card-own.d1ce5bc8.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, make your own."
+                },
+                "card-parts-work": {
+                    "file": "ethan/en/card-parts-work.7a6ecc7b.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, parts work."
+                },
+                "card-pleasant": {
+                    "file": "ethan/en/card-pleasant.fa55ad87.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, playful and pleasant."
+                },
+                "card-unwind": {
+                    "file": "ethan/en/card-unwind.4a1cdab8.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, let's unwind."
+                },
+                "card-yours": {
+                    "file": "ethan/en/card-yours.e4cd41ab.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, the settings from your last session."
+                },
                 "checkins-off": {
                     "file": "ethan/en/checkins-off.5b01a895.mp3",
                     "gainDb": 3,
@@ -508,6 +610,12 @@
                     "file": "ethan/en/clock-wall.21b1ee76.mp3",
                     "gainDb": 3,
                     "text": "The clock will show the time of day."
+                },
+                "easy-setup": {
+                    "file": "ethan/en/easy-setup.f5641060.mp3",
+                    "gainDb": 3,
+                    "levelled": true,
+                    "text": "Okay, easy setup."
                 },
                 "focus-body-off": {
                     "file": "ethan/en/focus-body-off.424eb773.mp3",
@@ -859,6 +967,54 @@
                     "gainDb": -4.5,
                     "text": "That's part of felt sense."
                 },
+                "card-freeform": {
+                    "file": "harper/en/card-freeform.9d100976.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, freeform exploration."
+                },
+                "card-kindness": {
+                    "file": "harper/en/card-kindness.f3678947.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, kindness."
+                },
+                "card-on-my-mind": {
+                    "file": "harper/en/card-on-my-mind.61d6bddb.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, something on your mind."
+                },
+                "card-own": {
+                    "file": "harper/en/card-own.a0bb9f9e.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, make your own."
+                },
+                "card-parts-work": {
+                    "file": "harper/en/card-parts-work.efe91bbe.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, parts work."
+                },
+                "card-pleasant": {
+                    "file": "harper/en/card-pleasant.773fddc3.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, playful and pleasant."
+                },
+                "card-unwind": {
+                    "file": "harper/en/card-unwind.5710d264.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, let's unwind."
+                },
+                "card-yours": {
+                    "file": "harper/en/card-yours.9571a799.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, the settings from your last session."
+                },
                 "checkins-off": {
                     "file": "harper/en/checkins-off.45203cb1.mp3",
                     "gainDb": -4.5,
@@ -893,6 +1049,12 @@
                     "file": "harper/en/clock-wall.8145b0de.mp3",
                     "gainDb": -4.5,
                     "text": "The clock will show the time of day."
+                },
+                "easy-setup": {
+                    "file": "harper/en/easy-setup.4c4a2758.mp3",
+                    "gainDb": -4.5,
+                    "levelled": true,
+                    "text": "Okay, easy setup."
                 },
                 "focus-body-off": {
                     "file": "harper/en/focus-body-off.1debc1ee.mp3",
@@ -1248,6 +1410,54 @@
                     "levelled": true,
                     "text": "这是体会模式的设置。"
                 },
+                "card-freeform": {
+                    "file": "xiaoyue/zh/card-freeform.450ab3d0.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，自由探索。"
+                },
+                "card-kindness": {
+                    "file": "xiaoyue/zh/card-kindness.f95cddf9.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，慈心。"
+                },
+                "card-on-my-mind": {
+                    "file": "xiaoyue/zh/card-on-my-mind.d71a5b3d.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，心里有件事。"
+                },
+                "card-own": {
+                    "file": "xiaoyue/zh/card-own.377a4a40.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，自己搭配。"
+                },
+                "card-parts-work": {
+                    "file": "xiaoyue/zh/card-parts-work.78d2ecd3.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，内在部分工作。"
+                },
+                "card-pleasant": {
+                    "file": "xiaoyue/zh/card-pleasant.b36523d9.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，玩心与愉悦。"
+                },
+                "card-unwind": {
+                    "file": "xiaoyue/zh/card-unwind.6ba3ff01.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，放松下来。"
+                },
+                "card-yours": {
+                    "file": "xiaoyue/zh/card-yours.8c7a7fd6.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，用上次冥想的设置。"
+                },
                 "checkins-off": {
                     "file": "xiaoyue/zh/checkins-off.2c11e19b.mp3",
                     "gainDb": -1.5,
@@ -1289,6 +1499,12 @@
                     "gainDb": -1.5,
                     "levelled": true,
                     "text": "时钟会显示当前时间。"
+                },
+                "easy-setup": {
+                    "file": "xiaoyue/zh/easy-setup.e542bc36.mp3",
+                    "gainDb": -1.5,
+                    "levelled": true,
+                    "text": "好的，简易设置。"
                 },
                 "focus-body-off": {
                     "file": "xiaoyue/zh/focus-body-off.46374732.mp3",

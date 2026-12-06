@@ -141,7 +141,7 @@ async function loadApp(cdp, theme, shot) {
     // visitor's first screen shows.
     if (shot.prepare === 'session') settings.defaultVoice = LOCAL_VOICE;
     // The profile is fresh every run, which also means first-run state: mark
-    // the setup tour done, or it pops its welcome card over the shot.
+    // a session started and the tour done, or setup opens on the preset cards.
     await bootApp(cdp, URL_BASE, {
         themeMode: theme,
         'aloud:aloud-index-guide-done': '1',

@@ -43,7 +43,7 @@ Every script lives in a folder named for what it does; the top level holds short
 
 - `blackhole-driver.sh`: park or unpark the BlackHole audio driver the web soak uses.
 - `check-voice-loop.sh`: run a whole session by voice in the web UI, no mic.
-- `smoke-test.sh`: build the web app and check a signed-out first visit: it boots, the model and voice lists load, "Try right now" asks for sign-in, Settings opens, and an own-key session reaches Listening. Signed-in use, billing, real model replies and speech are not covered.
+- `smoke-test.sh`: build the web app and check a signed-out first visit: it boots onto the preset cards, the model and voice lists load, Begin asks for sign-in, Settings opens, and an own-key session reaches Listening. Signed-in use, billing, real model replies and speech are not covered.
 - `soak-web.sh`: soak tier 2, whole sessions through the web UI out loud.
 - `soak.sh`: soak tier 1, an LLM meditator through whole sessions, scored.
 

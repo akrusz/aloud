@@ -3,9 +3,8 @@
  * button toggles an inline info panel; the guide walks all panels in sequence
  * with a spotlight overlay, reusing the settings tour's .tour-* CSS.
  *
- * The card the guide opens on is also the first-run welcome: it offers a first
- * sit ("Try right now", first-sit.ts) ahead of the tour, and after that sit
- * comes back once to offer the tour again, when the settings mean something.
+ * Nothing starts it on its own: "Take the full tour" under the methods' ?
+ * does, and so does the form's one-line offer of it (setup-cards.ts).
  *
  * The tour is also the voiced onboarding. Where the setup view hands it a
  * voice (TourVoice), each step is spoken as it goes up (core setup-lines.ts),
@@ -19,7 +18,6 @@
 
 import { sharedKv } from '../state.js';
 import { t, uiLang } from '../i18n.js';
-import { FIRST_SIT_TIMER_MIN } from '../first-sit.js';
 import { escapeHtml } from '../escape-html.js';
 import { isCapacitor, isTauri } from '../is-desktop.js';
 import { displayVoiceName, parseTourCommand, type OfferedVoice, type SetupLineId } from '../../../src/facilitation/index.js';
@@ -27,11 +25,7 @@ import { footerHtml, getNavHeight, placeCard } from './tour-common.js';
 import { trackOverlay } from '../overlay-stack.js';
 
 const GUIDE_DONE_KEY = 'aloud-index-guide-done';
-const GUIDE_REMIND_KEY = 'aloud-index-guide-remind';
 const CLIENT_ID_KEY = 'aloud-client-id';
-/** Set when a first sit starts; the next visit to setup spends it on the
- *  "Shape your next session" card. */
-const FOLLOW_UP_KEY = 'aloud-first-sit-follow-up';
 /** Set once someone has switched the tour's reading off; it stays off. */
 const QUIET_KEY = 'aloud-tour-quiet';
 /** Set once the form's one-line offer of the tour (setup-cards.ts) has been
@@ -56,8 +50,8 @@ function toggleInfo(id: string): void {
 
 // Delegated so ? clicks survive any DOM manipulation during the tour - no
 // chance of stale per-element listeners blocking clicks after a partial close.
-// Registered lazily on the first startGuide/autoStart from the setup view, so
-// it never attaches on pages with no info-btn[data-info] elements.
+// Registered lazily, when the setup view first mounts (attachTour), so it
+// never attaches on pages with no info-btn[data-info] elements.
 let infoBtnHandlerInstalled = false;
 function installInfoBtnHandler(): void {
     if (infoBtnHandlerInstalled) return;
@@ -82,15 +76,6 @@ let guideActive = false;
 let resizeTimer: ReturnType<typeof setTimeout> | null = null;
 let prevTarget: HTMLElement | null = null;
 let lastViewportWidth = 0;
-
-/** What the welcome card needs from the setup view to offer a first sit. */
-export interface QuickStart {
-    /** Why a first sit can't start right now, or null when it can. Polled
-     *  while the card is up, since the usual reasons clear on their own. */
-    blocker(): string | null;
-    /** Called from the click itself, so it can still prompt for the mic. */
-    start(): void;
-}
 
 /**
  * What the tour needs of the setup view to speak and to be spoken to. The view
@@ -139,15 +124,6 @@ export interface TourVoice {
     keepOpen(): void;
 }
 
-/** Which card opens the guide: the first-run welcome (offers a first sit), the
- *  one-time follow-up after that sit, or none ("Take the full tour" starts on
- *  the first step). */
-export type WelcomeVariant = 'first-run' | 'after-first-sit';
-/** A card the Developer section asked for (devQueueWelcome). */
-const DEV_WELCOME_KEY = 'aloud-dev-welcome';
-
-let welcomeVariant: WelcomeVariant | null = null;
-let quickStart: QuickStart | null = null;
 let tourVoice: TourVoice | null = null;
 /** The tour's reading is switched off (the speaker on the card, or "mute"). */
 let quiet = false;
@@ -163,8 +139,6 @@ let controlTipSaid = false;
 let methodsIntroSaid = false;
 /** The microphone stopped listening under the tour (tourMicFailed). */
 let micFailed = false;
-let quickStartPoll: ReturnType<typeof setInterval> | null = null;
-const QUICK_START_POLL_MS = 500;
 
 interface Section {
     id: string;
@@ -211,7 +185,6 @@ const SECTION_LINES: Readonly<Record<string, SetupLineId>> = {
 };
 
 type Step =
-    | { kind: 'welcome' }
     /** Offer to turn the microphone on, where a tap could. */
     | { kind: 'mic' }
     /** Choose between the two house voices. */
@@ -235,17 +208,11 @@ function buildSteps(): Step[] {
     // spoken, or that can be once the mic step has turned voice mode on.
     const audible = speaking() || (mic === 'ask' && tourVoice !== null && !quiet);
     return [
-        ...(welcomeVariant ? [{ kind: 'welcome' } as const] : []),
         ...(mic === 'ask' ? [{ kind: 'mic' } as const] : []),
         ...(audible && tourVoice?.voicesOnOffer().length === 2 ? [{ kind: 'voice' } as const] : []),
         ...SECTIONS.map((section) => ({ kind: 'section', section }) as const),
         { kind: 'done' },
     ];
-}
-
-/** The first step past the welcome card: where "Show me around" lands. */
-function firstTourStep(): number {
-    return steps[0]?.kind === 'welcome' ? 1 : 0;
 }
 
 function createOverlay(): void {
@@ -259,14 +226,14 @@ function createOverlay(): void {
     // A scroll gesture is safe: the browser fires no click after a drag, so
     // flicking the page during a step leaves the tour up. No px threshold of
     // our own - it would only second-guess that.
-    overlayEl.addEventListener('click', dismissRemindLater);
+    overlayEl.addEventListener('click', closeGuide);
     spotlightEl = document.createElement('div');
     spotlightEl.className = 'tour-spotlight';
     document.body.appendChild(overlayEl);
     document.body.appendChild(spotlightEl);
     // Android's back does what that tap does. cleanup() takes the overlay out
     // of the page, which ends the registration.
-    trackOverlay(overlayEl, dismissRemindLater);
+    trackOverlay(overlayEl, closeGuide);
 }
 
 /** Drop the spotlit target's elevation and close every info panel. */
@@ -278,14 +245,9 @@ function resetTarget(): void {
     hideInfoPanels();
 }
 
-function stopQuickStartPoll(): void {
-    if (quickStartPoll !== null) clearInterval(quickStartPoll);
-    quickStartPoll = null;
-}
-
-// A centered card (welcome, "You're ready") is a modal dialog: while one is up
-// the rest of <body> is inert, so a screen reader and Tab start on the card,
-// not on the page it covers. That, not the overlay, is also what keeps Begin
+// A centered card (the mic, the voices, "You're ready") is a modal dialog:
+// while one is up the rest of <body> is inert, so a screen reader and Tab
+// start on the card, not on the page it covers. That, not the overlay, is also what keeps Begin
 // from taking a click: its fixed bar sits above the overlay (z-index,
 // app-base.css). The overlay stays live: tapping it closes the card.
 let heldPage: HTMLElement[] = [];
@@ -298,8 +260,6 @@ function holdPage(card: HTMLDivElement): void {
     if (heading) {
         heading.id = 'tour-card-title';
         card.setAttribute('aria-labelledby', heading.id);
-    } else {
-        card.setAttribute('aria-label', t('Welcome to aloud'));
     }
     if (intro) {
         intro.id = 'tour-card-intro';
@@ -327,8 +287,7 @@ function holdPage(card: HTMLDivElement): void {
     };
     hold(document.body);
     // The card itself, not its first choice: the dialog gets announced with
-    // its text, and a stray Enter on a page that has only just loaded can't
-    // start a first session (that choice asks for the mic).
+    // its text, and a stray Enter can't take a choice that asks for the mic.
     card.tabIndex = -1;
     card.focus({ preventScroll: true });
 }
@@ -346,7 +305,6 @@ function landFocus(): void {
 }
 
 function cleanup(): void {
-    stopQuickStartPoll();
     releasePage();
     speechTurn++;
     spokenStep = -1;
@@ -365,7 +323,6 @@ function cleanup(): void {
 }
 
 function showCard(html: string, className?: string): void {
-    stopQuickStartPoll();
     releasePage();
     if (cardEl) cardEl.remove();
     cardEl = document.createElement('div');
@@ -412,12 +369,12 @@ const SPEAKER_ICON =
     '<path class="tour-sound-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path>' +
     '<path class="tour-sound-off" d="m16 9 6 6M22 9l-6 6"></path></svg>';
 
-/** The speaker beside Skip on every step past the welcome: whether the tour
- *  reads itself out. Only where there is a voice to read it, and not with
- *  voice mode off, where the tour is silent whatever it says. */
+/** The speaker beside Skip on every step: whether the tour reads itself out.
+ *  Only where there is a voice to read it, and not with voice mode off, where
+ *  the tour is silent whatever it says. */
 function addSoundToggle(): void {
     const footer = cardEl?.querySelector<HTMLElement>('.tour-footer');
-    if (!footer || !tourVoice?.speaks() || steps[currentStep]?.kind === 'welcome') return;
+    if (!footer || !tourVoice?.speaks()) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'tour-sound';
@@ -540,15 +497,14 @@ function chooseVoice(index: number): void {
 /** The words the microphone heard, offered to the tour first. */
 function onTourHeard(text: string): boolean {
     const step = steps[currentStep];
-    if (!guideActive || !step || step.kind === 'welcome') return false;
+    if (!guideActive || !step) return false;
     const command = parseTourCommand(text, step.kind === 'voice' ? tourVoice?.voicesOnOffer() : undefined);
     if (!command) return false;
     // On the last card, "next" is its "Got it".
     if (command.kind === 'next') step.kind === 'done' ? completeGuide() : advanceStep();
-    // Not back onto the welcome card, which answers to no words.
-    else if (command.kind === 'back') currentStep > firstTourStep() && goBack();
+    else if (command.kind === 'back') goBack();
     else if (command.kind === 'repeat') speakStep(true);
-    else if (command.kind === 'close') dismissRemindLater();
+    else if (command.kind === 'close') closeGuide();
     else if (command.kind === 'quiet') setQuiet(true);
     else if (command.kind === 'speak') setQuiet(false);
     else chooseVoice(command.index);
@@ -564,14 +520,7 @@ function wireActions(): void {
             if (action === 'next') advanceStep();
             else if (action === 'back') goBack();
             else if (action === 'done') completeGuide();
-            else if (action === 'dismiss') dismissRemindLater();
-            else if (action === 'start') {
-                // Settled now, not when the card went up: the voices and the
-                // microphone's standing were still loading then.
-                steps = buildSteps();
-                goToStep(firstTourStep());
-            }
-            else if (action === 'quick-start') beginQuickStart();
+            else if (action === 'dismiss') closeGuide();
             else if (action === 'voice') chooseVoice(Number(btn.dataset['voice']));
             else if (action === 'mic') turnMicOn(btn);
         });
@@ -641,66 +590,6 @@ function scrollToSection(el: HTMLElement, cb: () => void): void {
 function ensureTab(tab: string): void {
     const btn = document.querySelector<HTMLElement>('.tab-bar [data-tab="' + tab + '"]');
     if (btn && !btn.classList.contains('active')) btn.click();
-}
-
-function quickStartNote(): string {
-    return t('Takes {min} minutes, nothing to configure.', { min: FIRST_SIT_TIMER_MIN });
-}
-
-/** Paint the "Try right now" choice from the setup view's gate: disabled,
- *  with the reason where its note was, until a first sit can start. */
-function syncQuickStart(): void {
-    const btn = cardEl?.querySelector<HTMLButtonElement>('[data-action="quick-start"]');
-    const note = btn?.querySelector('small');
-    if (!btn || !note || !quickStart) return;
-    const blocker = quickStart.blocker();
-    btn.disabled = blocker !== null;
-    note.textContent = blocker ?? quickStartNote();
-}
-
-function beginQuickStart(): void {
-    const offer = quickStart;
-    if (!offer || offer.blocker() !== null) return;
-    // Same standing as closing the card: a start abandoned at the mic
-    // or sign-in prompt leaves the card away for the rest of this visit.
-    closeForNow();
-    // No await before this: the mic prompt and the audio unlock both need the
-    // click's user gesture (app.ts ensureMicAvailable).
-    offer.start();
-}
-
-function showWelcome(): void {
-    hideSpotlight();
-    resetTarget();
-
-    const offerQuickStart = welcomeVariant === 'first-run' && quickStart !== null;
-    // Closing is the X, Escape or a tap outside: the card keeps to the things
-    // there are to do.
-    let html = '<button type="button" class="tour-close" data-action="dismiss" aria-label="' + escapeHtml(t('Close')) + '">&times;</button>';
-    html +=
-        welcomeVariant === 'after-first-sit'
-            ? '<h3>' + t('Set up your next session') + '</h3><p>' + t('Set the vibe, attention focus, and more.') + '</p>'
-            : '<p><span class="brand-mark">aloud.</span> ' + t('is an AI meditation facilitator that listens and responds to your experience in real time.') + '</p>' +
-              // Written, never spoken, and ahead of the first sound either choice makes.
-              '<p>' + t('aloud speaks out loud, so be sure sound is on.') + '</p>';
-    html += '<div class="tour-choices">';
-    if (offerQuickStart) {
-        html += '<button class="tour-choice" data-action="quick-start">';
-        html += '<strong>' + t('Try right now') + '</strong>';
-        html += '<small>' + quickStartNote() + '</small>';
-        html += '</button>';
-    }
-    html += '<button class="tour-choice" data-action="start">';
-    html += '<strong>' + t('Show me around') + '</strong>';
-    html += '<small>' + (speaking() ? t('A quick look at how it works, spoken aloud') : t('A quick look at how it works')) + '</small>';
-    html += '</button>';
-    html += '</div>';
-
-    showCard(html, 'tour-welcome');
-    if (offerQuickStart) {
-        syncQuickStart();
-        quickStartPoll = setInterval(syncQuickStart, QUICK_START_POLL_MS);
-    }
 }
 
 function stepFooter(next: boolean): string {
@@ -876,8 +765,7 @@ function goToStep(index: number): void {
         return onward ? advanceStep() : goBack();
     }
     currentStep = index;
-    if (step.kind === 'welcome') showWelcome();
-    else if (step.kind === 'mic') showMicStep();
+    if (step.kind === 'mic') showMicStep();
     else if (step.kind === 'voice') showVoiceStep();
     else if (step.kind === 'section') showSection(step.section);
     else showDone();
@@ -898,16 +786,9 @@ function completeGuide(): void {
     landFocus();
 }
 
-function closeForNow(): void {
-    // sessionStorage, so a skip doesn't persist across browser sessions.
-    if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem(GUIDE_REMIND_KEY, '1');
-    }
+/** Skip, the X, Escape, a tap outside, "close": over, and not done. */
+function closeGuide(): void {
     cleanup();
-}
-
-function dismissRemindLater(): void {
-    closeForNow();
     landFocus();
 }
 
@@ -937,7 +818,7 @@ function onResizeDebounced(): void {
 }
 
 function onKeyDown(e: KeyboardEvent): void {
-    if (e.key === 'Escape') dismissRemindLater();
+    if (e.key === 'Escape') closeGuide();
 }
 
 function startGuide(): void {
@@ -962,130 +843,61 @@ function startGuide(): void {
     goToStep(0);
 }
 
-// "Take the full tour" link - an explicit opt-in, so there is no welcome card
-// and it opens on the first step. The link sits in the methods panel the tour
-// itself spotlights, so one may already be running, and startGuide() no-ops
-// while one is: close it first.
+// "Take the full tour", and the form's offer of it. The link sits in the
+// methods panel the tour itself spotlights, so one may already be running, and
+// startGuide() no-ops while one is: close it first.
 export async function resetAndStart(): Promise<void> {
     await sharedKv.delete(GUIDE_DONE_KEY);
-    if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.removeItem(GUIDE_REMIND_KEY);
-    }
+    quiet = Boolean(await sharedKv.get(QUIET_KEY));
     if (guideActive) cleanup();
-    welcomeVariant = null;
     startGuide();
 }
 
-/** Back to a first run: the welcome card on the next visit to setup, the tour
- *  read aloud again (settings-reset.ts). */
+/** Back to a first run: the setup screen's welcome line and its offer of the
+ *  tour, and the tour read aloud again (settings-reset.ts). */
 export async function forgetGuideProgress(): Promise<void> {
-    for (const key of [GUIDE_DONE_KEY, CLIENT_ID_KEY, FOLLOW_UP_KEY, QUIET_KEY, TOUR_OFFER_KEY]) await sharedKv.delete(key);
-    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(GUIDE_REMIND_KEY);
+    for (const key of [GUIDE_DONE_KEY, CLIENT_ID_KEY, QUIET_KEY, TOUR_OFFER_KEY]) await sharedKv.delete(key);
 }
 
-/** Nobody here has started a session yet. Wider than pendingWelcome's first
- *  run: someone who took the tour and left is still new to a session. */
+/** Nobody here has started a session yet. Someone who took the tour and left
+ *  is still new to a session. */
 export async function isFirstRun(): Promise<boolean> {
     return !(await sharedKv.get(CLIENT_ID_KEY));
 }
 
-/** Whether the form still offers the tour: it hasn't been done, and the offer
- *  hasn't been closed or taken. */
+/** Whether the form still offers the tour: nobody here has started a session,
+ *  the tour hasn't been done, and the offer hasn't been closed or taken. */
 export async function tourOfferPending(): Promise<boolean> {
-    return !(await sharedKv.get(GUIDE_DONE_KEY)) && !(await sharedKv.get(TOUR_OFFER_KEY));
+    return (
+        (await isFirstRun()) && !(await sharedKv.get(GUIDE_DONE_KEY)) && !(await sharedKv.get(TOUR_OFFER_KEY))
+    );
 }
 
 export function spendTourOffer(): Promise<void> {
     return sharedKv.set(TOUR_OFFER_KEY, '1');
 }
 
-// The auto-start's delayed timer, so leaving the setup view can cancel it.
-let pendingAutoStart: ReturnType<typeof setTimeout> | null = null;
-
-/**
- * Settings → Developer: open the next visit to the setup page on this card,
- * whatever this install has already seen. Nothing else is reset, so a card
- * can be looked at without clearing app data.
- */
-export function devQueueWelcome(variant: WelcomeVariant): void {
-    sessionStorage.setItem(DEV_WELCOME_KEY, variant);
-}
-
-/** Which card, if any, this visit to the setup page opens on. */
-async function pendingWelcome(): Promise<WelcomeVariant | null> {
-    const session = typeof sessionStorage !== 'undefined' ? sessionStorage : null;
-    const asked = session?.getItem(DEV_WELCOME_KEY);
-    if (asked === 'first-run' || asked === 'after-first-sit') {
-        session?.removeItem(DEV_WELCOME_KEY);
-        return asked;
-    }
-    if (await sharedKv.get(FOLLOW_UP_KEY)) {
-        // A History "Continue" or cold-boot resume owns this visit (the resume
-        // offer is a modal of its own); the follow-up keeps for the next one.
-        return session?.getItem('continueFrom') ? null : 'after-first-sit';
-    }
-    if (await sharedKv.get(GUIDE_DONE_KEY)) return null;
-    if (session?.getItem(GUIDE_REMIND_KEY)) return null;
-    // Anyone who has started a session knows the app - no tour. The marker is
-    // set by markSessionStarted() on session-view mount.
-    if (await sharedKv.get(CLIENT_ID_KEY)) return null;
-    return 'first-run';
-}
-
-/** @param offer The setup view's first-sit hook; without one the welcome card
- *  has no "Try right now".
- *  @param hold Keep the card down for this visit, unspent: the setup view has
- *  the mode tabs locked (a continuation), and the tour walks all of them.
- *  @param voice The setup view's speaker and microphone; without one the tour
- *  is silent and tap-only. */
-export async function autoStart(
-    offer: QuickStart | null = null,
-    hold = false,
-    voice: TourVoice | null = null
-): Promise<void> {
+/** The setup view has mounted: its `?` buttons open their panels, and a tour
+ *  started from it speaks and listens through `voice`. */
+export function attachTour(voice: TourVoice): void {
     installInfoBtnHandler();
-    quickStart = offer;
     tourVoice = voice;
-    quiet = Boolean(await sharedKv.get(QUIET_KEY));
-    if (hold) return;
-    const variant = await pendingWelcome();
-    if (!variant) return;
-    if (pendingAutoStart) clearTimeout(pendingAutoStart);
-    pendingAutoStart = setTimeout(function () {
-        pendingAutoStart = null;
-        // The awaits above can outlast a quick Begin, after which
-        // closeIfActive had nothing to close. Start only while the setup page
-        // is still on screen - the overlay lives on <body>, and with no
-        // targets it would sit over the whole sit.
-        if (!setupHeader()) return;
-        // Spent only once the card is really going up, so a visit that left
-        // setup inside the delay doesn't use up the one showing.
-        if (variant === 'after-first-sit') void sharedKv.delete(FOLLOW_UP_KEY);
-        welcomeVariant = variant;
-        startGuide();
-    }, 250);
 }
 
 /**
  * Record that the user has started a session (the aloud-client-id marker
- * autoStart() checks), so the setup tour won't pop up on a later boot.
+ * isFirstRun checks): the setup screen opens on the form from then on, unless
+ * the cards were the face last used, and the form no longer offers the tour.
  *
  * Set unconditionally, NOT gated on "Save session logs" the way sessionStore is:
  * someone who has run a session knows their way around whether or not they keep
  * transcripts, so session history isn't a reliable "new user" signal.
- *
- * @param firstSit This session is a first sit: queue its follow-up card.
  */
-export async function markSessionStarted(firstSit = false): Promise<void> {
-    if (firstSit) await sharedKv.set(FOLLOW_UP_KEY, '1');
+export async function markSessionStarted(): Promise<void> {
     if (await sharedKv.get(CLIENT_ID_KEY)) return;
     await sharedKv.set(CLIENT_ID_KEY, '1');
 }
 
 export function closeIfActive(): void {
-    if (pendingAutoStart) {
-        clearTimeout(pendingAutoStart);
-        pendingAutoStart = null;
-    }
     if (guideActive) cleanup();
 }

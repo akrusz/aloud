@@ -24,6 +24,7 @@
 import type { BeginMode } from './begin-command.js';
 import { HESITATION_WORD, skipHesitation } from './hesitation.js';
 import type { Quality, Verbosity } from './prompts.js';
+import { setupTilePhrases } from './setup-presets.js';
 import { parseTimerRequest } from './voice-command.js';
 import { zhVoicePhrases } from './voice-names.js';
 import { toSimplified, trimHeardZh } from './zh-script.js';
@@ -69,7 +70,12 @@ export type SetupAction =
     | { kind: 'voice-picker' }
     | { kind: 'checkins'; on: boolean }
     | { kind: 'stop-listening' }
-    | { kind: 'help' };
+    | { kind: 'help' }
+    /** A tile on the preset cards' face, as a tap picks it: a preset's id,
+     *  or a SetupTile ('own' opens the form). setup-command-cards.ts only. */
+    | { kind: 'card'; card: string }
+    /** "Easy setup": the cards' face again, from the form. */
+    | { kind: 'cards' };
 
 /** The shortest session a spoken length can ask for. */
 const SETUP_MIN_MINUTES = 2;
@@ -481,6 +487,8 @@ export function nearestWord(heard: string): string | null {
 
 // ---- reading a request ------------------------------------------------------
 
+/** The words of an utterance as this file reads them; setup-command-cards.ts
+ *  reads them the same way (`setupWords`). */
 function tokens(utterance: string): string[] {
     return utterance
         .toLowerCase()
@@ -491,6 +499,7 @@ function tokens(utterance: string): string[] {
         .split(' ')
         .filter(Boolean);
 }
+export { tokens as setupWords };
 
 /** Pull "twenty minutes" / "an hour and a half" out of the words. Returns the
  *  minutes and what is left, null when a unit has no number it can read. */
@@ -516,6 +525,18 @@ function takeLength(words: string[]): { minutes: number | null; rest: string[] }
     // One length to a request.
     if (rest.some((w) => LENGTH_UNITS.has(w))) return null;
     return { minutes: request.minutes, rest };
+}
+
+/**
+ * A length said beside something else ("kindness for twenty minutes"), for
+ * the cards' vocabulary (setup-command-cards.ts): the minutes, or null for
+ * none, and the other words, with an "and" where the length was. Null when a
+ * unit has no number it can read, or the length is too short for a session.
+ */
+export function splitLength(words: string[]): { minutes: number | null; rest: string[] } | null {
+    const length = takeLength(words);
+    if (!length || (length.minutes !== null && length.minutes < SETUP_MIN_MINUTES)) return null;
+    return length;
 }
 
 /** A request cut into what it means: a phrase from the vocabulary, or a word. */
@@ -953,6 +974,17 @@ export function leavesAsk(answer: string): 'cancel' | 'done' | null {
 // ---- zh ---------------------------------------------------------------------
 
 const ZH_LENGTH = '(?:[\\d零一二两三四五六七八九十]+分钟|[\\d零一二两三四五六七八九十]+个?半?小时|半个?小时)';
+/** The zh of `splitLength`, on an utterance in simplified characters: the
+ *  minutes, and what was said either side with a comma where the length was. */
+export function splitZhLength(said: string): { minutes: number | null; rest: string } | null {
+    const at = new RegExp(ZH_LENGTH, 'u').exec(said);
+    if (!at) return { minutes: null, rest: said };
+    const request = parseTimerRequest(at[0]);
+    if (!request || request.relative || request.minutes < SETUP_MIN_MINUTES) return null;
+    const rest = `${said.slice(0, at.index)}，${said.slice(at.index + at[0].length)}`;
+    return new RegExp(ZH_LENGTH, 'u').test(rest) ? null : { minutes: request.minutes, rest };
+}
+
 const ZH_OFF = '(?:不要|不用|去掉|取消|关掉|关闭|别)';
 const ZH_ON = '(?:加上|添加|打开|开启|要|选|用|来点|换成|改成|切换到|切到|设为|设成)';
 
@@ -1237,14 +1269,19 @@ export function setupVocabulary(language: string): { prompt: string | null; phra
             // The house voices by the names their lines say, for the tour's
             // voice step and the voice picker.
             ...zhVoicePhrases(),
+            ...setupTilePhrases('zh'),
         ];
         return { prompt: null, phrases };
     }
+    // The cards' names are phrases only, not in the prompt: the prompt is
+    // what was measured (voice-commands.md), and they are everyday words that
+    // Whisper writes unprompted.
     const phrases = [
         'exploration', 'noting', 'felt sense', 'vibes', 'focus', 'body and sensations', 'emotions', 'parts',
         'playful', 'compassionate', 'loving', 'spacious', 'effortless', 'feeling good', 'more guidance',
         'less guidance', 'following', 'balanced', 'directing', 'shorter responses', 'longer responses',
         'my intention is', 'check-ins off', 'twenty minutes', 'no timer',
+        ...setupTilePhrases('en'),
     ];
     return {
         prompt:

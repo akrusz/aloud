@@ -148,6 +148,9 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         silenceModeEnabled: true, sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
         showAllModels: true, enableByok: true, voiceCommandsViaCloud: false }, ${JSON.stringify(settings)}));
     localStorage.setItem(P + 'apikey:openai', 'sk-test-not-real');
+    // A returning visitor, so setup opens on the form these checks drive (a
+    // fresh profile opens on the preset cards) and Begin is no first session.
+    localStorage.setItem(P + 'aloud-client-id', '1');
     if (${Boolean(hosted)}) {
         localStorage.setItem(P + 'server:token', 'voice-check');
         merge('preview:setup', { provider: 'aloud', model: '${HOSTED_MODEL}' });
@@ -322,12 +325,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
             await page.locator('#begin-btn').waitFor({ state: 'visible', timeout: 30_000 });
             await page.waitForFunction(() => !document.querySelector('#begin-btn')?.disabled, undefined, { timeout: 30_000 });
         },
-        /** Press Begin on a fresh profile. The welcome card goes up 250ms after
-         *  setup loads and holds the page inert, so an immediate click is a race
-         *  it sometimes loses: wait the card out and dismiss it first. */
         async begin() {
-            await page.waitForTimeout(800);
-            if (await page.locator('[role="dialog"][aria-modal="true"]').count()) await page.mouse.click(5, 300);
             await page.locator('#begin-btn').click();
         },
         /** Wait for the app to be listening, then say it. */
@@ -383,8 +381,13 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
             page.evaluate(() => {
                 const card = document.querySelector('.tour-welcome, .tour-tooltip');
                 if (!card) return '';
-                return card.querySelector('h3')?.textContent ?? (card.classList.contains('tour-tooltip') ? 'section' : 'welcome');
+                return card.querySelector('h3')?.textContent ?? (card.classList.contains('tour-tooltip') ? 'section' : 'centered');
             }),
+        /** "Take the full tour", under the methods' ?. */
+        async startTour() {
+            await page.locator('.info-btn[data-info="methods"]').click();
+            await page.locator('#start-guide-link').click();
+        },
     };
 }
 
@@ -761,9 +764,6 @@ try {
         await s.say('Yes.');
         check('crisis card: the session ends by voice', await s.until(async () => !(await s.inSession())));
         check('crisis card: and the card is still up on the setup screen', await s.until(() => cardIn('#crisis-card-page'), 8_000));
-        // The card after a first session can be up over it.
-        await s.page.waitForTimeout(800);
-        if (await s.page.locator('[role="dialog"][aria-modal="true"]').count()) await s.page.mouse.click(5, 300);
         check('crisis card: closed there, it is gone', (await s.tap('#crisis-card-page .crisis-card .continue-banner-close')) && !(await cardIn('body')));
 
         await s.begin();
@@ -789,7 +789,6 @@ try {
     {
         const s = await open({ setupVoice: false });
         await s.setup();
-        await s.page.waitForTimeout(800);
         await s.page.mouse.click(5, 300);
         const setting = () => s.page.evaluate(() => JSON.parse(localStorage.getItem('aloud:app:settings') || '{}').setupVoice);
         check(
@@ -871,9 +870,7 @@ try {
     {
         const s = await open({ setupVoice: true });
         await s.setup();
-        // Past the welcome card's entrance: this touch also has to dismiss it,
-        // since the mic gets tapped below and the card holds the page inert.
-        await s.page.waitForTimeout(800);
+        // The touch the mic waits for before it opens.
         await s.page.mouse.click(5, 300);
         await s.until(async () => /^Listening\./.test(await s.status()));
         const stored = () =>
@@ -1071,25 +1068,24 @@ try {
         await s.setup();
         const setting = () => s.page.evaluate(() => JSON.parse(localStorage.getItem('aloud:app:settings') || '{}').setupVoice);
         const said = (re) => s.until(async () => (await s.spoken()).some((line) => re.test(line)), 5_000);
+        const offering = async () => (await s.card()) === 'aloud listens, too';
 
-        check('a fresh profile opens on the welcome card', await s.until(async () => (await s.card()) === 'welcome', 5_000));
         await s.until(async () => (await s.look()) === 'off', 5_000);
+        await s.startTour();
+        check('with voice mode off, the tour offers to turn it on', await s.until(offering, 5_000));
+        await s.page.waitForTimeout(1_000);
+        check('and says nothing: captions only', (await s.spoken()).length === 0, JSON.stringify(await s.spoken()));
+        check('with no speaker on the card to switch', (await s.page.locator('.tour-sound').count()) === 0);
         check(
             'the mic beside Begin takes a tap under a centered card',
             (await s.tap('#voice-start-mic')) && (await s.until(async () => (await s.look()) === 'on', 5_000))
         );
-        check('and the card stays up', (await s.card()) === 'welcome');
+        check('and the card stays up', await offering());
         check(
             'a second tap switches voice mode off, the setting with it',
             (await s.tap('#voice-start-mic')) && (await s.until(async () => (await s.look()) === 'off' && (await setting()) === false, 5_000))
         );
-        check('and the card is still up', (await s.card()) === 'welcome');
-
-        await s.page.locator('[data-action="start"]').click();
-        check('with voice mode off, the tour offers to turn it on', await s.until(async () => (await s.card()) === 'aloud listens, too', 5_000));
-        await s.page.waitForTimeout(1_000);
-        check('and says nothing: captions only', (await s.spoken()).length === 0, JSON.stringify(await s.spoken()));
-        check('with no speaker on the card to switch', (await s.page.locator('.tour-sound').count()) === 0);
+        check('and the card is still up', await offering());
         await s.page.locator('[data-action="mic"]').click();
         check('"Turn on the microphone" turns voice mode on', await s.until(async () => (await s.look()) === 'on' && (await setting()) === true, 5_000));
         check('and the tour speaks from the next card', await said(/^Exploration is a conversation/));
@@ -1108,8 +1104,7 @@ try {
         const said = (re) => s.until(async () => (await s.spoken()).some((line) => re.test(line)), 5_000);
         const settings = () => s.page.evaluate(() => JSON.parse(localStorage.getItem('aloud:app:settings') || '{}'));
 
-        await s.until(async () => (await s.card()) === 'welcome', 5_000);
-        await s.page.locator('[data-action="start"]').click();
+        await s.startTour();
         check('with the permission not yet given, the tour offers the mic', await s.until(async () => (await s.card()) === 'aloud listens, too', 5_000));
         check('and reads the card out', await said(/^Welcome to aloud/));
         await s.page.waitForTimeout(300);
@@ -1133,18 +1128,15 @@ try {
             at = await step();
         }
         check('"next", said once each line is over, walks the tour to its last card', /ready/.test(await s.card()), `(${await s.card()})`);
-        check('one card fewer than before: the voice tip is on the last', (await s.page.locator('.tour-dot').count()) === 8, `(${await s.page.locator('.tour-dot').count()} dots)`);
+        check('seven cards: the mic, five sections, and the last with the voice tip', (await s.page.locator('.tour-dot').count()) === 7, `(${await s.page.locator('.tour-dot').count()} dots)`);
         check('which is read out, the tip and the close in one line', await said(/by talking naturally.*ready to give it a try/));
         await s.say('Twenty minutes.');
         check('a request said to it is taken', await s.until(async () => (await settings()).sessionTimerMin === 20, 5_000));
         check('with the tour still on it', /ready/.test(await s.card()));
         await s.say('Next.');
         check('"next" on the last card is its Got it', await s.until(async () => (await s.card()) === '', 5_000));
-        const ended = await s.page.evaluate(() => ({
-            done: Object.keys(localStorage).some((k) => k.includes('index-guide-done') && localStorage.getItem(k)),
-            later: sessionStorage.getItem('aloud-index-guide-remind'),
-        }));
-        check('and finishes the tour, not puts it off', ended.done && ended.later === null, JSON.stringify(ended));
+        const done = await s.page.evaluate(() => Object.keys(localStorage).some((k) => k.includes('index-guide-done') && localStorage.getItem(k)));
+        check('and finishes the tour', done);
         await s.context.close();
     }
 
@@ -1152,16 +1144,12 @@ try {
     {
         const s = await open({ setupVoice: true });
         await s.setup();
-        await s.page.waitForTimeout(800);
         await s.page.mouse.click(5, 300);
         await s.until(async () => (await s.look()) === 'on');
         const setting = () => s.page.evaluate(() => JSON.parse(localStorage.getItem('aloud:app:settings') || '{}').setupVoice);
         const asleep = async () => (await s.look()) === 'sleeping' && !(await s.recognizerOpen());
         const said = (re) => s.until(async () => (await s.spoken()).some((line) => re.test(line)), 5_000);
-        const startTour = async () => {
-            await s.page.locator('.info-btn[data-info="methods"]').click();
-            await s.page.locator('#start-guide-link').click();
-        };
+        const startTour = () => s.startTour();
 
         await s.say('Stop listening.');
         check('"stop listening" puts the mic to sleep', await s.until(asleep, 8_000));

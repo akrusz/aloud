@@ -113,13 +113,13 @@ const KV: Record<string, string> = {
     'model-picks-off-shortlist': '["claude-opus-4"]',
     'aloud-index-guide-done': '1',
     'aloud-client-id': '1',
-    'aloud-first-sit-follow-up': '1',
     'aloud-tour-quiet': '1',
     'aloud-tour-offer-spent': '1',
     'aloud-tour-dismissed': '1',
     'aloud-narrator-notice-seen': '1',
     'aloud-setup-voice-hints': '3',
     'aloud-setup-face': 'form',
+    'aloud-setup-yours': '{"mode":"noting","focuses":[],"qualities":[],"guidance":3}',
     'server:token': 'tok',
     'apikey:openai': 'sk-mine',
     ageTier: 'child',
@@ -141,7 +141,6 @@ const LOCAL: Record<string, string> = {
 };
 
 const SESSION: Record<string, string> = {
-    'aloud-index-guide-remind': '1',
     'aloud-tour-remind-later': '1',
     continueFrom: 's1',
 };
@@ -213,6 +212,7 @@ const SETUP_CLEARED = [
     'app:settings.sessionTimerMin',
     'app:settings.showSessionClock',
     'kv:aloud-setup-face',
+    'kv:aloud-setup-yours',
     'preview:setup.customInstructions',
     'preview:setup.directiveness',
     'preview:setup.feltSenseCheckins',
@@ -230,16 +230,15 @@ const SETUP_CLEARED = [
 
 const TIPS_CLEARED = [
     'kv:aloud-client-id',
-    'kv:aloud-first-sit-follow-up',
     'kv:aloud-index-guide-done',
     'kv:aloud-narrator-notice-seen',
+    'kv:aloud-setup-face',
     'kv:aloud-setup-voice-hints',
     'kv:aloud-tour-dismissed',
     'kv:aloud-tour-offer-spent',
     'kv:aloud-tour-quiet',
     'local:aloud:voiceHint:introSessions',
     'local:aloud:voiceHint:speed',
-    'session:aloud-index-guide-remind',
     'session:aloud-tour-remind-later',
 ];
 
@@ -277,6 +276,16 @@ describe.each([
         const before = snapshot();
         await resetTourAndTips();
         expect(changed(before, snapshot())).toEqual(TIPS_CLEARED);
+    });
+
+    it('tour and tips: back to a first run, on the cards with the tour on offer', async () => {
+        const { resetTourAndTips } = await launch();
+        await resetTourAndTips();
+        const { isFirstRun, tourOfferPending } = await import('../ui/src/tour/index-guide.js');
+        const { loadSetupFace } = await import('../ui/src/setup-cards.js');
+        expect(await isFirstRun()).toBe(true);
+        expect(await loadSetupFace(await isFirstRun())).toBe('cards');
+        expect(await tourOfferPending()).toBe(true);
     });
 
     it('all three leave sign-in, keys, history, the age tier and the rest alone', async () => {
