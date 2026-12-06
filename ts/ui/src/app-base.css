@@ -67,8 +67,6 @@ html { font-size: 16px; }
     --accent-dim: rgba(231, 31, 117, 0.15);
     --accent-glow: rgba(245, 165, 47, 0.30);
     --brand-glow: rgba(255, 220, 80, 0.55);
-    /* The glow the orb takes while the app speaks (orb-voice.ts). */
-    --orb-voice-glow: rgba(255, 190, 70, 0.48);
     --brand-stroke: #e8b820;
     --warm: #c4a850;
     --warm-text: var(--warm);
@@ -169,7 +167,6 @@ html[data-platform="android"] {
     --accent-dim: rgba(231, 31, 117, 0.10);
     --accent-glow: rgba(245, 165, 47, 0.45);
     --brand-glow: rgba(245, 216, 32, 0.85);
-    --orb-voice-glow: rgba(240, 140, 30, 0.48);
     --brand-stroke: #ffd820;
     --warm: #e5a01a;
     /* --warm as small text: the fill gold is only ~2:1 on these grounds. */
@@ -2223,14 +2220,12 @@ body:has(.session-container) {
     }
 }
 
-/* The app speaking (orb-voice.ts sets html[data-app-speaking]): a warm glow
-   comes up around the one orb and rises and falls on an uneven beat, about
-   the pace of speech. Not the ripple (pink rings going out) nor the breathing
-   (the whole orb, slow). A layer the orb's size whose shadow is the glow: the
-   beat moves its opacity and coming up or going down its filter, so the beat
-   holds where it is as the glow fades. Don't scale the layer: that pulls the
-   glow off the orb's edge and leaves a dark ring. The ripple and the rainbow
-   have ::after while they run, and the glow gives way to them. */
+/* The app speaking (orb-voice.ts sets html[data-app-speaking]): thin pink
+   rings leave the one orb, one after another, quieter than the hello's ripple.
+   The ring is a layer the orb's size that grows and fades; coming up or going
+   down moves its filter, so a ring under way keeps its place as they fade. The
+   ripple and the rainbow have ::after while they run, and the rings give way
+   to them. */
 .orb-nav,
 .setup-card input[type="radio"],
 .setup-card-dot {
@@ -2239,8 +2234,7 @@ body:has(.session-container) {
 
 .setup-card input[type="radio"],
 .setup-card-dot {
-    --orb-voice-blur: 8px;
-    --orb-voice-spread: 2px;
+    --orb-voice-reach: 2.1;
 }
 
 :is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
@@ -2248,16 +2242,16 @@ body:has(.session-container) {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    box-shadow: 0 0 var(--orb-voice-blur, 12px) var(--orb-voice-spread, 3px) var(--orb-voice-glow);
+    border: 1.5px solid var(--accent);
     filter: opacity(0);
     pointer-events: none;
-    animation: orbVoice 2.8s ease-in-out infinite paused;
+    animation: orbVoice 1.4s ease-out infinite paused;
     transition: filter 0.5s ease;
 }
 
 /* Off at once on a mark the orb is flying to, which shows the empty ring:
    setup-cards.ts paint() reads styles between checking the radio and the
-   flight marking it, so a glow had started there and faded around the ring. */
+   flight marking it, so a ring had started there and faded around the empty mark. */
 :is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot).orb-landing::after {
     transition: none;
 }
@@ -2271,17 +2265,11 @@ html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) :is
 }
 
 @keyframes orbVoice {
-    0%, 100% { opacity: 0.45; }
-    10% { opacity: 1; }
-    22% { opacity: 0.55; }
-    33% { opacity: 0.9; }
-    46% { opacity: 0.3; }
-    58% { opacity: 1; }
-    70% { opacity: 0.5; }
-    82% { opacity: 0.85; }
+    0% { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(var(--orb-voice-reach, 1.65)); opacity: 0; }
 }
 
-/* Still: the glow comes up and stays up while the app speaks. */
+/* Still: one ring at the orb's edge while the app speaks. */
 @media (prefers-reduced-motion: reduce) {
     :is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
         animation: none;
