@@ -1137,8 +1137,6 @@
                     "file": "harper/en/help-cards.2c5d3ad2.mp3",
                     "gainDb": -4.5,
                     "levelled": true,
-                    "suspect": true,
-                    "suspectReason": "4 bursts for 2 phrases (gaps 0.72s, 0.67s, 0.71s): probable repeat",
                     "text": "Say begin to start, or name an option or length of time."
                 },
                 "intention-ask": {
