@@ -24,7 +24,7 @@ Meditate by talking. Say what you're noticing in your body and emotions, and it 
 
 ## Full description
 
-With aloud, you meditate by talking. It listens and talks back. There are three modes: Exploration, Felt Sense, and Noting.
+With aloud, you meditate by talking. It listens and talks back. It comes with six easy meditation presets so you can start right away. Or you can customize your session using the three modes: Exploration, Felt Sense, and Noting.
 
 Exploration is a conversation: you say what you're noticing in your body and emotions, and the facilitator asks short questions back. You can also focus on your internal parts; people who find IFS or other parts work useful will like this too. It can also help with learning meditative states like jhana.
 
@@ -50,8 +50,8 @@ The beta description is the full description above, with the Apple sentence.
 
 This is the first iPhone beta of aloud, which already runs on the web and desktop. What I most want to hear about is the audio on a real phone: whether it hears you, and how its voice sounds.
 
-- Start a Noting session (no account needed). Does it hear you? Is its voice at a sensible volume?
-- Sign in with Apple (it comes with free credits), then try Exploration for a few minutes.
+- Tap Make your own, choose Noting, and begin a session (no account needed). Does it hear you? Is its voice at a sensible volume?
+- Sign in with Apple (it comes with free credits), then tap Easy Setup, pick any session, and try it for a few minutes.
 - Lock the phone for 30 seconds mid-session, then unlock. Does the session pick up again, at the same volume?
 - Try it once with headphones, Bluetooth if you have them.
 - Say "set a timer for five minutes" or "end the session".
@@ -65,8 +65,8 @@ Tick "Sign-in required" and give the demo account.
 
 This is a voice-only meditation app: you speak, it listens and answers out loud. There is no text input, so please allow Microphone and Speech Recognition when asked, and test somewhere you can talk.
 
-Without an account: choose Noting, tap Begin Session, and say a word or two for what you notice ("warmth", "tingling") every few seconds.
+Without an account: on the first screen tap Make your own, choose Noting, tap Begin Session, and say a word or two for what you notice ("warmth", "tingling") every few seconds.
 
-With an account: Exploration and Felt Sense use our hosted AI service and need sign-in. Use the demo account above (it holds credits) or Sign in with Apple. Tap Begin Session, wait for the facilitator's opening line, then answer aloud, for example "I notice some tension in my shoulders."
+With an account: the six sessions on the first screen use our hosted AI service and need sign-in. Use the demo account above (it holds credits) or Sign in with Apple. Pick any of them, tap Begin Session, wait for the facilitator's short introduction and opening line, then answer aloud, for example "I notice some tension in my shoulders."
 
 Nothing is sold in the app.
