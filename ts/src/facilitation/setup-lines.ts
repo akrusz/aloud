@@ -116,6 +116,8 @@ export const SETUP_LINES = {
         en: 'Say begin to start, or customize the session by naming a vibe, a focus, or a length of time.',
         zh: '说“开始”就可以开始，也可以说出氛围、焦点或时长来定制这次冥想。',
     },
+    // Help asked for while the preset cards show.
+    'help-cards': { en: 'Say begin to start, or name an option.', zh: '说“开始”就可以开始，也可以说出一个选项的名字。' },
     'belongs-exploration': { en: "That's part of exploration.", zh: '这是探索模式的设置。' },
     'belongs-felt-sense': { en: "That's part of felt sense.", zh: '这是体会模式的设置。' },
     'not-in-mode': { en: "This mode doesn't use that.", zh: '这个模式没有这一项。' },
@@ -223,7 +225,8 @@ export type SetupOutcome =
     | { kind: 'voice-picker' }
     | { kind: 'checkins'; on: boolean }
     | { kind: 'stop-listening' }
-    | { kind: 'help' }
+    /** `cards`: asked while the preset cards show. */
+    | { kind: 'help'; cards?: boolean }
     /** A tile on the cards' face was picked, as SetupAction `card` names it. */
     | { kind: 'card'; card: string }
     /** The cards' face shows. */
@@ -322,7 +325,7 @@ function lineFor(outcome: Exclude<SetupOutcome, { kind: 'voice-picker' }>, langu
         case 'stop-listening':
             return fixed('mic-off');
         case 'help':
-            return fixed('help');
+            return fixed(outcome.cards ? 'help-cards' : 'help');
         case 'card': {
             // A card added without a line of its own still gets an answer.
             const id = `card-${outcome.card}`;

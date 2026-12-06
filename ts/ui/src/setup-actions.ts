@@ -56,6 +56,8 @@ export interface SetupForm {
      *  for the cards again, from the form. False where it can't: no cards on
      *  this screen, nothing saved for Yours, a continuation holding the mode. */
     cardsFace(id: string): boolean;
+    /** The cards are what shows, not the form. */
+    cardsShowing(): boolean;
 }
 
 const VERBOSITY_ORDER: readonly Verbosity[] = ['low', 'medium', 'high'];
@@ -151,7 +153,7 @@ export function applySetupAction(form: SetupForm, action: SetupAction): SetupOut
         case 'stop-listening':
             return { kind: 'stop-listening' };
         case 'help':
-            return { kind: 'help' };
+            return form.cardsShowing() ? { kind: 'help', cards: true } : { kind: 'help' };
         case 'card':
             return form.cardsFace(action.card) ? { kind: 'card', card: action.card } : { kind: 'unavailable' };
         case 'cards':

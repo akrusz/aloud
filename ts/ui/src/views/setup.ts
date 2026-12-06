@@ -718,6 +718,7 @@ export async function mountSetupView(
         setSpecialRequests,
         setCheckins,
         cardsFace: (id) => (id === 'cards' ? cards?.showCards() : cards?.select(id)) ?? false,
+        cardsShowing: () => cards?.face() === 'cards',
     };
 
     /** A request to change the form, from anywhere but a pointer. */

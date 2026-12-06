@@ -292,6 +292,10 @@ there without changing what they mean on the form.
   only the way back is read here ("easy setup", "back to the presets",
   简易设置, 预设); card names are not commands there, and "parts" is the parts
   focus again. With no cards on the screen nothing is read.
+- **Help.** Asked while the cards show, "help" is answered with the
+  `help-cards` line ("name an option") in place of the form's `help`, which
+  speaks of vibes and focuses (`applySetupAction` in `ui/src/setup-actions.ts`,
+  `cardsShowing`).
 - **What it claims that the grammar also reads**, on the cards only:
   "exploration" (and 探索) is Freeform exploration, "parts", "inner parts",
   "parts work" (部分, 内在部分) are Parts work, "playful" is Playful &

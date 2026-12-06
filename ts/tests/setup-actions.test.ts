@@ -5,7 +5,7 @@ import { applySetupAction, applySetupActions, type SetupForm } from '../ui/src/s
 
 /** A setup form with no screen behind it. Its cards take every tile but
  *  'yours', which has nothing saved, and none while locked. */
-function form(start: Partial<{ mode: BeginMode; locked: boolean }> = {}) {
+function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean }> = {}) {
     const state = {
         tiles: [] as string[],
         mode: start.mode ?? ('exploration' as BeginMode),
@@ -51,6 +51,7 @@ function form(start: Partial<{ mode: BeginMode; locked: boolean }> = {}) {
             state.tiles.push(id);
             return true;
         },
+        cardsShowing: () => start.cards ?? false,
     };
     return { f, state };
 }
@@ -214,6 +215,10 @@ describe('applySetupAction', () => {
         const { f } = form();
         expect(applySetupAction(f, { kind: 'stop-listening' })).toEqual({ kind: 'stop-listening' });
         expect(applySetupAction(f, { kind: 'help' })).toEqual({ kind: 'help' });
+    });
+
+    it('answers help with the cards\' own line while they show', () => {
+        expect(applySetupAction(form({ cards: true }).f, { kind: 'help' })).toEqual({ kind: 'help', cards: true });
     });
 });
 

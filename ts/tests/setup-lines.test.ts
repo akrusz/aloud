@@ -74,6 +74,7 @@ describe('setupOutcomeLines', () => {
             { kind: 'checkins', on: true },
             { kind: 'stop-listening' },
             { kind: 'help' },
+            { kind: 'help', cards: true },
             { kind: 'elsewhere', mode: 'exploration' },
             { kind: 'elsewhere', mode: 'felt_sense' },
             { kind: 'elsewhere', mode: null },
@@ -87,6 +88,13 @@ describe('setupOutcomeLines', () => {
                 expect(line!.text.length).toBeGreaterThan(0);
             }
         }
+    });
+
+    it('answers help on the cards with naming an option, not a vibe or a focus', () => {
+        expect(setupOutcomeLines([{ kind: 'help', cards: true }], 'en')).toEqual([
+            { id: 'help-cards', text: 'Say begin to start, or name an option.' },
+        ]);
+        expect(setupOutcomeLines([{ kind: 'help' }], 'en')[0]!.id).toBe('help');
     });
 
     it('plays the plain timer clip for a length that has none of its own, with the exact words beside it', () => {
