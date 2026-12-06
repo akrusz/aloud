@@ -421,8 +421,8 @@ carousel by `docs/js/shots.js` in this order: Easy Setup as a first run sees it
 (`aloud-easy-{light,dark}.webp`), an exploration session
 (`aloud-session-{light,dark}.webp`), the full setup form
 (`aloud-screen-{light,dark}.webp`), and a session gazing at the orb with the
-embers at their top level (`aloud-kasina-dark.webp`, one file: gazing turns
-the app dark).
+embers at the easter egg's level 4 (`aloud-kasina-dark.webp`, one file: gazing
+turns the app dark). A dot per slide under the picture shows which one is up.
 
 ```bash
 scripts/dev/web-dev.sh       # must be up: the shot needs /app/v1
@@ -443,9 +443,10 @@ with the most ember showing (`--keep` leaves them all). Change `--width` and upd
 Store screenshots come from the same machinery (`scripts/lib/app-shots.mjs`),
 at each console's exact pixel size: App Store iPhone large and medium display
 (medium is the required slot) and iPad 13", Play phone 9:16 and 10" tablet.
-One set per device, alternating light and dark down the listing: an
-exploration session (light), setup (dark), a noting circle (light), kasina
-(dark), each with its theme in `SHOTS`. They land in the gitignored
+One set per device, in the landing carousel's order with a noting circle
+after it: Easy Setup as a first run sees it (dark), an exploration session
+(light), the full setup form (light), gazing at the orb with the embers at
+level 4 (dark), a noting circle (dark), each with its theme in `SHOTS`. They land in the gitignored
 `assets/store/screenshots/<device>/` as `raw-*.png`, plus a captioned copy
 of each as `cap-*.png`: the headline and line in `SHOTS[].caption` over the
 shot, framed like the landing page's screenshot. A full run first deletes
@@ -453,7 +454,7 @@ the device's old `raw-*`/`cap-*`, so the folder is exactly the set to upload.
 
 ```bash
 scripts/dev/web-dev.sh        # must be up, as above
-scripts/store-screenshots.sh  # every device (~1 min)
+scripts/store-screenshots.sh  # every device (~2 min)
 scripts/store-screenshots.sh --device iphone-medium --only noting
 scripts/store-screenshots.sh --only session --theme dark  # one-off look in the other theme
 ```

@@ -37,7 +37,7 @@ docs/
     aloud-easy-{light,dark}.webp    ← Easy Setup screenshot (carousel 1)
     aloud-session-{light,dark}.webp ← session screenshot (2)
     aloud-screen-{light,dark}.webp  ← full setup form screenshot (3)
-    aloud-kasina-dark.webp          ← gazing at the orb, embers up (4; dark only)
+    aloud-kasina-dark.webp          ← gazing at the orb, embers at level 4 (4; dark only)
     aloud-film-poster.webp  ← the video's poster, a frame of the cut (7.9s in)
 ```
 

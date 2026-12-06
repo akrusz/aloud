@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * Shoot the app-store screenshots: each screen in SHOTS, on each device in
- * DEVICES, in the theme that shot carries (the set alternates light and dark
- * down the listing), at the exact pixel size the store asks for.
+ * DEVICES, in the theme that shot carries, at the exact pixel size the store
+ * asks for. In listing order: Easy Setup as a first run sees it, a session,
+ * the full setup form, gazing at the orb with the embers at the easter egg's
+ * level, and a noting circle.
  *
  * Same approach as site-screenshots.mjs (headless Chrome over CDP, no npm
  * dependencies): the web UI is the mobile app's UI, so it's shot in Chrome
@@ -39,7 +41,8 @@
  * The transcripts are written into the DOM: SAMPLE_TURNS (lib/app-shots.mjs)
  * is an excerpt from a real session of the developer's, used with his approval
  * and cut only; NOTING_TURNS here is written copy. Everything around them is
- * the live view.
+ * the live view. The embers move, so that shot is the best of several frames
+ * (bestEmberFrame in lib/app-shots.mjs); --keep leaves them all.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -47,11 +50,20 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
+    bestEmberFrame,
     bootApp,
+    capture,
     clearTransients,
+    emberEgg,
+    emberSeed,
+    EMBERS_EGG,
+    EMBERS_TOP,
     enterSession,
+    gaze,
     launchChrome,
     preflight,
+    quietOrb,
+    SAMPLE_TURNS,
     sleep,
     waitFor,
 } from '../lib/app-shots.mjs';
@@ -158,13 +170,21 @@ const NOTING_TURNS = [
 const aiParticipant = (voice) => ({ type: 'llm', voice: `aloud:${voice}`, reactive: 'low', timing: 'adaptive', fixedDelaySec: 4 });
 
 /** What gets shot, in listing order (the number prefixes the file name), each
- *  in its own `theme`. Each starts on the setup view; `setup` is seeded over
- *  the default session setup before boot, `session` begins and stages `turns`
- *  (SAMPLE_TURNS unless given) with `status` on the status line, and
- *  `prepare` runs last. `caption` is the headline and line under it on the
- *  captioned copy, in the landing page's voice (lowercase, like its section
- *  titles). */
+ *  in its own `theme`. `firstRun` boots a profile that has never started a
+ *  session, which opens on Easy Setup; any other boots a returning one, which
+ *  opens on the form, with `setup` seeded over the default session setup.
+ *  `session` begins one and stages `turns` (SAMPLE_TURNS unless given) with
+ *  `status` on the status line, at ember level `embers` if given, gazing if
+ *  `kasina`. `caption` is the headline and line under it on the captioned
+ *  copy, in the landing page's voice (lowercase, like its section titles). */
 const SHOTS = [
+    {
+        id: 'easy',
+        theme: 'dark',
+        firstRun: true,
+        session: false,
+        caption: ['pick one and begin', 'six easy presets, or make your own.'],
+    },
     {
         id: 'session',
         theme: 'light',
@@ -173,13 +193,27 @@ const SHOTS = [
     },
     {
         id: 'setup',
-        theme: 'dark',
+        theme: 'light',
         session: false,
         caption: ['three ways to practice', 'exploration, felt sense, and noting. choose what it focuses on and how much it leads.'],
     },
     {
+        id: 'kasina',
+        // Gazing turns the theme dark whatever it was.
+        theme: 'dark',
+        session: true,
+        // The first exchange only, dimmed behind the orb as gazing dims the
+        // transcript, as on the landing page.
+        turns: SAMPLE_TURNS.slice(0, 2),
+        embers: EMBERS_EGG,
+        kasina: true,
+        // The headline is short of the whole phrase, which takes two lines
+        // on a phone: it carries on into the line under it.
+        caption: ['cozy embers', 'if you prefer eyes open, tap the orb and it becomes a light to rest your gaze on.'],
+    },
+    {
         id: 'noting',
-        theme: 'light',
+        theme: 'dark',
         session: true,
         // Two voices rather than the default circle's sound participant,
         // whose turns show as a bracketed sound name.
@@ -189,19 +223,6 @@ const SHOTS = [
         // words it.
         status: 'Your turn. Say something you notice now, 1-2 words.',
         caption: ['try noting meditation', 'add sound effects or virtual participants to help you stay present and alert'],
-    },
-    {
-        id: 'kasina',
-        // Gazing turns the theme dark whatever it was.
-        theme: 'dark',
-        session: true,
-        caption: ['eyes open, if you like', 'tap the orb and it becomes a light to rest your gaze on.'],
-        prepare: (cdp) =>
-            cdp.eval(`(() => {
-                const toggle = document.querySelector('#kasina-toggle');
-                toggle.checked = true;
-                toggle.dispatchEvent(new Event('change'));
-            })()`),
     },
 ];
 
@@ -319,29 +340,39 @@ async function dressAsMobile(cdp, device, theme) {
     })()`);
 }
 
-/** Load the app with a known theme, a not-a-first-run profile, a token for
- *  the fake account, and the shot's `setup`, if any. */
-async function loadApp(cdp, theme, setup) {
-    const settings = {
-        // A 20 minute timer, so the clock in the input row reads as a timer
-        // rather than a two-second elapsed count. Partial settings are merged
-        // over the defaults on load.
-        sessionClockMode: 'timer',
-        sessionTimerMin: 20,
-        showSessionClock: true,
-    };
-    await bootApp(cdp, URL_BASE, {
+/** Load the app with a known theme and a token for the fake account, as a
+ *  first run or a returning one with the shot's `setup`, if any. */
+async function loadApp(cdp, theme, shot) {
+    const storage = {
         themeMode: theme,
-        // The profile is fresh every run: mark a session started and the tour
-        // done, or setup opens on the preset cards.
-        'aloud:aloud-index-guide-done': '1',
-        'aloud:aloud-client-id': '1',
-        'aloud:app:settings': JSON.stringify(settings),
         'aloud:server:token': 'store-shot',
-        // The setup view's saved setup (loadSetup in settings.ts), merged
-        // over the defaults like the app settings above.
-        ...(setup && { 'aloud:preview:setup': JSON.stringify(setup) }),
-    });
+        ...(shot.embers !== undefined && emberSeed(shot.embers)),
+    };
+    // A first run has nothing else stored: Easy Setup opens with its welcome
+    // line, the first card picked and a hosted voice.
+    if (!shot.firstRun) {
+        const settings = {
+            // A 20 minute timer, so the clock in the input row reads as a
+            // timer rather than a two-second elapsed count. Partial settings
+            // are merged over the defaults on load.
+            sessionClockMode: 'timer',
+            sessionTimerMin: 20,
+            showSessionClock: true,
+        };
+        Object.assign(storage, {
+            // Mark a session started and the tour done, or setup opens on
+            // the preset cards; and Easy Setup's button already seen, or it
+            // throbs the first time the form shows.
+            'aloud:aloud-index-guide-done': '1',
+            'aloud:aloud-client-id': '1',
+            'aloud:aloud-easy-setup-seen': '1',
+            'aloud:app:settings': JSON.stringify(settings),
+            // The setup view's saved setup (loadSetup in settings.ts), merged
+            // over the defaults like the app settings above.
+            ...(shot.setup && { 'aloud:preview:setup': JSON.stringify(shot.setup) }),
+        });
+    }
+    await bootApp(cdp, URL_BASE, storage);
 }
 
 /** Flatten to RGB at the store's exact size. A fractional out/css ratio can
@@ -470,21 +501,26 @@ async function main() {
             for (const [i, shot] of SHOTS.entries()) {
                 if (ONLY_SHOT && ONLY_SHOT !== shot.id) continue;
                 const theme = ONLY_THEME ?? shot.theme;
-                await loadApp(cdp, theme, shot.setup);
+                await loadApp(cdp, theme, shot);
                 await waitFor(cdp, '#begin-btn');
                 await dressAsMobile(cdp, device, theme);
                 if (shot.session) await enterSession(cdp, shot.turns);
-                await shot.prepare?.(cdp);
+                if (shot.embers > EMBERS_TOP) await emberEgg(cdp);
+                if (shot.kasina) await gaze(cdp);
                 // Let the orb's entrance animation and the theme
                 // transition finish before the shutter.
                 await sleep(1200);
                 await clearTransients(cdp, { session: shot.session, status: shot.status });
+                await quietOrb(cdp);
                 await cdp.eval(`document.activeElement?.blur(); window.scrollTo(0, 0)`);
 
-                const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
                 const name = `${String(i + 1).padStart(2, '0')}-${shot.id}-${theme}`;
                 const raw = join(profile, `${deviceId}-${name}.png`);
-                await writeFile(raw, Buffer.from(data, 'base64'));
+                const png =
+                    shot.embers !== undefined
+                        ? await bestEmberFrame(cdp, { keep: KEEP && join(profile, `${deviceId}-${name}`) })
+                        : await capture(cdp);
+                await writeFile(raw, png);
                 const out = join(dir, `raw-${name}.png`);
                 finish(raw, out, device.out);
                 console.log(`  ${out}`);

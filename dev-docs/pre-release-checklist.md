@@ -79,7 +79,7 @@ check each of these still reflects reality:
 - **Store screenshots** - **generated** by `scripts/store-screenshots.sh`
   (with `web:dev` up) into the gitignored `assets/store/screenshots/`, each
   with a captioned copy whose headline and line are `SHOTS[].caption` in that
-  script. A setup, session or noting UI change, or a caption that no longer holds,
+  script. An Easy Setup, setup form, session, gaze or noting UI change, or a caption that no longer holds,
   means a re-run and a fresh upload to both consoles.
 - **Promo video** - `assets/store/video-title-card.*` / `video-end-card.*`
   (tagline + card copy) and `scripts/promo/build-promo-video.sh`; rebuilt output

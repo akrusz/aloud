@@ -1,6 +1,10 @@
 /* Screenshot carousel. Owns the <img> src: which shot (the arrows) crossed with
    which theme (theme.js, which fires 'aloud:theme' whenever it changes).
 
+   Where you are: a dot per shot under the picture, for the eye (aria-hidden,
+   and a click on one jumps there, no tab stops), and "2 of 4" ahead of the
+   caption for a screen reader, which reads the caption out as it changes.
+
    Progressive enhancement: the HTML ships one real <img> already pointing at
    the light Easy Setup shot, and the arrows/caption stay hidden until this
    runs, so no-JS gets a picture rather than an empty frame. */
@@ -28,8 +32,8 @@
       // Gazing turns the app dark in either theme, so one picture serves both.
       light: 'assets/aloud-kasina-dark.webp',
       dark: 'assets/aloud-kasina-dark.webp',
-      caption: 'gazing at the orb, embers turned up',
-      alt: 'a session gazing at the orb: it glows in the middle of a darkened screen, with embers floating around it'
+      caption: 'cozy embers, if you prefer eyes open',
+      alt: 'a session gazing at the orb: it glows in the middle of a darkened screen, with dozens of embers floating around it'
     }
   ];
 
@@ -37,7 +41,10 @@
   var prev = document.getElementById('shot-prev');
   var next = document.getElementById('shot-next');
   var caption = document.getElementById('shot-caption');
-  if (!img || !prev || !next || !caption) return;
+  var captionText = document.getElementById('shot-caption-text');
+  var count = document.getElementById('shot-count');
+  var dots = document.getElementById('shot-dots');
+  if (!img || !prev || !next || !caption || !captionText || !count || !dots) return;
 
   var index = 0;
 
@@ -52,7 +59,11 @@
     var src = isDark() ? shot.dark : shot.light;
     if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     img.setAttribute('alt', shot.alt);
-    caption.textContent = shot.caption;
+    count.textContent = SHOTS.length > 1 ? (index + 1) + ' of ' + SHOTS.length + ': ' : '';
+    captionText.textContent = shot.caption;
+    for (var i = 0; i < dots.children.length; i++) {
+      dots.children[i].classList.toggle('current', i === index);
+    }
   }
 
   function go(step) {
@@ -65,6 +76,13 @@
     next.hidden = false;
     prev.addEventListener('click', function() { go(-1); });
     next.addEventListener('click', function() { go(1); });
+    SHOTS.forEach(function(shot, i) {
+      var dot = document.createElement('span');
+      dot.className = 'shot-dot';
+      dot.addEventListener('click', function() { go(i - index); });
+      dots.appendChild(dot);
+    });
+    dots.hidden = false;
   }
   caption.hidden = false;
 

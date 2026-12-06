@@ -138,7 +138,8 @@
         <button type="button" class="shot-nav shot-prev" id="shot-prev" aria-label="Previous screenshot" hidden>&#8249;</button>
         <button type="button" class="shot-nav shot-next" id="shot-next" aria-label="Next screenshot" hidden>&#8250;</button>
       </div>
-      <p class="shot-caption" id="shot-caption" hidden></p>
+      <div class="shot-dots" id="shot-dots" aria-hidden="true" hidden></div>
+      <p class="shot-caption" id="shot-caption" aria-live="polite" hidden><span class="visually-hidden" id="shot-count"></span><span id="shot-caption-text"></span></p>
     </div>
   </section>
 

@@ -6,8 +6,8 @@
  *   session  aloud-session-{light,dark}.webp  an exploration session
  *   setup    aloud-screen-{light,dark}.webp   the full form ("Make your own")
  *   kasina   aloud-kasina-dark.webp           a session gazing at the orb, embers
- *                                             at their top level (dark only:
- *                                             gazing turns the theme dark)
+ *                                             at the easter egg's level (dark
+ *                                             only: gazing turns the theme dark)
  * and one more, taken only when named with --only, the alternative to the
  * last: the same session not gazing, the orb in the top bar.
  *   embers   aloud-embers-{light,dark}.webp
@@ -35,9 +35,10 @@
  *        --only <easy|session|setup|kasina|embers>,
  *        --keep (leave the intermediate PNGs).
  *
- * Embers are moving particles, so a shot with them up takes EMBER_FRAMES
- * frames with the orb held at the height of its breath and keeps the one with
- * the most ember showing (emberScore); --keep leaves all of them to compare.
+ * Embers are moving particles, so a shot with them up takes several frames
+ * with the orb held at the height of its breath and keeps the one with the
+ * most ember showing (bestEmberFrame in lib/app-shots.mjs); --keep leaves all
+ * of them to compare.
  *
  * The session shots' transcript is an excerpt from a real session of the
  * developer's, used with his approval and cut only, written into the DOM - see
@@ -49,11 +50,19 @@ import { writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+    bestEmberFrame,
     bootApp,
+    capture,
     clearTransients,
+    emberEgg,
+    emberSeed,
+    EMBERS_EGG,
+    EMBERS_TOP,
     enterSession,
+    gaze,
     launchChrome,
     preflight,
+    quietOrb,
     SAMPLE_TURNS,
     sleep,
     waitFor,
@@ -93,18 +102,6 @@ const THEMES = ['light', 'dark'];
  *  bottom right of the session view. */
 const LOCAL_VOICE = 'browser:Ava (Premium)';
 
-/** The ember control's top level (EMBER_TOP_LEVEL in ts/ui/src/embers.ts),
- *  not the easter egg's one past it. */
-const EMBERS_TOP = 3;
-/** How many frames an ember shot picks from, and how far apart. */
-const EMBER_FRAMES = 8;
-const EMBER_FRAME_GAP_MS = 700;
-/** Animation time run through at speed before an ember shot's frames: a
- *  session's embers all set out from the bottom together, and take about a
- *  minute to spread up the window the way they look for the rest of it. */
-const EMBER_WARMUP_MS = 60_000;
-const EMBER_WARMUP_RATE = 20;
-
 /** What gets shot, in carousel order. Each entry writes `file(theme)` in each
  *  of `themes` (default both). `firstRun` boots a profile that has never
  *  started a session, which opens on Easy Setup; any other boots a returning
@@ -136,7 +133,7 @@ const SHOTS = [
         themes: ['dark'],
         // The session's first exchange only, dimmed behind the orb as gazing
         // dims the transcript: the whole of it reads as clutter there.
-        session: { turns: SAMPLE_TURNS.slice(0, 2), embers: EMBERS_TOP, kasina: true },
+        session: { turns: SAMPLE_TURNS.slice(0, 2), embers: EMBERS_EGG, kasina: true },
     },
     {
         id: 'embers',
@@ -144,7 +141,7 @@ const SHOTS = [
         extra: true,
         // The first exchange only, so the embers have open window to rise
         // through: they fly behind the bubbles.
-        session: { turns: SAMPLE_TURNS.slice(0, 2), embers: EMBERS_TOP },
+        session: { turns: SAMPLE_TURNS.slice(0, 2), embers: EMBERS_EGG },
     },
 ];
 
@@ -211,131 +208,9 @@ async function loadApp(cdp, theme, shot) {
         'aloud:aloud-client-id': '1',
         'aloud:aloud-easy-setup-seen': '1',
         'aloud:app:settings': JSON.stringify(settings),
+        ...(shot.session?.embers !== undefined && emberSeed(shot.session.embers)),
     };
-    // Kept in plain localStorage, not under the app's prefix (embers.ts).
-    if (shot.session?.embers !== undefined) storage['aloud-embers'] = String(shot.session.embers);
     await bootApp(cdp, URL_BASE, storage);
-}
-
-/** Wait out the rings the orb puts out: the signature sound's three ripples
- *  as a session opens (orb-pulse.ts, .orb-ripple) and the glow while the app
- *  speaks (orb-voice.ts, html[data-app-speaking]). In a still either reads as
- *  a stray circle round the orb. */
-async function quietOrb(cdp) {
-    for (let i = 0; i < 100; i++) {
-        const busy = await cdp.eval(`(() => {
-            if (document.querySelector('.orb-ripple')) return 'ripple';
-            if (document.documentElement.hasAttribute('data-app-speaking')) return 'speaking';
-            return '';
-        })()`);
-        if (!busy) return;
-        if (i === 0) console.log(`  waiting for the orb (${busy})`);
-        await sleep(100);
-    }
-    throw new Error('the orb never went quiet (a ripple, or the app speaking)');
-}
-
-/** Into gaze mode, as a tap on the orb does. */
-async function gaze(cdp) {
-    await cdp.eval(`(() => {
-        const toggle = document.querySelector('#kasina-toggle');
-        toggle.checked = true;
-        toggle.dispatchEvent(new Event('change'));
-    })()`);
-}
-
-/** Run the page's animations through `ms` of their time at `rate`x, so the
- *  embers are spread the way they are a minute into a session. */
-async function fastForward(cdp, ms, rate) {
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: rate });
-    await sleep(ms / rate);
-    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
-}
-
-/** Hold the orb at the height of its breath (breathe/breatheNav, or the gaze
- *  orb's kasinaPulse) and the bright point of its flicker: a moment it comes
- *  to on every breath, picked rather than waited for. */
-async function orbAtPeak(cdp) {
-    await cdp.eval(`(() => {
-        const orb = document.querySelector('#orb');
-        const peaks = { breathe: 0.5, breatheNav: 0.5, kasinaPulse: 0.5, orbFlicker: 0.3 };
-        for (const a of orb?.getAnimations() ?? []) {
-            const at = peaks[a.animationName];
-            if (at === undefined) continue;
-            const d = a.effect.getComputedTiming().duration;
-            a.currentTime = Math.floor((a.currentTime ?? 0) / d) * d + d * at;
-        }
-    })()`);
-}
-
-/**
- * How much ember a frame shows: each ember in the window, lit past a faint
- * glimmer and not behind anything with a background of its own (the embers
- * fly under the page, so a bubble or a bar hides them), counted by its size
- * times how lit it is.
- */
-async function emberScore(cdp) {
-    return cdp.eval(`(() => {
-        const opaque = (el) => {
-            for (let e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
-                const cs = getComputedStyle(e);
-                const m = cs.backgroundColor.match(/[\\d.]+/g);
-                const alpha = m ? (m.length > 3 ? Number(m[3]) : 1) : 0;
-                if (alpha > 0.5 || cs.backgroundImage !== 'none') return true;
-            }
-            return false;
-        };
-        let score = 0;
-        let shown = 0;
-        for (const ember of document.querySelectorAll('.ember-container .ember')) {
-            const lit = Number(getComputedStyle(ember).opacity);
-            if (lit < 0.15) continue;
-            const r = ember.getBoundingClientRect();
-            const x = r.left + r.width / 2;
-            const y = r.top + r.height / 2;
-            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
-            const hit = document.elementFromPoint(x, y);
-            if (hit && opaque(hit)) continue;
-            score += lit * r.width;
-            shown++;
-        }
-        return { score: Math.round(score * 10) / 10, shown };
-    })()`);
-}
-
-async function capture(cdp) {
-    const { data } = await cdp.send('Page.captureScreenshot', {
-        format: 'png',
-        captureBeyondViewport: false,
-    });
-    return Buffer.from(data, 'base64');
-}
-
-/** An ember shot's frame: EMBER_FRAMES of them, the orb at its peak in each,
- *  the animations held still while one is scored and taken, and the one with
- *  the highest emberScore kept. */
-async function bestEmberFrame(cdp, profile, name) {
-    await fastForward(cdp, EMBER_WARMUP_MS, EMBER_WARMUP_RATE);
-    let best = null;
-    for (let i = 0; i < EMBER_FRAMES; i++) {
-        if (i > 0) await sleep(EMBER_FRAME_GAP_MS);
-        await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
-        try {
-            await orbAtPeak(cdp);
-            const score = await emberScore(cdp);
-            const png = await capture(cdp);
-            if (KEEP) {
-                const raw = join(profile, `${name}-frame${i}.png`);
-                await writeFile(raw, png);
-                console.log(`  frame ${i}: ${score.shown} embers showing, score ${score.score}  ${raw}`);
-            }
-            if (!best || score.score > best.score.score) best = { i, score, png };
-        } finally {
-            await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
-        }
-    }
-    console.log(`  kept frame ${best.i} of ${EMBER_FRAMES} (${best.score.shown} embers showing)`);
-    return best.png;
 }
 
 /** Wear the desktop shell's clothes: this is what pads the brand clear of the
@@ -365,8 +240,6 @@ async function main() {
             deviceScaleFactor: DPR,
             mobile: false,
         });
-        // For the ember shots' timeline control (fastForward, bestEmberFrame).
-        await cdp.send('Animation.enable');
         await mkdir(OUT_DIR, { recursive: true });
         // Hold the session's own Ollama generation unanswered: a warm local
         // model returns the opener within the waits and lands as an extra
@@ -387,6 +260,7 @@ async function main() {
                 await waitFor(cdp, '#begin-btn');
                 if (shot.session) await enterSession(cdp, shot.session.turns);
                 await dressAsDesktop(cdp, theme);
+                if (shot.session?.embers > EMBERS_TOP) await emberEgg(cdp);
                 if (shot.session?.kasina) await gaze(cdp);
                 // Let the orb's entrance animation and the theme transition
                 // finish before the shutter.
@@ -397,7 +271,7 @@ async function main() {
                 const name = `${shot.id}-${theme}`;
                 const png =
                     shot.session?.embers !== undefined
-                        ? await bestEmberFrame(cdp, profile, name)
+                        ? await bestEmberFrame(cdp, { keep: KEEP && join(profile, name) })
                         : await capture(cdp);
                 const raw = join(profile, `${name}.png`);
                 await writeFile(raw, png);
