@@ -204,7 +204,6 @@ async function openApp(shot) {
     await page.waitForTimeout(800);
 
     if (shot.boot === 'setup') {
-        await page.click('#customize-toggle');
         // Start from nothing chosen, so the taps in the shot are the choosing.
         for (const box of await page.$$('input[name="focus"]:checked, input[name="quality"]:checked')) await box.click();
     } else if (shot.boot === 'settings') {

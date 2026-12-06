@@ -179,7 +179,6 @@ export const ZH: Record<string, string> = {
     "Credits (min {n})": "积分（至少 {n}）",
     "Crow": "鸦",
     "Custom ({base}s / {max}s)": "自定义（{base}秒 / {max}秒）",
-    "Customize facilitation": "自定义引导",
     "Danger zone": "危险操作",
     "Decline": "谢绝",
     "Decrease": "减少",

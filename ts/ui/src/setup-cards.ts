@@ -183,8 +183,8 @@ export function stepLength(minutes: number | null, dir: 1 | -1): number | null {
     return stops.find((stop) => (dir === 1 ? stop > minutes : stop < minutes)) ?? null;
 }
 
-/** The form's collapsed Customize summary, a line per group. */
-export function customizeSummaryLines(focuses: readonly Focus[], qualities: readonly Quality[]): string[] {
+/** The focus picks (open when none) and the vibes (when any), a line each. */
+function focusVibeLines(focuses: readonly Focus[], qualities: readonly Quality[]): string[] {
     const line = (label: string, words: string[]): string => `${t(label)}: ${words.map((w) => t(w)).join(', ')}`;
     const rows = [
         line('Focus', focuses.length > 0
@@ -208,7 +208,7 @@ export function ownSummary(setup: Readonly<SessionSetup>): string[] {
     if (setup.meditationType !== 'exploration') return [t(MODE_NAMES[setup.meditationType])];
     // Guidance too: a setup one notch off a card would otherwise read as that card.
     return [
-        ...customizeSummaryLines(setup.focuses, setup.qualities),
+        ...focusVibeLines(setup.focuses, setup.qualities),
         t('Guidance: {level} of {count}', { level: setup.directiveness, count: GUIDANCE_STOPS }),
     ];
 }

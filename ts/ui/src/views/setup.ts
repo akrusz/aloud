@@ -166,7 +166,6 @@ import {
 } from '../tour/index-guide.js';
 import { firstSitFromCards } from '../first-sit.js';
 import {
-    customizeSummaryLines,
     loadSetupFace,
     loadYours,
     mountSetupCards,
@@ -177,8 +176,6 @@ import {
 } from '../setup-cards.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { oweSessionFlight, settleOwedFlight, shownNavOrb, type OrbSpot } from '../orb-flight.js';
-import { getNavHeight } from '../tour/tour-common.js';
-import { bottomBarsTop } from '../toast.js';
 
 const FOCUSES: ReadonlyArray<{ value: Focus; name: string; description: string }> = [
     {
@@ -516,29 +513,13 @@ export async function mountSetupView(
 
     // ---- the form's changes, by click or by voice (setup-actions.ts) ------
     // Each setter changes the setup, saves it and repaints its own control,
-    // whether or not that control is on screen (another mode's tab, the
-    // collapsed Customize section). The click handlers in render() call the
-    // same ones.
-
-    // The collapsed Customize toggle still shows what's active, so persisted
-    // picks from a previous session aren't invisible.
-    function updateCustomizeSummary(): void {
-        const el = root.querySelector<HTMLElement>('#customize-summary');
-        if (!el) return;
-        const rows = customizeSummaryLines(setup.focuses, setup.qualities).map((text) => {
-            const row = document.createElement('span');
-            row.className = 'customize-summary-line';
-            row.textContent = text;
-            return row;
-        });
-        el.replaceChildren(...rows);
-    }
+    // whether or not that control is on screen (another mode's tab, the form
+    // behind the cards). The click handlers in render() call the same ones.
 
     function paintModifiers(name: 'focus' | 'quality', list: readonly string[]): void {
         root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((cb) => {
             cb.checked = list.includes(cb.value);
         });
-        updateCustomizeSummary();
     }
 
     function setFocuses(list: Focus[]): void {
@@ -1036,16 +1017,6 @@ export async function mountSetupView(
             el.addEventListener('input', () => setIntention(mode, el.value, el));
         }
 
-        // "Customize facilitator" disclosure. On phones the focus + vibe grids
-        // are most of the page's scroll, so they collapse behind this toggle;
-        // on desktop CSS hides the toggle and always shows the body.
-        const customizeSection = root.querySelector<HTMLElement>('#customize-section');
-        const customizeToggle = root.querySelector<HTMLButtonElement>('#customize-toggle');
-        customizeToggle?.addEventListener('click', () => {
-            const open = customizeSection?.classList.toggle('open') ?? false;
-            customizeToggle.setAttribute('aria-expanded', String(open));
-            if (open && customizeSection) revealOpened(customizeSection);
-        });
         // Focus + quality checkboxes, each group a list-valued setup field.
         paintModifiers('focus', setup.focuses);
         paintModifiers('quality', setup.qualities);
@@ -2933,22 +2904,6 @@ function stopText(value: number, min: number, max: number, low: string, high: st
     });
 }
 
-/**
- * Bring a just-opened disclosure into view, scrolling no further than it
- * takes: nothing when it already shows whole, to its foot when it fits the
- * screen, and to its top (its toggle) when it is taller. On a phone, and on
- * any screen zoomed to the phone layout, Customize opens under the fixed Begin
- * bar and bottom nav, where it looks like nothing happened.
- */
-function revealOpened(section: HTMLElement): void {
-    const rect = section.getBoundingClientRect();
-    const over = rect.bottom - ((bottomBarsTop() ?? window.innerHeight) - 12);
-    const top = Math.min(over, rect.top - getNavHeight());
-    if (top <= 0) return;
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollBy({ top, behavior: calm ? 'auto' : 'smooth' });
-}
-
 /** The focus / vibe grids: one checkbox card per option, grouped by `name`. */
 function modifierTogglesHTML(
     name: string,
@@ -3045,35 +3000,26 @@ function renderSetupHTML(
                     placeholder="${escapeHtml(t('e.g. just be present with sensations, drop the need to control, find something that feels good'))}"></textarea>
             </div>
 
-            <div class="customize-section" id="customize-section">
-                <button type="button" class="customize-toggle" id="customize-toggle"
-                    aria-expanded="false" aria-controls="customize-body">
-                    <span class="customize-toggle-label">${t('Customize facilitation')}</span>
-                    <span class="customize-toggle-summary" id="customize-summary"></span>
-                </button>
-                <div class="customize-body" id="customize-body">
-                    <div class="form-group">
-                        <label>${t('Attention Focus')} <button type="button" class="info-btn" data-info="focus" aria-label="${t('About attention focus')}">?</button></label>
-                        <div class="info-panel hidden" id="info-focus">
-                            <p>${t('These let the facilitator know where you intend to place your attention.')}</p>
-                            <p><strong>${t('Body &amp; sensations:')}</strong> ${t('Physical experience: texture, warmth, movement, pressure. Usually a good starting place.')}</p>
-                            <p><strong>${t('Emotions &amp; feeling tone:')}</strong> ${t('More complex collections of sensations and labels - joy, anger, something unnamed.')}</p>
-                            <p><strong>${t('Parts &amp; inner world:')}</strong> ${t('Different aspects of yourself that carry their own perspectives: protectors, younger parts, inner critics. Physical body parts can hold emotion as well.')}</p>
-                            <p>${t('You can also select multiple, or leave all unchecked to keep things open.')}</p>
-                        </div>
-                        <div class="modifier-toggles">${focusToggles}</div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>${t('Vibe')} <button type="button" class="info-btn" data-info="vibe" aria-label="${t('About vibes')}">?</button></label>
-                        <div class="info-panel hidden" id="info-vibe">
-                            <p>${t('Vibes color the tone of facilitation. Select any combination.')}</p>
-                            <p>${t("<strong>Playful</strong> keeps it light. <strong>Spacious</strong> leans toward noticing what's already going on. <strong>Effortless</strong> is about letting go rather than trying.")}</p>
-                            <p>${t('Pick whatever matches where you are today, or leave them all unchecked for a neutral tone.')}</p>
-                        </div>
-                        <div class="modifier-toggles">${qualityToggles}</div>
-                    </div>
+            <div class="form-group">
+                <label>${t('Attention Focus')} <button type="button" class="info-btn" data-info="focus" aria-label="${t('About attention focus')}">?</button></label>
+                <div class="info-panel hidden" id="info-focus">
+                    <p>${t('These let the facilitator know where you intend to place your attention.')}</p>
+                    <p><strong>${t('Body &amp; sensations:')}</strong> ${t('Physical experience: texture, warmth, movement, pressure. Usually a good starting place.')}</p>
+                    <p><strong>${t('Emotions &amp; feeling tone:')}</strong> ${t('More complex collections of sensations and labels - joy, anger, something unnamed.')}</p>
+                    <p><strong>${t('Parts &amp; inner world:')}</strong> ${t('Different aspects of yourself that carry their own perspectives: protectors, younger parts, inner critics. Physical body parts can hold emotion as well.')}</p>
+                    <p>${t('You can also select multiple, or leave all unchecked to keep things open.')}</p>
                 </div>
+                <div class="modifier-toggles">${focusToggles}</div>
+            </div>
+
+            <div class="form-group">
+                <label>${t('Vibe')} <button type="button" class="info-btn" data-info="vibe" aria-label="${t('About vibes')}">?</button></label>
+                <div class="info-panel hidden" id="info-vibe">
+                    <p>${t('Vibes color the tone of facilitation. Select any combination.')}</p>
+                    <p>${t("<strong>Playful</strong> keeps it light. <strong>Spacious</strong> leans toward noticing what's already going on. <strong>Effortless</strong> is about letting go rather than trying.")}</p>
+                    <p>${t('Pick whatever matches where you are today, or leave them all unchecked for a neutral tone.')}</p>
+                </div>
+                <div class="modifier-toggles">${qualityToggles}</div>
             </div>
 
             <div class="setup-extras-row setup-extras-row-top">

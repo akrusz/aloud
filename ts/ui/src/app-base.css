@@ -1352,72 +1352,6 @@ input[type="range"].slider-stops {
     background: var(--accent);
 }
 
-
-/* Customize facilitator (focus + vibe). Desktop always shows both grids and
-   hides the toggle; on phones they collapse behind it (mobile block below)
-   because they're most of the setup page's scroll. */
-
-.customize-body {
-    display: flex;
-    flex-direction: column;
-    /* Match .tab-panel's gap so wrapping the two groups changes nothing. */
-    gap: 1.5rem;
-}
-
-.customize-toggle {
-    display: none;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.3rem;
-    width: 100%;
-    padding: 0.75rem 1rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    /* The note surface and +/- marker of .advanced-settings ("Special
-       requests"), with a brighter label. */
-    background: var(--bg-note);
-    color: var(--text-secondary);
-    font-family: var(--font);
-    font-size: 1rem;
-    text-align: left;
-    cursor: pointer;
-}
-
-.customize-toggle-label {
-    color: var(--text-primary);
-    font-weight: 600;
-}
-
-.customize-toggle-label::before {
-    content: "+ ";
-    font-weight: 400;
-    color: var(--text-muted);
-}
-
-.customize-section.open .customize-toggle-label::before {
-    content: "- ";
-}
-
-/* Below the label: the active picks, one line each, ellipsized, at the page's
-   text size. Muted color carries the de-emphasis. */
-.customize-toggle-summary {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    color: var(--text-muted);
-}
-
-.customize-summary-line {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.customize-toggle-summary:empty {
-    display: none;
-}
-
 /* Modifier toggles */
 
 .modifier-toggles {
@@ -6924,8 +6858,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     .main:has(.setup-footer, .settings-footer) {
         padding-bottom: 0;
     }
-    .tab-panel,
-    .customize-body {
+    .tab-panel {
         gap: 1rem; /* 1.5rem */
     }
     .modifier-toggle {
@@ -7040,19 +6973,6 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         padding: calc(4.5rem + var(--safe-top)) 1rem 0;
     }
 
-    /* Focus + vibe collapse behind "Customize facilitator" so a session is
-       reachable without a long scroll. The tour force-opens the section when
-       it spotlights these groups (tour/index-guide.ts). */
-    .customize-toggle {
-        display: flex;
-    }
-    .customize-section:not(.open) .customize-body {
-        display: none;
-    }
-    .customize-section.open .customize-body {
-        margin-top: 1.25rem;
-    }
-
     /* Tap targets - the form is built around a cursor; on phones we
        need thumb-sized hit zones. Roughly aiming for 44px minimums on
        the most-tapped controls. */
@@ -7070,9 +6990,14 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         font-size: min(1.12rem, 5vw);
         white-space: nowrap;
     }
+    /* Always open on the form, so as short as a comfortable tap allows: the
+       Easy Setup cards' padding and line height (.setup-card above). */
     .modifier-toggle {
-        padding: 0.75rem 0.85rem;
+        padding: 0.5rem 0.85rem;
         gap: 0.6rem;
+    }
+    .modifier-info {
+        line-height: 1.35;
     }
     .modifier-toggle input[type="checkbox"] {
         width: 20px;

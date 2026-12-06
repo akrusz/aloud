@@ -153,15 +153,8 @@ function setupHeader(): HTMLElement | null {
     return document.querySelector<HTMLElement>('.setup-header');
 }
 
-/** The focus/vibe group owning the `?` button for `info`. Those groups sit
- *  inside the "Customize facilitator" disclosure, collapsed by default on
- *  phones - open it so the step has a visible target to spotlight. */
+/** The focus/vibe group owning the `?` button for `info`. */
 function modifierGroup(info: string): HTMLElement | null {
-    const section = document.getElementById('customize-section');
-    if (section && !section.classList.contains('open')) {
-        section.classList.add('open');
-        document.getElementById('customize-toggle')?.setAttribute('aria-expanded', 'true');
-    }
     const btn = document.querySelector<HTMLElement>(`[data-info="${info}"]`);
     return btn ? btn.closest<HTMLElement>('.form-group') : null;
 }

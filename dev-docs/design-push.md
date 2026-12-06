@@ -60,8 +60,6 @@ users open on the full form unless they last chose the cards.
 
 - Lead with one line of last time's setup ("Exploration · body, emotions ·
   feeling good · 20 min · Leda") and Begin; the form opens behind "Change".
-- The phone layout already half does this: `.customize-toggle` collapses focus
-  and vibe behind a summary (`updateCustomizeSummary` in `views/setup.ts`).
 - Assumption to check with the dev: most people sit the same way most days.
 
 ## 4. The price on the Begin button (done)
