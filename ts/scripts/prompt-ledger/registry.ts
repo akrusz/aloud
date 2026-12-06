@@ -225,8 +225,8 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         buildCheckinReplyEvent(300)
     ));
     const TIMER = 'ts/src/facilitation/session-timer.ts';
-    add('session', TIMER, 'session-timer/approach', variants(buildTimerApproachEvent(180, 30), buildTimerApproachEvent(60, 10, { staged: true })));
-    add('session', TIMER, 'session-timer/completion', variants(buildTimerCompletionEvent(30), buildTimerCompletionEvent(20, { endsSession: true, staged: true })));
+    add('session', TIMER, 'session-timer/approach', variants(buildTimerApproachEvent(180, 30), buildTimerApproachEvent(60, 10, { endsSession: true })));
+    add('session', TIMER, 'session-timer/completion', variants(buildTimerCompletionEvent(30), buildTimerCompletionEvent(20, { endsSession: true })));
     add('session', 'ts/src/facilitation/closing-word.ts', 'closing-word/buildClosingWordEvent', buildClosingWordEvent());
 
     const summary = recorder('{note}');

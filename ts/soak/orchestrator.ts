@@ -542,7 +542,6 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         kind: 'approach' | 'completion'
     ): Promise<{ spoke: boolean; ended: boolean }> {
         const total = scenario.timerMin as number;
-        const staged = stager !== null;
         const endsSession = kind === 'completion' && (scenario.endSessionOnTimer ?? false);
         const fallbackPool =
             kind === 'approach'
@@ -554,8 +553,8 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         const remaining = timerTotalSec === null ? 0 : Math.max(0, timerTotalSec - now());
         const eventText =
             kind === 'approach'
-                ? buildTimerApproachEvent(remaining, total, { staged })
-                : buildTimerCompletionEvent(total, { staged, endsSession });
+                ? buildTimerApproachEvent(remaining, total, { endsSession: scenario.endSessionOnTimer ?? false })
+                : buildTimerCompletionEvent(total, { endsSession });
         let spokenKind: TurnKind = kind === 'approach' ? 'timer-approach' : 'timer-completion';
         try {
             const t0 = Date.now();

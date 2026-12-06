@@ -84,9 +84,14 @@ describe('timer event turns', () => {
         }
     });
 
-    it('mentions the stage arc only for staged modes', () => {
-        expect(buildTimerApproachEvent(180, 20, { staged: true })).toContain('[NEXT]');
-        expect(buildTimerApproachEvent(180, 20)).not.toContain('[NEXT]');
+    it('on approach, says they can go on unless the session ends at the time', () => {
+        const open = buildTimerApproachEvent(180, 20);
+        const closing = buildTimerApproachEvent(180, 20, { endsSession: true });
+        expect(open).toMatch(/keep going/);
+        expect(open).not.toMatch(/drawing toward a close/);
+        expect(closing).toMatch(/drawing toward a close/);
+        expect(closing).not.toMatch(/keep going/);
+        for (const text of [open, closing]) expect(text).toContain(PASS_PREFIX);
     });
 });
 

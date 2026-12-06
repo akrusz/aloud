@@ -303,16 +303,16 @@
       "status": "baseline"
     },
     "session-timer/approach": {
-      "hash": "468b5357a15c26be",
+      "hash": "92a474eae3410256",
       "reach": "session",
       "file": "ts/src/facilitation/session-timer.ts",
-      "status": "baseline"
+      "status": "read"
     },
     "session-timer/completion": {
-      "hash": "a88d9595c6515e32",
+      "hash": "41ee1c30d8305750",
       "reach": "session",
       "file": "ts/src/facilitation/session-timer.ts",
-      "status": "baseline"
+      "status": "read"
     },
     "closing-word/buildClosingWordEvent": {
       "hash": "0cc90d9ebd43a191",

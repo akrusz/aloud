@@ -4122,7 +4122,6 @@ export async function mountSessionView(
         const myAbort = new AbortController();
         activeFullAbort = myAbort;
         const total = sessionClock.timerMinutes();
-        const staged = stager !== null;
         // Opted in: this closing word is the last thing they hear, and the sit
         // ends once it has been spoken. Never the other way round - the notice
         // always lands before the session goes away.
@@ -4153,8 +4152,10 @@ export async function mountSessionView(
         try {
             const eventText =
                 kind === 'approach'
-                    ? buildTimerApproachEvent(sessionClock.remainingSec() ?? 0, total, { staged })
-                    : buildTimerCompletionEvent(total, { staged, endsSession });
+                    ? buildTimerApproachEvent(sessionClock.remainingSec() ?? 0, total, {
+                          endsSession: sessionClock.endsSessionOnComplete(),
+                      })
+                    : buildTimerCompletionEvent(total, { endsSession });
             debugLog(`timer ${kind} event sent (${total}m)`);
             const timerStart = Date.now();
             const messages: Message[] = [...session.getContextMessages(), { role: 'user', content: eventText }];

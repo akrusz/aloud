@@ -99,7 +99,9 @@ the session):
   and with the running average turn length (at least 1.3 turns, at most a
   third of the sit), so it is not still waiting for a turn to end when the
   completion notice overtakes it (`SessionClock.timerDue` drops an approach
-  not yet said when the time is up). The model may `[PASS]` here.
+  not yet said when the time is up). The model may `[PASS]` here. With
+  `endSessionOnTimer` off it says the time is close and that they can keep
+  going; on, it turns toward a close (`buildTimerApproachEvent`).
 - **Completion notice.** Never `[PASS]`.
 
 Both fire **inside `[HOLD]`**: the timer's poll is deliberately not gated on

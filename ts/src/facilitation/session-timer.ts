@@ -82,34 +82,30 @@ function minutesPhrase(sec: number): string {
 }
 
 export interface TimerEventOptions {
-    /** A staged mode (felt sense): the model can move the arc with [NEXT]
-     *  rather than only changing what it says. */
-    staged?: boolean;
-    /** The meditator asked for the session to end when the time is up, so this
-     *  closing word is the last thing they hear - it should sound like one. */
+    /** The meditator asked for the session to end when the time is up: the
+     *  closing word is the last thing they hear, so it should sound like one. */
     endsSession?: boolean;
 }
 
 /**
- * The synthetic user-role turn for the approach notice. Deliberately does not
- * ask the model to announce a number: "you have three minutes left" is the
- * alarm-clock version. It asks for a turn toward closing, which the meditator
- * feels rather than gets told.
+ * The synthetic user-role turn for the approach notice. Neither form asks for
+ * a number: "you have three minutes left" is the alarm-clock version.
  */
 export function buildTimerApproachEvent(
     remainingSec: number,
     totalMin: number,
     opts: TimerEventOptions = {}
 ): string {
-    const staged = opts.staged
-        ? ' If the practice has a further stage that fits the time left, you may move to it with [NEXT].'
-        : '';
+    const ask = opts.endsSession
+        ? 'If it fits, begin drawing toward a close. Do not announce the time or count it down.'
+        : "The session won't end when the time is up, so tell them briefly and plainly that " +
+          "they're getting close to the time they set and can keep going or come back to it " +
+          'later, without saying how many minutes are left.';
     return (
         `${SESSION_TIMER_EVENT_PREFIX} ${minutesPhrase(remainingSec)} remain of a ` +
         `${totalMin} minute session. The meditator set this length in advance; this ` +
-        `message is automatic and they have not spoken. If it fits, begin drawing ` +
-        `toward a close. Do not announce the time or count it down. ` +
-        `If it would interrupt something live, reply with exactly ${PASS_PREFIX}.${staged}]`
+        `message is automatic and they have not spoken. ${ask} ` +
+        `If it would interrupt something live, reply with exactly ${PASS_PREFIX}.]`
     );
 }
 
@@ -121,9 +117,6 @@ export function buildTimerCompletionEvent(
     totalMin: number,
     opts: TimerEventOptions = {}
 ): string {
-    const staged = opts.staged
-        ? ' You may close out the current stage rather than opening a new one.'
-        : '';
     // Whether the sit stops here changes what a good closing word is, so the
     // model is told which it is. The one thing both share: say the time is up.
     const ending = opts.endsSession
@@ -135,7 +128,7 @@ export function buildTimerCompletionEvent(
         `${SESSION_TIMER_EVENT_PREFIX} the ${totalMin} minutes the meditator set ` +
         `are complete. This message is automatic; they have not spoken. Say ` +
         `plainly that the time is up, in a sentence or two, without rushing them out. ` +
-        `${ending}${staged}]`
+        `${ending}]`
     );
 }
 
