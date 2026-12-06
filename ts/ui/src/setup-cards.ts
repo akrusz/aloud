@@ -29,6 +29,7 @@ import type { SessionClockMode } from './app-settings.js';
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { flyOrb, HOP_MS, navOrb, spotOf, type OrbSpot } from './orb-flight.js';
+import { syncTopChips } from './top-chips.js';
 import {
     defaultSetup,
     FOCUS_SHORT_LABELS,
@@ -548,6 +549,7 @@ export function mountSetupCards(
             const target = next === 'cards' ? (radios.find((r) => r.checked) ?? own) : back;
             target.focus({ preventScroll: true });
         }
+        syncTopChips();
         if (mounted && wasShown !== shown()) {
             flyOrb(from, shown() ? pickedMark() : navOrb(), shown() ? 'mark' : 'nav');
         }

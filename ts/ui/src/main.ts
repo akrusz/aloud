@@ -17,6 +17,7 @@ import { initKeyboardInset } from './keyboard-inset.js';
 import { installErrorLog } from './error-log.js';
 import { initNativeBugReportMenu } from './bug-report.js';
 import { initMediaKeys } from './media-keys.js';
+import { syncTopChips } from './top-chips.js';
 
 // First, so the bug-report "Recent errors" block sees boot-time failures too.
 installErrorLog();
@@ -140,6 +141,9 @@ function setupGlobalChrome(): void {
     // taller and re-centers the brand, with no resize or font event to say so.
     const nav = document.querySelector('.nav');
     if (nav && typeof ResizeObserver !== 'undefined') new ResizeObserver(syncTopChromeMid).observe(nav);
+    document.fonts?.ready.then(syncTopChips).catch(() => {});
+    window.addEventListener('resize', syncTopChips);
+    if (nav && typeof ResizeObserver !== 'undefined') new ResizeObserver(syncTopChips).observe(nav);
 }
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', setupGlobalChrome, { once: true });
