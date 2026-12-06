@@ -148,10 +148,16 @@ and the full form behind "Make your own". It opens on the face last switched
 to by hand (`SETUP_FACE_KEY`); with none stored, on the cards for someone who
 has never started a session (`isFirstRun` in `tour/index-guide.ts`) and on the
 form for anyone who has (`openingFace`). A History "Continue" holds the form
-for that visit. "Yours" is the setup of one's own: the one in the form when
-no card makes it, otherwise the last one kept (`yoursToSave`, under
-`YOURS_KEY`), on a Begin or on leaving it for a card (`keepYours`). "Make your
-own" only opens the form and is never the picked tile. The
+for that visit. "Make your own" only opens the form and is never the picked
+tile. The two faces keep separate setups (`FaceStash`): the cards a picked
+card (`CARD_KEY`), the form its own mode, focuses, vibes, guidance, intention
+and special requests (`FORM_SETUP_KEY`, kept while the form is in use), and a
+switch puts the other face's in place. The form starts from the cards' setup
+the first time it opens. A card session carries no intention or special
+requests. The timer, voice, model, response length and check-ins are one
+setting for both. Said on the cards, a request only the form holds (a focus,
+a vibe, a mode, an intention) opens the form and is set there (`FORM_ONLY` in
+`ui/src/setup-actions.ts`). The
 tour starts only from "Take the full tour" or the form's offer of it, which
 someone who has started a session never sees.
 

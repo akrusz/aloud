@@ -1482,8 +1482,7 @@ input[type="range"].slider-stops {
 }
 
 /* "Make your own" (a button to the form, never picked, so outside the radio
-   group): a tile of the same width, centered under the six, with "Yours" on
-   its left when there is one, so the row is full. */
+   group): a tile of the same width, centered under the six. */
 .setup-cards-own-row {
     display: flex;
     justify-content: center;
@@ -1529,8 +1528,7 @@ input[type="range"].slider-stops {
 .setup-cards-grid > .setup-card:nth-child(6) { --band: var(--accent); }
 
 /* A combination of one's own is all of it. */
-.setup-card-own,
-.setup-card-yours {
+.setup-card-own {
     --band: var(--orb-yellow);
     --band-mid: var(--orb-orange);
     --band-end: var(--accent);
@@ -1644,18 +1642,8 @@ html[data-orb-owed] #navCenter .nav-session-info {
     color: var(--text-primary);
 }
 
-.setup-card-line,
-.setup-card-summary {
+.setup-card-line {
     color: var(--text-secondary);
-}
-
-.setup-card-summary {
-    display: none;
-}
-
-.setup-card-yours:has(input:checked) .setup-card-summary {
-    display: flex;
-    flex-direction: column;
 }
 
 .setup-card-go {
@@ -1663,18 +1651,6 @@ html[data-orb-owed] #navCenter .nav-session-info {
     align-self: center;
     margin-left: auto;
     color: var(--text-muted);
-}
-
-.setup-cards-applies {
-    align-self: center;
-    padding: 0.2rem 0;
-    background: none;
-    border: none;
-    font: inherit;
-    color: var(--accent-text);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-    cursor: pointer;
 }
 
 /* One row at any width: the timer keeps its size and the voice's name gives
@@ -1946,9 +1922,6 @@ html[data-orb-owed] #navCenter .nav-session-info {
     }
     .setup-card input[type="radio"] {
         margin-top: calc((1.35em - 16px) / 2);
-    }
-    .setup-card-summary {
-        margin-top: 0.15rem;
     }
 }
 
@@ -7926,12 +7899,12 @@ body.keyboard-up .settings-footer {
 @media (pointer: coarse) {
     :where(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
         .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
-        .about-eggs-btn, .setup-cards-back, .setup-cards-applies) {
+        .about-eggs-btn, .setup-cards-back) {
         position: relative;
     }
     :is(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
         .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
-        .about-eggs-btn, .setup-cards-back, .setup-cards-applies)::after {
+        .about-eggs-btn, .setup-cards-back)::after {
         content: '';
         position: absolute;
         inset: min(0px, calc((100% - 44px) / 2));

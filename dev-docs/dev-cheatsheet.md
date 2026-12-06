@@ -178,7 +178,7 @@ Three buttons at the foot of Settings → Advanced, one function each in
 `ui/src/settings-reset.ts`: `resetModelAndVoicePicks` (speech-to-text, the
 voice and its speed, the house voice, provider and model, the model picker's
 shortlist state), `resetSessionSetup` (what the setup screen remembers, the
-session clock and "Yours" on the preset cards included) and `resetTourAndTips`
+session clock and each face's own setup included) and `resetTourAndTips`
 (the setup screen opens on the cards with its welcome line, the form offers the
 tour, and the one-time hints show again; also the way to see a first run
 without clearing app data). Each removes what it covers rather than writing today's

@@ -95,14 +95,13 @@ export const SETUP_LINES = {
     'model-set': { en: 'Okay, the model is set.', zh: '好的，模型已设好。' },
 
     // A tile on the preset cards' face picked by voice (setup-command-cards.ts):
-    // `card-` and the preset's id (setup-presets.ts), or 'yours' / 'own'.
+    // `card-` and the preset's id (setup-presets.ts), or 'own'.
     'card-freeform': { en: 'Okay, freeform exploration.', zh: '好的，自由探索。' },
     'card-unwind': { en: 'Okay, unwind.', zh: '好的，放松下来。' },
     'card-pleasant': { en: 'Okay, playful and pleasant.', zh: '好的，玩心与愉悦。' },
     'card-kindness': { en: 'Okay, kindness.', zh: '好的，慈心。' },
     'card-on-my-mind': { en: 'Okay, something on your mind.', zh: '好的，心里有件事。' },
     'card-parts-work': { en: 'Okay, parts work.', zh: '好的，内在部分工作。' },
-    'card-yours': { en: 'Okay, the settings from your last session.', zh: '好的，用上次冥想的设置。' },
     'card-own': { en: 'Okay, make your own.', zh: '好的，自己搭配。' },
     'easy-setup': { en: 'Okay, easy setup.', zh: '好的，简易设置。' },
 

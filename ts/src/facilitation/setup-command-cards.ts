@@ -37,7 +37,6 @@ type Tile = SetupCardTile;
 
 const CARD_TILES: readonly Tile[] = [
     ...SETUP_PRESETS.map((preset): Tile => ({ action: { kind: 'card', card: preset.id }, words: preset.voice })),
-    { action: { kind: 'card', card: 'yours' }, words: SETUP_TILE_VOICE.yours },
     { action: { kind: 'card', card: 'own' }, words: SETUP_TILE_VOICE.own },
 ];
 // Read on the cards too, where it is only an answer: they are showing.

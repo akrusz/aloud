@@ -3,8 +3,8 @@ import type { BeginMode, Quality, SetupFocus, Verbosity } from '../src/facilitat
 import { parseSetupCard, parseSetupCommand, setupOutcomeLines } from '../src/facilitation/index.js';
 import { applySetupAction, applySetupActions, type SetupForm } from '../ui/src/setup-actions.js';
 
-/** A setup form with no screen behind it. Its cards take every tile but
- *  'yours', which has nothing saved, and none while locked. */
+/** A setup form with no screen behind it. Its cards take every tile, and
+ *  none while locked; 'own' turns them to the form. */
 function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean }> = {}) {
     const state = {
         tiles: [] as string[],
@@ -19,6 +19,7 @@ function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean 
         intention: '',
         requests: '',
         checkins: true,
+        cards: start.cards ?? false,
     };
     const f: SetupForm = {
         mode: () => state.mode,
@@ -47,11 +48,12 @@ function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean 
         setSpecialRequests: (text) => void (state.requests = text),
         setCheckins: (on) => void (state.checkins = on),
         cardsFace: (id) => {
-            if (start.locked || id === 'yours') return false;
+            if (start.locked) return false;
             state.tiles.push(id);
+            if (id === 'own') state.cards = false;
             return true;
         },
-        cardsShowing: () => start.cards ?? false,
+        cardsShowing: () => state.cards,
     };
     return { f, state };
 }
@@ -203,8 +205,7 @@ describe('applySetupAction', () => {
         expect(applySetupAction(f, { kind: 'card', card: 'own' })).toEqual({ kind: 'card', card: 'own' });
         expect(applySetupAction(f, { kind: 'cards' })).toEqual({ kind: 'cards' });
         expect(state.tiles).toEqual(['parts-work', 'own', 'cards']);
-        // Yours with nothing saved, and a continuation holding the mode.
-        expect(applySetupAction(f, { kind: 'card', card: 'yours' })).toEqual({ kind: 'unavailable' });
+        // A continuation holding the mode.
         const held = form({ locked: true });
         expect(applySetupAction(held.f, { kind: 'card', card: 'unwind' })).toEqual({ kind: 'unavailable' });
         expect(applySetupAction(held.f, { kind: 'cards' })).toEqual({ kind: 'unavailable' });
@@ -271,7 +272,23 @@ describe('a request, start to finish', () => {
             setupOutcomeLines(applySetupActions(f, parseSetupCard(text, 'cards') ?? []), 'en').map((line) => line.text);
         expect(onCards('Kindness for twenty minutes.')).toEqual(['Okay, kindness.', 'Timer set for twenty minutes.']);
         expect(onCards("Let's unwind.")).toEqual(['Okay, unwind.']);
-        expect(onCards('Yours.')).toEqual(["That can't change right now."]);
+    });
+
+    it('on the cards, opens the form for what only the form holds, and sets it there', () => {
+        const { f, state } = form({ cards: true });
+        expect(applySetupAction(f, { kind: 'quality', quality: 'playful', on: true })).toEqual({
+            kind: 'quality',
+            quality: 'playful',
+            on: true,
+        });
+        expect(state).toMatchObject({ tiles: ['own'], cards: false, qualities: ['playful'] });
+    });
+
+    it('on the cards, sets what both faces share without leaving them', () => {
+        const { f, state } = form({ cards: true });
+        applySetupAction(f, { kind: 'length', minutes: 20 });
+        applySetupAction(f, { kind: 'verbosity', to: 'low' });
+        expect(state).toMatchObject({ tiles: [], cards: true, timer: 20, verbosity: 'low' });
     });
 
     it('says an odd length exactly, for a voice that can', () => {

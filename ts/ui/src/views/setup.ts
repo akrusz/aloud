@@ -166,11 +166,10 @@ import {
 } from '../tour/index-guide.js';
 import { firstSitFromCards } from '../first-sit.js';
 import {
+    loadFaceStash,
     loadSetupFace,
-    loadYours,
     mountSetupCards,
-    saveYours,
-    yoursToSave,
+    type FormSetup,
     type SetupCardsHandle,
     type SetupFace,
 } from '../setup-cards.js';
@@ -291,7 +290,7 @@ export async function mountSetupView(
     // first render, so the face doesn't flip.
     const firstRun = await isFirstRun();
     const storedFace: SetupFace = await loadSetupFace(firstRun);
-    const yours = await loadYours();
+    const faceStash = await loadFaceStash();
     let cards: SetupCardsHandle | null = null;
     // BYOK visibility: always in local mode; opt-in in web mode.
     const byokOpts: ProviderAvailabilityOpts = {
@@ -510,6 +509,7 @@ export async function mountSetupView(
 
     function persist(): void {
         void saveSetup(setup);
+        cards?.setupSaved();
     }
 
     // ---- the form's changes, by click or by voice (setup-actions.ts) ------
@@ -587,13 +587,28 @@ export async function mountSetupView(
     /** The special requests field from anywhere but its own typing, left open
      *  so what was said shows. */
     function setSpecialRequests(text: string): void {
+        putSpecialRequests(text);
+        openSpecialRequests();
+        cards?.paint();
+    }
+
+    function putSpecialRequests(text: string): void {
         setup.customInstructions = text;
         persist();
         const el = root.querySelector<HTMLTextAreaElement>('#custom-instructions');
         if (el) el.value = text;
         paintRequestsPreview();
-        openSpecialRequests();
-        cards?.paint();
+    }
+
+    /** A face's own setup in place of the live one (setup-cards.ts). The
+     *  intentions go first, so the mode picks up its own. */
+    function putFaceSetup(own: FormSetup): void {
+        for (const [, mode] of INTENTION_FIELDS) setIntention(mode, own.intentionByMode[mode] ?? '');
+        selectMode(own.meditationType);
+        setFocuses([...own.focuses]);
+        setQualities([...own.qualities]);
+        setGuidance(own.directiveness);
+        putSpecialRequests(own.customInstructions);
     }
 
     /** Folded shut, the field still shows it holds something: a dot, and its
@@ -1220,11 +1235,12 @@ export async function mountSetupView(
                     return { name: name ? voiceLabel(name) : null, loaded: scoredVoices.length > 0 };
                 },
                 openVoicePicker: () => openVoiceModal(),
+                putSetup: putFaceSetup,
                 // The intention box sizes itself only while it shows.
                 formShown: () => applyTabSelection(setup.meditationType),
                 startTour: takeTour,
             },
-            { face, firstRun, yours, arriving }
+            { face, firstRun, stash: faceStash, arriving }
         );
     }
 
@@ -2077,7 +2093,6 @@ export async function mountSetupView(
         voiceStartGen++;
         beginning = true;
         updateBeginButton();
-        const yours = yoursToSave(runSetup);
         // From the cards, the orb leaves their mark for the session's orb
         // once that is painted.
         const mark = cards?.mark();
@@ -2089,7 +2104,6 @@ export async function mountSetupView(
             beginning = false;
             settleOwedFlight();
             if (document.body.dataset['sessionActive'] === undefined) endCaptureHandover();
-            else if (yours) void saveYours(yours);
             // Begin and the mic back as the gate has them. Not on a setup
             // screen that has replaced this one: its Begin is its own.
             if (isLiveMount()) updateBeginButton();

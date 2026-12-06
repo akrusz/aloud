@@ -325,23 +325,6 @@ export const QUALITY_LABELS: Readonly<Record<Quality, string>> = {
     feeling_good: 'Feeling good',
 };
 
-/** One plain word per option, for the setup screen's collapsed summary. */
-export const FOCUS_SHORT_LABELS: Readonly<Record<Focus, string>> = {
-    body_sensations: 'body',
-    emotions: 'emotions',
-    inner_parts: 'parts',
-    open_awareness: 'open',
-};
-
-export const QUALITY_SHORT_LABELS: Readonly<Record<Quality, string>> = {
-    playful: 'playful',
-    compassionate: 'compassionate',
-    loving: 'loving',
-    spacious: 'spacious',
-    effortless: 'effortless',
-    feeling_good: 'pleasant',
-};
-
 export const defaultSetup: SessionSetup = {
     meditationType: 'exploration',
     intention: '',

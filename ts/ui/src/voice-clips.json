@@ -62,12 +62,6 @@
                     "levelled": true,
                     "text": "好的，放松下来。"
                 },
-                "card-yours": {
-                    "file": "dahai/zh/card-yours.bdfafde5.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，用上次冥想的设置。"
-                },
                 "checkins-off": {
                     "file": "dahai/zh/checkins-off.1c056e2f.mp3",
                     "gainDb": 3,
@@ -576,12 +570,6 @@
                     "levelled": true,
                     "text": "Okay, unwind."
                 },
-                "card-yours": {
-                    "file": "ethan/en/card-yours.e4cd41ab.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, the settings from your last session."
-                },
                 "checkins-off": {
                     "file": "ethan/en/checkins-off.5b01a895.mp3",
                     "gainDb": 3,
@@ -1020,12 +1008,6 @@
                     "gainDb": -4.5,
                     "levelled": true,
                     "text": "Okay, unwind."
-                },
-                "card-yours": {
-                    "file": "harper/en/card-yours.9571a799.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, the settings from your last session."
                 },
                 "checkins-off": {
                     "file": "harper/en/checkins-off.45203cb1.mp3",
@@ -1469,12 +1451,6 @@
                     "gainDb": -1.5,
                     "levelled": true,
                     "text": "好的，放松下来。"
-                },
-                "card-yours": {
-                    "file": "xiaoyue/zh/card-yours.8c7a7fd6.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，用上次冥想的设置。"
                 },
                 "checkins-off": {
                     "file": "xiaoyue/zh/checkins-off.2c11e19b.mp3",

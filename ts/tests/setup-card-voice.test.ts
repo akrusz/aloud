@@ -38,8 +38,6 @@ describe('the words beside the cards', () => {
             expect(preset.voice.zh[0], preset.id).toBe(ZH[preset.name]);
         }
         expect(SETUP_TILE_VOICE.own.zh[0]).toBe(ZH['Make your own']);
-        expect(SETUP_TILE_VOICE.yours.en[0]).toBe('yours');
-        expect(SETUP_TILE_VOICE.yours.zh[0]).toBe(ZH['Yours']);
         expect(EASY_SETUP_VOICE.zh[0]).toBe(ZH['Easy Setup']);
         expect(EASY_SETUP_VOICE.en[0]).toBe('easy setup');
     });
@@ -89,7 +87,7 @@ describe('the words beside the cards', () => {
     });
 
     it('have a spoken answer for every tile, in both languages', () => {
-        for (const id of [...SETUP_PRESETS.map((p) => p.id), 'yours', 'own']) {
+        for (const id of [...SETUP_PRESETS.map((p) => p.id), 'own']) {
             const lines = (lang: string) => setupOutcomeLines([{ kind: 'card', card: id }], lang);
             expect(lines('en'), id).toEqual([{ id: `card-${id}`, text: SETUP_LINES[`card-${id}` as keyof typeof SETUP_LINES].en }]);
             expect(lines('zh')[0]!.text, id).toBe(SETUP_LINES[`card-${id}` as keyof typeof SETUP_LINES].zh);
@@ -140,10 +138,6 @@ describe('a card by name, on the cards', () => {
             ['IFS.', 'parts-work'],
             ['I.F.S.', 'parts-work'],
             ['Can we do parts work?', 'parts-work'],
-            ['Yours.', 'yours'],
-            ['My settings.', 'yours'],
-            ['Same as last time.', 'yours'],
-            ['Last session.', 'yours'],
             ['Make my own.', 'own'],
             ['Make your own.', 'own'],
             ['Customize.', 'own'],
@@ -191,9 +185,6 @@ describe('a card by name, on the cards', () => {
             ['内在部分工作。', 'parts-work'],
             ['部分工作。', 'parts-work'],
             ['部分。', 'parts-work'],
-            ['我的设置。', 'yours'],
-            ['上次的。', 'yours'],
-            ['老样子。', 'yours'],
             ['自己搭配。', 'own'],
             ['自定义。', 'own'],
         ];
@@ -254,7 +245,7 @@ describe('which face hears what', () => {
         for (const said of ['Easy setup.', 'Easy set-up.', 'Back to the presets.', 'Show me the cards.', '简易设置。', '回到预设。']) {
             expect(onForm(said), said).toEqual(back);
         }
-        for (const said of ['Kindness.', 'Unwind.', 'Parts.', 'Parts work.', 'Make my own.', 'Yours.', 'Exploration.', '慈心。', '部分。']) {
+        for (const said of ['Kindness.', 'Unwind.', 'Parts.', 'Parts work.', 'Make my own.', 'Exploration.', '慈心。', '部分。']) {
             expect(onForm(said), said).toBeNull();
         }
         // So on the form these mean what they always did.

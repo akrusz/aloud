@@ -303,9 +303,8 @@ there without changing what they mean on the form.
   stay the mode.
 - **Where the words live.** Beside each card: `voice` on every entry of
   `SETUP_PRESETS` (`setup-presets.ts`), English and zh, the card's name first;
-  `SETUP_TILE_VOICE` for Yours ("yours", "mine", "my settings", "last
-  session", "the usual", 我的设置, 老样子) and Make your own ("make my own",
-  "customize", 自己搭配, 自定义); `EASY_SETUP_VOICE` for the way back.
+  `SETUP_TILE_VOICE` for Make your own ("make my own", "customize", 自己搭配,
+  自定义); `EASY_SETUP_VOICE` for the way back.
   `tests/setup-card-voice.test.ts` fails when a preset has no words in either
   language, when its first phrase is no longer its name (the zh name read from
   `zh.ts`), when two tiles share a phrase, or when a preset has no spoken
@@ -324,11 +323,14 @@ there without changing what they mean on the form.
   word the grammar's grade 3 needs, since the card words are not what a room
   says by themselves and a wrong card is said back. Only words of five letters
   or more that belong to one tile ("something" is in two names).
-- **Applied** as SetupAction `card` (a preset's id, `yours` or `own`) or
-  `cards` (the way back), through `applySetupActions` to
-  `SetupForm.cardsFace`, which is the cards' own `select` and `showCards`:
-  the same thing a tap does. Yours with nothing kept, or a continuation
-  holding the mode, answers "That can't change right now." (`unavailable`).
+- **Applied** as SetupAction `card` (a preset's id or `own`) or `cards` (the
+  way back), through `applySetupActions` to `SetupForm.cardsFace`, which is
+  the cards' own `select` and `showCards`: the same thing a tap does. A
+  continuation holding the mode answers "That can't change right now."
+  (`unavailable`). A request in the form's grammar that only the form's setup
+  holds (a focus, a vibe, a mode, guidance, an intention, special requests)
+  opens the form first and is set there (`FORM_ONLY`); a length, the clock,
+  response length and check-ins are shared and stay on the cards.
 - **The answer** is the card's name (`card-<id>` and `easy-setup` in
   `setup-lines.ts`: "Okay, let's unwind.", "好的，慈心。"), a clip per house
   voice like every other line, and the pill shows it.

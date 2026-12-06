@@ -1,11 +1,12 @@
 /**
  * What the setup screen's preset cards read off the form (ui/src/setup-cards.ts):
- * which face opens, which tile is picked, what "Yours" keeps, the reminder
- * rocker, and the lines around them. The face itself is DOM wiring over these.
+ * which face opens, which card is picked, what each face keeps of its own, the
+ * reminder rocker, and the lines around them. The face itself is DOM wiring
+ * over these.
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { SessionSetup } from '../ui/src/settings.js';
-import type { YoursSnapshot } from '../ui/src/setup-cards.js';
+import type { FaceStash, FormSetup } from '../ui/src/setup-cards.js';
 
 // state.ts opens the shared store as it loads.
 vi.stubGlobal('localStorage', {
@@ -14,21 +15,20 @@ vi.stubGlobal('localStorage', {
     removeItem: () => undefined,
 });
 const {
-    YOURS_TILE,
-    appliesLine,
+    cardToShow,
     easySetupPulseDue,
+    formSetupOf,
+    hasTyped,
     isUntouchedSetup,
+    keepAsForm,
     LENGTH_STOPS,
     lengthLabel,
     stepLength,
     timerLength,
     openingFace,
-    parseYours,
+    parseFormSetup,
     selectedTile,
-    shownYours,
     voiceChipText,
-    yoursSummary,
-    yoursToSave,
 } = await import('../ui/src/setup-cards.js');
 const { defaultSetup } = await import('../ui/src/settings.js');
 
@@ -41,10 +41,10 @@ describe('selectedTile', () => {
         expect(selectedTile(setupWith({ meditationType: 'felt_sense' }))).toBe('on-my-mind');
     });
 
-    it('is "Yours" for a combination no card makes, the stock setup included', () => {
-        expect(selectedTile(defaultSetup)).toBe(YOURS_TILE);
-        expect(selectedTile(setupWith({ meditationType: 'noting' }))).toBe(YOURS_TILE);
-        expect(selectedTile(setupWith({ focuses: ['body_sensations', 'emotions'], qualities: [], directiveness: 3 }))).toBe(YOURS_TILE);
+    it('is none for a combination no card makes, the stock setup included', () => {
+        expect(selectedTile(defaultSetup)).toBeNull();
+        expect(selectedTile(setupWith({ meditationType: 'noting' }))).toBeNull();
+        expect(selectedTile(setupWith({ focuses: ['body_sensations', 'emotions'], qualities: [], directiveness: 3 }))).toBeNull();
     });
 });
 
@@ -79,43 +79,64 @@ describe("Easy Setup's pulse", () => {
     });
 });
 
-describe('"Yours"', () => {
+describe('the two faces\' own setups', () => {
+    const none: FaceStash = { card: null, form: null };
+    const unwind = setupWith({ focuses: ['body_sensations'], qualities: ['effortless', 'spacious'], directiveness: 2 });
     const custom = setupWith({ focuses: ['inner_parts', 'open_awareness'], qualities: ['playful'], directiveness: 5 });
-    const snap = (over: Partial<YoursSnapshot> = {}): YoursSnapshot => ({
-        mode: 'exploration',
-        focuses: ['inner_parts'],
+    const kept: FormSetup = {
+        meditationType: 'exploration',
+        focuses: ['inner_parts', 'open_awareness'],
         qualities: ['playful'],
-        guidance: 5,
-        ...over,
-    });
-    const kept = snap();
+        directiveness: 5,
+        intentionByMode: { felt_sense: 'the job' },
+        customInstructions: 'slow',
+    };
 
-    it('keeps a session begun on a combination no card makes, without open awareness', () => {
-        expect(yoursToSave(custom)).toEqual(kept);
-        expect(yoursToSave(setupWith({ meditationType: 'noting' }))).toMatchObject({ mode: 'noting' });
-    });
-
-    it('keeps nothing from a session begun on a card', () => {
-        const unwind = setupWith({ focuses: ['body_sensations'], qualities: ['effortless', 'spacious'], directiveness: 2 });
-        expect(yoursToSave(unwind)).toBeNull();
-        expect(yoursToSave(setupWith({ meditationType: 'felt_sense', directiveness: 5 }))).toBeNull();
-    });
-
-    it('shows its tile only for a snapshot no card makes', () => {
-        expect(shownYours(null)).toBeNull();
-        expect(shownYours(kept)).toEqual(kept);
-        expect(shownYours(snap({ focuses: ['body_sensations'], qualities: ['effortless', 'spacious'], guidance: 2 }))).toBeNull();
-        expect(shownYours(snap({ mode: 'felt_sense' }))).toBeNull();
+    it('the form keeps all of its setup, open awareness and what was typed included', () => {
+        expect(formSetupOf(setupWith({ ...custom, intentionByMode: { felt_sense: 'the job' }, customInstructions: 'slow' }))).toEqual(kept);
     });
 
     it('reads back what it wrote, and nothing malformed', () => {
-        expect(parseYours(JSON.stringify(kept))).toEqual(kept);
-        expect(parseYours(null)).toBeNull();
-        expect(parseYours('not json')).toBeNull();
-        expect(parseYours(JSON.stringify({ ...kept, mode: 'yoga' }))).toBeNull();
-        expect(parseYours(JSON.stringify({ ...kept, focuses: ['open_awareness'] }))).toBeNull();
-        expect(parseYours(JSON.stringify({ ...kept, qualities: ['grumpy'] }))).toBeNull();
-        expect(parseYours(JSON.stringify({ ...kept, guidance: 9 }))).toBeNull();
+        expect(parseFormSetup(JSON.stringify(kept))).toEqual(kept);
+        expect(parseFormSetup(null)).toBeNull();
+        expect(parseFormSetup('not json')).toBeNull();
+        expect(parseFormSetup(JSON.stringify({ ...kept, meditationType: 'yoga' }))).toBeNull();
+        expect(parseFormSetup(JSON.stringify({ ...kept, focuses: ['elbows'] }))).toBeNull();
+        expect(parseFormSetup(JSON.stringify({ ...kept, qualities: ['grumpy'] }))).toBeNull();
+        expect(parseFormSetup(JSON.stringify({ ...kept, directiveness: 9 }))).toBeNull();
+        expect(parseFormSetup(JSON.stringify({ ...kept, intentionByMode: { exploration: 3 } }))).toBeNull();
+        expect(parseFormSetup(JSON.stringify({ ...kept, customInstructions: undefined }))).toBeNull();
+    });
+
+    it('the cards show the card picked last, else the one the setup makes, else the first', () => {
+        expect(cardToShow({ card: 'kindness', form: null }, unwind)?.id).toBe('kindness');
+        expect(cardToShow(none, unwind)?.id).toBe('unwind');
+        expect(cardToShow(none, custom)?.id).toBe('freeform');
+        expect(cardToShow({ card: 'gone', form: null }, custom)?.id).toBe('freeform');
+    });
+
+    it('notices an intention or special requests', () => {
+        expect(hasTyped(defaultSetup)).toBe(false);
+        expect(hasTyped(setupWith({ intention: 'rest' }))).toBe(true);
+        expect(hasTyped(setupWith({ intentionByMode: { felt_sense: 'the job' } }))).toBe(true);
+        expect(hasTyped(setupWith({ customInstructions: 'slow' }))).toBe(true);
+        expect(hasTyped(setupWith({ customInstructions: '  ' }))).toBe(false);
+    });
+
+    describe('opening on the cards with no form setup kept', () => {
+        it('keeps the live setup as the form\'s when the form made it', () => {
+            expect(keepAsForm(custom, none)).toBe(true);
+            expect(keepAsForm(setupWith({ ...unwind, intention: 'rest' }), none)).toBe(true);
+        });
+
+        it('not when a card makes it with nothing typed, or nobody has touched it', () => {
+            expect(keepAsForm(unwind, none)).toBe(false);
+            expect(keepAsForm(defaultSetup, none)).toBe(false);
+        });
+
+        it('not when the form has kept its own already', () => {
+            expect(keepAsForm(custom, { card: null, form: kept })).toBe(false);
+        });
     });
 });
 
@@ -145,37 +166,6 @@ describe('the reminder rocker', () => {
         expect(stepLength(last, 1)).toBeNull();
         expect(stepLength(null, 1)).toBe(LENGTH_STOPS[0]);
         expect(stepLength(120, 1)).toBeNull();
-    });
-});
-
-describe('yoursSummary', () => {
-    it('is the combination in exploration, guidance included, and the mode name elsewhere', () => {
-        expect(yoursSummary(setupWith({ focuses: ['inner_parts'], qualities: ['playful'], directiveness: 4 }))).toEqual([
-            'Focus: parts',
-            'Vibe: playful',
-            'Guidance: 4 of 5',
-        ]);
-        expect(yoursSummary(setupWith({ focuses: [], qualities: [] }))).toEqual(['Focus: open', 'Guidance: 3 of 5']);
-        expect(yoursSummary(setupWith({ meditationType: 'noting' }))).toEqual(['Noting']);
-    });
-});
-
-describe('appliesLine', () => {
-    it('names what typed in the form still shapes the session', () => {
-        expect(appliesLine(defaultSetup)).toBeNull();
-        expect(appliesLine(setupWith({ intention: 'rest' }))).toBe('Your intention still applies.');
-        expect(appliesLine(setupWith({ customInstructions: 'slow' }))).toBe('Your special requests still apply.');
-        expect(appliesLine(setupWith({ intention: 'rest', customInstructions: 'slow' }))).toBe(
-            'Your intention and special requests still apply.'
-        );
-    });
-
-    it('leaves out what the mode does not use', () => {
-        expect(appliesLine(setupWith({ meditationType: 'felt_sense', customInstructions: 'slow' }))).toBeNull();
-        expect(appliesLine(setupWith({ meditationType: 'felt_sense', intention: 'the job', customInstructions: 'slow' }))).toBe(
-            'Your intention still applies.'
-        );
-        expect(appliesLine(setupWith({ meditationType: 'noting', customInstructions: 'slow' }))).toBeNull();
     });
 });
 

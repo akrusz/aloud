@@ -307,7 +307,7 @@ setup"):
     Playful.                                 → Playful & pleasant, not the vibe
     Exploration.                             → Freeform exploration
     Kindness for twenty minutes.             → Kindness, with a 20-minute timer
-    My settings.                             → Yours; with none kept, "That can't change right now."
+    Add spacious.                            → the form opens, spacious on there
     Make my own.                             → the form
     Easy setup.                              → the cards again
     Never mind.                              → no card

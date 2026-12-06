@@ -52,9 +52,9 @@ export interface SetupForm {
     setSpecialRequests(text: string): void;
     setCheckins(on: boolean): void;
     /** The preset cards' face (setup-cards.ts), as a tap works it: a tile by
-     *  id (a preset's, 'yours', or 'own', which opens the form), or 'cards'
-     *  for the cards again, from the form. False where it can't: no cards on
-     *  this screen, nothing saved for Yours, a continuation holding the mode. */
+     *  id (a preset's, or 'own', which opens the form), or 'cards' for the
+     *  cards again, from the form. False where it can't: no cards on this
+     *  screen, a continuation holding the mode. */
     cardsFace(id: string): boolean;
     /** The cards are what shows, not the form. */
     cardsShowing(): boolean;
@@ -76,12 +76,27 @@ function withRequest(field: string, request: string): string {
     return kept ? `${kept}\n${request.trim()}` : request.trim();
 }
 
+/** What only the form's own setup holds (setup-cards.ts FormSetup): asked for
+ *  on the cards, the form opens to take it. */
+const FORM_ONLY: ReadonlySet<SetupAction['kind']> = new Set<SetupAction['kind']>([
+    'mode',
+    'focus',
+    'quality',
+    'clear',
+    'guidance',
+    'intention',
+    'intention-ask',
+    'special-request',
+    'special-request-ask',
+]);
+
 /**
  * Make one change. Never begins a session and never touches the microphone:
  * `stop-listening` and `help` come back as themselves for the listener to act
  * on.
  */
 export function applySetupAction(form: SetupForm, action: SetupAction): SetupOutcome {
+    if (FORM_ONLY.has(action.kind) && form.cardsShowing() && !form.cardsFace('own')) return { kind: 'unavailable' };
     const here = form.mode();
     const modes = setupActionModes(action);
     if (modes && !modes.includes(here)) {

@@ -138,23 +138,12 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     },
 ];
 
-/** The tiles on the cards face that are not presets, by the id the face
- *  picks them by (ui/src/setup-cards.ts): Yours, the last session's own
- *  combination, and Make your own, which opens the full form. */
-export type SetupTile = 'yours' | 'own';
+/** The tile on the cards face that is not a preset, by the id the face picks
+ *  it by (ui/src/setup-cards.ts): Make your own, which opens the full form. */
+export type SetupTile = 'own';
 
-/** What those two answer to, as SetupCard.voice. */
+/** What it answers to, as SetupCard.voice. */
 export const SETUP_TILE_VOICE: Readonly<Record<SetupTile, SetupTileWords>> = {
-    yours: {
-        en: [
-            'yours', 'mine', 'my settings', 'my last settings', 'my saved settings', 'saved settings', 'last settings',
-            'previous settings', 'my previous settings', 'last session', 'my last session', 'last time',
-            'same as last time', 'same as last session', 'like last time', 'the usual', 'my usual',
-        ],
-        zh: [
-            '我的设置', '上次的设置', '上一次的设置', '上次的', '上次那样', '跟上次一样', '和上次一样', '照上次', '用上次的', '老样子',
-        ],
-    },
     own: {
         en: [
             'make your own', 'make my own', 'my own', 'customize', 'customise', 'custom', 'customize it', 'full setup',
