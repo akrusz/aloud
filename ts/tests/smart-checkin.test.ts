@@ -113,8 +113,8 @@ describe('buildSmartCheckinEvent', () => {
                 'automatic. Reply with one short sentence to support their practice right now.]'
         );
         expect(buildSmartCheckinEvent(300, 1, { offerPass: false, suggestion: 'offered' })).toContain(
-            ' Reply with one short sentence to support their practice right now: presence, or if it would help ' +
-                'more (they may not know what to do), a suggestion or one thing to notice.]'
+            ' Reply with one short sentence to support their practice right now. You may simply show presence, ' +
+                'or offer a suggestion such as naming one thing to notice.]'
         );
         expect(buildSmartCheckinEvent(300, 1, { offerPass: false, suggestion: 'expected' })).toContain(
             ' Offer a word to support their practice right now: an observation, a suggestion, or a possible next ' +
