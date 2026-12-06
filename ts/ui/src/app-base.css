@@ -1568,6 +1568,13 @@ input[type="range"].slider-stops {
     outline: none;
 }
 
+/* "Make your own" has no dot (it is never picked), but an empty space the
+   dot's width keeps its text in line with the cards'. */
+.setup-card-own::before {
+    content: '';
+    flex: 0 0 16px;
+}
+
 /* The picked one's mark is the orb itself, small (.orb's gradient). */
 .setup-card input[type="radio"]:checked {
     border-color: transparent;
