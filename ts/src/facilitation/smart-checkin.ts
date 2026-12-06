@@ -75,7 +75,7 @@ export type CheckinSuggestion = 'none' | 'offered' | 'expected';
 const SUGGESTION_ASKS: Record<CheckinSuggestion, string> = {
     none: 'If a brief word would support their practice right now, reply with one short sentence.',
     offered:
-        'If a brief word would support their practice right now, reply with one short sentence. You may simply show presence, or offer a suggestion such as naming one thing to notice.',
+        'If a brief word would support their practice right now, reply with one short sentence: presence, or if it would help more (they may not know what to do), a suggestion or one thing to notice.',
     expected:
         'If a word would support their practice right now, offer it: an observation, a suggestion, or a possible next step, in a sentence or two.',
 };
