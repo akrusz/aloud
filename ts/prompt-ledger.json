@@ -1,6 +1,6 @@
 {
-  "stampedAt": "92b5d1cbff5abca218906829189437eff28fb666",
-  "stampedOn": "2026-12-06",
+  "stampedAt": "572e38ba48e412acf5ce18aaa6bb3a8d7abf613d",
+  "stampedOn": "2026-12-05",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -321,16 +321,16 @@
       "status": "verified"
     },
     "smart-checkin/buildSmartCheckinEvent": {
-      "hash": "22f508e4c66e0d6f",
+      "hash": "e5ad15766d31d9a8",
       "reach": "session",
       "file": "ts/src/facilitation/smart-checkin.ts",
-      "status": "draft"
+      "status": "verified"
     },
     "smart-checkin/buildCheckinReplyEvent": {
       "hash": "feb968db58860692",
       "reach": "session",
       "file": "ts/src/facilitation/smart-checkin.ts",
-      "status": "draft"
+      "status": "verified"
     },
     "session-timer/approach": {
       "hash": "92a474eae3410256",
@@ -492,7 +492,7 @@
       "hash": "4033a065f4535968",
       "reach": "support",
       "file": "ts/src/facilitation/utterance-judge.ts",
-      "status": "draft"
+      "status": "verified"
     },
     "jev/command-gate": {
       "hash": "484f43b1e0ca0859",
