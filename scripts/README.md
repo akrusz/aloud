@@ -51,6 +51,7 @@ Every script lives in a folder named for what it does; the top level holds short
 
 - `check-report.sh`: drive the eval report page in headless Chrome: every tab, the bar, the side panel, Back and focus, the hover box, check and judge text, replies with the line they answered and their transcripts, an old link, narrow windows, and a dataset with gaps.
 - `collect-stt-clips.sh`: receive a phone's speech clips over USB, for `replay-stt.sh`.
+- `compare-stt-latency.sh`: how long speech recognition makes you wait in your own sessions, GPT against Hybrid, stage by stage; reads saved sessions, spends nothing.
 - `judge-evals.sh`: blind-judge an eval sweep's replies.
 - `replay-session.sh`: replay a real saved session's replies on other models, then blind-judge them beside the reply really spoken; output stays local.
 - `replay-stt.sh`: replay saved speech clips against hosted speech-to-text models.

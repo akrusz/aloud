@@ -31,8 +31,57 @@ export type SttEvent =
            * ended, past any arrival-time window.
            */
           startedDuringTts?: boolean;
+          /** How long the turn's transcription took, stage by stage; from
+           *  the PCM engines (Whisper, aloud cloud) only. */
+          timing?: SttTurnTiming;
       }
     | { type: 'error'; error: unknown };
+
+/**
+ * One transcription request a PCM engine sent. Numbers only, never audio or
+ * words: it is kept in the saved session (SessionState.sttTiming), which is
+ * exported and shared.
+ */
+export interface SttPassTiming {
+    kind: 'spec' | 'final';
+    /** The model the reply names, else the one asked for; 'local' for the
+     *  desktop's own Whisper. */
+    model: string;
+    /** Seconds of audio sent. */
+    sec: number;
+    /** The request leaving the device to its reply read. */
+    ms: number;
+    /** Of `ms`, the request leaving to its last byte sent: the connection and
+     *  the upload. The rest of `ms` is the service answering. Absent where the
+     *  platform reported no upload end, or the request was sent more than once. */
+    upMs?: number;
+    /** It did not simply go to `model` and back: aloud cloud's route
+     *  ('reroute', 'fallback', 'hedge'; both models' time is in `ms`), or
+     *  'resent' when this client sent it more than once (a refusal, a dropped
+     *  connection, a stale token), every try in `ms`. */
+    route?: string;
+}
+
+/** A transcribed turn's timing, in milliseconds (SttPassTiming: numbers only). */
+export interface SttTurnTiming {
+    /** First voice to last voice. */
+    speechMs: number;
+    /** Last voice to the turn judged over: the pause setting, plus holdMs. */
+    pauseMs: number;
+    /** Of pauseMs, the turn held past its pause for a speculative pass still
+     *  in flight: transcription's, not the pause setting's. */
+    holdMs: number;
+    /** The turn judged over to its transcript handed on. */
+    waitMs: number;
+    /** The turn judged over to the final request leaving. Absent when no
+     *  final request was sent: a speculative pass's text stood in. */
+    prepMs?: number;
+    /** The final reply read to the transcript handed on; absent with prepMs. */
+    handoffMs?: number;
+    /** Every request the turn sent, in order; with prepMs, the last is the
+     *  final request. */
+    passes: SttPassTiming[];
+}
 
 export interface SttStopOptions {
     /**

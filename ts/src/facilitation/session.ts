@@ -6,6 +6,7 @@
 
 import { realClock, type Clock } from '../clock.js';
 import type { CompletionResult, StreamChunk } from '../llm/index.js';
+import type { SttTurnTiming } from '../platform/stt.js';
 import { isSyntheticEventTurn } from './session-timer.js';
 
 export type Role = 'user' | 'assistant' | 'system';
@@ -184,6 +185,11 @@ export interface SessionState {
     /** What the session ran on, for replays and eval fixtures. Absent on
      *  sessions saved before the field. */
     run?: SessionRunRecord;
+    /** How long each transcribed turn took (SttTurnTiming, numbers only), for
+     *  comparing speech recognition models (scripts/evals/compare-stt-latency.sh).
+     *  Absent when no turn was timed: only the PCM engines time theirs. Never
+     *  sent to a model. */
+    sttTiming?: SttTurnTiming[];
 }
 
 /** A value in SessionRunRecord.settings: JSON-plain, never an object. */
@@ -457,6 +463,12 @@ export class SessionManager {
         if (this._state !== null && seconds) {
             this._state.usage.sttSeconds += seconds;
         }
+    }
+
+    /** Keep a transcribed turn's timing (SessionState.sttTiming). */
+    recordSttTiming(timing: SttTurnTiming): void {
+        if (this._state === null) return;
+        (this._state.sttTiming ??= []).push(timing);
     }
 
     /**

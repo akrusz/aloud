@@ -23,7 +23,9 @@ import {
     isNonSpeechOnly,
     type SttEngine,
     type SttEvent,
+    type SttPassTiming,
     type SttStopOptions,
+    type SttTurnTiming,
 } from '../../../src/platform/stt.js';
 import { joinTranscripts, priorPrompt } from '../../../src/platform/stt-stitch.js';
 import { defaultPacingConfig, type PacingConfig } from '../../../src/facilitation/pacing.js';
@@ -37,6 +39,7 @@ import { capacitorPlatform } from '../is-desktop.js';
 import { isAecOffDebug } from '../dev-mode.js';
 import { diag, diagOn } from '../diag.js';
 import { recordSttClip } from '../stt-clip-recorder.js';
+import type { UploadTimedFetch } from './upload-timed-fetch.js';
 import { audioContextCtor } from '../audio-unlock.js';
 // Type-only: dynamic-imported in acquireSilero() so the ort runtime + model
 // assets stay out of the main bundle (and out of node-env tests).
@@ -249,8 +252,12 @@ const MAX_SPECULATIVE_PASSES = 6;
  *  or (null) on the session's own pause. */
 export type AnswerPace = 'now' | 'soon' | null;
 
+/** A transcription request that was answered: its timing, and when it left
+ *  and its reply was read, for the turn's (SttTurnTiming). */
+type SentPass = { pass: SttPassTiming; sentAt: number; repliedAt: number };
+
 type TranscribeResult =
-    | { ok: true; text: string; seconds: number }
+    | { ok: true; text: string; seconds: number; sent?: SentPass }
     | {
           ok: false;
           error: unknown;
@@ -349,8 +356,9 @@ export interface WhisperPcmSttEngineOptions extends Partial<VadFields> {
     /** Collapse long interior silences in the uploaded payload (default on).
      *  Off exists for A/B measurement (soak harness), not as a user setting. */
     compactSilence?: boolean;
-    /** Custom fetch (tests). */
-    fetchImpl?: typeof fetch;
+    /** Custom fetch (tests). Called with a third argument, told when the
+     *  request's body has gone (upload-timed-fetch.ts). */
+    fetchImpl?: UploadTimedFetch;
     /** When present, each request carries `Authorization: Bearer <token>` - for
      *  the cloud's authed /cloud/v1/stt vs the open desktop endpoint. Returning
      *  null sends no auth header. */
@@ -366,7 +374,7 @@ export class WhisperPcmSttEngine implements SttEngine {
     private readonly opts: Required<
         Omit<WhisperPcmSttEngineOptions, 'fetchImpl' | 'authProvider' | 'onAuthError'>
     > & {
-        fetchImpl: typeof fetch;
+        fetchImpl: UploadTimedFetch;
         authProvider: (() => Promise<string | null>) | null;
         onAuthError: (() => Promise<void>) | null;
     };
@@ -448,6 +456,15 @@ export class WhisperPcmSttEngine implements SttEngine {
     // turn first, which is the cloud-STT mid-sentence cutoff (kkiz). The
     // maxUtterance runaway valve is deliberately NOT gated on this.
     private specInFlight = false;
+    // When the utterance was judged over, its last voice then, and how long it
+    // was held open past its pause window for a speculative pass in flight
+    // (heldForSpec: the window closed while one was; specDoneAt: when the
+    // last one came back). For SttTurnTiming.
+    private decidedAt = 0;
+    private voiceEndAt = 0;
+    private holdMs = 0;
+    private heldForSpec = false;
+    private specDoneAt = 0;
     // Rolling per-frame energy + neural prob (-1 when Silero is off), ~85ms per
     // frame at 48 kHz, for the submit diagnostic: peak/threshold alone can't
     // show what the detector heard during the trailing "silence" (soft speech
@@ -556,7 +573,10 @@ export class WhisperPcmSttEngine implements SttEngine {
             specEarlyMaxBufferMs: options.specEarlyMaxBufferMs ?? SPEC_EARLY_MAX_BUFFER_MS,
             compactSilence: options.compactSilence ?? true,
             finalRetryBudgetMs: options.finalRetryBudgetMs ?? 0,
-            fetchImpl: options.fetchImpl ?? globalThis.fetch.bind(globalThis),
+            // Plain fetch unless told otherwise: on desktop the global one
+            // carries the loopback server's token (app-base.ts), which an
+            // XMLHttpRequest would go without.
+            fetchImpl: options.fetchImpl ?? ((url, init) => globalThis.fetch(url, init)),
             authProvider: options.authProvider ?? null,
             onAuthError: options.onAuthError ?? null,
         };
@@ -776,6 +796,7 @@ export class WhisperPcmSttEngine implements SttEngine {
      *  run. `how` marks a turn that ended as an answer (expectAnswer). */
     private endUtterance(now: number, needed: number, how: 'pause' | 'answer'): void {
         this.utteranceDone = true;
+        this.markDecided(now, how === 'pause' ? needed : null);
         this.lastTurnPeak = this.peakEnergy;
         this.hintAtSubmit = this.lastHintChunk;
         const speechDur = this.lastSpeechMs - this.speechStartMs;
@@ -817,6 +838,19 @@ export class WhisperPcmSttEngine implements SttEngine {
                 );
             }
         }
+    }
+
+    /** Note the moment the utterance was judged over, for SttTurnTiming:
+     *  `needed`, the pause window it closed on, or null when no pause ended it.
+     *  The hold runs from where that window closed to the speculative pass
+     *  coming back, so a window the pass's text lengthened (a dangling clause)
+     *  counts as pause, not hold. */
+    private markDecided(now: number, needed: number | null): void {
+        this.decidedAt = now;
+        this.voiceEndAt = this.lastSpeechMs;
+        this.holdMs =
+            this.heldForSpec && needed !== null ? Math.max(0, this.specDoneAt - (this.lastSpeechMs + needed)) : 0;
+        this.heldForSpec = false;
     }
 
     /** Trailing silence that ends the turn. Adaptive: each ms of speech buys
@@ -993,13 +1027,17 @@ export class WhisperPcmSttEngine implements SttEngine {
             // "yes... no, not yet" is not a yes.
             this.partialIncomplete = false;
             if (this.answer) this.answer.soon = false;
+            this.heldForSpec = false;
             this.keepChunk(frame, energy);
         } else if (this.speechStarted) {
             this.keepChunk(frame, energy);
             const needed = this.submitWindowMs();
             // Hold the submit while a speculative pass resolves: it may be about
             // to extend `needed` (see specInFlight, kkiz).
-            if (now - this.lastSpeechMs >= needed && !this.specInFlight) this.endUtterance(now, needed, 'pause');
+            if (now - this.lastSpeechMs >= needed) {
+                if (!this.specInFlight) this.endUtterance(now, needed, 'pause');
+                else this.heldForSpec = true;
+            }
         } else if (this.ttsActive) {
             // Capturing, pre-speech, TTS audible - this energy is the device's
             // echo, not the user. Fold it into the echo floor so the gates above
@@ -1032,6 +1070,7 @@ export class WhisperPcmSttEngine implements SttEngine {
                 `[vad] submit: max utterance cap reached (${this.opts.maxUtteranceMs}ms)`
             );
             this.utteranceDone = true;
+            this.markDecided(now, null);
             this.hintAtSubmit = this.lastHintChunk;
             this.hitMaxUtterance = true;
         }
@@ -1542,6 +1581,9 @@ export class WhisperPcmSttEngine implements SttEngine {
             typeof this.opts.cloudModel === 'function' ? this.opts.cloudModel(seconds) : this.opts.cloudModel;
         let fellBack = false;
         let answered = false;
+        // When the first request left, how many were sent, and when the last
+        // one's body had gone (SttPassTiming).
+        const sending = { at: 0, tries: 0, uploadedAt: null as number | null };
         try {
             // session_id groups the cloud cost report (the desktop ignores
             // it).
@@ -1575,12 +1617,19 @@ export class WhisperPcmSttEngine implements SttEngine {
                             const token = await this.opts.authProvider();
                             if (token) headers['authorization'] = `Bearer ${token}`;
                         }
-                        return this.opts.fetchImpl(urlFor(cloudModel), {
-                            method: 'POST',
-                            headers,
-                            body: pcm16.buffer as ArrayBuffer,
-                            signal: ac.signal,
-                        });
+                        if (sending.tries++ === 0) sending.at = performance.now();
+                        return this.opts.fetchImpl(
+                            urlFor(cloudModel),
+                            {
+                                method: 'POST',
+                                headers,
+                                body: pcm16.buffer as ArrayBuffer,
+                                signal: ac.signal,
+                            },
+                            (at) => {
+                                sending.uploadedAt = at;
+                            }
+                        );
                     })()
                 );
             // Self-heal a stale token: one retry on a 401 (see onAuthError).
@@ -1592,7 +1641,6 @@ export class WhisperPcmSttEngine implements SttEngine {
                 }
                 return res;
             };
-            const sentAt = performance.now();
             const response = await sendWithNetworkRetry(
                 async () => {
                     const res = await sendHealed();
@@ -1638,6 +1686,7 @@ export class WhisperPcmSttEngine implements SttEngine {
                 model?: unknown;
                 route?: unknown;
             };
+            const repliedAt = performance.now();
             if (data.error !== undefined) return { ok: false, error: new Error(data.error) };
             const text = (data.text ?? '').trim();
             // aloud cloud can answer a Parakeet pass from gpt-transcribe, and
@@ -1645,16 +1694,22 @@ export class WhisperPcmSttEngine implements SttEngine {
             // own Whisper name no model.
             const servedBy = typeof data.model === 'string' && data.model ? data.model : cloudModel;
             const route = typeof data.route === 'string' ? data.route : null;
+            const resent = sending.tries > 1;
+            const pass: SttPassTiming = {
+                kind: label,
+                model: servedBy ?? 'local',
+                sec: Math.round(seconds * 100) / 100,
+                ms: Math.round(repliedAt - sending.at),
+                ...(!resent && sending.uploadedAt !== null && { upMs: Math.round(sending.uploadedAt - sending.at) }),
+                ...(resent ? { route: 'resent' } : route ? { route } : {}),
+            };
             diag(`[stt-cost] ${label} billed=${seconds.toFixed(1)}s`);
-            if (diagOn()) {
-                const now = performance.now();
-                diag(
-                    `[stt-time] ${label} ${servedBy ?? 'default'}${fellBack ? ' fallback=1' : ''}` +
-                        `${route ? ` route=${route}` : ''} ` +
-                        `round-trip=${Math.round(now - sentAt)}ms ` +
-                        `since-speech=${Math.round(now - this.lastSpeechMs)}ms`
-                );
-            }
+            diag(
+                `[stt-time] ${label} ${servedBy ?? 'default'}${fellBack ? ' fallback=1' : ''}` +
+                    `${route ? ` route=${route}` : ''} ` +
+                    `round-trip=${pass.ms}ms${pass.upMs === undefined ? '' : ` upload=${pass.upMs}ms`} ` +
+                    `since-speech=${Math.round(repliedAt - this.lastSpeechMs)}ms`
+            );
             const turnText = withPiece(piece.prior, text);
             // Provenance for transcript anomalies: a user turn with no
             // matching [stt-text] line did not come from the mic.
@@ -1668,7 +1723,7 @@ export class WhisperPcmSttEngine implements SttEngine {
                 model: servedBy,
                 fallback: fellBack || route === 'fallback',
             });
-            return { ok: true, text, seconds };
+            return { ok: true, text, seconds, sent: { pass, sentAt: sending.at, repliedAt } };
         } catch (err) {
             return { ok: false, error: err, priorUnanswered: !!prior && !answered && isNetworkFailure(err) };
         }
@@ -1715,6 +1770,7 @@ export class WhisperPcmSttEngine implements SttEngine {
         this.prependedPreFrames = 0;
         this.partialIncomplete = false;
         this.specInFlight = false;
+        this.heldForSpec = false;
         if (this.answer) this.answer.soon = false;
         // Re-arm barge-in for the next idle period.
         this.bargeInFired = false;
@@ -1737,6 +1793,8 @@ export class WhisperPcmSttEngine implements SttEngine {
         // pass when no further speech arrives so a single-pause turn doesn't
         // re-transcribe the identical buffer (m56t).
         let lastSpecResult: { text: string; seconds: number } | null = null;
+        // Every request this turn sent and was answered, for its SttTurnTiming.
+        const sentPasses: SttPassTiming[] = [];
         /** One transcription pass from the seam. A speculative one ends at a
          *  new seam, `cut` (null: none, see submitPayload). */
         const pass = async (
@@ -1755,6 +1813,7 @@ export class WhisperPcmSttEngine implements SttEngine {
                 fromSec: seamSec,
             });
             if (result.ok) turnBilledSec += result.seconds;
+            if (result.ok && result.sent) sentPasses.push(result.sent.pass);
             if (!result.ok && result.priorUnanswered) {
                 // Full passes from here on (incrementalOff), and this turn
                 // starts over: the pieces' text is no part of a full pass.
@@ -1836,6 +1895,7 @@ export class WhisperPcmSttEngine implements SttEngine {
                         // tail cut is a no-op).
                         const { result, cut } = await pass('spec');
                         this.specInFlight = false;
+                        this.specDoneAt = performance.now();
                         // Drop the preview if the turn ended while it was in flight
                         // (the final pass will emit the authoritative text).
                         // Incrementally only words count: after an empty or
@@ -1917,12 +1977,15 @@ export class WhisperPcmSttEngine implements SttEngine {
                               (p >= TAIL_RETRANSCRIBE_PROB || e >= TAIL_RETRANSCRIBE_ENERGY)
                       );
                 let result: TranscribeResult;
+                // The final request, when one was sent (SttTurnTiming prepMs).
+                let finalSent: SentPass | null = null;
                 if (lastSpecResult && this.lastSpeechMs === lastSpecSpeechMs && !tailHasSpeechHints) {
                     diag('[stt-cost] final reused the speculative transcript - 0s billed');
                     diag(`[stt-text] ${lastSpecResult.text.length} chars`);
                     result = { ok: true, text: lastSpecResult.text, seconds: lastSpecResult.seconds };
                 } else {
                     const sent = (await pass('final')).result;
+                    if (sent.ok && sent.sent) finalSent = sent.sent;
                     // Incrementally the reply covers only the piece past the seam.
                     result = sent.ok && this.incremental ? { ...sent, text: withPiece(textSoFar, sent.text) } : sent;
                 }
@@ -1964,6 +2027,7 @@ export class WhisperPcmSttEngine implements SttEngine {
                     text: result.text,
                     seconds: turnBilledSec,
                     startedDuringTts: this.startedWhileTtsActive,
+                    timing: this.turnTiming(sentPasses, finalSent),
                 };
                 return;
             }
@@ -1972,6 +2036,21 @@ export class WhisperPcmSttEngine implements SttEngine {
             // next turn / barge-in. Full teardown only on stop().
             this.capturing = false;
         }
+    }
+
+    /** The turn being handed on, timed: from its last voice and the moment it
+     *  was judged over, through its final request, to now. */
+    private turnTiming(passes: SttPassTiming[], final: SentPass | null): SttTurnTiming {
+        const now = performance.now();
+        const ms = (n: number): number => Math.max(0, Math.round(n));
+        return {
+            speechMs: ms(this.voiceEndAt - this.speechStartMs),
+            pauseMs: ms(this.decidedAt - this.voiceEndAt),
+            holdMs: ms(this.holdMs),
+            waitMs: ms(now - this.decidedAt),
+            ...(final && { prepMs: ms(final.sentAt - this.decidedAt), handoffMs: ms(now - final.repliedAt) }),
+            passes,
+        };
     }
 
     /** Takes effect on the utterance in progress: the submit check reads these

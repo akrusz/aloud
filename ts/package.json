@@ -35,6 +35,7 @@
         "smoke": "node smoke/local.mjs",
         "stt:replay": "tsx scripts/stt-replay.ts",
         "stt:clip-sink": "tsx scripts/stt-clip-sink.ts",
+        "stt:latency": "tsx scripts/stt-latency/cli.ts",
         "soak": "tsx soak/run.ts",
         "soak:web": "tsx soak/browser/run.ts",
         "evals:report": "tsx evals/report.ts",

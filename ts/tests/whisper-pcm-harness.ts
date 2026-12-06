@@ -1,6 +1,6 @@
 import { vi, beforeEach, afterEach, expect } from 'vitest';
 
-import type { SttEvent } from '../src/platform/stt.js';
+import type { SttEvent, SttTurnTiming } from '../src/platform/stt.js';
 
 /**
  * WhisperPcmSttEngine driven frame by frame: a fake mic feeds the capture
@@ -51,6 +51,9 @@ export const rig = {
     reply: (n: number): Response => heard(`pass ${n}`),
     /** How long each POST is in flight. */
     fetchMs: FETCH_MS,
+    /** How far into that its body has gone (upload-timed-fetch.ts onSent);
+     *  null for a platform that never says. */
+    uploadMs: null as number | null,
 };
 
 /** Which spoken phrase (from 1) each talking frame belongs to. */
@@ -97,7 +100,7 @@ function frame(): Float32Array {
     return f;
 }
 
-const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
+const fetchImpl = async (_url: unknown, init?: RequestInit, onSent?: (at: number) => void): Promise<Response> => {
     const pcm = new Int16Array(init!.body as ArrayBuffer);
     const tags: number[] = [];
     const block = (FRAME * WIRE_RATE) / rate;
@@ -110,9 +113,14 @@ const fetchImpl = (async (_url: unknown, init?: RequestInit) => {
     });
     const n = rig.posts.length;
     // In flight long enough for speech frames to land during the pass.
-    await new Promise((r) => setTimeout(r, rig.fetchMs));
+    const upload = rig.uploadMs;
+    if (upload !== null) {
+        await new Promise((r) => setTimeout(r, upload));
+        onSent?.(performance.now());
+    }
+    await new Promise((r) => setTimeout(r, rig.fetchMs - (upload ?? 0)));
     return rig.reply(n);
-}) as typeof fetch;
+};
 
 export function useWhisperHarness(): void {
     beforeEach(() => {
@@ -122,6 +130,7 @@ export function useWhisperHarness(): void {
         rig.posts = [];
         rig.reply = (n) => heard(`pass ${n}`);
         rig.fetchMs = FETCH_MS;
+        rig.uploadMs = null;
         phraseOf.clear();
         phrases = 0;
         wasTalking = false;
@@ -181,17 +190,29 @@ export async function engineWithMic(opts: Record<string, unknown>, sampleRate = 
 }
 
 /** Start a turn; resolves once it is capturing. Fake time stands still while
- *  start() loads, so no frame lands before the turn opens. */
-export async function listen(engine: Engine): Promise<{ events: SttEvent[]; done: () => boolean }> {
+ *  start() loads, so no frame lands before the turn opens. A final's timing
+ *  is kept apart, in `timings`, so `events` reads as the turn's words. */
+export async function listen(
+    engine: Engine
+): Promise<{ events: SttEvent[]; timings: SttTurnTiming[]; done: () => boolean }> {
     const events: SttEvent[] = [];
+    const timings: SttTurnTiming[] = [];
     let finished = false;
     void (async () => {
-        for await (const ev of engine.start()) events.push(ev);
+        for await (const ev of engine.start()) {
+            if (ev.type === 'final' && ev.timing) {
+                const { timing, ...rest } = ev;
+                timings.push(timing);
+                events.push(rest);
+            } else {
+                events.push(ev);
+            }
+        }
         finished = true;
     })();
     for (let i = 0; i < 1000 && !capturing(engine); i++) await new Promise((r) => setImmediate(r));
     expect(capturing(engine)).toBe(true);
-    return { events, done: () => finished };
+    return { events, timings, done: () => finished };
 }
 
 export async function advance(ms: number, stopWhen: () => boolean = () => false): Promise<void> {

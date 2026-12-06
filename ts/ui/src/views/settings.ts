@@ -1828,9 +1828,7 @@ function renderLanguageSection(s: AppSettings): string {
     // choice; there's no "automatic" entry.
     const sttSelected = resolveSttChoice(s.sttEngine, isWebMode());
     const sttOptions = optionsHTML(
-        sttEngineOptions(isWebMode(), undefined, undefined, sttSelected).map(
-            ({ value, label }) => [value, t(label)] as const
-        ),
+        sttEngineOptions(isWebMode()).map(({ value, label }) => [value, t(label)] as const),
         sttSelected
     );
 

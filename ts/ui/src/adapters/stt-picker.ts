@@ -38,6 +38,7 @@ import { isTauri, isCapacitor, capacitorPlatform } from '../is-desktop.js';
 import { appUrl } from '../app-base.js';
 import { simulateSttFault } from '../dev-sim.js';
 import { isDevMode, isSttFullPassesDebug } from '../dev-mode.js';
+import { uploadTimedFetch } from './upload-timed-fetch.js';
 import { whisperWarmUrl } from '../whisper-ready.js';
 import type { AppSettings, HostedSttChoice, SttEngineChoice } from '../app-settings.js';
 import { uiLang, type UiLang } from '../i18n.js';
@@ -120,9 +121,6 @@ interface HostedRoute {
 type HostedSttSpec = {
     label: string;
     offeredIn: (lang: UiLang) => boolean;
-    /** Shown in the picker where offered (default yes). A stored pick that is
-     *  offered but not shown still works (sttEngineOptions `current`). */
-    listed?: () => boolean;
     takesPrompt: boolean;
     /** Where this choice is not offered and that one is, a stored pick of
      *  this one runs as that one (resolveSttChoice). Read at resolution, so
@@ -150,9 +148,9 @@ const HOSTED_STT: Record<HostedSttChoice, HostedSttSpec> = {
         offeredIn: () => true,
         takesPrompt: true,
     },
-    // English only: Parakeet knows European languages, not Chinese. Developer
-    // mode only while it is unproven. Whole passes, unprompted, whichever
-    // model a pass goes to (a function model, createServerAloudStt).
+    // English only: Parakeet knows European languages, not Chinese. Whole
+    // passes, unprompted, whichever model a pass goes to (a function model,
+    // createServerAloudStt).
     'aloud-hybrid': {
         // The rate shown is Parakeet's as aloud cloud publishes it, which
         // already prices this mix (cloudSttCreditsPerHour); each pass bills at
@@ -164,7 +162,6 @@ const HOSTED_STT: Record<HostedSttChoice, HostedSttSpec> = {
         },
         label: 'Hybrid',
         offeredIn: (lang) => lang !== 'zh',
-        listed: isDevMode,
         takesPrompt: false,
     },
     // The cheap alternative for Chinese only (dev call, 2026-11-15).
@@ -269,6 +266,9 @@ export function createServerAloudStt(
         specEarlyMaxBufferMs: CLOUD_SPEC_EARLY_MAX_BUFFER_MS,
         finalRetryBudgetMs: CLOUD_FINAL_RETRY_BUDGET_MS,
         endpointUrl: cloudUrl('/stt'),
+        // The upload's own time is recorded only on a developer's devices
+        // (compare-stt-latency.sh): everyone else keeps plain fetch.
+        ...(isDevMode() ? { fetchImpl: uploadTimedFetch } : {}),
         authProvider: ensureCloudToken,
         onAuthError: clearCloudToken,
     });
@@ -488,16 +488,12 @@ export function cloudSttCreditsPerHour(choice: SttEngineChoice): number {
  * models the language takes (GPT always; they're the only ones that cost
  * credits), then the phone's own recognizer. The first entry is the mode's
  * default. In a sparse-speech mode (noting) the phone's recognizer leads
- * instead (see sparseSttEngine in app-settings.ts). A hosted choice the
- * picker doesn't show (HostedSttSpec.listed) is listed all the same when it
- * is `current`, the pick in force, so a stored one still works and a select
- * shows what runs.
+ * instead (see sparseSttEngine in app-settings.ts).
  */
 export function sttEngineOptions(
     webMode: boolean,
     mode: MeditationType = 'exploration',
-    lang: UiLang = uiLang(),
-    current: SttEngineChoice | null = null
+    lang: UiLang = uiLang()
 ): Array<{ value: SttEngineChoice; label: string }> {
     const out: Array<{ value: SttEngineChoice; label: string }> = [];
     const native = { value: 'capacitor' as const, label: 'Built-in transcription' };
@@ -522,7 +518,7 @@ export function sttEngineOptions(
     // aloud cloud, labelled by model, in HOSTED_STT's order.
     for (const choice of Object.keys(HOSTED_STT) as HostedSttChoice[]) {
         const h = HOSTED_STT[choice];
-        if (!h.offeredIn(lang) || (h.listed?.() === false && choice !== current)) continue;
+        if (!h.offeredIn(lang)) continue;
         out.push({ value: choice, label: `${h.label}${rateSuffix(cloudSttCreditsPerHour(choice))}` });
     }
     // The native mobile recognizer: free, no credits. Labelled for what it IS,
@@ -582,8 +578,7 @@ export function hostedSttDefault(webMode: boolean, mode: MeditationType = 'explo
  *  that is offered (Parakeet as Hybrid in English: HostedSttSpec.succeededBy).
  *  A hosted pick the language doesn't offer (Hybrid in a Chinese session, or
  *  Parakeet there) stays on aloud cloud, on the language's default model,
- *  rather than dropping to a local default. One offered but not shown (Hybrid
- *  with developer mode off) is kept, and listed as the pick in force. */
+ *  rather than dropping to a local default. */
 export function resolveSttChoice(
     stored: SttEngineChoice | null,
     webMode: boolean,
@@ -591,7 +586,7 @@ export function resolveSttChoice(
 ): SttEngineChoice {
     const lang = uiLang();
     const pick = stored && isHostedSttChoice(stored) ? successorIn(stored, lang) : stored;
-    const offered = sttEngineOptions(webMode, mode, lang, pick).map((o) => o.value);
+    const offered = sttEngineOptions(webMode, mode, lang).map((o) => o.value);
     if (pick && offered.includes(pick)) return pick;
     const hosted = pick && isHostedSttChoice(pick) ? hostedSttDefault(webMode, mode) : null;
     return hosted ?? defaultSttChoice(webMode, mode);

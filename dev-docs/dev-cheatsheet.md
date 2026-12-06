@@ -203,16 +203,6 @@ simulated failures only in dev builds, behind the same compile-time gate as
 their params. A release build therefore honors only `?debug=` and
 `?previewUpdate`, typed or not.
 
-Developer mode also lists the **Hybrid** speech recognition choice (English
-only, unproven): each aloud cloud pass of `HYBRID_GPT_MAX_SEC` (3 s) of audio
-or less goes to GPT, a longer one to Parakeet, and one Parakeet refuses with a
-provider error goes once more to GPT (`HOSTED_STT` in `stt-picker.ts`,
-`cloudFallback` in `whisper-pcm-stt.ts`). aloud cloud now does the same for
-every Parakeet request, and hedges a stall ("Parakeet requests" in
-[ts-server.md](ts-server.md)). A stored Hybrid pick keeps working, and stays in
-the select, with developer mode off, and so does a stored Parakeet pick, which
-runs as Hybrid in English (`succeededBy` in `stt-picker.ts`).
-
 Four switches also live there with no URL twin:
 
 - **Cloud mic without echo cancellation** (`isAecOffDebug`, `dev-mode.ts`,
@@ -654,6 +644,20 @@ prompt and turn loop, and the frozen system prompt, for replays and eval
 fixtures: built in `ui/src/session-run-record.ts`, stamped by `stampRunRecord`
 in `ui/src/views/session.ts`. A noting circle's is stamped in
 `ui/src/views/noting-session.ts`, with the build and settings but no prompt.
+
+A saved session's `sttTiming` (`SttTurnTiming`, `ts/src/platform/stt.ts`;
+absent on older sessions and on the browser's and phone's own recognizers)
+times each turn the PCM engine transcribed, numbers only: the pause, any hold
+for a speculative pass, then the final request leaving, its upload, the
+service answering, and the handoff, plus every request's model, audio seconds
+and time. The upload's own time (`upMs`) is recorded only for aloud cloud
+requests with Developer mode on (`createServerAloudStt` in
+`ui/src/adapters/stt-picker.ts`): it needs XMLHttpRequest's upload `load`
+event (`ui/src/adapters/upload-timed-fetch.ts`), since fetch has none, and
+everyone else's requests stay on fetch.
+`scripts/evals/compare-stt-latency.sh` reads it from the desktop app's
+sessions, History exports in `~/Downloads`, and with `--phone` an Android
+debug build over USB, and compares GPT with Hybrid.
 
 A facilitator reply's exchange carries `signals` (`Exchange.signals`, e.g.
 `['HOLD']` or `['NEXT', 'WAIT:300s']`; `turnSignalNames` in

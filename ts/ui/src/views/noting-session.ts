@@ -599,6 +599,7 @@ export async function mountNotingSessionView(
                 } else if (event.type === 'final') {
                     finalText = event.text;
                     if (event.seconds) session.recordStt(event.seconds);
+                    if (event.timing) session.recordSttTiming(event.timing);
                     break;
                 } else if (event.type === 'error') {
                     // The Whisper engine yields errors as events rather than

@@ -721,11 +721,7 @@ export async function mountSessionView(
             },
             {
                 label: t('Speech recognition'),
-                value: t(
-                    sttEngineOptions(isWebMode(), undefined, undefined, sttChoice).find(
-                        (o) => o.value === sttChoice
-                    )?.label ?? sttChoice
-                ),
+                value: t(sttEngineOptions(isWebMode()).find((o) => o.value === sttChoice)?.label ?? sttChoice),
             },
             {
                 label: t('Language'),
@@ -3311,6 +3307,7 @@ export async function mountSessionView(
                             // Billable server-side STT compute (Whisper) reports
                             // audio seconds; on-device engines omit it.
                             if (event.seconds) session.recordStt(event.seconds);
+                            if (event.timing) session.recordSttTiming(event.timing);
                         } else if (event.type === 'error') {
                             micError = describeSttError(event.error);
                             // Hosted STT failures reach the operator's incident

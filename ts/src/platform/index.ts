@@ -1,6 +1,8 @@
 export {
     type SttEngine,
     type SttEvent,
+    type SttPassTiming,
+    type SttTurnTiming,
     isNonSpeechOnly,
 } from './stt.js';
 

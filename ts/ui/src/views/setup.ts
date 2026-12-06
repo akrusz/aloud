@@ -2946,7 +2946,7 @@ function renderSetupHTML(
     byokOpts: ProviderAvailabilityOpts,
     sttSelected: SttEngineChoice
 ): string {
-    const sttSetupOptions = sttEngineOptions(isWebMode(), undefined, undefined, sttSelected)
+    const sttSetupOptions = sttEngineOptions(isWebMode())
         .map(
             ({ value, label }) =>
                 `<option value="${value}"${value === sttSelected ? ' selected' : ''}>${escapeHtml(t(label))}</option>`
