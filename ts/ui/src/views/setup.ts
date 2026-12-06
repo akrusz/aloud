@@ -176,6 +176,7 @@ import {
     type SetupFace,
 } from '../setup-cards.js';
 import { onBackdropClick } from '../modal-backdrop.js';
+import { oweSessionFlight, settleOwedFlight, shownNavOrb, type OrbSpot } from '../orb-flight.js';
 import { getNavHeight } from '../tour/tour-common.js';
 import { bottomBarsTop } from '../toast.js';
 
@@ -1016,6 +1017,8 @@ export async function mountSetupView(
 
     function render(): void {
         const face = cards?.face() ?? storedFace;
+        // Read before the old screen goes: whether the top bar's orb shows.
+        const arriving = shownNavOrb();
         cards = null;
         root.innerHTML = renderSetupHTML(byokOpts, sttSetupChoice());
         wireTabBar();
@@ -1227,11 +1230,11 @@ export async function mountSetupView(
             dropPendingContinue();
             paintContinuation();
         });
-        mountCards(face);
+        mountCards(face, arriving);
         paintContinuation();
     }
 
-    function mountCards(face: SetupFace): void {
+    function mountCards(face: SetupFace, arriving: OrbSpot | null): void {
         cards = mountSetupCards(
             root,
             {
@@ -1248,7 +1251,7 @@ export async function mountSetupView(
                 formShown: () => applyTabSelection(setup.meditationType),
                 startTour: takeTour,
             },
-            { face, firstRun, yours }
+            { face, firstRun, yours, arriving }
         );
     }
 
@@ -2102,11 +2105,16 @@ export async function mountSetupView(
         beginning = true;
         updateBeginButton();
         const yours = yoursToSave(runSetup);
+        // From the cards, the orb leaves their mark for the session's orb
+        // once that is painted.
+        const mark = cards?.mark();
+        if (mark) oweSessionFlight(mark);
         // Over when the session is up or the attempt was turned back (no mic,
         // sign-in dismissed). Only the second leaves this screen, and then it
         // may listen again, and no session will take the held mic over.
         void Promise.resolve(onBegin(runSetup, continueFrom)).finally(() => {
             beginning = false;
+            settleOwedFlight();
             if (document.body.dataset['sessionActive'] === undefined) endCaptureHandover();
             else if (yours) void saveYours(yours);
             // Begin and the mic back as the gate has them. Not on a setup

@@ -916,7 +916,7 @@ export const ZH: Record<string, string> = {
     "Yours": "我的设置",
     "The settings from your last session.": "上次冥想用的设置。",
     "Make your own": "自己搭配",
-    "Customize it! Choose the focus, the vibe, guidance level, and more.": "自己定制！选择焦点、氛围、引导程度等等。",
+    "Customize it! Choose the focus, vibe, guidance, and more.": "自己定制！选择焦点、氛围、引导等等。",
     "Presets": "预设",
     "Easy Setup": "简易设置",
     "Session length": "冥想时长",

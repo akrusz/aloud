@@ -1521,6 +1521,7 @@ input[type="range"].slider-stops {
 :root {
     --card-border: var(--border);
     --card-dot: var(--border);
+    --orb-mark-fill: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 52%, #ed7326 70%, #e71f75 86%);
 }
 
 [data-theme="dark"] {
@@ -1643,8 +1644,63 @@ input[type="range"].slider-stops {
 .setup-card input[type="radio"]:checked,
 .setup-card-own.selected .setup-card-dot {
     border-color: transparent;
-    background: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 52%, #ed7326 70%, #e71f75 86%) border-box;
+    background: var(--orb-mark-fill) border-box;
     box-shadow: 0 0 6px var(--accent-glow);
+}
+
+/* One orb on screen (orb-flight.ts): while the cards show it is the picked
+   mark, so the top bar shows none, nor does it while a Begin from them waits
+   for the session's orb. Hidden, not removed: the phone chips are placed
+   against the nav row's height (main.ts syncTopChromeMid). */
+body:has(.setup-cards:not(.hidden, .orb-left)) #navCenter .nav-session-info,
+html[data-orb-owed] #navCenter .nav-session-info {
+    visibility: hidden;
+}
+
+/* Where a flying orb is bound, until it lands. */
+.orb-landing {
+    visibility: hidden;
+}
+
+/* A mark the orb is yet to reach, or has left for another view, shows the
+   empty ring. */
+.setup-card input[type="radio"].orb-landing:checked,
+.setup-card-own.selected .setup-card-dot.orb-landing,
+.setup-cards.orb-left :is(input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot) {
+    visibility: visible;
+    border-color: var(--card-dot);
+    background: var(--bg-surface);
+    box-shadow: none;
+}
+
+/* The orb in flight, on <body>: sized to --orb-side, laid over its path by
+   a transform from the viewport's corner. Above the top chrome. The glows
+   are .orb-nav's and the mark's, in proportion, so they scale with it. */
+.orb-flight {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 110;
+    width: var(--orb-side);
+    height: var(--orb-side);
+    transform-origin: 0 0;
+    pointer-events: none;
+}
+
+.orb-flight > span {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+}
+
+.orb-flight-nav {
+    background: var(--orb-fill);
+    box-shadow: 0 0 calc(var(--orb-side) / 2) var(--accent-glow), 0 0 var(--orb-side) rgba(212, 135, 58, 0.08);
+}
+
+.orb-flight-mark {
+    background: var(--orb-mark-fill);
+    box-shadow: 0 0 calc(var(--orb-side) * 0.375) var(--accent-glow);
 }
 
 .setup-card-text {
@@ -3747,11 +3803,15 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     inherits: false;
 }
 
+:root {
+    --orb-fill: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%, #870a3e 76%);
+}
+
 .orb {
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%, #870a3e 76%);
+    background: var(--orb-fill);
     box-shadow: 0 0 30px var(--accent-glow), 0 0 60px rgba(231, 31, 117, 0.26);
     filter: saturate(var(--orb-saturation)) brightness(var(--orb-brightness));
     transition: --orb-saturation 3s ease;

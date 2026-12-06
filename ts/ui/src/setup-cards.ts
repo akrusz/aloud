@@ -28,6 +28,7 @@ import {
 import type { SessionClockMode } from './app-settings.js';
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
+import { flyOrb, HOP_MS, navOrb, spotOf, type OrbSpot } from './orb-flight.js';
 import {
     defaultSetup,
     FOCUS_SHORT_LABELS,
@@ -276,6 +277,10 @@ export interface SetupCardsOptions {
     /** The kept "Yours" (loadYours). Its tile shows only where shownYours
      *  has it. */
     yours: YoursSnapshot | null;
+    /** Where the top bar's orb was seen before this screen came up, if it
+     *  was (orb-flight.ts shownNavOrb): opening on the cards, it travels
+     *  from there into the picked mark. */
+    arriving?: OrbSpot | null;
 }
 
 export interface SetupCardsHandle {
@@ -292,6 +297,9 @@ export interface SetupCardsHandle {
     /** The cards again, as Easy Setup's button shows them. False while a
      *  continuation holds the tabs. */
     showCards(): boolean;
+    /** The picked tile's mark while the cards show (the orb is there), or
+     *  null. */
+    mark(): HTMLElement | null;
 }
 
 const CHEVRON_LEFT =
@@ -300,6 +308,26 @@ const CHEVRON_LEFT =
 const CHEVRON_RIGHT =
     '<svg class="setup-card-go" viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false">' +
     '<path d="M2 2 L12 12 L2 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+
+/** The picked tile's mark under `section`: its checked radio, or "Make your
+ *  own"'s dot when that is the picked tile. */
+function pickedMarkIn(section: Element): HTMLElement | null {
+    return section.querySelector<HTMLElement>(
+        'input[name="setup-card"]:checked, .setup-card-own.selected .setup-card-dot'
+    );
+}
+
+/**
+ * The orb leaves the cards for another view, which is still loading: their
+ * picked mark empties now (.orb-left) and the top bar may show its orb. False
+ * when the cards are not showing.
+ */
+export function orbLeavesCards(): boolean {
+    const section = document.querySelector('.setup-cards:not(.hidden, .orb-left)');
+    if (!section) return false;
+    section.classList.add('orb-left');
+    return true;
+}
 
 function cardHTML(preset: SetupPreset): string {
     return `
@@ -343,7 +371,7 @@ function faceHTML(firstRun: boolean, yours: boolean): string {
                 ${yours ? yoursHTML() : ''}
                 <button type="button" class="setup-card setup-card-own">
                     <span class="setup-card-dot" aria-hidden="true"></span>
-                    <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line">${t('Customize it! Choose the focus, the vibe, guidance level, and more.')}</span><span class="setup-card-summary"></span></span>
+                    <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line">${t('Customize it! Choose the focus, vibe, guidance, and more.')}</span><span class="setup-card-summary"></span></span>
                     ${CHEVRON_RIGHT}
                 </button>
             </div>
@@ -367,6 +395,7 @@ export function mountSetupCards(
     if (!header || !form) return null;
 
     let face = opts.face;
+    let mounted = false;
     let locked = false;
     // On the form because a continuation held the tabs, not by choice.
     let forced = false;
@@ -380,6 +409,7 @@ export function mountSetupCards(
 
     const radios = [...section.querySelectorAll<HTMLInputElement>('input[name="setup-card"]')];
     const own = section.querySelector<HTMLButtonElement>('.setup-card-own')!;
+    const ownDot = own.querySelector<HTMLElement>('.setup-card-dot')!;
     const ownSummaryEl = own.querySelector<HTMLElement>('.setup-card-summary')!;
     const yoursSummaryEl = section.querySelector<HTMLElement>('.setup-card-yours .setup-card-summary');
     const applies = section.querySelector<HTMLButtonElement>('.setup-cards-applies')!;
@@ -441,11 +471,24 @@ export function mountSetupCards(
         );
     }
 
+    const shown = (): boolean => section.isConnected && !section.classList.contains('hidden');
+    const pickedMark = (): HTMLElement | null => pickedMarkIn(section);
+    // By the tile, not by what is checked: a tap or an arrow key has already
+    // moved the check when the change reaches paint.
+    const markOf = (tile: string): HTMLElement | null =>
+        tile === OWN_TILE ? ownDot : (radios.find((r) => r.value === tile) ?? null);
+    // The tile the last paint picked, and whether the cards showed then.
+    let painted: { tile: string; shown: boolean } | null = null;
+
     function paint(): void {
         const setup = hooks.setup();
         const tile = selectedTile(setup, yours);
+        const before = painted;
+        const from = before?.shown && before.tile !== tile && shown() ? spotOf(markOf(before.tile), 'mark') : null;
         for (const radio of radios) radio.checked = radio.value === tile;
         own.classList.toggle('selected', tile === OWN_TILE);
+        painted = { tile, shown: shown() };
+        if (from) flyOrb(from, pickedMark(), 'mark', { ms: HOP_MS });
         paintSummary(ownSummaryEl, tile === OWN_TILE ? ownSummary(setup) : []);
         paintSummary(yoursSummaryEl, tile === YOURS_TILE ? ownSummary(setup) : []);
         const line = appliesLine(setup);
@@ -479,6 +522,10 @@ export function mountSetupCards(
     /** `moved`: the person switched faces here, so the page goes back to the
      *  top and focus goes with it, off the control that just disappeared. */
     function show(next: SetupFace, remember: boolean, moved = false): void {
+        // Where the orb is seen before the switch: read now, since the cards
+        // hidden have no boxes.
+        const wasShown = shown();
+        const from = wasShown ? spotOf(pickedMark(), 'mark') : spotOf(navOrb(), 'nav');
         face = next;
         section.classList.toggle('hidden', next !== 'cards');
         if (remember) void sharedKv.set(SETUP_FACE_KEY, next);
@@ -489,10 +536,14 @@ export function mountSetupCards(
             hooks.formShown();
             void syncTourOffer();
         }
-        if (!moved) return;
-        window.scrollTo({ top: 0 });
-        const target = next === 'cards' ? (radios.find((r) => r.checked) ?? own) : back;
-        target.focus({ preventScroll: true });
+        if (moved) {
+            window.scrollTo({ top: 0 });
+            const target = next === 'cards' ? (radios.find((r) => r.checked) ?? own) : back;
+            target.focus({ preventScroll: true });
+        }
+        if (mounted && wasShown !== shown()) {
+            flyOrb(from, shown() ? pickedMark() : navOrb(), shown() ? 'mark' : 'nav');
+        }
     }
 
     section.querySelector('.setup-cards-tiles')?.addEventListener('change', (e) => {
@@ -524,6 +575,8 @@ export function mountSetupCards(
     // by hand, in the form, is not to be undone on the way back.
     if (face === 'cards') startFresh();
     show(face, false);
+    mounted = true;
+    if (shown() && opts.arriving) flyOrb(opts.arriving, pickedMark(), 'mark');
 
     return {
         face: () => face,
@@ -552,5 +605,6 @@ export function mountSetupCards(
             if (face !== 'cards') show('cards', true, true);
             return true;
         },
+        mark: () => (shown() ? pickedMark() : null),
     };
 }

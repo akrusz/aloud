@@ -33,6 +33,8 @@ import { primeAudioPlayback } from './audio-unlock.js';
 import { diag } from './diag.js';
 import { preloadOpening, resolveSignatureSound } from './signature-sound.js';
 import { navOrbPainted } from './orb-pulse.js';
+import { dropOwedFlight, flyOrb, navOrb } from './orb-flight.js';
+import { orbLeavesCards } from './setup-cards.js';
 import { alertDialog, confirmDialog } from './dialog.js';
 import { consumePurchaseReturn } from './cloud-billing.js';
 import { checkAndShowGifts } from './gift-modal.js';
@@ -461,6 +463,11 @@ function setActiveNav(view: View): void {
     // breathing orb.
     const navCenter = document.getElementById('navCenter');
     if (navCenter && view !== 'session') {
+        // Off the setup screen with the cards showing, the orb fades in up
+        // here: the next view replaces the cards at once, and a flight from
+        // where they were would cross a page that never had them.
+        if (view !== 'setup') dropOwedFlight();
+        const leaving = view !== 'setup' && !bootOrbPending && orbLeavesCards();
         // settleBootOrb fills this slot once the boot orb retires; painting one
         // here while that's pending would briefly show two.
         const orb = bootOrbPending ? '' : NAV_ORB_HTML;
@@ -468,6 +475,7 @@ function setActiveNav(view: View): void {
         if (!bootOrbPending) {
             wireHomeOrbBounce();
             navOrbPainted();
+            if (leaving) flyOrb(null, navOrb(), 'nav', { fade: true });
         }
     }
 }
