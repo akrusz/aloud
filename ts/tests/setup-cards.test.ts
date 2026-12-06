@@ -63,19 +63,14 @@ describe('openingFace', () => {
 });
 
 describe("Easy Setup's pulse", () => {
-    const newcomer = { seen: null, storedFace: null, face: 'form', locked: false, touring: false } as const;
+    const newcomer = { seen: null, face: 'form', locked: false, touring: false } as const;
 
-    it('is for someone on the form whom this device has never shown the cards', () => {
+    it('is for the first time the form shows on this device', () => {
         expect(easySetupPulseDue(newcomer)).toBe(true);
     });
 
-    it('comes once: not after it has played, or once the cards have shown', () => {
+    it('comes once', () => {
         expect(easySetupPulseDue({ ...newcomer, seen: '1' })).toBe(false);
-    });
-
-    it('is not for anyone who has switched faces by hand, which only the cards lead to', () => {
-        expect(easySetupPulseDue({ ...newcomer, storedFace: 'form' })).toBe(false);
-        expect(easySetupPulseDue({ ...newcomer, storedFace: 'cards' })).toBe(false);
     });
 
     it('waits while the cards show, a continuation holds the form, or the tour runs', () => {

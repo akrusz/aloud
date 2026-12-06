@@ -68,7 +68,7 @@ html { font-size: 16px; }
     --accent-glow: rgba(245, 165, 47, 0.30);
     --brand-glow: rgba(255, 220, 80, 0.55);
     /* The glow the orb takes while the app speaks (orb-voice.ts). */
-    --orb-voice-glow: rgba(255, 190, 70, 0.6);
+    --orb-voice-glow: rgba(255, 190, 70, 0.48);
     --brand-stroke: #e8b820;
     --warm: #c4a850;
     --warm-text: var(--warm);
@@ -169,7 +169,7 @@ html[data-platform="android"] {
     --accent-dim: rgba(231, 31, 117, 0.10);
     --accent-glow: rgba(245, 165, 47, 0.45);
     --brand-glow: rgba(245, 216, 32, 0.85);
-    --orb-voice-glow: rgba(240, 140, 30, 0.6);
+    --orb-voice-glow: rgba(240, 140, 30, 0.48);
     --brand-stroke: #ffd820;
     --warm: #e5a01a;
     /* --warm as small text: the fill gold is only ~2:1 on these grounds. */

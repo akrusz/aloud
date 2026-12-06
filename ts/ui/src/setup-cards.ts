@@ -58,17 +58,13 @@ export async function loadSetupFace(firstRun: boolean): Promise<SetupFace> {
     return openingFace(await sharedKv.get(SETUP_FACE_KEY), firstRun);
 }
 
-/** Set once the cards have shown on this device, or Easy Setup's button has
- *  pulsed to point at them: it pulses for nobody who knows them. */
+/** Set once Easy Setup's button has pulsed on this device: the first time
+ *  the full form shows, and again after "Show the tour and tips again". */
 export const EASY_SETUP_SEEN_KEY = 'aloud-easy-setup-seen';
 
 export interface EasySetupPulseState {
     /** EASY_SETUP_SEEN_KEY as stored. */
     seen: string | null;
-    /** SETUP_FACE_KEY as stored. Only a switch of faces by hand stores one,
-     *  so whoever has one has been on the cards, before the flag existed
-     *  too. */
-    storedFace: string | null;
     face: SetupFace;
     /** A continuation holds the form, its button hidden. */
     locked: boolean;
@@ -77,9 +73,9 @@ export interface EasySetupPulseState {
 }
 
 /** Whether Easy Setup's button pulses now: the form showing, with the
- *  button, to someone this device has never shown the cards, and no tour. */
+ *  button, for the first time on this device, and no tour. */
 export function easySetupPulseDue(s: EasySetupPulseState): boolean {
-    return s.seen === null && s.storedFace === null && s.face === 'form' && !s.locked && !s.touring;
+    return s.seen === null && s.face === 'form' && !s.locked && !s.touring;
 }
 
 let easySetupSeen = false;
@@ -590,11 +586,11 @@ export function mountSetupCards(
         if (pulseSettled || pulseAsking || easySetupSeen) return;
         pulseAsking = true;
         try {
-            const [seen, storedFace] = await Promise.all([sharedKv.get(EASY_SETUP_SEEN_KEY), sharedKv.get(SETUP_FACE_KEY)]);
+            const seen = await sharedKv.get(EASY_SETUP_SEEN_KEY);
             const due = (): boolean =>
                 !easySetupSeen &&
-                easySetupPulseDue({ seen, storedFace, face, locked, touring: document.body.classList.contains('guide-running') });
-            if (seen !== null || storedFace !== null) {
+                easySetupPulseDue({ seen, face, locked, touring: document.body.classList.contains('guide-running') });
+            if (seen !== null) {
                 pulseSettled = true;
                 return;
             }
@@ -624,7 +620,6 @@ export function mountSetupCards(
         if (next === 'cards') {
             forced = false;
             paint();
-            markEasySetupSeen();
         } else {
             hooks.formShown();
             void syncTourOffer();
