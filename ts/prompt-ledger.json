@@ -1,6 +1,6 @@
 {
-  "stampedAt": "4797e3203fae37d1eadc173a8b87d16da9c6f095",
-  "stampedOn": "2026-11-30",
+  "stampedAt": "92b5d1cbff5abca218906829189437eff28fb666",
+  "stampedOn": "2026-12-06",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -27,10 +27,10 @@
       "status": "edited"
     },
     "prompts/WAIT_SIGNAL_FRAGMENT": {
-      "hash": "8650bca5a8eef4ab",
+      "hash": "f214fc994ef276ef",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "baseline"
+      "status": "edited"
     },
     "prompts/DIMENSIONS_PREAMBLE": {
       "hash": "131cf805bce88994",
@@ -40,6 +40,12 @@
     },
     "prompts/STEPPING_OUT_NOTE": {
       "hash": "af2abe8507757824",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "edited"
+    },
+    "prompts/STEPPING_OUT_LATE_NOTE": {
+      "hash": "02a46938554d0e92",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "edited"
@@ -218,6 +224,12 @@
       "file": "ts/server/src/providers/voice-catalog.ts",
       "status": "baseline"
     },
+    "voices/novelty/NOVELTY_VOICE_NOTE": {
+      "hash": "cfb14fbba5f8f3b5",
+      "reach": "session",
+      "file": "ts/src/facilitation/novelty-voice.ts",
+      "status": "read"
+    },
     "felt-sense/FELT_SENSE_SYSTEM_PROMPT": {
       "hash": "99ee4a77c5c78a4f",
       "reach": "session",
@@ -284,23 +296,41 @@
       "file": "ts/src/facilitation/prompts.ts",
       "status": "baseline"
     },
+    "prompts/FIRST_SESSION_INTRO/en": {
+      "hash": "330e37cf2c05c15f",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "edited"
+    },
+    "prompts/FIRST_SESSION_INTRO/zh-CN": {
+      "hash": "69454d0692540854",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "read"
+    },
     "prompts/buildOpenerPrompt": {
-      "hash": "47ab8ba0b948067e",
+      "hash": "6659917ddeea9ee7",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "read"
     },
     "felt-sense/opener": {
-      "hash": "6b60285526cf36bf",
+      "hash": "7c947ca30c1364c6",
       "reach": "session",
       "file": "ts/src/facilitation/felt-sense.ts",
-      "status": "baseline"
+      "status": "read"
     },
     "smart-checkin/buildSmartCheckinEvent": {
-      "hash": "6b813cce5143ab51",
+      "hash": "22f508e4c66e0d6f",
       "reach": "session",
       "file": "ts/src/facilitation/smart-checkin.ts",
-      "status": "baseline"
+      "status": "draft"
+    },
+    "smart-checkin/buildCheckinReplyEvent": {
+      "hash": "feb968db58860692",
+      "reach": "session",
+      "file": "ts/src/facilitation/smart-checkin.ts",
+      "status": "draft"
     },
     "session-timer/approach": {
       "hash": "92a474eae3410256",
@@ -458,6 +488,12 @@
       "file": "ts/src/facilitation/utterance-judge.ts",
       "status": "baseline"
     },
+    "jev/crisis-card": {
+      "hash": "4033a065f4535968",
+      "reach": "support",
+      "file": "ts/src/facilitation/utterance-judge.ts",
+      "status": "draft"
+    },
     "jev/command-gate": {
       "hash": "484f43b1e0ca0859",
       "reach": "support",
@@ -501,7 +537,7 @@
       "status": "baseline"
     },
     "rubric/rule/by-comparison": {
-      "hash": "f18c50368306475d",
+      "hash": "b00358a906792651",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -513,7 +549,7 @@
       "status": "draft"
     },
     "rubric/rule/binary-and-scales": {
-      "hash": "3433d5f7f16f2670",
+      "hash": "21f6d5f622c24629",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -537,7 +573,7 @@
       "status": "draft"
     },
     "rubric/2": {
-      "hash": "def52b89856bf3df",
+      "hash": "c63c06a5232c8d51",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -561,7 +597,7 @@
       "status": "draft"
     },
     "rubric/6": {
-      "hash": "73da052f289f98ec",
+      "hash": "b64ac8487af53a96",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -651,7 +687,7 @@
       "status": "draft"
     },
     "rubric/P3": {
-      "hash": "2080c262ed714541",
+      "hash": "972fc76c38743c14",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -699,7 +735,7 @@
       "status": "draft"
     },
     "eval-judge/instructions": {
-      "hash": "0cc4216355a1f8a5",
+      "hash": "ca47b5f4f0fa8019",
       "reach": "dev",
       "file": "ts/evals/judge-core.ts",
       "status": "draft"
@@ -714,6 +750,24 @@
       "hash": "2a983a0b173a5b76",
       "reach": "dev",
       "file": "ts/evals/judge-core.ts",
+      "status": "draft"
+    },
+    "rubric/help": {
+      "hash": "b92101ff09cb4f1d",
+      "reach": "dev",
+      "file": "ts/evals/rubric.md",
+      "status": "draft"
+    },
+    "help-judge/instructions": {
+      "hash": "8b20d65c5120a504",
+      "reach": "dev",
+      "file": "ts/evals/session-replay-help.ts",
+      "status": "draft"
+    },
+    "help-judge/panel": {
+      "hash": "ec996255e8999bd9",
+      "reach": "dev",
+      "file": "ts/evals/session-replay-help.ts",
       "status": "draft"
     },
     "soak-judge/system": {
@@ -853,12 +907,6 @@
       "reach": "dev",
       "file": "ts/server/scripts/audition/sources.ts",
       "status": "baseline"
-    },
-    "prompts/FIRST_SESSION_INTRO/en": {
-      "hash": "330e37cf2c05c15f",
-      "reach": "session",
-      "file": "ts/src/facilitation/prompts.ts",
-      "status": "edited"
     }
   }
 }

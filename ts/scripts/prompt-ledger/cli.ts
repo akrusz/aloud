@@ -30,7 +30,7 @@ const REACHES: ReadonlyArray<[Reach, string]> = [
 const git = (...args: string[]): string => execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8', maxBuffer: 1 << 26 });
 /** What to type from the repo root: the scripts/ entry where there is one. */
 const cmd = (name: 'check' | 'stamp' | 'mark', args = ''): string =>
-    name === 'mark' ? `npm --prefix ts run prompts:mark${args ? ` -- ${args}` : ''}` : `scripts/${name}-prompts.sh${args ? ` ${args}` : ''}`;
+    name === 'mark' ? `npm --prefix ts run prompts:mark${args ? ` -- ${args}` : ''}` : `scripts/prompts/${name}-prompts.sh${args ? ` ${args}` : ''}`;
 
 async function currentPieces(): Promise<Piece[]> {
     return (await promptPieces()).map(({ id, reach, file, text }) => ({ id, reach, file, hash: hashText(text) }));
