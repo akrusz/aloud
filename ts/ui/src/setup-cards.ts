@@ -480,6 +480,11 @@ export function mountSetupCards(
     // The tile the last paint picked, and whether the cards showed then.
     let painted: { tile: string; shown: boolean } | null = null;
 
+    function inColumns(): boolean {
+        const grid = section.querySelector<HTMLElement>('.setup-cards-grid');
+        return !!grid && getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length > 1;
+    }
+
     function paint(): void {
         const setup = hooks.setup();
         const tile = selectedTile(setup, yours);
@@ -488,7 +493,9 @@ export function mountSetupCards(
         for (const radio of radios) radio.checked = radio.value === tile;
         own.classList.toggle('selected', tile === OWN_TILE);
         painted = { tile, shown: shown() };
-        if (from) flyOrb(from, pickedMark(), 'mark', { ms: HOP_MS });
+        // Side by side (desktop) a hop would cross the grid at every angle:
+        // there the orb fades out of one card and into the next.
+        if (from) flyOrb(from, pickedMark(), 'mark', { ms: HOP_MS, fade: inColumns() });
         paintSummary(ownSummaryEl, tile === OWN_TILE ? ownSummary(setup) : []);
         paintSummary(yoursSummaryEl, tile === YOURS_TILE ? ownSummary(setup) : []);
         const line = appliesLine(setup);
