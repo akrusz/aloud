@@ -14,7 +14,6 @@ vi.stubGlobal('localStorage', {
     removeItem: () => undefined,
 });
 const {
-    OWN_TILE,
     YOURS_TILE,
     appliesLine,
     easySetupPulseDue,
@@ -24,11 +23,11 @@ const {
     stepLength,
     timerLength,
     openingFace,
-    ownSummary,
     parseYours,
     selectedTile,
     shownYours,
     voiceChipText,
+    yoursSummary,
     yoursToSave,
 } = await import('../ui/src/setup-cards.js');
 const { defaultSetup } = await import('../ui/src/settings.js');
@@ -42,10 +41,10 @@ describe('selectedTile', () => {
         expect(selectedTile(setupWith({ meditationType: 'felt_sense' }))).toBe('on-my-mind');
     });
 
-    it('is "Make your own" for a combination no card makes, the stock setup included', () => {
-        expect(selectedTile(defaultSetup)).toBe(OWN_TILE);
-        expect(selectedTile(setupWith({ meditationType: 'noting' }))).toBe(OWN_TILE);
-        expect(selectedTile(setupWith({ focuses: ['body_sensations', 'emotions'], qualities: [], directiveness: 3 }))).toBe(OWN_TILE);
+    it('is "Yours" for a combination no card makes, the stock setup included', () => {
+        expect(selectedTile(defaultSetup)).toBe(YOURS_TILE);
+        expect(selectedTile(setupWith({ meditationType: 'noting' }))).toBe(YOURS_TILE);
+        expect(selectedTile(setupWith({ focuses: ['body_sensations', 'emotions'], qualities: [], directiveness: 3 }))).toBe(YOURS_TILE);
     });
 });
 
@@ -102,24 +101,6 @@ describe('"Yours"', () => {
         expect(yoursToSave(setupWith({ meditationType: 'felt_sense', directiveness: 5 }))).toBeNull();
     });
 
-    it('is the picked tile while the form holds it, and only then', () => {
-        const yours = yoursToSave(custom);
-        expect(selectedTile(custom, yours)).toBe(YOURS_TILE);
-        expect(selectedTile(setupWith({ ...custom, directiveness: 4 }), yours)).toBe(OWN_TILE);
-        expect(selectedTile(custom, null)).toBe(OWN_TILE);
-    });
-
-    it('outside exploration is the mode alone, as a card is', () => {
-        const noting = yoursToSave(setupWith({ meditationType: 'noting', qualities: ['loving'] }));
-        expect(selectedTile(setupWith({ meditationType: 'noting', qualities: [] }), noting)).toBe(YOURS_TILE);
-    });
-
-    it('gives way to a card that makes the same setup', () => {
-        const freeform = snap({ focuses: ['body_sensations', 'emotions'], qualities: [], guidance: 4 });
-        const asFreeform = setupWith({ focuses: ['emotions', 'body_sensations'], qualities: [], directiveness: 4 });
-        expect(selectedTile(asFreeform, freeform)).toBe('freeform');
-    });
-
     it('shows its tile only for a snapshot no card makes', () => {
         expect(shownYours(null)).toBeNull();
         expect(shownYours(kept)).toEqual(kept);
@@ -167,15 +148,15 @@ describe('the reminder rocker', () => {
     });
 });
 
-describe('ownSummary', () => {
+describe('yoursSummary', () => {
     it('is the combination in exploration, guidance included, and the mode name elsewhere', () => {
-        expect(ownSummary(setupWith({ focuses: ['inner_parts'], qualities: ['playful'], directiveness: 4 }))).toEqual([
+        expect(yoursSummary(setupWith({ focuses: ['inner_parts'], qualities: ['playful'], directiveness: 4 }))).toEqual([
             'Focus: parts',
             'Vibe: playful',
             'Guidance: 4 of 5',
         ]);
-        expect(ownSummary(setupWith({ focuses: [], qualities: [] }))).toEqual(['Focus: open', 'Guidance: 3 of 5']);
-        expect(ownSummary(setupWith({ meditationType: 'noting' }))).toEqual(['Noting']);
+        expect(yoursSummary(setupWith({ focuses: [], qualities: [] }))).toEqual(['Focus: open', 'Guidance: 3 of 5']);
+        expect(yoursSummary(setupWith({ meditationType: 'noting' }))).toEqual(['Noting']);
     });
 });
 

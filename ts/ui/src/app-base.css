@@ -1481,9 +1481,9 @@ input[type="range"].slider-stops {
     gap: 0.5rem;
 }
 
-/* "Make your own" (not a preset, so outside the radio group): a tile of the
-   same width, centered under the six, with "Yours" on its left when there is
-   one, so the row is full. */
+/* "Make your own" (a button to the form, never picked, so outside the radio
+   group): a tile of the same width, centered under the six, with "Yours" on
+   its left when there is one, so the row is full. */
 .setup-cards-own-row {
     display: flex;
     justify-content: center;
@@ -1544,8 +1544,7 @@ input[type="range"].slider-stops {
     }
 }
 
-.setup-card:has(input:checked),
-.setup-card-own.selected {
+.setup-card:has(input:checked) {
     border-color: var(--accent);
     --card-bg: hsl(from var(--accent-dim) h calc(s * 0.65) l / alpha);
     --band-w: 6px;
@@ -1557,10 +1556,7 @@ input[type="range"].slider-stops {
     outline-offset: 2px;
 }
 
-/* "Make your own" wears the radios' dot too (drawn, not a radio), filled when
-   it is the picked tile, so its text lines up with theirs. */
-.setup-card input[type="radio"],
-.setup-card-dot {
+.setup-card input[type="radio"] {
     -webkit-appearance: none;
     appearance: none;
     flex-shrink: 0;
@@ -1575,8 +1571,7 @@ input[type="range"].slider-stops {
 }
 
 /* The picked one's mark is the orb itself, small (.orb's gradient). */
-.setup-card input[type="radio"]:checked,
-.setup-card-own.selected .setup-card-dot {
+.setup-card input[type="radio"]:checked {
     border-color: transparent;
     background: var(--orb-mark-fill) border-box;
     box-shadow: 0 0 6px var(--accent-glow);
@@ -1599,8 +1594,7 @@ html[data-orb-owed] #navCenter .nav-session-info {
 /* A mark the orb is yet to reach, or has left for another view, shows the
    empty ring. */
 .setup-card input[type="radio"].orb-landing:checked,
-.setup-card-own.selected .setup-card-dot.orb-landing,
-.setup-cards.orb-left :is(input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot) {
+.setup-cards.orb-left input[type="radio"]:checked {
     visibility: visible;
     border-color: var(--card-dot);
     background: var(--bg-surface);
@@ -1659,7 +1653,6 @@ html[data-orb-owed] #navCenter .nav-session-info {
     display: none;
 }
 
-.setup-card-own.selected .setup-card-summary,
 .setup-card-yours:has(input:checked) .setup-card-summary {
     display: flex;
     flex-direction: column;
@@ -1951,8 +1944,7 @@ html[data-orb-owed] #navCenter .nav-session-info {
     :lang(zh) .setup-card-name::after {
         content: '：';
     }
-    .setup-card input[type="radio"],
-    .setup-card-dot {
+    .setup-card input[type="radio"] {
         margin-top: calc((1.35em - 16px) / 2);
     }
     .setup-card-summary {
@@ -2227,17 +2219,15 @@ body:has(.session-container) {
    ripple and the rainbow have ::after while they run, and the rings give way
    to them. */
 .orb-nav,
-.setup-card input[type="radio"],
-.setup-card-dot {
+.setup-card input[type="radio"] {
     position: relative;
 }
 
-.setup-card input[type="radio"],
-.setup-card-dot {
+.setup-card input[type="radio"] {
     --orb-voice-reach: 2.1;
 }
 
-:is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
+:is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -2252,13 +2242,13 @@ body:has(.session-container) {
 /* Off at once on a mark the orb is flying to, which shows the empty ring:
    setup-cards.ts paint() reads styles between checking the radio and the
    flight marking it, so a ring had started there and faded around the empty mark. */
-:is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot).orb-landing::after {
+:is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked).orb-landing::after {
     transition: none;
 }
 
 /* Where the orb is now: not a mark the cards have let go of, nor one a
    flying orb has yet to reach. */
-html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) :is(input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot)):not(.orb-landing, .orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
+html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) input[type="radio"]:checked):not(.orb-landing, .orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
     filter: opacity(1);
     animation-play-state: running;
     transition-duration: 0.25s;
@@ -2271,7 +2261,7 @@ html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) :is
 
 /* Still: one ring at the orb's edge while the app speaks. */
 @media (prefers-reduced-motion: reduce) {
-    :is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
+    :is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
         animation: none;
     }
 }

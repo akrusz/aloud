@@ -108,11 +108,12 @@ function inSight(el: HTMLElement): boolean {
     return hit !== null && el.contains(hit);
 }
 
-/** The tile that reads as picked when the setup is neither a preset nor
- *  "Yours". */
+/** "Make your own": a button to the form, never the picked tile. Its id is
+ *  for select(), which opens the form for it. */
 export const OWN_TILE = 'own';
 
-/** "Yours": the last session begun on a combination no card makes. */
+/** "Yours": the combination of one's own, the setup as it stands when no card
+ *  makes it, or else the last one kept (on Begin, or on leaving it for a card). */
 export const YOURS_TILE = 'yours';
 
 /** Where "Yours" is kept (YoursSnapshot as JSON). */
@@ -206,12 +207,10 @@ export interface ClockState {
     timerMin: number;
 }
 
-/** A preset's id, YOURS_TILE, or OWN_TILE. */
-export function selectedTile(setup: Readonly<SessionSetup>, yours: YoursSnapshot | null = null): string {
-    const state = presetState(setup);
-    const preset = matchSetupPreset(state);
-    if (preset) return preset.id;
-    return yours && presetMatches(yoursPreset(yours), state) ? YOURS_TILE : OWN_TILE;
+/** A preset's id, or YOURS_TILE for a combination no card makes: "Yours"
+ *  shows the setup as it stands then. */
+export function selectedTile(setup: Readonly<SessionSetup>): string {
+    return matchSetupPreset(presetState(setup))?.id ?? YOURS_TILE;
 }
 
 /** The timer in minutes, or null when there is none. */
@@ -254,8 +253,8 @@ const MODE_NAMES: Readonly<Record<MeditationType, string>> = {
     noting: 'Noting',
 };
 
-/** What "Make your own" says it holds when it is the picked tile. */
-export function ownSummary(setup: Readonly<SessionSetup>): string[] {
+/** What "Yours" says it holds when it is the picked tile. */
+export function yoursSummary(setup: Readonly<SessionSetup>): string[] {
     if (setup.meditationType !== 'exploration') return [t(MODE_NAMES[setup.meditationType])];
     // Guidance too: a setup one notch off a card would otherwise read as that card.
     return [
@@ -342,8 +341,8 @@ export interface SetupCardsHandle {
      *  with nothing remembered and no way to the cards while it lasts. */
     lock(locked: boolean): void;
     /** Pick a tile as a tap would: a preset by its id or YOURS_TILE, the face
-     *  left as it is, or OWN_TILE, which opens the form. False when it can't:
-     *  an unknown id, no "Yours", or a continuation holding the tabs. */
+     *  left as it is, or press OWN_TILE, which opens the form. False when it
+     *  can't: an unknown id, no "Yours", or a continuation holding the tabs. */
     select(id: string): boolean;
     /** The cards again, as Easy Setup's button shows them. False while a
      *  continuation holds the tabs. */
@@ -360,12 +359,9 @@ const CHEVRON_RIGHT =
     '<svg class="setup-card-go" viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false">' +
     '<path d="M2 2 L12 12 L2 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 
-/** The picked tile's mark under `section`: its checked radio, or "Make your
- *  own"'s dot when that is the picked tile. */
+/** The picked tile's mark under `section`: its checked radio. */
 function pickedMarkIn(section: Element): HTMLElement | null {
-    return section.querySelector<HTMLElement>(
-        'input[name="setup-card"]:checked, .setup-card-own.selected .setup-card-dot'
-    );
+    return section.querySelector<HTMLElement>('input[name="setup-card"]:checked');
 }
 
 /**
@@ -389,18 +385,19 @@ function cardHTML(preset: SetupPreset): string {
 }
 
 /** In the last row, outside the grid: the radiogroup takes it in (aria-owns),
- *  and its radio shares the cards' name, so the arrow keys reach it too. */
+ *  and its radio shares the cards' name, so the arrow keys reach it too.
+ *  Hidden (paint) while there is nothing of one's own to show. */
 const YOURS_RADIO_ID = 'setup-card-yours';
 
 function yoursHTML(): string {
     return `
-        <label class="setup-card setup-card-yours">
+        <label class="setup-card setup-card-yours hidden">
             <input type="radio" name="setup-card" value="${YOURS_TILE}" id="${YOURS_RADIO_ID}">
             <span class="setup-card-text"><span class="setup-card-name">${t('Yours')}</span> <span class="setup-card-line">${t('The settings from your last session.')}</span><span class="setup-card-summary"></span></span>
         </label>`;
 }
 
-function faceHTML(firstRun: boolean, yours: boolean): string {
+function faceHTML(firstRun: boolean): string {
     const welcome = firstRun
         ? `<p class="setup-cards-welcome"><span class="brand-mark">aloud.</span> ${t('is an AI meditation facilitator that listens and responds to your experience in real time.')}</p>`
         : '';
@@ -415,14 +412,13 @@ function faceHTML(firstRun: boolean, yours: boolean): string {
             <button type="button" class="setup-chip setup-voice-chip"><span></span></button>
         </div>
         <div class="setup-cards-tiles">
-            <div class="setup-cards-grid" role="radiogroup" aria-label="${escapeHtml(t('Presets'))}"${yours ? ` aria-owns="${YOURS_RADIO_ID}"` : ''}>
+            <div class="setup-cards-grid" role="radiogroup" aria-label="${escapeHtml(t('Presets'))}" aria-owns="${YOURS_RADIO_ID}">
                 ${SETUP_PRESETS.map(cardHTML).join('')}
             </div>
             <div class="setup-cards-own-row">
-                ${yours ? yoursHTML() : ''}
+                ${yoursHTML()}
                 <button type="button" class="setup-card setup-card-own">
-                    <span class="setup-card-dot" aria-hidden="true"></span>
-                    <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line">${t('Customize it! Choose the focus, vibe, guidance, and more.')}</span><span class="setup-card-summary"></span></span>
+                    <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line">${t('Customize it! Choose the focus, vibe, guidance, and more.')}</span></span>
                     ${CHEVRON_RIGHT}
                 </button>
             </div>
@@ -451,18 +447,18 @@ export function mountSetupCards(
     // On the form because a continuation held the tabs, not by choice.
     let forced = false;
     let offerSpent = false;
-    const yours = shownYours(opts.yours);
+    let yours = shownYours(opts.yours);
 
     const section = document.createElement('section');
     section.className = 'setup-cards';
-    section.innerHTML = faceHTML(opts.firstRun, yours !== null);
+    section.innerHTML = faceHTML(opts.firstRun);
     header.before(section);
 
     const radios = [...section.querySelectorAll<HTMLInputElement>('input[name="setup-card"]')];
     const own = section.querySelector<HTMLButtonElement>('.setup-card-own')!;
-    const ownDot = own.querySelector<HTMLElement>('.setup-card-dot')!;
-    const ownSummaryEl = own.querySelector<HTMLElement>('.setup-card-summary')!;
-    const yoursSummaryEl = section.querySelector<HTMLElement>('.setup-card-yours .setup-card-summary');
+    const yoursTile = section.querySelector<HTMLElement>('.setup-card-yours')!;
+    const yoursRadio = yoursTile.querySelector<HTMLInputElement>('input')!;
+    const yoursSummaryEl = yoursTile.querySelector<HTMLElement>('.setup-card-summary')!;
     const applies = section.querySelector<HTMLButtonElement>('.setup-cards-applies')!;
     const lengthValue = section.querySelector<HTMLButtonElement>('.setup-length-value')!;
     const lengthBtns = [...section.querySelectorAll<HTMLButtonElement>('.setup-length-btn')];
@@ -495,10 +491,30 @@ export function mountSetupCards(
         paint();
     }
 
+    /** Leaving a combination of one's own for a card: "Yours" keeps it, to
+     *  come back to. */
+    function keepYours(): void {
+        const setup = hooks.setup();
+        const mine = yoursToSave(setup);
+        if (!mine || (yours && presetMatches(yoursPreset(yours), presetState(setup)))) return;
+        yours = mine;
+        void saveYours(mine);
+    }
+
     /** A preset's id or YOURS_TILE, as the preset to apply. */
     function presetFor(id: string): SetupPreset | null {
         if (id === YOURS_TILE) return yours ? yoursPreset(yours) : null;
         return SETUP_PRESETS.find((p) => p.id === id) ?? null;
+    }
+
+    /** A tile picked, by a tap or by voice. False for an unknown id or no
+     *  "Yours". */
+    function pick(id: string): boolean {
+        const preset = presetFor(id);
+        if (!preset) return false;
+        if (id !== YOURS_TILE) keepYours();
+        applyPreset(preset);
+        return true;
     }
 
     function paintLength(): void {
@@ -526,8 +542,7 @@ export function mountSetupCards(
     const pickedMark = (): HTMLElement | null => pickedMarkIn(section);
     // By the tile, not by what is checked: a tap or an arrow key has already
     // moved the check when the change reaches paint.
-    const markOf = (tile: string): HTMLElement | null =>
-        tile === OWN_TILE ? ownDot : (radios.find((r) => r.value === tile) ?? null);
+    const markOf = (tile: string): HTMLElement | null => radios.find((r) => r.value === tile) ?? null;
     // The tile the last paint picked, and whether the cards showed then.
     let painted: { tile: string; shown: boolean } | null = null;
 
@@ -538,17 +553,18 @@ export function mountSetupCards(
 
     function paint(): void {
         const setup = hooks.setup();
-        const tile = selectedTile(setup, yours);
+        const tile = selectedTile(setup);
         const before = painted;
         const from = before?.shown && before.tile !== tile && shown() ? spotOf(markOf(before.tile), 'mark') : null;
+        const noYours = tile !== YOURS_TILE && !yours;
+        yoursTile.classList.toggle('hidden', noYours);
+        yoursRadio.disabled = noYours;
         for (const radio of radios) radio.checked = radio.value === tile;
-        own.classList.toggle('selected', tile === OWN_TILE);
         painted = { tile, shown: shown() };
         // Side by side (desktop) a hop would cross the grid at every angle:
         // there the orb fades out of one card and into the next.
         if (from) flyOrb(from, pickedMark(), 'mark', { ms: HOP_MS, fade: inColumns() });
-        paintSummary(ownSummaryEl, tile === OWN_TILE ? ownSummary(setup) : []);
-        paintSummary(yoursSummaryEl, tile === YOURS_TILE ? ownSummary(setup) : []);
+        paintSummary(yoursSummaryEl, tile === YOURS_TILE ? yoursSummary(setup) : []);
         const line = appliesLine(setup);
         applies.textContent = line ?? '';
         applies.classList.toggle('hidden', line === null);
@@ -637,8 +653,7 @@ export function mountSetupCards(
     }
 
     section.querySelector('.setup-cards-tiles')?.addEventListener('change', (e) => {
-        const preset = presetFor((e.target as HTMLInputElement).value);
-        if (preset) applyPreset(preset);
+        pick((e.target as HTMLInputElement).value);
     });
     own.addEventListener('click', () => show('form', true, true));
     applies.addEventListener('click', () => show('form', true, true));
@@ -688,10 +703,10 @@ export function mountSetupCards(
                 if (face !== 'form') show('form', true, true);
                 return true;
             }
-            const preset = presetFor(id);
-            if (!preset) return false;
-            applyPreset(preset);
-            return true;
+            // Already showing the setup as it stands, which may hold what
+            // "Yours" leaves out (open awareness).
+            if (id === YOURS_TILE && selectedTile(hooks.setup()) === YOURS_TILE) return true;
+            return pick(id);
         },
         showCards() {
             if (locked) return false;

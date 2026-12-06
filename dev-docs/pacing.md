@@ -148,8 +148,10 @@ and the full form behind "Make your own". It opens on the face last switched
 to by hand (`SETUP_FACE_KEY`); with none stored, on the cards for someone who
 has never started a session (`isFirstRun` in `tour/index-guide.ts`) and on the
 form for anyone who has (`openingFace`). A History "Continue" holds the form
-for that visit. "Yours" is the last session begun on a setup no card makes
-(`yoursToSave`, kept under `YOURS_KEY`); its tile shows once there is one. The
+for that visit. "Yours" is the setup of one's own: the one in the form when
+no card makes it, otherwise the last one kept (`yoursToSave`, under
+`YOURS_KEY`), on a Begin or on leaving it for a card (`keepYours`). "Make your
+own" only opens the form and is never the picked tile. The
 tour starts only from "Take the full tour" or the form's offer of it, which
 someone who has started a session never sees.
 
