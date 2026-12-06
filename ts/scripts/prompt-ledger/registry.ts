@@ -183,18 +183,33 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     add('session', PROMPTS, 'felt-sense/buildSystemPrompt', own(new PromptBuilder({ mode: FELT_SENSE_MODE, config: everything })
         .buildSystemPrompt(standInArc.promptSection())));
 
-    const opener = (config: Partial<PromptConfig>, intention = '', firstSit = false): string =>
-        new PromptBuilder({ config }).buildOpenerPrompt(intention, { firstSit });
-    add('session', PROMPTS, 'prompts/buildOpenerPrompt', variants(
+    // Spoken, not sent as an instruction, but every first session's opener
+    // prompt quotes it, and the assemblies below fold it to its id.
+    for (const [language, text] of Object.entries(prompts.FIRST_SESSION_INTRO)) {
+        add('session', PROMPTS, `prompts/FIRST_SESSION_INTRO/${language}`, text);
+    }
+    const opener = (config: Partial<PromptConfig>, intention = '', intro = false): string => {
+        const builder = new PromptBuilder({ config });
+        return builder.buildOpenerPrompt(intention, intro ? { intro: builder.firstSessionIntro() } : {});
+    };
+    add('session', PROMPTS, 'prompts/buildOpenerPrompt', own(variants(
         opener({ directiveness: 1 }),
         opener({ directiveness: 2, focuses: ['body_sensations'], qualities: ['playful'] }, '{intention}'),
         opener({ directiveness: 3 }),
         opener({ directiveness: 4 }),
         opener({}, '', true),
-        opener({ directiveness: 3, language: 'zh-CN' })
-    ));
-    add('session', FELT, 'felt-sense/opener', variants(...FELT_SENSE_OPENER_ANGLES.map((_, i, all) =>
-        new PromptBuilder({ mode: FELT_SENSE_MODE, random: () => i / all.length }).buildOpenerPrompt('{intention}'))));
+        opener({ directiveness: 3, language: 'zh-CN' }),
+        opener({ directiveness: 3, language: 'zh-CN' }, '', true)
+    )));
+    const feltOpener = (i: number, all: number): PromptBuilder =>
+        new PromptBuilder({ mode: FELT_SENSE_MODE, random: () => i / all });
+    add('session', FELT, 'felt-sense/opener', own(variants(
+        ...FELT_SENSE_OPENER_ANGLES.map((_, i, all) => feltOpener(i, all.length).buildOpenerPrompt('{intention}')),
+        (() => {
+            const first = feltOpener(0, FELT_SENSE_OPENER_ANGLES.length);
+            return first.buildOpenerPrompt('', { intro: first.firstSessionIntro() });
+        })()
+    )));
 
     add('session', 'ts/src/facilitation/smart-checkin.ts', 'smart-checkin/buildSmartCheckinEvent', variants(
         buildSmartCheckinEvent(300, 1),

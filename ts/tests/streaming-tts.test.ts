@@ -3,9 +3,12 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
     MAX_WHOLE_REPLY_CHARS,
     WHOLE_REPLY_WAIT_MS,
+    heardInOrder,
+    speakLine,
     streamCompletionWithChunkedTts,
     splitOffSentences,
 } from '../ui/src/streaming-tts.js';
+import { FIRST_SESSION_INTRO } from '../src/facilitation/prompts.js';
 import {
     type LLMProvider,
     type CompletionOptions,
@@ -1287,5 +1290,105 @@ describe("the model's reasoning, kept from the voice mid-stream", () => {
         );
         await rescued.ttsDone;
         expect(tts.spoken).toEqual([`Okay, that sounds scary. ${REPLY}`]);
+    });
+});
+
+// A first session's introduction (views/session.ts speakOpener): a fixed line
+// spoken like a reply, with the opener generated meanwhile and gated on it.
+describe('speakLine ahead of a reply', () => {
+    const INTRO = FIRST_SESSION_INTRO.en;
+    const INTRO_CHUNKS = [
+        "Here's how this works. You say out loud whatever you're noticing, and I'll listen and respond.",
+        'Close your eyes if that feels okay.',
+        "Pauses are fine, and you don't have to make anything happen.",
+    ];
+    const reply = ['Let your attention land wherever it wants to. ', 'What do you notice?'];
+    const REPLY = 'Let your attention land wherever it wants to. What do you notice?';
+    const user: Message[] = [{ role: 'user', content: 'open' }];
+
+    /** Each utterance starts at once and plays until next() or cancel(). */
+    class SteppedTts extends RecordingTts {
+        private end: (() => void) | null = null;
+        override speak(text: string, options?: TtsOptions): Promise<void> {
+            this.spoken.push(text);
+            options?.onStart?.();
+            return new Promise((resolve) => (this.end = resolve));
+        }
+        next(): void {
+            this.end?.();
+            this.end = null;
+        }
+        override async cancel(): Promise<void> {
+            this.next();
+        }
+    }
+    const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+    it('speaks the line by sentence, as written', async () => {
+        const tts = new RecordingTts();
+        const line = await speakLine(tts, INTRO);
+        await line.ttsDone;
+        expect(tts.spoken).toEqual(INTRO_CHUNKS);
+        expect(line.heard()).toEqual({ text: INTRO, cut: false });
+        const zh = new RecordingTts();
+        await (await speakLine(zh, FIRST_SESSION_INTRO['zh-CN'])).ttsDone;
+        expect(zh.spoken).toEqual([FIRST_SESSION_INTRO['zh-CN']]);
+    });
+
+    it('lets the reply generate during the line, and speak only after it', async () => {
+        const tts = new SteppedTts();
+        const line = await speakLine(tts, INTRO);
+        const result = await streamCompletionWithChunkedTts(new FakeStreamingProvider(reply), tts, user, {
+            speakGate: () => line.ttsDone.then(() => true),
+        });
+        expect(result.text).toBe(REPLY);
+        await tick();
+        expect(tts.spoken).toEqual([INTRO_CHUNKS[0]]);
+        for (let i = 0; i < INTRO_CHUNKS.length + reply.length; i++) {
+            tts.next();
+            await tick();
+        }
+        await result.ttsDone;
+        expect(tts.spoken).toEqual([...INTRO_CHUNKS, ...REPLY.split(/(?<=\.) /)]);
+        expect(heardInOrder(line.heard, result.heard)()).toEqual({ text: `${INTRO} ${REPLY}`, cut: false });
+    });
+
+    it('a barge-in on the line keeps what was heard of it, and none of the reply', async () => {
+        const tts = new SteppedTts();
+        const ac = new AbortController();
+        const line = await speakLine(tts, INTRO, { ttsSignal: ac.signal });
+        const result = await streamCompletionWithChunkedTts(new FakeStreamingProvider(reply), tts, user, {
+            ttsSignal: ac.signal,
+            speakGate: () => line.ttsDone.then(() => true),
+        });
+        await tick();
+        void tts.cancel();
+        ac.abort();
+        await line.ttsDone;
+        await result.ttsDone;
+        expect(tts.spoken).toEqual([INTRO_CHUNKS[0]]);
+        expect(heardInOrder(line.heard, result.heard)()).toEqual({ text: INTRO_CHUNKS[0], cut: true });
+    });
+
+    it('a barge-in on the reply keeps the whole line and the sentence it landed in', async () => {
+        const tts = new SteppedTts();
+        const ac = new AbortController();
+        const line = await speakLine(tts, INTRO, { ttsSignal: ac.signal });
+        const result = await streamCompletionWithChunkedTts(new FakeStreamingProvider(reply), tts, user, {
+            ttsSignal: ac.signal,
+            speakGate: () => line.ttsDone.then(() => true),
+        });
+        for (let i = 0; i < INTRO_CHUNKS.length; i++) {
+            await tick();
+            tts.next();
+        }
+        await tick();
+        void tts.cancel();
+        ac.abort();
+        await result.ttsDone;
+        expect(heardInOrder(line.heard, result.heard)()).toEqual({
+            text: `${INTRO} Let your attention land wherever it wants to.`,
+            cut: true,
+        });
     });
 });

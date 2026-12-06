@@ -4,6 +4,7 @@ import {
     BASE_SYSTEM_PROMPT,
     DIMENSIONS_PREAMBLE,
     DIRECTIVENESS_ADDITIONS,
+    FIRST_SESSION_INTRO,
     FOCUS_PROMPTS,
     HOLD_SIGNAL_FRAGMENT,
     PromptBuilder,
@@ -14,6 +15,7 @@ import {
     parseHoldSignal,
 } from '../src/facilitation/prompts.js';
 import { listModes } from '../src/facilitation/modes.js';
+import { FELT_SENSE_MODE } from '../src/facilitation/felt-sense.js';
 
 const DETERMINISTIC_RNG = () => 0; // always picks the first element
 
@@ -258,25 +260,43 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
     it('ends a 中文 session\'s opener prompt on the language, and leaves English alone', () => {
         const zh = new PromptBuilder({ config: { language: 'zh-CN', focuses: ['emotions'] } });
         expect(zh.buildOpenerPrompt()).toMatch(/Say it in Simplified Chinese\.$/);
-        expect(zh.buildOpenerPrompt('', { firstSit: true })).toMatch(/Say it in Simplified Chinese\.$/);
+        expect(zh.buildOpenerPrompt('', { intro: zh.firstSessionIntro() })).toMatch(/Say it in Simplified Chinese\.$/);
         const en = new PromptBuilder({ config: { focuses: ['emotions'] } });
         expect(en.buildOpenerPrompt()).not.toContain('Chinese');
         expect(zh.buildOpenerPrompt().replace(' Say it in Simplified Chinese.', '')).toBe(en.buildOpenerPrompt());
     });
 
-    it('explains the format on a first sit, in place of the straight invitation', () => {
-        const builder = new PromptBuilder({
-            config: { focuses: ['emotions'], directiveness: 4 },
+    // A first session hears FIRST_SESSION_INTRO before the opener: the
+    // ordinary opener prompt, led by the line it has just heard, verbatim.
+    describe('after the first-session introduction', () => {
+        const lead = (intro: string): string =>
+            `The meditator has just heard this introduction, spoken in your voice: "${intro}" ` +
+            "Your opening follows straight on from it, so don't repeat or rephrase it. ";
+
+        it('leads the exploration opener with the introduction, and changes nothing else', () => {
+            const builder = new PromptBuilder({ config: { focuses: ['emotions'], directiveness: 4 } });
+            const usual = builder.buildOpenerPrompt('settle');
+            const intro = builder.firstSessionIntro();
+            expect(intro).toBe(FIRST_SESSION_INTRO.en);
+            expect(builder.buildOpenerPrompt('settle', { intro })).toBe(lead(intro) + usual);
+            expect(usual).not.toContain('introduction');
         });
-        const usual = builder.buildOpenerPrompt();
-        const first = builder.buildOpenerPrompt('', { firstSit: true });
-        expect(first).toContain('first time here');
-        expect(first).toContain('say out loud whatever they notice');
-        expect(first).not.toContain('go straight to the invitation');
-        expect(usual).not.toContain('first time here');
-        // Everything after the lead still composes.
-        expect(first).toContain('focus areas: emotions');
-        expect(first).toContain('suggest where to begin');
+
+        it("leads felt sense's own opener prompt the same way", () => {
+            const feltSense = (): PromptBuilder => new PromptBuilder({ mode: FELT_SENSE_MODE, random: DETERMINISTIC_RNG });
+            const usual = feltSense().buildOpenerPrompt();
+            const first = feltSense().buildOpenerPrompt('', { intro: FIRST_SESSION_INTRO.en });
+            expect(usual.startsWith(FELT_SENSE_MODE.openerPrompt!)).toBe(true);
+            expect(first).toBe(lead(FIRST_SESSION_INTRO.en) + usual);
+        });
+
+        it('quotes the 中文 introduction in a 中文 session, still ending on the language', () => {
+            const zh = new PromptBuilder({ config: { language: 'zh-CN' } });
+            expect(zh.firstSessionIntro()).toBe(FIRST_SESSION_INTRO['zh-CN']);
+            const first = zh.buildOpenerPrompt('', { intro: zh.firstSessionIntro() });
+            expect(first.startsWith(lead(FIRST_SESSION_INTRO['zh-CN']))).toBe(true);
+            expect(first).toMatch(/Say it in Simplified Chinese\.$/);
+        });
     });
 });
 

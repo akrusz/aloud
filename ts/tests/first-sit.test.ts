@@ -1,6 +1,7 @@
 /**
  * A first session's setup (ui/src/first-sit.ts): the setup as it stands,
- * marked, on a copy, so the flag never reaches the setup that gets saved.
+ * marked, on a copy, so the flag never reaches the setup that gets saved; in
+ * a mode with a facilitator to talk to.
  */
 import { describe, it, expect } from 'vitest';
 
@@ -28,5 +29,11 @@ describe('firstSitFromCards', () => {
     it('leaves the setup it was built from unmarked', () => {
         firstSitFromCards(edited);
         expect(edited.firstSit).toBeUndefined();
+    });
+
+    it('marks felt sense too, and leaves a noting circle as it is', () => {
+        expect(firstSitFromCards({ ...edited, meditationType: 'felt_sense' }).firstSit).toBe(true);
+        const noting: SessionSetup = { ...edited, meditationType: 'noting' };
+        expect(firstSitFromCards(noting)).toBe(noting);
     });
 });

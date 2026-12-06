@@ -20,10 +20,13 @@ import type { Scenario } from '../soak/types.js';
 import {
     COMMAND_ANSWER_AGAIN,
     COMMAND_ANSWER_NOTE,
+    FELT_SENSE_MODE,
     LateTroubleNote,
+    PromptBuilder,
     STEPPING_OUT_LATE_NOTE,
     STEPPING_OUT_NOTE,
     SessionManager,
+    StagedModeController,
     type Exchange,
     appControlsChangeNote,
     buildCheckinReplyEvent,
@@ -31,6 +34,7 @@ import {
     isSyntheticEventTurn,
     parseTurnSignals,
     runCheckinReply,
+    spokenExchanges,
     troubleNoteAfterTheirWords,
     troubleNoteUnanswered,
     turnSignalNames,
@@ -284,6 +288,71 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a command's ans
         }
         const setting = last.find((m) => m.text.includes('Setting change'));
         expect(setting?.role).toBe(supportsMidConversationSystem(model) ? 'system' : 'user');
+    });
+});
+
+/**
+ * A first session (views/session.ts speakOpener): the introduction is spoken
+ * while the opener is asked for, the opener instruction quotes it, and the log
+ * keeps it at the head of the facilitator's first message, cut to what was
+ * heard like any reply. The soak harness runs no first sessions, so this drives
+ * the log as the view does, in felt sense for its phase note.
+ */
+describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a first session's introduction (%s)", (model) => {
+    const OPENER = 'When you feel ready, let your attention settle into the middle of your body.';
+
+    /** `heard`: what a barge-in left of the first message, if one came. */
+    async function runFirst(heard?: (intro: string) => string): Promise<{ bodies: WireBody[]; log: Exchange[]; intro: string }> {
+        const { provider, bodies } = recordingFacilitator(model, {
+            turns: [OPENER, 'Mm. Stay with that tightness.', 'Let it soften in its own time.'],
+            checkins: [],
+        });
+        const builder = new PromptBuilder({ mode: FELT_SENSE_MODE, random: () => 0 });
+        const stager = new StagedModeController(FELT_SENSE_MODE);
+        const system = builder.buildSystemPrompt(stager.promptSection());
+        const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        session.startSession(FELT_SENSE_MODE.id);
+        session.queueSystemNote(stager.phaseNote(), 'phase');
+        const intro = builder.firstSessionIntro();
+        session.addControlMessage('user', builder.buildOpenerPrompt('', { intro }), 'opener');
+        const { text } = await provider.complete(session.getContextMessages(), { system });
+        const full = `${intro} ${text}`;
+        session.addAssistantMessage(full);
+        if (heard) session.cutUnspokenReply(full, heard(intro));
+        for (const said of ['There is a tightness in my chest.', 'It is softening a little.']) {
+            session.addUserMessage(said);
+            const reply = await provider.complete(session.getContextMessages(), { system });
+            session.addAssistantMessage(reply.text);
+        }
+        return { bodies, log: session.state!.exchanges, intro };
+    }
+
+    it.each([
+        ['heard whole', undefined],
+        ['cut in the introduction', (intro: string) => intro.split('. ')[0]! + '.'],
+    ] as const)('every request extends the one before it (%s)', async (_, heard) => {
+        const { bodies } = await runFirst(heard);
+        expect(bodies.length).toBe(3);
+        for (let i = 1; i < bodies.length; i++) {
+            expect(startsWith(bodies[i]!.messages.map(plain), bodies[i - 1]!.messages.map(plain)), `request ${i}`).toBe(true);
+        }
+    });
+
+    it('asks for the opener with the introduction quoted, then the phase', async () => {
+        const { bodies, intro } = await runFirst();
+        const first = bodies[0]!.messages.map(plain);
+        expect(first[0]!.role).toBe('user');
+        expect(first[0]!.text).toContain(`"${intro}"`);
+        expect(first[0]!.text).toContain(FELT_SENSE_MODE.openerPrompt!);
+        expect(first[1]!.text).toContain('stage 1 of');
+    });
+
+    it('shows one facilitator message first, the introduction and then the opener, as heard', async () => {
+        const whole = await runFirst();
+        expect(spokenExchanges(whole.log)[0]).toMatchObject({ role: 'assistant', content: `${whole.intro} ${OPENER}` });
+        const cut = await runFirst((intro) => intro.split('. ')[0]! + '.');
+        expect(spokenExchanges(cut.log)[0]).toMatchObject({ role: 'assistant', content: "Here's how this works." });
+        expect(spokenExchanges(cut.log)[1]).toMatchObject({ role: 'user', content: 'There is a tightness in my chest.' });
     });
 });
 

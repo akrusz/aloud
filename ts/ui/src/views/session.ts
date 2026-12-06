@@ -104,7 +104,12 @@ import {
 } from '../../../src/llm/index.js';
 import type { SttEngine, TtsEngine, TtsOptions } from '../../../src/platform/index.js';
 import { isNonSpeechOnly } from '../../../src/platform/index.js';
-import { streamCompletionWithChunkedTts } from '../streaming-tts.js';
+import {
+    heardInOrder,
+    speakLine,
+    streamCompletionWithChunkedTts,
+    type StreamCompletionResult,
+} from '../streaming-tts.js';
 import {
     PLAYBACK_TAIL_MS,
     bargesInOnOwnStream as streamBargesIn,
@@ -3843,25 +3848,82 @@ export async function mountSessionView(
      * resume) from a one-shot instruction, falling back to a static line on any
      * error. The instruction goes into the log as an 'opener' control entry,
      * so turn 2's request extends this one and reads it from cache.
+     *
+     * A first session (first-sit.ts) hears the introduction first
+     * (FIRST_SESSION_INTRO), spoken while the opener is asked for and part of
+     * the same turn. The instruction quotes it, and the log keeps it at the
+     * head of the facilitator's first message, cut to what was heard like any
+     * reply: one message, as the meditator heard one voice.
      */
     async function speakOpener(
         resuming: boolean,
         turn: { superseded: () => boolean; signal: AbortSignal; ttsSignal: AbortSignal }
     ): Promise<void> {
         if (turn.superseded()) return;
+        const intro = !resuming && setup.firstSit ? builder.firstSessionIntro() : '';
         const instruction = resuming
             ? 'The meditator is returning to continue from a previous session. ' +
               "Offer a brief, warm welcome back and gently acknowledge they're " +
               'picking up where they left off.'
-            : builder.buildOpenerPrompt(setup.intention.trim(), {
-                  firstSit: setup.firstSit === true,
-              });
+            : builder.buildOpenerPrompt(setup.intention.trim(), { intro });
         session.addControlMessage('user', instruction, 'opener');
         const reveal = createAssistantReveal();
+        const onSpeakStart = (sentence: string): void => {
+            if (turn.superseded()) return;
+            clearSlowResponseStatus();
+            setStatus(t('Speaking…'));
+            reveal.reveal(sentence);
+        };
+        // The introduction and the opener speak as two utterances: one report
+        // between them, or out of credits apologizes twice.
+        let ttsFailed = false;
+        const onTtsError = (err: unknown): void => {
+            if (ttsFailed) return;
+            ttsFailed = true;
+            handleTtsError(err);
+        };
+        let introTurn: StreamCompletionResult | null = null;
+        // Someone takes the floor before the opener is in the log: what was
+        // heard of the introduction goes in ahead of their words.
+        let introSaidBeforeFloor = '';
+        const introCut = (): void => {
+            if (cutReply === introCut) cutReply = null;
+            introSaidBeforeFloor = introTurn?.heard().text ?? '';
+            if (!introSaidBeforeFloor.trim()) return;
+            session.addAssistantMessage(introSaidBeforeFloor);
+            tapTurn('assistant', 'opener', introSaidBeforeFloor);
+            reveal.finalize(introSaidBeforeFloor);
+        };
+        const dropIntroCut = (): void => {
+            if (cutReply === introCut) cutReply = null;
+        };
+        const endSuperseded = (): void => {
+            if (!introSaidBeforeFloor.trim()) reveal.discard();
+        };
+        let asking = true;
+        let openerWords = false;
         try {
             setStatus(resuming ? t('Resuming…') : t('Thinking…'));
             showTyping();
             armSlowResponseStatus();
+            if (intro) {
+                introTurn = await speakLine(tts, intro, {
+                    ttsOptions: { rate: setup.ttsRate },
+                    wholeReply: replyWhole(),
+                    onTtsError,
+                    signal: turn.signal,
+                    ttsSignal: turn.ttsSignal,
+                    onSpeakStart,
+                });
+                cutReply = introCut;
+                // Over before the opener has a word: back to the dots.
+                void introTurn.ttsDone.then(() => {
+                    if (!asking || openerWords || turn.superseded() || turn.ttsSignal.aborted) return;
+                    setStatus(t('Thinking…'));
+                    showTyping();
+                    armSlowResponseStatus();
+                });
+            }
             // First LLM call, so this is where Ollama pays the cold-load cost;
             // surface that wait at session start.
             if (!resuming && provider instanceof OllamaProvider) {
@@ -3869,6 +3931,7 @@ export async function mountSessionView(
             }
             const messages = session.getContextMessages();
             const system = systemPrompt();
+            const gated = introTurn;
             const { text: rawText, ttsDone, usage, finishReason, heard } = await facilitationRequest(
                 messages,
                 system,
@@ -3877,20 +3940,27 @@ export async function mountSessionView(
                         system,
                         ttsOptions: { rate: setup.ttsRate },
                         wholeReply: replyWhole(),
-                        onTtsError: handleTtsError,
+                        onTtsError,
                         signal: turn.signal,
                         ttsSignal: turn.ttsSignal,
-                        onSpeakStart: (sentence) => {
-                            if (turn.superseded()) return;
-                            clearSlowResponseStatus();
-                            setStatus(t('Speaking…'));
-                            reveal.reveal(sentence);
-                        },
+                        onSpeakStart,
+                        ...(gated
+                            ? {
+                                  // Generated and synthesized during the
+                                  // introduction, heard after it.
+                                  speakGate: () => gated.ttsDone.then(() => true),
+                                  onTextDelta: () => {
+                                      openerWords = true;
+                                  },
+                              }
+                            : {}),
                     }),
                 (r) => !turn.signal.aborted && r.finishReason !== BILLING_PAUSED_FINISH
-            );
+            ).finally(() => {
+                asking = false;
+            });
             if (turn.superseded()) {
-                reveal.discard();
+                endSuperseded();
                 return;
             }
             // One throwaway check while the greeting plays and the model is
@@ -3910,12 +3980,15 @@ export async function mountSessionView(
                     `empty opener completion (finish=${finishReason ?? 'null'} raw=${rawText.length} chars)`
                 );
             }
-            if (!resuming) tapTurn('assistant', 'opener', cleanText, { raw: rawText });
-            session.addAssistantMessage(cleanText, undefined, usage, turnSignalNames(parsed));
+            const full = intro ? `${intro} ${cleanText}` : cleanText;
+            if (!resuming) tapTurn('assistant', 'opener', full, { raw: rawText });
+            dropIntroCut();
+            session.addAssistantMessage(full, undefined, usage, turnSignalNames(parsed));
             reveal.anchor();
-            const settleReply = watchReply(cleanText, heard);
+            const settleReply = watchReply(full, introTurn ? heardInOrder(introTurn.heard, heard) : heard);
             try {
                 await ttsDone;
+                await introTurn?.ttsDone;
             } catch {
                 /* non-fatal */
             }
@@ -3929,26 +4002,55 @@ export async function mountSessionView(
         } catch (err) {
             // Aborted by the turn that took over: no fallback greeting.
             if (turn.superseded()) {
-                reveal.discard();
+                endSuperseded();
                 return;
             }
             console.warn('LLM opener failed, using static fallback', err);
             clearSlowResponseStatus();
-            reveal.discard();
-            hideTyping();
             const fallback = resuming
                 ? localizePool(RESUME_FALLBACKS, sessionLanguageOf(sessionLanguage))[0]!
                 : builder.getSessionOpener();
-            session.addAssistantMessage(fallback);
-            appendMessage('assistant', fallback);
-            if (!resuming) {
+            if (introTurn) {
+                // The introduction plays out first, and the log keeps it with
+                // the fallback. Hushed, the turn says nothing more.
+                await introTurn.ttsDone;
+                if (turn.superseded()) {
+                    endSuperseded();
+                    return;
+                }
+                dropIntroCut();
+                const hushed = turn.ttsSignal.aborted;
+                const line = hushed ? introTurn.heard().text : `${intro} ${fallback}`;
                 tapEvent('note', 'opener-fallback');
-                tapTurn('assistant', 'opener', fallback);
-            }
-            try {
-                await tts.speak(fallback, { rate: setup.ttsRate });
-            } catch {
-                /* non-fatal */
+                if (line.trim()) {
+                    session.addAssistantMessage(line);
+                    tapTurn('assistant', 'opener', line);
+                    reveal.finalize(line);
+                } else {
+                    reveal.discard();
+                    hideTyping();
+                }
+                if (!hushed) {
+                    try {
+                        await tts.speak(fallback, { rate: setup.ttsRate });
+                    } catch {
+                        /* non-fatal */
+                    }
+                }
+            } else {
+                reveal.discard();
+                hideTyping();
+                session.addAssistantMessage(fallback);
+                appendMessage('assistant', fallback);
+                if (!resuming) {
+                    tapEvent('note', 'opener-fallback');
+                    tapTurn('assistant', 'opener', fallback);
+                }
+                try {
+                    await tts.speak(fallback, { rate: setup.ttsRate });
+                } catch {
+                    /* non-fatal */
+                }
             }
         }
         pacing.onResponseEnd();

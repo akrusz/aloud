@@ -47,7 +47,7 @@ export interface PromptConfig {
      *  (WAIT_SIGNAL_FRAGMENT). Off by default. */
     waitSignal: boolean;
     /** Default smart check-in wait in seconds, overriding the one the guidance
-     *  level implies (defaultWaitSeconds). Null everywhere but a first sit,
+     *  level implies (defaultWaitSeconds). Null everywhere but a first session,
      *  where a quiet meditator is more likely unsure than settled. */
     checkinWaitSec: number | null;
     /** Silence mode: teach the model the [HOLD] signal (HOLD_SIGNAL_FRAGMENT).
@@ -755,18 +755,28 @@ const OPENER_CLOSING =
  *  (meditation-pal-c3vd). */
 const ZH_OPENER_REMINDER = 'Say it in Simplified Chinese.';
 
-/** Opens a first sit (buildOpenerPrompt's `firstSit`) in place of the usual
- *  straight-to-the-invitation lead: nobody has told this meditator what to do
- *  with a facilitator that listens. It has to license talking about the
- *  session, which VOICE_STYLE_FRAGMENT otherwise rules out. */
-const FIRST_SIT_OPENER_LEAD =
-    "This is the meditator's first time here, and nobody has told them how it works. " +
-    'Open by telling them, in two or three short sentences: they say out loud whatever they notice in the moment, ' +
-    "like body sensations or emotions. You'll listen and respond with questions to help them explore; " +
-    'pauses are fine, and there is nothing to try to make happen. ' +
-    'Then, in one more sentence, invite them to begin. ' +
-    'This opening may run longer than your usual replies, and it is the one time the session itself is the topic. ' +
-    'No greeting or welcome line, and nothing about how good it is that they came.';
+/**
+ * Spoken ahead of the opener of a first session (ui/src/first-sit.ts), in the
+ * session's voice, while the opener is asked for. The English is Alex's
+ * wording; the 中文 is Claude's draft. The opener prompt quotes it
+ * (buildOpenerPrompt's `intro`) and the log keeps it at the head of the
+ * facilitator's first message, so a reword here is the whole edit.
+ */
+export const FIRST_SESSION_INTRO: Readonly<Record<SessionLanguage, string>> = {
+    en:
+        "Here's how this works. You say out loud whatever you're noticing, and I'll listen and respond. " +
+        "Close your eyes if that feels okay. Pauses are fine, and you don't have to make anything happen.",
+    'zh-CN': '先说一下怎么进行。你注意到什么，就把它说出来，我会听着，也会回应你。如果觉得可以，就闭上眼睛。中间停顿没关系，你也不用刻意让什么发生。',
+};
+
+/** Leads the opener prompt once the meditator has heard `intro`
+ *  (FIRST_SESSION_INTRO): the opener is spoken straight after it. */
+function introHeardNote(intro: string): string {
+    return (
+        `The meditator has just heard this introduction, spoken in your voice: "${intro}" ` +
+        "Your opening follows straight on from it, so don't repeat or rephrase it."
+    );
+}
 
 export interface PromptBuilderOptions {
     config?: Partial<PromptConfig>;
@@ -913,12 +923,13 @@ export class PromptBuilder {
      * Build a user-message prompt asking the LLM for a session opening.
      *
      * @param intention The meditator's stated intention, if any.
-     * @param options.firstSit Explain the format before the invitation.
-     *   Classic exploration only, which a first sit always is.
+     * @param options.intro What the app has just spoken ahead of the opener
+     *   (firstSessionIntro), if anything.
      */
-    buildOpenerPrompt(intention = '', options: { firstSit?: boolean } = {}): string {
+    buildOpenerPrompt(intention = '', options: { intro?: string } = {}): string {
+        const lead = options.intro ? [introHeardNote(options.intro)] : [];
         if (this.mode?.openerPrompt) {
-            const parts: string[] = [this.mode.openerPrompt];
+            const parts: string[] = [...lead, this.mode.openerPrompt];
             // Rotate the entry invitation so openers don't all start the same
             // way; the base prompt stays fixed, only the invitation varies.
             if (this.mode.openerAngles?.length) {
@@ -932,12 +943,11 @@ export class PromptBuilder {
             return parts.join(' ');
         }
         const parts: string[] = [
-            options.firstSit
-                ? FIRST_SIT_OPENER_LEAD
-                : 'Generate a brief, natural opening for this meditation session. ' +
-                  'Just a sentence or two that brings them into the session and invites them to begin. ' +
-                  'No greeting or welcome line, and nothing about how good it is that they came; ' +
-                  'go straight to the invitation.',
+            ...lead,
+            'Generate a brief, natural opening for this meditation session. ' +
+                'Just a sentence or two that brings them into the session and invites them to begin. ' +
+                'No greeting or welcome line, and nothing about how good it is that they came; ' +
+                'go straight to the invitation.',
         ];
 
         const details: string[] = [];
@@ -971,6 +981,11 @@ export class PromptBuilder {
         parts.push(OPENER_CLOSING);
         if (this.config.language === 'zh-CN') parts.push(ZH_OPENER_REMINDER);
         return parts.join(' ');
+    }
+
+    /** The first-session introduction in the session's language. */
+    firstSessionIntro(): string {
+        return FIRST_SESSION_INTRO[this.config.language];
     }
 
     /** Pick the line spoken while dropping straight back into a silence. */

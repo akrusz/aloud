@@ -853,6 +853,12 @@
       "reach": "dev",
       "file": "ts/server/scripts/audition/sources.ts",
       "status": "baseline"
+    },
+    "prompts/FIRST_SESSION_INTRO/en": {
+      "hash": "330e37cf2c05c15f",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "edited"
     }
   }
 }

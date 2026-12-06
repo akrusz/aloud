@@ -2106,11 +2106,10 @@ export async function mountSetupView(
         beginFromSetup(firstFromCards() ? firstSitFromCards(setup) : setup, queued);
     }
 
-    /** A first session begun on the preset cards (first-sit.ts). Exploration
-     *  only: a mode with its own opener takes no explainer (core
-     *  buildOpenerPrompt). */
+    /** A first session begun on the preset cards (first-sit.ts, which says
+     *  which modes take one). */
     function firstFromCards(): boolean {
-        return firstRun && cards?.face() === 'cards' && setup.meditationType === 'exploration';
+        return firstRun && cards?.face() === 'cards';
     }
 
     /** "Begin a twenty minute felt sense session": make the two choices the

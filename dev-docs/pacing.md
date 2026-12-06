@@ -151,17 +151,28 @@ for that visit. "Yours" is the last session begun on a setup no card makes
 tour starts only from "Take the full tour" or the form's offer of it, which
 someone who has started a session never sees.
 
-A first session is the first one begun from the cards in exploration
-(`firstSitFromCards` in `ui/src/first-sit.ts`). It runs on the setup as shown,
+A first session is the first one begun from the cards, in exploration or
+felt sense (`firstSitFromCards` in `ui/src/first-sit.ts`; a noting circle has
+no facilitator to talk to and never is one). It runs on the setup as shown,
 guidance and timer included, and bends two of the rules above for that session
 only:
 
-- The opener explains the format before the invitation
-  (`buildOpenerPrompt`'s `firstSit`). Felt sense has its own opener, so a first
-  session there is an ordinary one.
+- It opens with a fixed introduction to how the session works
+  (`FIRST_SESSION_INTRO` in `src/facilitation/prompts.ts`, both languages in
+  one place), spoken in the session's own voice through its usual TTS, then
+  the mode's ordinary opener. The opener is asked for while the introduction
+  plays and heard after it (`speakOpener` in `ui/src/views/session.ts`, via
+  `speakLine` and `speakGate` in `ui/src/streaming-tts.ts`). Its instruction
+  quotes the introduction (`buildOpenerPrompt`'s `intro`), and the log keeps
+  the introduction at the head of the facilitator's first message, cut to what
+  was heard like any reply, so the transcript shows what was said, in order,
+  and every later request still extends the first. The two are one turn: a
+  barge-in, "Read responses aloud" off, a failing voice and the clocks treat
+  them as they treat the opener alone.
 - The default smart wait is `FIRST_SIT_CHECKIN_WAIT_SEC`, not the guidance
-  level's (`PromptConfig.checkinWaitSec`; `PromptBuilder.checkinWaitSeconds`
-  feeds both the bias fragment and the pacing seed).
+  level's or the check-in pace's (`PromptConfig.checkinWaitSec`;
+  `PromptBuilder.checkinWaitSeconds` feeds both the bias fragment and the
+  pacing seed).
 
 The cards' rocker, labelled "Timer", means one thing, whether tapped or said: on is a timer of that length with the
 clock showing and no end on it, off is no timer and no clock readout

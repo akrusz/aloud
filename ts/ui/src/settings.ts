@@ -185,11 +185,12 @@ export interface SessionSetup {
     /** Which cue sound to play; null = the built-in synth chime. */
     notingUserTurnCueSound: NotingSound | null;
     /**
-     * A first session, begun from the preset cards in exploration (first-sit.ts
-     * firstSitFromCards): the opener explains the format and silences are
-     * checked on sooner. Set only on the copy handed to the session, never on
-     * the saved setup: loadSetup spreads whatever is stored, so a persisted
-     * true would turn every later session into a first one.
+     * A first session, begun from the preset cards (first-sit.ts
+     * firstSitFromCards): an introduction to the format comes before the
+     * opener and silences are checked on sooner. Set only on the copy handed
+     * to the session, never on the saved setup: loadSetup spreads whatever is
+     * stored, so a persisted true would turn every later session into a first
+     * one.
      */
     firstSit?: boolean;
 }

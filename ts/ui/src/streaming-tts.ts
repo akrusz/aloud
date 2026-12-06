@@ -589,6 +589,42 @@ export async function streamCompletionWithChunkedTts(
 }
 
 /**
+ * Speak a fixed line, the app's own words in the facilitator's voice, the way
+ * a reply is spoken: by sentence, revealed as heard (onSpeakStart), hushed by
+ * the same signals, whole on a voice that takes a whole reply. A reply that
+ * follows it gates its speech on this one's ttsDone (speakGate); heardInOrder
+ * gives what was heard of the two.
+ */
+export function speakLine(
+    tts: TtsEngine,
+    text: string,
+    options: Omit<StreamCompletionOptions, 'speakGate' | 'onTextDelta'> = {}
+): Promise<StreamCompletionResult> {
+    const line: LLMProvider = {
+        model: 'fixed-line',
+        complete: async () => ({ text, finishReason: 'stop', tokensUsed: null }),
+        async *completeStream() {
+            yield { text, done: true, finishReason: 'stop' };
+        },
+    };
+    return streamCompletionWithChunkedTts(line, tts, [], options);
+}
+
+/** What was heard of `first` and then `second`, spoken one after the other:
+ *  `second` counts only once `first` was not cut short. */
+export function heardInOrder(
+    first: StreamCompletionResult['heard'],
+    second: StreamCompletionResult['heard']
+): StreamCompletionResult['heard'] {
+    return () => {
+        const a = first();
+        if (a.cut) return a;
+        const b = second();
+        return { text: [a.text, b.text].filter((s) => s.trim()).join(' '), cut: b.cut };
+    };
+}
+
+/**
  * A whole reply (StreamCompletionOptions.wholeReply) waits this long after its
  * first chunk is complete for the stream to end; past it, what has arrived is
  * spoken and the rest follows as one more utterance. Most replies end well
