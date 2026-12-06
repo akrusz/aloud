@@ -41,6 +41,7 @@ const API_KEY_PREFIX = 'apikey:';
 export const CARRIED: ReadonlySet<string> = new Set([
     SETTINGS_KEY,
     'preview:setup',
+    'aloud-setup-yours',
     'model-picks-off-shortlist',
     'aloud-client-id',
     'aloud-index-guide-done',

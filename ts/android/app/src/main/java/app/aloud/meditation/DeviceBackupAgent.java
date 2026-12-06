@@ -60,6 +60,7 @@ public class DeviceBackupAgent extends BackupAgent {
     static final Set<String> CARRIED = new HashSet<>(Arrays.asList(
             SETTINGS_KEY,
             "preview:setup",
+            "aloud-setup-yours",
             "model-picks-off-shortlist",
             "aloud-client-id",
             "aloud-index-guide-done",
