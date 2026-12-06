@@ -416,22 +416,28 @@ scripts/dev/dev-bundle.sh  # debug .app build + `open` (reads ~/.tauri key, prom
 Everything else iterates in `tauri:dev`; GitHub RCs are only the final "does
 the signed, shipped artifact work" gate.
 
-Landing-page screenshots are generated, not hand-taken. Four files: the setup
-screen (`aloud-screen-{light,dark}.webp`) and an exploration session
-(`aloud-session-{light,dark}.webp`), shown as a carousel by `docs/js/shots.js`.
+Landing-page screenshots are generated, not hand-taken. Four slides, shown as a
+carousel by `docs/js/shots.js` in this order: Easy Setup as a first run sees it
+(`aloud-easy-{light,dark}.webp`), an exploration session
+(`aloud-session-{light,dark}.webp`), the full setup form
+(`aloud-screen-{light,dark}.webp`), and a session gazing at the orb with the
+embers at their top level (`aloud-kasina-dark.webp`, one file: gazing turns
+the app dark).
 
 ```bash
 scripts/dev/web-dev.sh       # must be up: the shot needs /app/v1
-scripts/site-screenshots.sh  # all four; --width 1000 by default
+scripts/site-screenshots.sh  # all of them; --width 1000 by default
 scripts/site-screenshots.sh --only session
+scripts/site-screenshots.sh --only embers  # the ember slide without gazing, not in the carousel
 ```
 
 It drives headless Chrome over CDP (no npm deps), tells the web UI to dress as
 the desktop shell, and draws the macOS window chrome with ImageMagick. The
-session shot's transcript (`SAMPLE_TURNS`) is an excerpt from a real session of
+session shots' transcript (`SAMPLE_TURNS`) is an excerpt from a real session of
 the developer's, used with his approval and cut only, written into the DOM -
 a live exchange needs a mic, an LLM and a person; everything around it is the
-live view. Change `--width` and update the `width`/`height` attributes on the
+live view. The embers move, so that shot takes several frames and keeps the one
+with the most ember showing (`--keep` leaves them all). Change `--width` and update the `width`/`height` attributes on the
 `<img>` in `docs/index.html` to match what it prints.
 
 Store screenshots come from the same machinery (`scripts/lib/app-shots.mjs`),

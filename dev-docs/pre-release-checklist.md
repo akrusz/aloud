@@ -52,10 +52,10 @@ check each of these still reflects reality:
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,
   means an edit).
 - **`docs/js/shots.js`** - the landing carousel's captions and image `alt` text.
-  It describes the app screen by screen ("the session setup screen", "an
-  exploration session"), so a renamed or restructured screen means updating this too.
-- **`docs/assets/aloud-screen-{light,dark}.webp`** + `aloud-session-{light,dark}.webp` -
-  the four landing screenshots. **Generated**, not hand-made: re-run
+  It describes the app screen by screen ("easy setup", "an exploration
+  session"), so a renamed or restructured screen means updating this too.
+- **`docs/assets/aloud-{easy,session,screen}-{light,dark}.webp`** + `aloud-kasina-dark.webp` -
+  the landing carousel's screenshots. **Generated**, not hand-made: re-run
   `scripts/site-screenshots.sh` (with `scripts/dev/web-dev.sh` up)
   whenever the setup or session UI changes, or the site shows a version of the
   app that no longer exists.
