@@ -176,6 +176,7 @@ import {
 } from '../setup-cards.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { oweSessionFlight, settleOwedFlight, shownNavOrb, type OrbSpot } from '../orb-flight.js';
+import { speakShown } from '../orb-voice.js';
 
 const FOCUSES: ReadonlyArray<{ value: Focus; name: string; description: string }> = [
     {
@@ -2738,7 +2739,7 @@ export async function mountSetupView(
     async function previewPhrase(text: string, voiceId: string | null): Promise<void> {
         try {
             const { engine } = await createTtsForVoice(voiceId, {});
-            await engine.speak(text, { rate: setup.ttsRate });
+            await speakShown(engine, text, { rate: setup.ttsRate });
         } catch {
             /* preview optional */
         }

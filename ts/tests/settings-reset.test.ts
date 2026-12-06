@@ -118,6 +118,7 @@ const KV: Record<string, string> = {
     'aloud-tour-dismissed': '1',
     'aloud-narrator-notice-seen': '1',
     'aloud-setup-voice-hints': '3',
+    'aloud-easy-setup-seen': '1',
     'aloud-setup-face': 'form',
     'aloud-setup-yours': '{"mode":"noting","focuses":[],"qualities":[],"guidance":3}',
     'server:token': 'tok',
@@ -230,6 +231,7 @@ const SETUP_CLEARED = [
 
 const TIPS_CLEARED = [
     'kv:aloud-client-id',
+    'kv:aloud-easy-setup-seen',
     'kv:aloud-index-guide-done',
     'kv:aloud-narrator-notice-seen',
     'kv:aloud-setup-face',

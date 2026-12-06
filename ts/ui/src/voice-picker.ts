@@ -29,6 +29,7 @@ import { alertDialog } from './dialog.js';
 import { markEggFound } from './eggs.js';
 import { manageModalFocus } from './modal-focus.js';
 import { readNdjson } from './ndjson.js';
+import { speakShown } from './orb-voice.js';
 import { purchaseChannel } from './purchase-channel.js';
 
 /** Raw voice metadata returned from `/app/v1/voices`. */
@@ -860,7 +861,7 @@ export async function previewVoice(
         const zarvox = voiceName === 'Zarvox';
         if (zarvox) markEggFound('zarvox');
         const text = zarvox ? 'Come. On. Fahoogwuhgods.' : t(PREVIEW_PHRASE);
-        await ttsEngine.speak(text, rate !== undefined ? { rate } : undefined);
+        await speakShown(ttsEngine, text, rate !== undefined ? { rate } : {});
     } finally {
         // Only its own: a preview that replaced this one is active by now.
         if (ttsEngine && activePreviewEngine === ttsEngine) {

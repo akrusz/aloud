@@ -22,6 +22,7 @@ import {
 } from '../../src/facilitation/index.js';
 import { createTtsForVoice } from './adapters/tts-picker.js';
 import { diag } from './diag.js';
+import { orbSpeaks, speakShown } from './orb-voice.js';
 import { assetPath } from './route-base.js';
 import { previewVoice, stopPreview } from './voice-picker.js';
 import manifestJson from './voice-clips.json';
@@ -189,13 +190,18 @@ export function createSetupSpeaker(opts: SetupSpeakerOptions): SetupSpeaker {
             // [vad] lines: a clip whose first words go missing on a phone.
             const asked = performance.now();
             const name = url.slice(url.lastIndexOf('/') + 1);
-            const started = (): void => diag(`[setup-clip] ${name} playing +${Math.round(performance.now() - asked)}ms`);
-            audio.addEventListener('playing', started, { once: true });
             let finished = false;
+            let heard: (() => void) | null = null;
+            const started = (): void => {
+                diag(`[setup-clip] ${name} playing +${Math.round(performance.now() - asked)}ms`);
+                if (!finished) heard = orbSpeaks();
+            };
+            audio.addEventListener('playing', started, { once: true });
             const done = (event?: Event): void => {
                 if (playing === audio) playing = null;
                 if (!finished) diag(`[setup-clip] ${name} ${event?.type ?? 'refused'} at ${audio.currentTime.toFixed(2)}s`);
                 finished = true;
+                heard?.();
                 resolve();
             };
             audio.addEventListener('ended', done, { once: true });
@@ -230,7 +236,7 @@ export function createSetupSpeaker(opts: SetupSpeakerOptions): SetupSpeaker {
                     const { engine } = await createTtsForVoice(voiceId, {});
                     if (cancelled) return;
                     cancel = () => void engine.cancel().catch(() => undefined);
-                    await engine.speak(text, { rate: opts.rate() });
+                    await speakShown(engine, text, { rate: opts.rate() });
                 })(),
                 stopped,
                 // The lookup of the voice counts too: it can be a fetch.

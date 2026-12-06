@@ -4,7 +4,7 @@
  * clip rendered from words the line no longer has is not played.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../ui/src/voice-clips.json', () => ({
     default: {
@@ -394,3 +394,72 @@ describe('previewVoice', () => {
     });
 });
 
+
+describe('the orb while a clip plays', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    /** A clip that plays when the test says, and ends or is paused. */
+    class Clip {
+        static last: Clip | null = null;
+        currentTime = 0;
+        duration = 2;
+        playbackRate = 1;
+        preservesPitch = false;
+        preload = '';
+        private listeners = new Map<string, Array<(e: Event) => void>>();
+        constructor() {
+            Clip.last = this;
+        }
+        addEventListener(type: string, fn: (e: Event) => void): void {
+            this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+        }
+        fire(type: string): void {
+            const fns = this.listeners.get(type) ?? [];
+            this.listeners.delete(type);
+            for (const fn of fns) fn({ type } as Event);
+        }
+        play = () => Promise.resolve();
+        pause(): void {
+            this.fire('pause');
+        }
+    }
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    let voice: typeof import('../ui/src/orb-voice.js');
+    let speech: typeof import('../ui/src/setup-speech.js');
+    const gap = () => new Promise((r) => setTimeout(r, voice.SPEAKING_GAP_MS + 10));
+    const appSpeaking = () => voice.appSpeaking();
+    const createSetupSpeaker: typeof speech.createSetupSpeaker = (opts) => speech.createSetupSpeaker(opts);
+    // Fresh modules: an engine earlier in this file whose speak() never
+    // settled would still hold the orb.
+    beforeAll(async () => {
+        vi.resetModules();
+        voice = await import('../ui/src/orb-voice.js');
+        speech = await import('../ui/src/setup-speech.js');
+    });
+
+    it('shows it from when the clip is heard until it ends', async () => {
+        vi.stubGlobal('Audio', Clip);
+        const s = createSetupSpeaker({ voiceId: () => 'aloud:Ethan', houseVoice: () => null, language: () => 'en', rate: () => 160 });
+        const said = s.sayLine('voice-intro-first');
+        await tick();
+        expect(appSpeaking()).toBe(false);
+        Clip.last!.fire('playing');
+        expect(appSpeaking()).toBe(true);
+        Clip.last!.fire('ended');
+        await said;
+        await gap();
+        expect(appSpeaking()).toBe(false);
+    });
+
+    it('lets go when the line is cut off', async () => {
+        vi.stubGlobal('Audio', Clip);
+        const s = createSetupSpeaker({ voiceId: () => 'aloud:Ethan', houseVoice: () => null, language: () => 'en', rate: () => 160 });
+        const said = s.sayLine('voice-intro-first');
+        await tick();
+        Clip.last!.fire('playing');
+        s.stop();
+        await said;
+        await gap();
+        expect(appSpeaking()).toBe(false);
+    });
+});

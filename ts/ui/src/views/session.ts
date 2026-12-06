@@ -226,6 +226,7 @@ import { isCapacitor, isIosWeb, isSingleOwnerMicPlatform } from '../is-desktop.j
 import { acquireWakeLock, releaseWakeLock } from '../wakelock.js';
 import { playClosing, playOpening, resolveSignatureSound } from '../signature-sound.js';
 import { navOrbPainted } from '../orb-pulse.js';
+import { speakShown } from '../orb-voice.js';
 import { diag } from '../diag.js';
 import {
     armSoakTap,
@@ -1152,7 +1153,7 @@ export async function mountSessionView(
             if (!engine.reportsStart) listener?.noteVoiceAudible();
             let live = true;
             try {
-                return await engine.speak(text, {
+                return await speakShown(engine, text, {
                     ...options,
                     onStart: () => {
                         if (live) listener?.noteVoiceAudible();

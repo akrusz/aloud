@@ -17,6 +17,7 @@ const {
     OWN_TILE,
     YOURS_TILE,
     appliesLine,
+    easySetupPulseDue,
     isUntouchedSetup,
     LENGTH_STOPS,
     lengthLabel,
@@ -58,6 +59,29 @@ describe('openingFace', () => {
         expect(openingFace(null, true)).toBe('cards');
         expect(openingFace(null, false)).toBe('form');
         expect(openingFace('something else', false)).toBe('form');
+    });
+});
+
+describe("Easy Setup's pulse", () => {
+    const newcomer = { seen: null, storedFace: null, face: 'form', locked: false, touring: false } as const;
+
+    it('is for someone on the form whom this device has never shown the cards', () => {
+        expect(easySetupPulseDue(newcomer)).toBe(true);
+    });
+
+    it('comes once: not after it has played, or once the cards have shown', () => {
+        expect(easySetupPulseDue({ ...newcomer, seen: '1' })).toBe(false);
+    });
+
+    it('is not for anyone who has switched faces by hand, which only the cards lead to', () => {
+        expect(easySetupPulseDue({ ...newcomer, storedFace: 'form' })).toBe(false);
+        expect(easySetupPulseDue({ ...newcomer, storedFace: 'cards' })).toBe(false);
+    });
+
+    it('waits while the cards show, a continuation holds the form, or the tour runs', () => {
+        expect(easySetupPulseDue({ ...newcomer, face: 'cards' })).toBe(false);
+        expect(easySetupPulseDue({ ...newcomer, locked: true })).toBe(false);
+        expect(easySetupPulseDue({ ...newcomer, touring: true })).toBe(false);
     });
 });
 

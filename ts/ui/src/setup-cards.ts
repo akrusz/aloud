@@ -58,6 +58,60 @@ export async function loadSetupFace(firstRun: boolean): Promise<SetupFace> {
     return openingFace(await sharedKv.get(SETUP_FACE_KEY), firstRun);
 }
 
+/** Set once the cards have shown on this device, or Easy Setup's button has
+ *  pulsed to point at them: it pulses for nobody who knows them. */
+export const EASY_SETUP_SEEN_KEY = 'aloud-easy-setup-seen';
+
+export interface EasySetupPulseState {
+    /** EASY_SETUP_SEEN_KEY as stored. */
+    seen: string | null;
+    /** SETUP_FACE_KEY as stored. Only a switch of faces by hand stores one,
+     *  so whoever has one has been on the cards, before the flag existed
+     *  too. */
+    storedFace: string | null;
+    face: SetupFace;
+    /** A continuation holds the form, its button hidden. */
+    locked: boolean;
+    /** The setup tour is running. */
+    touring: boolean;
+}
+
+/** Whether Easy Setup's button pulses now: the form showing, with the
+ *  button, to someone this device has never shown the cards, and no tour. */
+export function easySetupPulseDue(s: EasySetupPulseState): boolean {
+    return s.seen === null && s.storedFace === null && s.face === 'form' && !s.locked && !s.touring;
+}
+
+let easySetupSeen = false;
+
+function markEasySetupSeen(): void {
+    if (easySetupSeen) return;
+    easySetupSeen = true;
+    void sharedKv.set(EASY_SETUP_SEEN_KEY, '1');
+}
+
+/** Easy Setup's button may pulse again (settings-reset.ts). */
+export async function forgetEasySetupSeen(): Promise<void> {
+    easySetupSeen = false;
+    await sharedKv.delete(EASY_SETUP_SEEN_KEY);
+}
+
+/** After the form shows, so the button moves once the page has settled. */
+const EASY_SETUP_PULSE_DELAY_MS = 700;
+/** Three throbs (app-base.css, easySetupPulse). */
+const EASY_SETUP_PULSE_MS = 3 * 1200;
+
+/** Whether `el` is on screen with nothing over it (a dialog, the tour). */
+function inSight(el: HTMLElement): boolean {
+    const box = el.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return false;
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return false;
+    const hit = document.elementFromPoint(x, y);
+    return hit !== null && el.contains(hit);
+}
+
 /** The tile that reads as picked when the setup is neither a preset nor
  *  "Yours". */
 export const OWN_TILE = 'own';
@@ -527,6 +581,36 @@ export function mountSetupCards(
         void spendTourOffer();
     }
 
+    // Easy Setup's pulse (easySetupPulseDue): asked as the form shows, and
+    // again as a continuation lets go of it, until it has played or is known
+    // not to be wanted. Under reduced motion it counts as played.
+    let pulseSettled = false;
+    let pulseAsking = false;
+    async function offerPulse(): Promise<void> {
+        if (pulseSettled || pulseAsking || easySetupSeen) return;
+        pulseAsking = true;
+        try {
+            const [seen, storedFace] = await Promise.all([sharedKv.get(EASY_SETUP_SEEN_KEY), sharedKv.get(SETUP_FACE_KEY)]);
+            const due = (): boolean =>
+                !easySetupSeen &&
+                easySetupPulseDue({ seen, storedFace, face, locked, touring: document.body.classList.contains('guide-running') });
+            if (seen !== null || storedFace !== null) {
+                pulseSettled = true;
+                return;
+            }
+            if (!due()) return;
+            await new Promise((resolve) => setTimeout(resolve, EASY_SETUP_PULSE_DELAY_MS));
+            if (!back.isConnected || !due() || !inSight(back)) return;
+            pulseSettled = true;
+            markEasySetupSeen();
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            back.classList.add('easy-setup-pulse');
+            setTimeout(() => back.classList.remove('easy-setup-pulse'), EASY_SETUP_PULSE_MS + 100);
+        } finally {
+            pulseAsking = false;
+        }
+    }
+
     /** `moved`: the person switched faces here, so the page goes back to the
      *  top and focus goes with it, off the control that just disappeared. */
     function show(next: SetupFace, remember: boolean, moved = false): void {
@@ -540,9 +624,11 @@ export function mountSetupCards(
         if (next === 'cards') {
             forced = false;
             paint();
+            markEasySetupSeen();
         } else {
             hooks.formShown();
             void syncTourOffer();
+            void offerPulse();
         }
         if (moved) {
             window.scrollTo({ top: 0 });
@@ -596,7 +682,10 @@ export function mountSetupCards(
             if (next && face === 'cards') {
                 forced = true;
                 show('form', false);
-            } else void syncTourOffer();
+            } else {
+                void syncTourOffer();
+                if (!next) void offerPulse();
+            }
         },
         select(id) {
             if (locked) return false;

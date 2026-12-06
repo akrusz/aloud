@@ -59,6 +59,7 @@ import { markSessionStarted } from '../tour/index-guide.js';
 import { acquireWakeLock, releaseWakeLock } from '../wakelock.js';
 import { playClosing, playOpening, resolveSignatureSound } from '../signature-sound.js';
 import { navOrbPainted } from '../orb-pulse.js';
+import { speakShown } from '../orb-voice.js';
 import { initThemeToggle } from '../theme.js';
 import {
     emberBlocksHTML,
@@ -742,7 +743,7 @@ export async function mountNotingSessionView(
         let tts: TtsEngine | null = null;
         try {
             tts = await ttsFor(voiceId);
-            await tts.speak(text, { rate: setup.ttsRate });
+            await speakShown(tts, text, { rate: setup.ttsRate });
         } catch (err) {
             // TTS is optional (the circle continues text-only), but hosted
             // billing/auth failures get a toast instead of vanishing.

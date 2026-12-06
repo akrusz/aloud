@@ -67,6 +67,8 @@ html { font-size: 16px; }
     --accent-dim: rgba(231, 31, 117, 0.15);
     --accent-glow: rgba(245, 165, 47, 0.30);
     --brand-glow: rgba(255, 220, 80, 0.55);
+    /* The glow the orb takes while the app speaks (orb-voice.ts). */
+    --orb-voice-glow: rgba(255, 190, 70, 0.6);
     --brand-stroke: #e8b820;
     --warm: #c4a850;
     --warm-text: var(--warm);
@@ -167,6 +169,7 @@ html[data-platform="android"] {
     --accent-dim: rgba(231, 31, 117, 0.10);
     --accent-glow: rgba(245, 165, 47, 0.45);
     --brand-glow: rgba(245, 216, 32, 0.85);
+    --orb-voice-glow: rgba(240, 140, 30, 0.6);
     --brand-stroke: #ffd820;
     --warm: #e5a01a;
     /* --warm as small text: the fill gold is only ~2:1 on these grounds. */
@@ -1877,6 +1880,46 @@ html[data-orb-owed] #navCenter .nav-session-info {
     }
 }
 
+/* Easy Setup's one-time pulse (setup-cards.ts easySetupPulseDue): three soft
+   throbs of an accent outline for someone on the form who has never seen the
+   cards. It throbs in place rather than sending waves out, which on a phone
+   would run into the chips and the wordmark beside it. ::before, since
+   ::after is the button's touch target. */
+.setup-cards-back.easy-setup-pulse::before {
+    content: '';
+    position: absolute;
+    inset: -0.15rem -0.6rem;
+    border: 1.5px solid var(--accent);
+    border-radius: 999px;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    animation: easySetupPulse 1.2s ease-in-out 3;
+}
+
+@media (max-width: 767px) {
+    .setup-cards-back.easy-setup-pulse::before {
+        inset: -1px;
+    }
+}
+
+@keyframes easySetupPulse {
+    0%, 100% {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.03);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .setup-cards-back.easy-setup-pulse::before {
+        animation: none;
+    }
+}
+
 /* Two classes: .continue-banner, later in this file, sets a margin. */
 .continue-banner.setup-tour-offer {
     gap: 0.75rem;
@@ -2176,6 +2219,71 @@ body:has(.session-container) {
 @media (prefers-reduced-motion: reduce) {
     .orb-ripple::before,
     .orb-ripple::after {
+        animation: none;
+    }
+}
+
+/* The app speaking (orb-voice.ts sets html[data-app-speaking]): a warm glow
+   comes up around the one orb and rises and falls on an uneven beat, about
+   the pace of speech. Not the ripple (pink rings going out) nor the breathing
+   (the whole orb, slow). A layer the orb's size whose shadow is the glow: the
+   beat moves its opacity and coming up or going down its filter, so the beat
+   holds where it is as the glow fades. Don't scale the layer: that pulls the
+   glow off the orb's edge and leaves a dark ring. The ripple and the rainbow
+   have ::after while they run, and the glow gives way to them. */
+.orb-nav,
+.setup-card input[type="radio"],
+.setup-card-dot {
+    position: relative;
+}
+
+.setup-card input[type="radio"],
+.setup-card-dot {
+    --orb-voice-blur: 8px;
+    --orb-voice-spread: 2px;
+}
+
+:is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 var(--orb-voice-blur, 12px) var(--orb-voice-spread, 3px) var(--orb-voice-glow);
+    filter: opacity(0);
+    pointer-events: none;
+    animation: orbVoice 2.8s ease-in-out infinite paused;
+    transition: filter 0.5s ease;
+}
+
+/* Off at once on a mark the orb is flying to, which shows the empty ring:
+   setup-cards.ts paint() reads styles between checking the radio and the
+   flight marking it, so a glow had started there and faded around the ring. */
+:is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot).orb-landing::after {
+    transition: none;
+}
+
+/* Where the orb is now: not a mark the cards have let go of, nor one a
+   flying orb has yet to reach. */
+html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) :is(input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot)):not(.orb-landing, .orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
+    filter: opacity(1);
+    animation-play-state: running;
+    transition-duration: 0.25s;
+}
+
+@keyframes orbVoice {
+    0%, 100% { opacity: 0.45; }
+    10% { opacity: 1; }
+    22% { opacity: 0.55; }
+    33% { opacity: 0.9; }
+    46% { opacity: 0.3; }
+    58% { opacity: 1; }
+    70% { opacity: 0.5; }
+    82% { opacity: 0.85; }
+}
+
+/* Still: the glow comes up and stays up while the app speaks. */
+@media (prefers-reduced-motion: reduce) {
+    :is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked, .setup-card-own.selected .setup-card-dot):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
         animation: none;
     }
 }
