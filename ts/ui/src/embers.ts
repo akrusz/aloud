@@ -17,10 +17,10 @@ import { startStirring, stirLayer, stopStirring, trackEmber } from './ember-stir
 const EMBER_TOP_LEVEL = 3;
 const EMBER_EGG_LEVEL = EMBER_TOP_LEVEL + 1;
 /** Embers at level 1 at EMBER_REF_WIDTH, and what each level up multiplies
- *  them by (2.83): 3, 8, 24, and 68 for the egg. Other widths scale it
+ *  them by: 3, 9, 27, and 81 for the egg. Other widths scale it
  *  (emberCount). */
 const EMBER_BASE = 3;
-const EMBER_STEP = 2 * Math.SQRT2;
+const EMBER_STEP = 3;
 /** How far over 2px an ember's size may run, per level. */
 const EMBER_SIZE_RANGE: readonly number[] = [0, 2, 4.25, 6.5, 8];
 /** The width the counts are for: the desktop window as it is usually sized
