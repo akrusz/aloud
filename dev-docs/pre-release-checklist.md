@@ -415,10 +415,17 @@ Alex what waits for him (the check's last lines say how many).
 Alex's part is the stamp, `scripts/prompts/stamp-prompts.sh`, run in a
 terminal. It shows each session and support piece that would be draft, as a
 word diff where it changed and whole otherwise, and asks: `y` verified, `n`
-left draft, `q` stops without writing anything. Then it writes the ledger at
-HEAD and commits it. Dev pieces he reads when he chooses, by part of their id
+left draft, `q` finishes early (the answers so far are kept, the rest stay
+draft; Ctrl-C writes nothing). Then it writes the ledger at HEAD and commits
+it. Dev pieces he reads when he chooses, by part of their id
 (`scripts/prompts/stamp-prompts.sh rubric`). Without a terminal the stamp
 writes nothing: it is not an agent's to run.
+
+`scripts/release.sh` brings this up itself, ahead of the pre-release check:
+it prints what waits (`ledger_step` in `scripts/lib/prompt-ledger.sh`) and
+offers to run the stamp there. It is an offer, never a gate: `n` skips it, and
+a draft prompt does not hold a release. If the check or a fix session then
+leaves something new waiting, it says so once more.
 
 What counts as verified: his own edits (his commit, no `Co-Authored-By`), which
 the stamp verifies without asking, and everything else only by his `y` in the

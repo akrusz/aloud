@@ -88,7 +88,8 @@ export async function lastChangers(since: string, pieces: readonly Piece[]): Pro
     const files = [...new Set(pieces.map((p) => p.file))];
     const byFile = new Map(await Promise.all(files.map(async (f) => [f, await touching(since, f, email)] as const)));
     const shas = [...new Set([...byFile.values()].flat().flatMap((c) => (c.parent ? [c.sha, c.parent] : [c.sha])))];
-    if (shas.length) console.log(`Reading the prompts at ${shas.length} earlier commits to see who last changed each piece...`);
+    // On stderr: release.sh keeps `status`'s stdout to compare one run with the next.
+    if (shas.length) console.error(`Reading the prompts at ${shas.length} earlier commits to see who last changed each piece...`);
 
     const hashes = new Map<string, Record<string, string> | undefined>();
     const root = await mkdtemp(join(tmpdir(), 'prompt-ledger-'));

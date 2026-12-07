@@ -548,7 +548,8 @@ for a prerelease. What the minimum does: [ts-server.md](ts-server.md#minimum-cli
 The checklist's Part E lists the prompts changed since the last release
 (`scripts/prompts/check-prompts.sh`); Alex restamps the ledger himself in a
 terminal (`scripts/prompts/stamp-prompts.sh`), which shows him each one that
-waits and asks.
+waits and asks. The release script reports what waits and offers the stamp
+just before the pre-release check; skipping it does not hold the release.
 
 **CI**: publishing the release runs `tauri-release.yml` (desktop bundles for all
 three platforms, signed updater artifacts) and `deploy-release.yml` (server,

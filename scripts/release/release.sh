@@ -48,6 +48,9 @@ e edit in $EDITOR, s write your own there from an empty file, n write in gh
 tag: [iOS], [Android], [Mobile], [Desktop], [Web], or several ([iOS, Web]).
 GitHub shows them all; the closing what's-new blocks, one per store, keep
 the untagged bullets and that store's own, tag stripped. Then the
+prompt ledger: it says which prompts wait for your y and offers the stamp
+(scripts/prompts/stamp-prompts.sh; n skips it, q inside it finishes early
+and keeps your answers). It never blocks the release. Then the
 pre-release doc check: Y run, n skip, q abort; if it leaves items, f fixes
 them in a claude session here. When it recommends raising the minimum app
 version aloud cloud serves, Enter writes and commits it, n leaves it.
@@ -76,6 +79,7 @@ IOS_ONLY=false
 # regardless of the caller's cwd.
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 . scripts/lib/clean-tree.sh
+. scripts/lib/prompt-ledger.sh
 
 # The version/title/notes approved for a release in progress, so a run that
 # fails after approval can be finished by 'retry'. Lives in .git/, so it's
@@ -486,6 +490,11 @@ No headings, no preamble, no closing note. No em-dashes (use ' - ' or a comma). 
     # cloud serves (scripts/lib/min-version.sh), applied below on your yes. Not
     # on a prerelease: the desktop updater never offers one, and a phone
     # minimum waits for a stable release.
+    # Ahead of it, since it is quick and the check is not: what the prompt
+    # ledger holds for you, and an offer to run the stamp. Skippable.
+    ledger_step
+    CHECK_FROM=$(git rev-parse HEAD)
+
     CHECK_OUT=""
     MINVERSION_ASK=""
     if [ "$PRERELEASE" = false ]; then
@@ -551,6 +560,11 @@ ${CHECK_OUT}"
     if [ -n "$CHECK_OUT" ] && [ "$PRERELEASE" = false ]; then
         . scripts/lib/min-version.sh
         propose_min_versions "$CHECK_OUT" "$VERSION"
+    fi
+
+    # The check or a fix session may have registered a prompt or changed one.
+    if [ "$(git rev-parse HEAD)" != "$CHECK_FROM" ]; then
+        ledger_step again
     fi
 
     # The check or fix session may have left edits uncommitted (or you bailed

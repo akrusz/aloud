@@ -6,13 +6,16 @@
  *   scripts/prompts/check-prompts.sh
  *   scripts/prompts/stamp-prompts.sh [<id-part> ...]
  *   npm --prefix ts run prompts:mark -- <id> draft
+ *   npm --prefix ts run prompts:status      (scripts/lib/prompt-ledger.sh, for release.sh)
  *
  * `check` is a report and always exits 0. The stamp is Alex's to run, in a
  * terminal; without one it writes nothing. A piece is verified only by his
  * own commit or by his y to its text shown there: the stamp walks him through
  * each piece that would be draft (session and support, or with id parts, any
- * whose id holds one), then writes the ledger at HEAD and commits it. `mark`
- * only sends a piece back to draft.
+ * whose id holds one), then writes the ledger at HEAD and commits it; q ends
+ * the walk early and keeps the answers given. `mark` only sends a piece back
+ * to draft. `status` is the check in a few lines, and exits STAMP_DUE when
+ * the stamp has something to do.
  *
  * The two scripts/ entries are `npm --prefix ts run prompts:check` and
  * `prompts:stamp -- <args>`.
@@ -32,6 +35,8 @@ import { promptPieces } from './registry.js';
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const LEDGER = fileURLToPath(new URL('../../prompt-ledger.json', import.meta.url));
 const DIFF_MAX_LINES = 200;
+/** `status`'s exit code when the stamp has something to ask or to record. */
+const STAMP_DUE = 10;
 const REACHES: ReadonlyArray<[Reach, string]> = [
     ['session', 'what a meditator hears, or what is saved for them'],
     ['support', 'runs in production, never heard'],
@@ -165,6 +170,37 @@ async function check(): Promise<void> {
     }
 }
 
+/** The check in a few lines, for release.sh: what waits for Alex, by id. */
+async function status(): Promise<void> {
+    const ledger = readLedger();
+    if (!ledger) {
+        console.log('Prompt ledger: there is none yet.');
+        return;
+    }
+    const current = await currentPieces();
+    const d = compare(ledger, current);
+    const alex = (await alexOwn(ledger.stampedAt, [...d.changed, ...d.added])) ?? {};
+    const next = stamp(ledger, current, { sha: ledger.stampedAt, date: ledger.stampedOn }, [], alex);
+    const review = toReview(next, ledger);
+    const stamped = `stamped at ${ledger.stampedAt.slice(0, 8)} on ${ledger.stampedOn}`;
+    const own = Object.keys(alex).length;
+    const devDrafts = Object.values(next.pieces).filter((e) => e.status === 'draft' && e.reach === 'dev').length;
+    const dev = devDrafts ? ` ${devDrafts} dev ${devDrafts === 1 ? 'draft' : 'drafts'}, read when you choose.` : '';
+    if (review.length) {
+        console.log(`Prompt ledger (${stamped}): ${review.length} session and support ${review.length === 1 ? 'prompt waits' : 'prompts wait'} for you.`);
+        for (const r of review) console.log(`  ${(r.since === 'earlier' ? 'draft' : r.since).padEnd(9)}${r.id}`);
+        if (own) console.log(`${own} of your own ${own === 1 ? 'change' : 'changes'} will be verified without asking.`);
+    } else if (!samePieces(ledger, next)) {
+        const why = own ? `${own} of your own ${own === 1 ? 'change' : 'changes'} to record` : 'only dev prompts changed';
+        console.log(`Prompt ledger (${stamped}): nothing waits for you, and the stamp is out of date (${why}).`);
+    } else {
+        console.log(`Prompt ledger (${stamped}): nothing waits for you.${dev}`);
+        return;
+    }
+    if (dev) console.log(dev.trim());
+    process.exitCode = STAMP_DUE;
+}
+
 /** Asks one question at a time: the answer trimmed and lowercased, or null
  *  once the input ends. A line typed while no question waits is dropped, so
  *  an early y never answers a piece not yet shown. */
@@ -241,7 +277,8 @@ async function stampWalk(parts: readonly string[], { ask, close }: ReturnType<ty
     const textOf = new Map(pieces.map((p) => [p.id, p.text]));
 
     const yes: string[] = [];
-    for (const [i, r] of review.entries()) {
+    let left = 0;
+    walk: for (const [i, r] of review.entries()) {
         const text = textOf.get(r.id) ?? '';
         const from = r.entry.changedFrom;
         const was = from ? (await before.get(from))?.[r.id] : undefined;
@@ -253,8 +290,11 @@ async function stampWalk(parts: readonly string[], { ask, close }: ReturnType<ty
             console.log(text);
         }
         for (;;) {
-            const answer = await ask('\ny verified, n leave as draft, t full text, q stop: ');
-            if (answer === null || answer === 'q') return stopped();
+            const answer = await ask('\ny verified, n leave as draft, t full text, q finish here: ');
+            if (answer === null || answer === 'q') {
+                left = review.length - i;
+                break walk;
+            }
             if (answer === 'y') yes.push(r.id);
             if (answer === 'y' || answer === 'n') break;
             if (answer === 't') console.log(`\n${text}`);
@@ -263,6 +303,7 @@ async function stampWalk(parts: readonly string[], { ask, close }: ReturnType<ty
 
     const next = stamp(prev, pieces, at, yes, alex);
     if (!review.length) console.log('\nNothing to review.');
+    if (left) console.log(`\nFinished early: ${left} not answered, left as draft. Your answers so far are kept.`);
     if (samePieces(prev, next)) {
         console.log('The ledger would not change, so nothing was written.');
         return;
@@ -312,6 +353,7 @@ async function markCommand([query, status]: readonly string[]): Promise<void> {
 const [command, ...args] = process.argv.slice(2);
 try {
     if (command === 'check') await check();
+    else if (command === 'status') await status();
     else if (command === 'stamp') await stampCommand(args);
     else if (command === 'mark') await markCommand(args);
     else {
