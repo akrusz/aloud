@@ -6,8 +6,9 @@
 # What the last look printed, so a second look that finds the same says nothing.
 LEDGER_SEEN=""
 
-# The ledger's status in a few lines, in LEDGER_OUT; returns 10 when the stamp
-# has something to ask or record (STAMP_DUE in ts/scripts/prompt-ledger/cli.ts).
+# The ledger's status in a few lines, in LEDGER_OUT; returns 10 when session or
+# support prompts wait for him and 11 when none do and the stamp would only
+# record (WAITING and STALE in ts/scripts/prompt-ledger/cli.ts).
 ledger_status() {
     local code=0
     LEDGER_OUT=$(cd ts && npm run --silent prompts:status) || code=$?
@@ -24,19 +25,29 @@ ledger_step() {
     fi
     LEDGER_SEEN="$LEDGER_OUT"
     echo ""
-    if [ "$code" != 0 ] && [ "$code" != 10 ]; then
+    if [ "$code" != 0 ] && [ "$code" != 10 ] && [ "$code" != 11 ]; then
         echo "  The prompt ledger could not be read (scripts/prompts/check-prompts.sh shows why); carrying on."
         return 0
     fi
     printf '%s\n' "$LEDGER_OUT" | sed 's/^/  /'
-    if [ "$code" != 10 ] || [ ! -t 0 ]; then
+    if [ "$code" = 0 ] || [ ! -t 0 ]; then
         return 0
     fi
-    printf "  Run the stamp now (q in it finishes early and keeps your answers)? [Y/n] "
-    read -r answer || return 0
-    case "$answer" in
-        n|N) return 0 ;;
-    esac
+    # With nothing waiting for him the stamp is only bookkeeping: Enter skips it.
+    if [ "$code" = 10 ]; then
+        printf "  Run the stamp now (q in it finishes early and keeps your answers)? [Y/n] "
+        read -r answer || return 0
+        case "$answer" in
+            n|N) return 0 ;;
+        esac
+    else
+        printf "  Restamp now? [y/N] "
+        read -r answer || return 0
+        case "$answer" in
+            y|Y) ;;
+            *) return 0 ;;
+        esac
+    fi
     scripts/prompts/stamp-prompts.sh || echo "  The stamp stopped; carrying on with the release."
     ledger_status || true
     LEDGER_SEEN="$LEDGER_OUT"

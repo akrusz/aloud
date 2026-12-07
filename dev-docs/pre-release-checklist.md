@@ -424,7 +424,9 @@ writes nothing: it is not an agent's to run.
 `scripts/release.sh` brings this up itself, ahead of the pre-release check:
 it prints what waits (`ledger_step` in `scripts/lib/prompt-ledger.sh`) and
 offers to run the stamp there. It is an offer, never a gate: `n` skips it, and
-a draft prompt does not hold a release. If the check or a fix session then
+a draft prompt does not hold a release. When no session or support prompt
+waits and the stamp would only record (dev prompts, his own edits), Enter
+skips it. If the check or a fix session then
 leaves something new waiting, it says so once more.
 
 What counts as verified: his own edits (his commit, no `Co-Authored-By`), which

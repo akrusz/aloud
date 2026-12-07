@@ -50,7 +50,9 @@ GitHub shows them all; the closing what's-new blocks, one per store, keep
 the untagged bullets and that store's own, tag stripped. Then the
 prompt ledger: it says which prompts wait for your y and offers the stamp
 (scripts/prompts/stamp-prompts.sh; n skips it, q inside it finishes early
-and keeps your answers). It never blocks the release. Then the
+and keeps your answers). With nothing waiting but the stamp out of date
+(dev prompts only, or your own edits to record) Enter skips it, y restamps.
+It never blocks the release. Then the
 pre-release doc check: Y run, n skip, q abort; if it leaves items, f fixes
 them in a claude session here. When it recommends raising the minimum app
 version aloud cloud serves, Enter writes and commits it, n leaves it.

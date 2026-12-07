@@ -14,8 +14,8 @@
  * each piece that would be draft (session and support, or with id parts, any
  * whose id holds one), then writes the ledger at HEAD and commits it; q ends
  * the walk early and keeps the answers given. `mark` only sends a piece back
- * to draft. `status` is the check in a few lines, and exits STAMP_DUE when
- * the stamp has something to do.
+ * to draft. `status` is the check in a few lines, and exits WAITING when
+ * prompts wait for him, STALE when the stamp only has something to record.
  *
  * The two scripts/ entries are `npm --prefix ts run prompts:check` and
  * `prompts:stamp -- <args>`.
@@ -35,8 +35,10 @@ import { promptPieces } from './registry.js';
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const LEDGER = fileURLToPath(new URL('../../prompt-ledger.json', import.meta.url));
 const DIFF_MAX_LINES = 200;
-/** `status`'s exit code when the stamp has something to ask or to record. */
-const STAMP_DUE = 10;
+/** `status`'s exit codes: session or support prompts wait for Alex; or none
+ *  do and the stamp would only record (his own changes, dev prompts). */
+const WAITING = 10;
+const STALE = 11;
 const REACHES: ReadonlyArray<[Reach, string]> = [
     ['session', 'what a meditator hears, or what is saved for them'],
     ['support', 'runs in production, never heard'],
@@ -198,7 +200,7 @@ async function status(): Promise<void> {
         return;
     }
     if (dev) console.log(dev.trim());
-    process.exitCode = STAMP_DUE;
+    process.exitCode = review.length ? WAITING : STALE;
 }
 
 /** Asks one question at a time: the answer trimmed and lowercased, or null
