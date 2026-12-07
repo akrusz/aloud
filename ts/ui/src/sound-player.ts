@@ -33,9 +33,10 @@ export const SILENT_WAV = `data:audio/wav;base64,UklGRqQBAABXQVZFZm10IBAAAAABAAE
 /**
  * open, close: the signature sound's halves, whose src changes only with the
  * preset. chime: the noting chime, always one file. cue: the named noting cue
- * sounds, whose src changes with the cue.
+ * sounds, whose src changes with the cue. egg: an Easter egg's clip, played
+ * from the click that sets it off, so it is not among the primed SLOTS.
  */
-export type SoundSlot = 'open' | 'close' | 'chime' | 'cue';
+export type SoundSlot = 'open' | 'close' | 'chime' | 'cue' | 'egg';
 const SLOTS: readonly SoundSlot[] = ['open', 'close', 'chime', 'cue'];
 
 /** A cue not started by then is skipped: a late one would land on the turn it
@@ -369,4 +370,10 @@ export function playCue(name: string): Sound {
     return playSound('cue', assetPath(`/audio/${encodeURIComponent(name)}.mp3`), {
         startDeadlineMs: CUE_DEADLINE_MS,
     });
+}
+
+/** The lightswitch rave's line (theme.ts), spoken by Silas: one take from the
+ *  server's synth path, kept as a file. */
+export function playRave(): Sound {
+    return playSound('egg', assetPath('/audio/eggs/rave.mp3'), { label: 'rave' });
 }

@@ -10,6 +10,7 @@
  */
 
 import { markEggFound } from './eggs.js';
+import { playRave } from './sound-player.js';
 
 export type Theme = 'light' | 'dark';
 
@@ -136,29 +137,12 @@ export function initThemeToggle(btn: HTMLElement): void {
         toggleTheme();
         updateThemeIcon(btn);
 
-        // Easter egg: 8 toggles in 4 seconds. Android's WebView has no
-        // speechSynthesis.
+        // Easter egg: 8 toggles in 4 seconds.
         const now = Date.now();
         themeClicks.push(now);
-        if (
-            themeClicks.length >= 8 &&
-            now - themeClicks[themeClicks.length - 8]! < 4000 &&
-            typeof SpeechSynthesisUtterance !== 'undefined' &&
-            typeof speechSynthesis !== 'undefined'
-        ) {
+        if (themeClicks.length >= 8 && now - themeClicks[themeClicks.length - 8]! < 4000) {
             themeClicks = [];
-            const u = new SpeechSynthesisUtterance('the system... is down...');
-            const savedVoiceName = localStorage.getItem('aloud-voice');
-            if (savedVoiceName) {
-                const voice = speechSynthesis.getVoices().find((v) => v.name === savedVoiceName);
-                if (voice) u.voice = voice;
-            }
-            const savedSpeed = localStorage.getItem('aloud-speed');
-            if (savedSpeed) {
-                const parsed = parseInt(savedSpeed, 10);
-                if (!Number.isNaN(parsed)) u.rate = parsed / 180;
-            }
-            speechSynthesis.speak(u);
+            playRave();
             markEggFound('rave');
         }
         if (themeClicks.length > 8) themeClicks = themeClicks.slice(-8);

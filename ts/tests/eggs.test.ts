@@ -66,12 +66,12 @@ describe('markEggFound', () => {
 });
 
 describe('eggStatus', () => {
-    it('lists fire, the orb and the alien with no speech synthesis (Android)', () => {
+    it('lists fire, the rave, the orb and the alien with no speech synthesis', () => {
         // The alien is aloud cloud's XR-7 where there is no Zarvox.
-        expect(ids()).toEqual(['fire', 'orb', 'alien']);
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien']);
     });
 
-    it('adds the rave with speech synthesis, and Zarvox when a voice by that name is there', () => {
+    it('adds Zarvox when a voice by that name is there', () => {
         speechVoices('Samantha');
         expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien']);
         speechVoices('Samantha', 'Zarvox');
@@ -95,7 +95,7 @@ describe('eggStatus', () => {
 
     it('keeps an egg found here on the list whatever its check says now', () => {
         markEggFound('zarvox');
-        expect(ids()).toEqual(['fire', 'orb', 'zarvox', 'alien']);
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox', 'alien']);
     });
 });
 
@@ -106,8 +106,10 @@ describe('allEggsFound', () => {
         markEggFound('orb');
         expect(allEggsFound()).toBe(false);
         markEggFound('alien');
+        expect(allEggsFound()).toBe(false);
+        markEggFound('rave');
         expect(allEggsFound()).toBe(true);
-        speechVoices();
+        speechVoices('Zarvox');
         expect(allEggsFound()).toBe(false);
     });
 });

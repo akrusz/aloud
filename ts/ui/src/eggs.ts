@@ -36,11 +36,10 @@ function hasSpeechSynthesis(): boolean {
     return typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 }
 
-/** The rave is spoken by speechSynthesis (missing in Android's WebView), and
- *  counts toggles of the nav theme button, which the phone layout hides: the
- *  More sheet's "Toggle theme" closes the sheet on every tap. */
+/** The rave counts toggles of the nav theme button, which the phone layout
+ *  hides: the More sheet's "Toggle theme" closes the sheet on every tap. */
 function canRave(): boolean {
-    return hasSpeechSynthesis() && !isCapacitor();
+    return !isCapacitor();
 }
 
 /** Zarvox is a macOS system voice. The desktop shell lists the Mac's voices
