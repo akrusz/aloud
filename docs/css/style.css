@@ -760,10 +760,10 @@ code {
    doesn't run through it. --perp-cos/sin are the perpendicular's, the cut's
    angle off upright in the picture's own frame (13 degrees in the turned
    phone, 20 on the desktop shot); the discs in the phone turn back upright.
-   Sized like the theme button pictured in the desktop shots, with a floor so
-   the icons stay legible small. */
+   Sized to be seen at a glance, well over the theme button pictured in the
+   desktop shots, with a floor so the icons stay legible small. */
 .peek-end {
-  --disc: clamp(16px, 2.9cqw, 24px);
+  --disc: clamp(20px, 4.64cqw, 38px);
   --off: calc(var(--side) * var(--disc) * var(--pair-gap, 0.95));
   position: absolute;
   left: calc(var(--line-bx) + var(--pair-at) * (var(--line-tx) - var(--line-bx)) + var(--off) * var(--perp-cos));
