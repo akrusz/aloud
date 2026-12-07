@@ -518,10 +518,12 @@ Last, the minimum client version for this release, v${VERSION}: follow Part D of
                 echo "  Running pre-release check via Claude (changes since v${CURRENT})…"
                 echo ""
                 CHECK_OUT=$(claude --model "$RELEASE_MODEL" --permission-mode acceptEdits \
-                    --allowedTools "Bash(git add:*),Bash(git commit:*)" \
+                    --allowedTools "Bash(git add:*),Bash(git commit:*),Bash(scripts/prompts/check-prompts.sh:*)" \
                     -p "Run the pre-release check. Work through dev-docs/pre-release-checklist.md against the changes since the last release - review the diff and commits in v${CURRENT}..HEAD. Find documentation or product copy (website, README, privacy policy, store listings, settings UI text, CLAUDE.md, config comments, etc.) that has drifted out of sync with the code, plus downstream consequences. Read the actual files; don't guess.
 
 Fix what you find ONLY when it's safely developer-facing or mechanical: dev-docs/, README.md, CLAUDE.md, code and config comments, and perfunctory legal pages (privacy policy, terms). HOLD OFF and report instead when a change would face a user in the app (settings/UI copy, toasts, store listings), a non-perfunctory website page (landing, FAQ, anything marketing-toned), or an internal LLM prompt (the facilitation prompts) - the developer words those himself. Commit only the files you fixed, message 'docs: pre-release sync'.
+
+For Part E, run scripts/prompts/check-prompts.sh from the repo root, typed exactly like that with nothing before or after it: it only reads, and it is the one script you are allowed to run. If a prompt added since the last release is missing from ts/scripts/prompt-ledger/registry.ts, add it there and commit it with your other fixes. The developer has already been shown which prompts wait for him, so report only a prompt you had to register. The stamp is his to run, not yours.
 
 Be concise: what you fixed (one line each), then a punch list of anything left for the developer. Then a line that is exactly 'PRERELEASE: CLEAN' if nothing needed changing, 'PRERELEASE: FIXED' if you fixed everything you found, or 'PRERELEASE: ISSUES' if anything still needs the developer.${MINVERSION_ASK}" </dev/null)
                 printf '%s\n\n' "$CHECK_OUT"
