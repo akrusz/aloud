@@ -1,7 +1,8 @@
 /**
  * The prompt ledger's rules, apart from git and the registry so they can be
  * tested on made-up pieces: what differs from the ledger, who last changed a
- * piece, what a restamp or a mark records, and which piece a typed id means.
+ * piece, which pieces a stamp asks Alex about, what a restamp or a mark
+ * records, and which piece a typed id means.
  */
 
 import { createHash } from 'node:crypto';
@@ -10,10 +11,11 @@ import { createHash } from 'node:crypto';
 export type Reach = 'session' | 'support' | 'dev';
 
 /** baseline: in the app when the ledger began; draft: written or changed by
- *  an agent, not yet verified; verified: Alex approved it, or his own commit
- *  last changed it. */
+ *  an agent, not yet verified; verified: Alex answered y to it in the stamp,
+ *  or his own commit last changed it. */
 export type Status = 'baseline' | 'draft' | 'verified';
 export const STATUSES: readonly Status[] = ['baseline', 'draft', 'verified'];
+const REACHES: readonly Reach[] = ['session', 'support', 'dev'];
 
 export interface Piece {
     id: string;
@@ -28,6 +30,10 @@ export interface Entry {
     file: string;
     status: Status;
     note?: string;
+    /** On a draft whose text changed: the stamp commit at which the text it
+     *  had before it became draft can still be read, which is what the stamp
+     *  diffs against however many stamps it has waited through. */
+    changedFrom?: string;
 }
 
 export interface Ledger {
@@ -84,8 +90,9 @@ export const alexAlone = (commit: { email: string; parents: number; message: str
     !/^co-authored-by:/im.test(commit.message);
 
 /** The ledger at a new commit. The first stamp makes every piece baseline;
- *  after that a changed or new piece is draft, unless Alex is named for it
- *  (`verified`) or his own commit last changed it (`alexOwn`: id -> sha). */
+ *  after that a changed or new piece is draft, unless his own commit last
+ *  changed it (`alexOwn`: id -> sha). A piece Alex answered y to in the stamp
+ *  (`verified`) is verified whatever it was. */
 export function stamp(
     prev: Ledger | null,
     current: readonly Piece[],
@@ -103,6 +110,7 @@ export function stamp(
         else if (was && was.hash === p.hash) {
             entry.status = was.status;
             if (was.note) entry.note = was.note;
+            if (was.changedFrom) entry.changedFrom = was.changedFrom;
         } else if (own) {
             entry.status = 'verified';
             entry.note = `Alex's commit ${own.slice(0, 8)}`;
@@ -111,20 +119,57 @@ export function stamp(
         } else if (was?.note) {
             entry.note = was.note;
         }
+        if (prev && was && entry.status === 'draft' && was.hash !== p.hash) {
+            const from = was.changedFrom ?? (was.status === 'draft' ? undefined : prev.stampedAt);
+            if (from) entry.changedFrom = from;
+        }
         pieces[p.id] = entry;
     }
     return { stampedAt: at.sha, stampedOn: at.date, pieces };
 }
 
-/** One piece's status, without a restamp. Verified records the text as it is
- *  now (`piece`), since that is the text Alex saw; draft keeps the ledger's,
- *  so a change since the stamp still shows. */
-export function mark(ledger: Ledger, id: string, status: Exclude<Status, 'baseline'>, piece: Piece | undefined): Ledger {
+/** A piece a stamp shows Alex, and why it is draft: new since the last
+ *  stamp, changed since then, or draft already and unchanged. */
+export interface Review {
+    id: string;
+    entry: Entry;
+    since: 'new' | 'changed' | 'earlier';
+}
+
+/** What a stamp asks Alex about: the pieces draft in the ledger it would
+ *  write (`next`), session first, then support, then dev, each in the
+ *  ledger's order. Without `parts`, those of reach session or support; with
+ *  them, those of any reach whose id holds one of them, ignoring case. */
+export function toReview(next: Ledger, prev: Ledger | null, parts: readonly string[] = []): Review[] {
+    const wanted = parts.map((p) => p.toLowerCase()).filter(Boolean);
+    const drafts = Object.entries(next.pieces).filter(
+        ([id, e]) => e.status === 'draft' && (wanted.length ? wanted.some((w) => id.toLowerCase().includes(w)) : e.reach !== 'dev')
+    );
+    return REACHES.flatMap((reach) => drafts.filter(([, e]) => e.reach === reach)).map(([id, entry]): Review => {
+        const was = prev?.pieces[id];
+        return { id, entry, since: !was ? 'new' : was.hash !== entry.hash ? 'changed' : 'earlier' };
+    });
+}
+
+/** Whether two ledgers record the same pieces, whatever their stamps. */
+export function samePieces(a: Ledger | null, b: Ledger): boolean {
+    if (!a || Object.keys(a.pieces).length !== Object.keys(b.pieces).length) return false;
+    return Object.entries(b.pieces).every(([id, y]) => {
+        const x = a.pieces[id];
+        return x !== undefined && x.hash === y.hash && x.reach === y.reach && x.file === y.file && x.status === y.status && x.note === y.note && x.changedFrom === y.changedFrom;
+    });
+}
+
+/** One piece back to draft, without a restamp. It keeps the ledger's text
+ *  (`piece`'s, for one the ledger lacks), so a change since the stamp still
+ *  shows. */
+export function markDraft(ledger: Ledger, id: string, piece: Piece | undefined): Ledger {
     const was = ledger.pieces[id];
-    const base = status === 'draft' ? (was ?? piece) : piece;
-    if (!base) throw new IdError(`"${id}" is no longer a prompt, so it cannot be marked ${status}.`, []);
-    const entry: Entry = { hash: base.hash, reach: base.reach, file: base.file, status };
-    if (status === 'draft' && was?.note) entry.note = was.note;
+    const base = was ?? piece;
+    if (!base) throw new IdError(`"${id}" is no longer a prompt.`, []);
+    const entry: Entry = { hash: base.hash, reach: base.reach, file: base.file, status: 'draft' };
+    if (was?.note) entry.note = was.note;
+    if (was?.changedFrom) entry.changedFrom = was.changedFrom;
     return { ...ledger, pieces: { ...ledger.pieces, [id]: entry } };
 }
 

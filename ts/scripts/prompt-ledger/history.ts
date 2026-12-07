@@ -1,9 +1,9 @@
 /**
- * Who last changed each piece since the stamp, for cli.ts. A piece is made
- * from several constants and builders, so this reads its hash from the
- * registry as it was at each commit that touched the piece's file and at that
- * commit's parent, each run in a copy of that commit's ts/ tree. lastChanger
- * in ledger.ts decides from those.
+ * Who last changed each piece since the stamp, and each piece's text at the
+ * stamp, for cli.ts. A piece is made from several constants and builders, so
+ * this reads its hash from the registry as it was at each commit that touched
+ * the piece's file and at that commit's parent, each run in a copy of that
+ * commit's ts/ tree. lastChanger in ledger.ts decides from those.
  */
 
 import { execFile } from 'node:child_process';
@@ -48,9 +48,9 @@ async function touching(since: string, file: string, email: string): Promise<Com
         });
 }
 
-/** id -> hash for each piece the registry at `sha` lists, or undefined when it
- *  cannot be run there. */
-async function hashesAt(sha: string, root: string): Promise<Record<string, string> | undefined> {
+/** id -> hash, or id -> text, for each piece the registry at `sha` lists, or
+ *  undefined when it cannot be run there. */
+async function registryAt(sha: string, root: string, what: 'hashes' | 'texts'): Promise<Record<string, string> | undefined> {
     const dir = await mkdtemp(join(root, 'commit-'));
     try {
         await git('archive', `--output=${join(dir, 'ts.tar')}`, sha, '--', 'ts', ...SKIP.map((p) => `:(exclude)${p}`));
@@ -58,14 +58,25 @@ async function hashesAt(sha: string, root: string): Promise<Record<string, strin
         await symlink(join(TS, 'node_modules'), join(dir, 'ts/node_modules'));
         if (existsSync(join(dir, 'ts/server'))) await symlink(join(TS, 'server/node_modules'), join(dir, 'ts/server/node_modules'));
         const tsx = join(TS, 'node_modules/.bin/tsx');
-        await run('nice', [tsx, '--tsconfig', 'server/tsconfig.json', HASHES, 'scripts/prompt-ledger/registry.ts', '../hashes.json'], {
+        await run('nice', [tsx, '--tsconfig', 'server/tsconfig.json', HASHES, 'scripts/prompt-ledger/registry.ts', '../out.json', what], {
             cwd: join(dir, 'ts'),
         });
-        return JSON.parse(await readFile(join(dir, 'hashes.json'), 'utf8')) as Record<string, string>;
+        return JSON.parse(await readFile(join(dir, 'out.json'), 'utf8')) as Record<string, string>;
     } catch {
         return undefined;
     } finally {
         await rm(dir, { recursive: true, force: true });
+    }
+}
+
+/** id -> text for each piece the registry at `sha` lists, or undefined when
+ *  it cannot be run there. */
+export async function textsAt(sha: string): Promise<Record<string, string> | undefined> {
+    const root = await mkdtemp(join(tmpdir(), 'prompt-ledger-'));
+    try {
+        return await registryAt(sha, root, 'texts');
+    } finally {
+        await rm(root, { recursive: true, force: true });
     }
 }
 
@@ -86,7 +97,7 @@ export async function lastChangers(since: string, pieces: readonly Piece[]): Pro
         const worker = async (): Promise<void> => {
             while (next < shas.length) {
                 const sha = shas[next++]!;
-                hashes.set(sha, await hashesAt(sha, root));
+                hashes.set(sha, await registryAt(sha, root, 'hashes'));
             }
         };
         await Promise.all(Array.from({ length: AT_ONCE }, worker));

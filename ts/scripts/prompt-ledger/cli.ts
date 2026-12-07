@@ -1,22 +1,32 @@
 /**
  * Which prompts changed since the ledger was last stamped, for the release
- * (dev-docs/pre-release-checklist.md, Part E). `check` is a report and always
- * exits 0; nothing here runs in tests or CI.
+ * (dev-docs/pre-release-checklist.md, Part E), and the stamp that records
+ * what Alex verified. Nothing here runs in tests or CI.
  *
  *   scripts/prompts/check-prompts.sh
- *   scripts/prompts/stamp-prompts.sh [--verified <id,...>]
- *   npm --prefix ts run prompts:mark -- <id> verified|draft
+ *   scripts/prompts/stamp-prompts.sh [<id-part> ...]
+ *   npm --prefix ts run prompts:mark -- <id> draft
+ *
+ * `check` is a report and always exits 0. The stamp is Alex's to run, in a
+ * terminal; without one it writes nothing. A piece is verified only by his
+ * own commit or by his y to its text shown there: the stamp walks him through
+ * each piece that would be draft (session and support, or with id parts, any
+ * whose id holds one), then writes the ledger at HEAD and commits it. `mark`
+ * only sends a piece back to draft.
  *
  * The two scripts/ entries are `npm --prefix ts run prompts:check` and
  * `prompts:stamp -- <args>`.
  */
 
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
-import { lastChangers } from './history.js';
-import { compare, hashText, IdError, mark, resolveId, stamp, STATUSES, type Ledger, type Piece, type Reach } from './ledger.js';
+import { lastChangers, textsAt } from './history.js';
+import { compare, hashText, IdError, markDraft, resolveId, samePieces, stamp, STATUSES, toReview, type Ledger, type Piece, type Reach } from './ledger.js';
 import { promptPieces } from './registry.js';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -32,14 +42,14 @@ const git = (...args: string[]): string => execFileSync('git', ['-C', REPO, ...a
 /** What to type from the repo root: the scripts/ entry where there is one. */
 const cmd = (name: 'check' | 'stamp' | 'mark', args = ''): string =>
     name === 'mark' ? `npm --prefix ts run prompts:mark${args ? ` -- ${args}` : ''}` : `scripts/prompts/${name}-prompts.sh${args ? ` ${args}` : ''}`;
-const USAGE = `Usage: ${cmd('check')} | ${cmd('stamp', '[--verified <id,...>]')} | ${cmd('mark', '<id> verified|draft')}`;
+const USAGE = `Usage: ${cmd('check')} | ${cmd('stamp', '[<id-part> ...]')} | ${cmd('mark', '<id> draft')}`;
 
 /** The local date: toISOString's is UTC's, a day ahead on an evening stamp here. */
 const today = (d = new Date()): string =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-async function currentPieces(): Promise<Piece[]> {
-    return (await promptPieces()).map(({ id, reach, file, text }) => ({ id, reach, file, hash: hashText(text) }));
+async function currentPieces(): Promise<Array<Piece & { text: string }>> {
+    return (await promptPieces()).map((p) => ({ ...p, hash: hashText(p.text) }));
 }
 
 function readLedger(): Ledger | null {
@@ -83,13 +93,30 @@ function printDiff(since: string, files: string[]): void {
     }
 }
 
+/** A word diff of two texts, from the first hunk on. */
+function wordDiff(before: string, after: string): string {
+    const dir = mkdtempSync(join(tmpdir(), 'prompt-ledger-diff-'));
+    try {
+        writeFileSync(join(dir, 'before'), `${before}\n`);
+        writeFileSync(join(dir, 'after'), `${after}\n`);
+        const mode = process.stdout.isTTY ? 'color' : 'plain';
+        const res = spawnSync('git', ['diff', '--no-index', '--no-ext-diff', `--word-diff=${mode}`, 'before', 'after'], { cwd: dir, encoding: 'utf8' });
+        const lines = res.stdout.split('\n');
+        const hunk = lines.findIndex((l) => l.replace(/\x1b\[[0-9;]*m/g, '').startsWith('@@'));
+        return lines.slice(Math.max(hunk, 0)).join('\n').trimEnd();
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
 async function check(): Promise<void> {
     const ledger = readLedger();
     if (!ledger) {
         console.log(`There is no ledger yet (ts/prompt-ledger.json). ${cmd('stamp')} starts one.`);
         return;
     }
-    const d = compare(ledger, await currentPieces());
+    const current = await currentPieces();
+    const d = compare(ledger, current);
     console.log(`Prompt text compared with the ledger stamped at ${ledger.stampedAt.slice(0, 8)} on ${ledger.stampedOn} (uncommitted edits included).`);
     const alex = await alexOwn(ledger.stampedAt, [...d.changed, ...d.added]);
     const rows = [
@@ -111,74 +138,175 @@ async function check(): Promise<void> {
     if (files.length) printDiff(ledger.stampedAt, files);
     if (d.added.length) console.log(`\nNew pieces have no earlier text: read them in their files.`);
 
-    const entries = Object.entries(ledger.pieces);
-    const counts = STATUSES.map((s) => `${entries.filter(([, e]) => e.status === s).length} ${s}`);
-    console.log(`\nIn the ledger: ${counts.join(', ')}. Draft means written or changed by an agent and not yet verified by Alex:`);
-    for (const [reach] of REACHES) {
-        const drafts = entries.filter(([, e]) => e.status === 'draft' && e.reach === reach);
-        if (drafts.length) console.log(`  ${reach}: ${drafts.map(([id, e]) => (e.note ? `${id} (${e.note})` : id)).join(', ')}`);
+    const next = stamp(ledger, current, { sha: ledger.stampedAt, date: ledger.stampedOn }, [], alex ?? {});
+    const entries = Object.entries(next.pieces);
+    const tally = (dev: boolean): string =>
+        STATUSES.map((s) => `${entries.filter(([, e]) => e.status === s && (e.reach === 'dev') === dev).length} ${s}`).join(', ');
+    console.log(`\nStamped now, the ledger would hold:\n  session and support: ${tally(false)}\n  dev: ${tally(true)}`);
+    const waiting = toReview(next, ledger).length;
+    const devDrafts = entries.filter(([, e]) => e.status === 'draft' && e.reach === 'dev').length;
+    if (waiting) {
+        console.log('Draft (written or changed by an agent, not yet verified by Alex):');
+        for (const reach of ['session', 'support'] as const) {
+            const drafts = entries.filter(([, e]) => e.status === 'draft' && e.reach === reach);
+            if (drafts.length) console.log(`  ${reach}: ${drafts.map(([id, e]) => (e.note ? `${id} (${e.note})` : id)).join(', ')}`);
+        }
     }
-    if (rows.length) {
-        const first = rows.some((r) => r.reach !== 'dev' && !alex?.[r.id])
-            ? 'show Alex the session and support changes that are not his own'
-            : rows.some((r) => r.reach !== 'dev')
-              ? "the session and support changes are all Alex's own"
-              : 'only dev prompts changed; Alex reads those when he chooses';
+    if (waiting) {
         console.log(
-            `\nNext: ${first}. On his word, restamp, naming what he verified:\n` +
-                `  ${cmd('stamp', '--verified <id,...>')}\n` +
-                `Changed and new pieces not named there become draft, unless Alex's own commit last changed them. One piece without restamping:\n` +
-                `  ${cmd('mark', '<id> verified|draft')}\nAn id can be shortened to any unique part of it.`
+            `\nNext: tell Alex that ${waiting} session and support ${waiting === 1 ? 'piece waits' : 'pieces wait'} for him. ` +
+                `He runs this in a terminal, and it shows each one and asks:\n  ${cmd('stamp')}`
         );
+    } else if (rows.length) {
+        console.log(`\nNext: no session or support piece waits for Alex. He restamps the ledger in a terminal with:\n  ${cmd('stamp')}`);
+    }
+    if ((waiting || rows.length) && devDrafts) {
+        console.log(`${devDrafts} dev ${devDrafts === 1 ? 'piece is' : 'pieces are'} draft; he reads those when he chooses, with:\n  ${cmd('stamp', '<part of the id>')}`);
     }
 }
 
-async function stampCommand(args: readonly string[]): Promise<void> {
-    if (args.some((a, i) => a !== '--verified' && args[i - 1] !== '--verified')) {
+/** Asks one question at a time: the answer trimmed and lowercased, or null
+ *  once the input ends. A line typed while no question waits is dropped, so
+ *  an early y never answers a piece not yet shown. */
+function terminal() {
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const ended = new Promise<null>((resolve) => rl.once('close', () => resolve(null)));
+    // While readline holds the terminal, Ctrl-C arrives as a key and stops
+    // nothing by itself, not even the lookups.
+    rl.once('SIGINT', () => {
+        rl.close();
+        console.log('\nStopped. Nothing was written.');
+        process.exit(130);
+    });
+    return {
+        ask: async (question: string): Promise<string | null> => {
+            const answer = await Promise.race([rl.question(question).catch(() => null), ended]);
+            return answer === null ? null : answer.trim().toLowerCase();
+        },
+        close: () => rl.close(),
+    };
+}
+
+async function stampCommand(parts: readonly string[]): Promise<void> {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) {
+        console.log(`The stamp is Alex's to run, in a terminal: ${cmd('stamp')}. Nothing was written.`);
+        process.exitCode = 1;
+        return;
+    }
+    if (parts.some((p) => p.startsWith('-'))) {
         console.log(USAGE);
         process.exitCode = 1;
         return;
     }
+    const term = terminal();
+    try {
+        await stampWalk(parts, term);
+    } finally {
+        term.close();
+    }
+}
+
+async function stampWalk(parts: readonly string[], { ask, close }: ReturnType<typeof terminal>): Promise<void> {
+    const stopped = (): void => console.log('Stopped. Nothing was written.');
     const pieces = await currentPieces();
-    const dirty = git('status', '--porcelain', '--', ...new Set(pieces.map((p) => p.file))).trimEnd();
-    if (dirty) {
-        console.log(`Commit these first: the stamp records HEAD, and later diffs start from it.\n${dirty}`);
+    const unknown = parts.filter((p) => !pieces.some((x) => x.id.toLowerCase().includes(p.toLowerCase())));
+    if (unknown.length) {
+        console.log(`No prompt id contains ${unknown.map((u) => `"${u}"`).join(' or ')}. Every id is listed in ts/prompt-ledger.json.`);
         process.exitCode = 1;
         return;
     }
-    const ids = pieces.map((p) => p.id);
-    const at = args.indexOf('--verified');
-    const verified = at < 0 ? [] : (args[at + 1] ?? '').split(',').filter(Boolean).map((q) => resolveId(ids, q));
+
+    const files = [...new Set(pieces.map((p) => p.file))];
+    let waited = false;
+    for (let dirty: string; (dirty = git('status', '--porcelain', '--', ...files).trimEnd()); waited = true) {
+        console.log(`\nCommit these first: the stamp records HEAD, and later diffs start from it.\n${dirty}`);
+        const answer = await ask('Enter checks again, q stops: ');
+        if (answer === null || answer === 'q') return stopped();
+    }
+    if (waited) {
+        // The registry was read before the wait and may be stale; its
+        // modules cannot be imported afresh in this process, so start over.
+        close();
+        process.exitCode = spawnSync(process.execPath, [...process.execArgv, ...process.argv.slice(1)], { stdio: 'inherit' }).status ?? 1;
+        return;
+    }
+
     const prev = readLedger();
-    const sha = git('rev-parse', 'HEAD').trim();
+    const at = { sha: git('rev-parse', 'HEAD').trim(), date: today() };
     const d = prev ? compare(prev, pieces) : null;
-    const changes = d ? [...d.changed, ...d.added] : [];
-    const alex = prev ? ((await alexOwn(prev.stampedAt, changes.filter((p) => !verified.includes(p.id)))) ?? {}) : {};
-    const next = stamp(prev, pieces, { sha, date: today() }, verified, alex);
+    const alex = prev && d ? ((await alexOwn(prev.stampedAt, [...d.changed, ...d.added])) ?? {}) : {};
+    const review = toReview(stamp(prev, pieces, at, [], alex), prev, parts);
+    const froms = [...new Set(review.flatMap((r) => (r.entry.changedFrom ? [r.entry.changedFrom] : [])))];
+    const before = new Map(froms.map((sha) => [sha, textsAt(sha).catch(() => undefined)]));
+    const textOf = new Map(pieces.map((p) => [p.id, p.text]));
+
+    const yes: string[] = [];
+    for (const [i, r] of review.entries()) {
+        const text = textOf.get(r.id) ?? '';
+        const from = r.entry.changedFrom;
+        const was = from ? (await before.get(from))?.[r.id] : undefined;
+        const since = r.since === 'new' ? 'new' : from ? `changed since ${from.slice(0, 8)}` : 'draft since earlier';
+        console.log(`\n${i + 1}/${review.length}   ${r.id}   ${r.entry.reach}   ${r.entry.file}   ${since}\n`);
+        if (was !== undefined && was !== text) console.log(wordDiff(was, text));
+        else {
+            if (from && was === undefined) console.log(`Its text at ${from.slice(0, 8)} could not be read, so here is all of it:\n`);
+            console.log(text);
+        }
+        for (;;) {
+            const answer = await ask('\ny verified, n leave as draft, t full text, q stop: ');
+            if (answer === null || answer === 'q') return stopped();
+            if (answer === 'y') yes.push(r.id);
+            if (answer === 'y' || answer === 'n') break;
+            if (answer === 't') console.log(`\n${text}`);
+        }
+    }
+
+    const next = stamp(prev, pieces, at, yes, alex);
+    if (!review.length) console.log('\nNothing to review.');
+    if (samePieces(prev, next)) {
+        console.log('The ledger would not change, so nothing was written.');
+        return;
+    }
     writeLedger(next);
     const own = Object.entries(alex);
-    if (own.length) console.log(`Verified because Alex's own commit last changed them:\n${own.map(([id, s]) => `  ${id}   ${s.slice(0, 8)}`).join('\n')}`);
-    const becameDraft = changes.filter((p) => next.pieces[p.id]?.status === 'draft').length;
+    if (own.length) console.log(`\nVerified as your own commits:\n${own.map(([id, sha]) => `  ${id}   ${sha.slice(0, 8)}`).join('\n')}`);
+    const drafts = Object.values(next.pieces).filter((e) => e.status === 'draft').length;
     console.log(
-        `Stamped ${pieces.length} prompts at ${sha.slice(0, 8)} in ts/prompt-ledger.json` +
+        `\nStamped ${pieces.length} prompts at ${at.sha.slice(0, 8)}` +
             (prev
-                ? `: ${becameDraft} changed or new became draft, ${own.length} verified as Alex's own, ${verified.length} verified on his word.`
-                : ', all baseline.') +
-            ' Commit the ledger.'
+                ? `: ${yes.length} verified by your answer, ${own.length} as your own ${own.length === 1 ? 'commit' : 'commits'}, ${drafts} left draft.`
+                : ', all baseline.')
     );
+    try {
+        git('add', '--', LEDGER);
+        console.log(git('commit', '-m', 'Prompt ledger: stamped', '--', LEDGER).split('\n')[0]);
+    } catch (err) {
+        const why = (err as { stderr?: string }).stderr?.trim().split('\n')[0] || String(err);
+        console.log(`The ledger is written, but committing it failed (${why}). Commit ts/prompt-ledger.json by hand.`);
+        process.exitCode = 1;
+    }
 }
 
 async function markCommand([query, status]: readonly string[]): Promise<void> {
     const ledger = readLedger();
-    if (!query || (status !== 'verified' && status !== 'draft') || !ledger) {
-        console.log(ledger ? `Usage: ${cmd('mark', '<id> verified|draft')}` : `There is no ledger yet: ${cmd('stamp')} starts one.`);
+    if (!ledger) {
+        console.log(`There is no ledger yet: ${cmd('stamp')} starts one.`);
+        process.exitCode = 1;
+        return;
+    }
+    if (!query || status !== 'draft') {
+        console.log(
+            query && status === 'verified'
+                ? `Only Alex verifies, by his y in the stamp, run in a terminal: ${cmd('stamp', query)}`
+                : `Usage: ${cmd('mark', '<id> draft')}`
+        );
         process.exitCode = 1;
         return;
     }
     const pieces = await currentPieces();
     const id = resolveId([...new Set([...Object.keys(ledger.pieces), ...pieces.map((p) => p.id)])], query);
-    writeLedger(mark(ledger, id, status, pieces.find((p) => p.id === id)));
-    console.log(`${id} is now ${status} in ts/prompt-ledger.json.`);
+    writeLedger(markDraft(ledger, id, pieces.find((p) => p.id === id)));
+    console.log(`${id} is now draft in ts/prompt-ledger.json.`);
 }
 
 const [command, ...args] = process.argv.slice(2);

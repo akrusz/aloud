@@ -1,12 +1,19 @@
 #!/bin/bash
-# Restamp ts/prompt-ledger.json at HEAD on Alex's word, recording what he
-# verified. A changed or new prompt that his own commit last changed is
-# verified too; every other one becomes draft. npm run prompts:stamp in ts/.
-# One piece without restamping:
-#   npm --prefix ts run prompts:mark -- <id> verified|draft
+# Restamp ts/prompt-ledger.json at HEAD: Alex's to run, in a terminal. It
+# shows each session and support prompt that would be draft (a word diff where
+# it changed, else the whole text) and asks: y verified, n leave as draft,
+# t full text, q stop without writing. One his own commit last changed is
+# verified without asking. Then it writes the ledger and commits it. Given id
+# parts, it shows the draft prompts of any reach whose id holds one instead
+# (`rubric` for the rubric). Without a terminal it writes nothing.
+# npm run prompts:stamp in ts/. One piece back to draft, without restamping:
+#   npm --prefix ts run prompts:mark -- <id> draft
 #
-# Usage: scripts/prompts/stamp-prompts.sh [--verified <id,...>]
+# Usage: scripts/prompts/stamp-prompts.sh [<id-part> ...]
 
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/entry.sh"
-entry_npm ts prompts:stamp "$@"
+# Not entry_npm: it would hand an id part such as jev/ over as a path.
+entry_args "$@"
+cd "$ENTRY_ROOT"
+exec npm --prefix ts run prompts:stamp -- "$@"

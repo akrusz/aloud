@@ -10,15 +10,17 @@ import {
     compare,
     IdError,
     lastChanger,
-    mark,
+    markDraft,
     resolveId,
+    samePieces,
     stamp,
+    toReview,
     type Ledger,
     type Piece,
     type Touch,
 } from '../scripts/prompt-ledger/ledger.js';
 
-const piece = (id: string, hash: string): Piece => ({ id, reach: 'session', file: 'ts/a.ts', hash });
+const piece = (id: string, hash: string, reach: Piece['reach'] = 'session'): Piece => ({ id, reach, file: 'ts/a.ts', hash });
 const at = (sha: string) => ({ sha, date: '2026-11-23' });
 const touch = (sha: string, hash: string | null, parentHash: string | null, alex = false): Touch => ({ sha, alexAlone: alex, hash, parentHash });
 
@@ -39,7 +41,7 @@ describe('stamp', () => {
         expect(ledger.stampedAt).toBe('s1');
     });
 
-    it('makes changed and new pieces draft unless Alex is named for them or his own commit changed them', () => {
+    it('makes changed and new pieces draft unless Alex answered y to them or his own commit changed them', () => {
         const first = stamp(null, [piece('a', '1'), piece('b', '2'), piece('c', '3'), piece('e', '5')], at('s1'));
         const next = stamp(
             first,
@@ -56,7 +58,7 @@ describe('stamp', () => {
         expect(next.pieces.f).toMatchObject({ status: 'verified', note: "Alex's commit 0054251c" });
     });
 
-    it('takes a piece named verified as his word, with no note, over his own commit', () => {
+    it('takes his y over his own commit, with no note', () => {
         const first = stamp(null, [piece('a', '1')], at('s1'));
         const next = stamp(first, [piece('a', '2')], at('s2'), ['a'], { a: 'e9cb770b21e10d7c' });
         expect(next.pieces.a).toEqual({ hash: '2', reach: 'session', file: 'ts/a.ts', status: 'verified' });
@@ -69,6 +71,21 @@ describe('stamp', () => {
         const again = stamp(next, [piece('a', '6'), piece('b', '8')], at('s3'), ['b']);
         expect(again.pieces.a?.note).toBe('was verified at aaaaaaaa, changed since');
         expect(again.pieces.b).toEqual({ hash: '8', reach: 'session', file: 'ts/a.ts', status: 'verified' });
+    });
+
+    it('remembers where a changed draft\'s earlier text can be read, through later stamps, until he verifies it', () => {
+        const first = stamp(null, [piece('a', '1'), piece('b', '2')], at('s1'));
+        const second = stamp(first, [piece('a', '9'), piece('b', '2'), piece('n', '5')], at('s2'));
+        expect(second.pieces.a).toMatchObject({ status: 'draft', changedFrom: 's1' });
+        expect(second.pieces.n?.changedFrom).toBeUndefined();
+        // Left draft, then changed again, then left again: still against s1.
+        const third = stamp(second, [piece('a', '9'), piece('b', '2'), piece('n', '6')], at('s3'));
+        expect(third.pieces.a?.changedFrom).toBe('s1');
+        expect(third.pieces.n?.changedFrom).toBeUndefined();
+        const fourth = stamp(third, [piece('a', '8'), piece('b', '2'), piece('n', '6')], at('s4'));
+        expect(fourth.pieces.a?.changedFrom).toBe('s1');
+        const fifth = stamp(fourth, [piece('a', '8'), piece('b', '2'), piece('n', '6')], at('s5'), ['a']);
+        expect(fifth.pieces.a).toEqual({ hash: '8', reach: 'session', file: 'ts/a.ts', status: 'verified' });
     });
 
     it('keeps an unchanged piece as it was, note included, and drops a removed one', () => {
@@ -121,16 +138,79 @@ describe('alexAlone', () => {
     });
 });
 
-describe('mark', () => {
-    const ledger: Ledger = stamp(null, [piece('a', '1')], at('s1'));
+describe('toReview', () => {
+    const first = stamp(null, [piece('a', '1'), piece('b', '2', 'support'), piece('c', '3', 'dev'), piece('d', '4')], at('aaaaaaaa1111'));
+    // The ledger before: b and c left draft, a and d baseline.
+    const prev: Ledger = {
+        ...first,
+        pieces: { ...first.pieces, b: { ...first.pieces.b!, status: 'draft' }, c: { ...first.pieces.c!, status: 'draft' } },
+    };
+    const now = [piece('r', '9', 'dev'), piece('c', '3', 'dev'), piece('b', '2', 'support'), piece('a', '7'), piece('d', '4'), piece('n', '5')];
+    const next = stamp(prev, now, at('s2'));
 
-    it('records the current text as verified, and keeps the stamped text for draft', () => {
-        expect(mark(ledger, 'a', 'verified', piece('a', '5')).pieces.a).toMatchObject({ status: 'verified', hash: '5' });
-        expect(mark(ledger, 'a', 'draft', piece('a', '5')).pieces.a).toMatchObject({ status: 'draft', hash: '1' });
+    it('walks the session and support pieces that would be draft, session first, unchanged drafts included', () => {
+        expect(toReview(next, prev).map((r) => [r.id, r.since])).toEqual([
+            ['a', 'changed'],
+            ['n', 'new'],
+            ['b', 'earlier'],
+        ]);
     });
 
-    it('refuses to mark a piece that is no longer a prompt as verified', () => {
-        expect(() => mark(ledger, 'a', 'verified', undefined)).toThrow(IdError);
+    it('leaves out what his own commit verifies and what stays baseline', () => {
+        const own = stamp(prev, now, at('s2'), [], { a: 'e9cb770b21e10d7c' });
+        expect(toReview(own, prev).map((r) => r.id)).toEqual(['n', 'b']);
+    });
+
+    it('with id parts, walks the drafts of any reach whose id holds one, ignoring case', () => {
+        const ids = ['prompts/NOTE', 'rubric/1a', 'rubric/12', 'persona/calm'];
+        const ledger = stamp(null, ids.map((id) => piece(id, '1', id.startsWith('prompts') ? 'session' : 'dev')), at('s1'));
+        const drafts = stamp(ledger, ids.map((id) => piece(id, '2', id.startsWith('prompts') ? 'session' : 'dev')), at('s2'));
+        expect(toReview(drafts, ledger, ['RUBRIC']).map((r) => r.id)).toEqual(['rubric/1a', 'rubric/12']);
+        expect(toReview(drafts, ledger, ['note', 'calm']).map((r) => r.id)).toEqual(['prompts/NOTE', 'persona/calm']);
+        expect(toReview(drafts, ledger, ['nothing']).map((r) => r.id)).toEqual([]);
+    });
+
+    it('has nothing to walk on the first stamp', () => {
+        expect(toReview(first, null)).toEqual([]);
+    });
+
+    it('with his answers, stamps y as verified and the rest as they would be', () => {
+        const answered = stamp(prev, now, at('s2'), ['a', 'b'], { r: '0054251c69fa5c29' });
+        expect(answered.pieces.a).toEqual({ hash: '7', reach: 'session', file: 'ts/a.ts', status: 'verified' });
+        expect(answered.pieces.b).toEqual({ hash: '2', reach: 'support', file: 'ts/a.ts', status: 'verified' });
+        expect(answered.pieces.n).toEqual({ hash: '5', reach: 'session', file: 'ts/a.ts', status: 'draft' });
+        expect(answered.pieces.c?.status).toBe('draft');
+        expect(answered.pieces.d?.status).toBe('baseline');
+        expect(answered.pieces.r).toMatchObject({ status: 'verified', note: "Alex's commit 0054251c" });
+    });
+});
+
+describe('samePieces', () => {
+    const ledger = stamp(null, [piece('a', '1'), piece('b', '2')], at('s1'));
+
+    it('ignores the stamp and the order of the pieces', () => {
+        expect(samePieces(ledger, stamp(ledger, [piece('b', '2'), piece('a', '1')], at('s2')))).toBe(true);
+    });
+
+    it('sees a changed status, hash or note, a piece gone or added, and no ledger before', () => {
+        expect(samePieces(ledger, stamp(ledger, [piece('a', '1'), piece('b', '2')], at('s2'), ['a']))).toBe(false);
+        expect(samePieces(ledger, stamp(ledger, [piece('a', '1'), piece('b', '3')], at('s2')))).toBe(false);
+        expect(samePieces(ledger, stamp(ledger, [piece('a', '1')], at('s2')))).toBe(false);
+        expect(samePieces(ledger, stamp(ledger, [piece('a', '1'), piece('b', '2'), piece('c', '3')], at('s2')))).toBe(false);
+        expect(samePieces(ledger, { ...ledger, pieces: { ...ledger.pieces, a: { ...ledger.pieces.a!, note: 'x' } } })).toBe(false);
+        expect(samePieces(null, ledger)).toBe(false);
+    });
+});
+
+describe('markDraft', () => {
+    const ledger: Ledger = stamp(null, [piece('a', '1')], at('s1'));
+
+    it('keeps the stamped text, so a change since still shows', () => {
+        expect(markDraft(ledger, 'a', piece('a', '5')).pieces.a).toMatchObject({ status: 'draft', hash: '1' });
+    });
+
+    it('takes the current text for a piece the ledger lacks', () => {
+        expect(markDraft(ledger, 'b', piece('b', '6')).pieces.b).toMatchObject({ status: 'draft', hash: '6' });
     });
 });
 

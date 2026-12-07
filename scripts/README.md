@@ -37,7 +37,7 @@ Every script lives in a folder named for what it does; the top level holds short
 ## prompts/
 
 - `check-prompts.sh`: list the prompts changed since the ledger was stamped.
-- `stamp-prompts.sh`: restamp the ledger once a release, after Alex reads the changes.
+- `stamp-prompts.sh`: restamp the ledger once a release; Alex runs it in a terminal, and it shows each draft prompt and asks.
 
 ## test/
 

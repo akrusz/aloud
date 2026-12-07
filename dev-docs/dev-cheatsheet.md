@@ -546,8 +546,9 @@ reasoning and the change, asks (Enter is yes), and writes and commits
 for a prerelease. What the minimum does: [ts-server.md](ts-server.md#minimum-client-version).
 
 The checklist's Part E lists the prompts changed since the last release
-(`scripts/prompts/check-prompts.sh`) for Alex to read; the ledger is restamped
-on his word (`scripts/prompts/stamp-prompts.sh`).
+(`scripts/prompts/check-prompts.sh`); Alex restamps the ledger himself in a
+terminal (`scripts/prompts/stamp-prompts.sh`), which shows him each one that
+waits and asks.
 
 **CI**: publishing the release runs `tauri-release.yml` (desktop bundles for all
 three platforms, signed updater artifacts) and `deploy-release.yml` (server,

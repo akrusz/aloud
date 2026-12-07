@@ -407,11 +407,20 @@ which skips the check. The rule for phones above is yours to keep here.
 `ts/prompt-ledger.json` was stamped, by reach with session first, the diff, and
 the pieces still `draft` (changed by an agent, not verified by Alex). It is a
 report and never fails. A prompt added since then shows only if
-`ts/scripts/prompt-ledger/registry.ts` lists it, so add any it misses first.
-A change whose last commit is Alex's own (his email, no `Co-Authored-By`) is
-marked with that commit; the stamp verifies those by itself. Show Alex the
-other session and support changes. On his word, restamp with what he verified
-(`scripts/prompts/stamp-prompts.sh --verified <id,...>`; every other change
-becomes draft) and commit the ledger. Explicitly, his edits are automatically
-verified, as are changes shown in terminal and stated as ok/verified, and any
-he explicitly refers to externally as ok/verified.
+`ts/scripts/prompt-ledger/registry.ts` lists it.
+
+The agent's part: run the check, add any prompt the registry misses, and tell
+Alex what waits for him (the check's last lines say how many).
+
+Alex's part is the stamp, `scripts/prompts/stamp-prompts.sh`, run in a
+terminal. It shows each session and support piece that would be draft, as a
+word diff where it changed and whole otherwise, and asks: `y` verified, `n`
+left draft, `q` stops without writing anything. Then it writes the ledger at
+HEAD and commits it. Dev pieces he reads when he chooses, by part of their id
+(`scripts/prompts/stamp-prompts.sh rubric`). Without a terminal the stamp
+writes nothing: it is not an agent's to run.
+
+What counts as verified: his own edits (his commit, no `Co-Authored-By`), which
+the stamp verifies without asking, and everything else only by his `y` in the
+stamp, on the text it shows him. Something he has already approved elsewhere
+he can pass with `y` there without rereading it.
