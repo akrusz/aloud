@@ -517,15 +517,20 @@ Last, the minimum client version for this release, v${VERSION}: follow Part D of
             if command -v claude >/dev/null 2>&1; then
                 echo "  Running pre-release check via Claude (changes since v${CURRENT})…"
                 echo ""
+                # Handed to the check, which is not allowed to run scripts.
+                PROMPT_CHECK=$(cd ts && npm run --silent prompts:check 2>/dev/null) || PROMPT_CHECK="(it could not be run)"
                 CHECK_OUT=$(claude --model "$RELEASE_MODEL" --permission-mode acceptEdits \
-                    --allowedTools "Bash(git add:*),Bash(git commit:*),Bash(scripts/prompts/check-prompts.sh:*)" \
+                    --allowedTools "Bash(git add:*),Bash(git commit:*)" \
                     -p "Run the pre-release check. Work through dev-docs/pre-release-checklist.md against the changes since the last release - review the diff and commits in v${CURRENT}..HEAD. Find documentation or product copy (website, README, privacy policy, store listings, settings UI text, CLAUDE.md, config comments, etc.) that has drifted out of sync with the code, plus downstream consequences. Read the actual files; don't guess.
 
 Fix what you find ONLY when it's safely developer-facing or mechanical: dev-docs/, README.md, CLAUDE.md, code and config comments, and perfunctory legal pages (privacy policy, terms). HOLD OFF and report instead when a change would face a user in the app (settings/UI copy, toasts, store listings), a non-perfunctory website page (landing, FAQ, anything marketing-toned), or an internal LLM prompt (the facilitation prompts) - the developer words those himself. Commit only the files you fixed, message 'docs: pre-release sync'.
 
-For Part E, run scripts/prompts/check-prompts.sh from the repo root, typed exactly like that with nothing before or after it: it only reads, and it is the one script you are allowed to run. If a prompt added since the last release is missing from ts/scripts/prompt-ledger/registry.ts, add it there and commit it with your other fixes. The developer has already been shown which prompts wait for him, so report only a prompt you had to register. The stamp is his to run, not yours.
+For Part E you cannot run scripts/prompts/check-prompts.sh yourself: its output, from a moment ago, is at the end of this message. It sees only the prompts that ts/scripts/prompt-ledger/registry.ts lists, so look in the diff for a prompt added since the last release that the registry misses, add it there and commit it with your other fixes. The developer has already been shown which prompts wait for him, so report only a prompt you had to register. The stamp is his to run, not yours.
 
-Be concise: what you fixed (one line each), then a punch list of anything left for the developer. Then a line that is exactly 'PRERELEASE: CLEAN' if nothing needed changing, 'PRERELEASE: FIXED' if you fixed everything you found, or 'PRERELEASE: ISSUES' if anything still needs the developer.${MINVERSION_ASK}" </dev/null)
+Be concise: what you fixed (one line each), then a punch list of anything left for the developer. Then a line that is exactly 'PRERELEASE: CLEAN' if nothing needed changing, 'PRERELEASE: FIXED' if you fixed everything you found, or 'PRERELEASE: ISSUES' if anything still needs the developer.${MINVERSION_ASK}
+
+Output of scripts/prompts/check-prompts.sh:
+${PROMPT_CHECK}" </dev/null)
                 printf '%s\n\n' "$CHECK_OUT"
                 if printf '%s' "$CHECK_OUT" | grep -q 'PRERELEASE: CLEAN'; then
                     : # clean - proceed silently
