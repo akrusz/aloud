@@ -664,7 +664,7 @@ code {
    and a touch lower. Positions are % of the stage (left of its width, top of
    its height), each phone's centre; heights are % of the stage's height.
    The phone at 80% is as big as the turned phones go without leaving the
-   stage. The shadow is the page's: the files have none baked in. */
+   stage. */
 .shot-fan {
   position: absolute;
   inset: 0;
@@ -676,7 +676,6 @@ code {
   height: 80%;
   aspect-ratio: 844 / 1788;
   transform: translate(-50%, -50%) rotate(var(--fan-turn, 0deg));
-  filter: drop-shadow(0 1.1cqw 1.4cqw light-dark(rgba(80, 45, 20, 0.28), rgba(0, 0, 0, 0.6)));
 }
 .fan-middle { z-index: 1; }
 .fan-left  { left: 22.7%; top: 51%; --fan-turn: -7deg; }
@@ -692,14 +691,16 @@ code {
    register), cut to a sliver at the bottom-right by a line 20 degrees off
    upright on screen, which glows, a sun at its top end and a moon at its
    foot. The picture under the peek is cut to the rest, so each pixel comes
-   from one file: where they overlapped, the baked shadow and the soft edge
-   of a rounded corner would draw twice. The line covers the seam.
+   from one file: where they overlapped, the soft edge of a rounded corner
+   would draw twice. The line covers the seam, and runs on past the phone's
+   or the window's edge at both ends, so it reads as the page's and not the
+   app's.
 
    The cut runs from --cut-b along the picture's bottom edge (% of its width)
    to --cut-r down its right edge (% of its height). The line is drawn by the
-   .peek-line SVG next to the picture in index.html, in the file's px, from
-   its foot at --line-bx/by to its top at --line-tx/ty (% of the picture):
-   all three must stay the same line. */
+   .peek-line SVG next to the picture in index.html, in the file's px, and
+   crosses the picture's edges at --line-bx/by (its foot) and --line-tx/ty
+   (its top), in % of the picture: all three must stay the same line. */
 .screenshot-frame img.peek-over {
   position: absolute;
   inset: 0;
@@ -720,7 +721,7 @@ code {
 }
 /* The desktop session (2000 x 1724): the line runs between the window's
    edges, (1561.5, 1676) to (1952, 603), the clip on to the file's (the
-   window sits in a 48px shadow margin). */
+   window sits in a 48px clear margin). */
 #app-screenshot,
 #shot-peek-img { --cut-b: 77.2%; --cut-r: 27.33%; }
 .peek-layer {
@@ -855,22 +856,28 @@ code {
 }
 
 /* Under the picture: the dots centred, and on the slides with a peek, the
-   note at the right, under the peeked corner. */
+   note centred where the peek's line, carried on down, would meet it
+   (--note-at: the phone's line, and the desktop shot's a little to its
+   right). Dots and note share the row, the note spanning it so that its
+   margin is a share of the stage's width. */
 .shot-under {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   margin-top: 0.6rem;
 }
-.shot-under .shot-dots { grid-column: 2; }
+.shot-under .shot-dots { grid-column: 2; grid-row: 1; }
 .shot-under + .shot-caption { margin-top: 0.3rem; }
 
 /* The note by a peek: a button that flips the site's theme, as the toggle
    does. Kept laid out (only invisible) on the other slides, so the row under
    the picture keeps its height. */
 .peek-note {
-  grid-column: 3;
-  justify-self: end;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: start;
+  margin-left: var(--note-at, 74.3%);
+  translate: -50% 0;
   min-height: 2rem;
   padding: 0.3rem 0.8rem;
   border: 1.5px solid var(--border);
@@ -892,6 +899,7 @@ code {
   box-shadow: 3px 3px 0 var(--brand-stroke);
 }
 .peek-note.off { visibility: hidden; }
+.shot-stage.desk-peek + .shot-under .peek-note { --note-at: 76%; }
 
 /* Which shot this is: a dot each, the current one filled. Told apart by fill
    and colour, both neutral like the frame. Each is a 20px target around its
@@ -952,9 +960,17 @@ code {
   .shot-prev { left: 0.25rem; }
   .shot-next { right: 0.25rem; }
   .fan-right { --pair-at: 0.15; --pair-gap: 0.8; }
+}
+/* No room beside the dots for the note: it takes its own line above them,
+   and on the narrowest screens, where centred on the line it would run off
+   the frame, sits at the right. */
+@media (max-width: 720px) {
   .shot-under { grid-template-columns: 1fr; row-gap: 0.3rem; }
   .shot-under .shot-dots { grid-column: 1; grid-row: 2; }
-  .peek-note { grid-column: 1; grid-row: 1; }
+  .peek-note { grid-column: 1; }
+}
+@media (max-width: 480px) {
+  .peek-note { justify-self: end; margin-left: 0; translate: none; }
 }
 
 /* ===== film =====

@@ -29,11 +29,11 @@
  * The frames are drawn here rather than captured. A desktop shot is the web
  * UI told to dress as the desktop shell (data-shell/data-titlebar, which is
  * what insets the brand clear of the traffic lights), then rounded, dotted and
- * shadowed by ImageMagick, so the picture matches the desktop app without
+ * outlined by ImageMagick, so the picture matches the desktop app without
  * needing a built desktop app. A phone shot is the web UI dressed as the
  * native shell (lib/mobile-shell.mjs, as the store screenshots are) on the
  * iPhone medium display, signed in to a faked account, then given rounded
- * screen corners, a bezel and the Dynamic Island; the page adds its shadow.
+ * screen corners, a bezel and the Dynamic Island; no shadow on either.
  *
  * Usage:
  *   scripts/dev/web-dev.sh            # UI :4649 + Hono :8787 (needed: the
@@ -43,7 +43,7 @@
  *   scripts/site-screenshots.sh --only embers --keep   # the alternative, and
  *                                                      # every frame it took
  *
- * Flags: --width (desktop image width in CSS px, shadow margin included),
+ * Flags: --width (desktop image width in CSS px, clear margin included),
  *        --height, --url, --out <dir>,
  *        --only <phone-session|phone-easy|phone-setup|session|easy|setup|
  *                kasina|embers>,
@@ -91,7 +91,7 @@ const flag = (name, fallback) => {
     return i === -1 ? fallback : args[i + 1];
 };
 
-/** Total desktop image width, shadow margin included - this is the number you
+/** Total desktop image width, clear margin included - this is the number you
  *  see in the file's dimensions, and the one worth tuning. */
 const WIDTH = Number(flag('width', 1000));
 const HEIGHT = Number(flag('height', 862));
@@ -103,7 +103,8 @@ const ONLY = flag('only', null);
 
 /** Retina: the page renders at 2x so the webp holds up on any display. */
 const DPR = 2;
-/** Space around the window for the drop shadow, in CSS px per side. */
+/** Clear space around the window, in CSS px per side: room for what the page
+ *  draws past the window's edge (the peek's line, in docs/index.html). */
 const MARGIN = 24;
 /** Corner radius of the window, in CSS px (macOS Sonoma is ~10-12). */
 const RADIUS = 11;
@@ -215,21 +216,27 @@ const roundCorners = (w, h, r) => [
     '-compose over',
 ];
 
+/** The line round the desktop window, by the theme it was shot in: what sets
+ *  it off from the page's tile (--bg-card in docs/css/style.css), which is
+ *  close to the window's own ground in either theme. */
+const OUTLINE = { light: '#c9ad8c', dark: '#56463a' };
+
 /** Post-process one raw desktop capture into the framed webp the site loads. */
-function frame(pngPath, outPath) {
+function frame(pngPath, outPath, theme) {
     const s = DPR;
     const dot = (cx, color) =>
         `-fill '${color}' -draw 'circle ${cx * s},${22 * s} ${cx * s},${(22 - 6) * s}'`;
-    // Round the corners, draw the traffic lights, then grow the canvas and lay
-    // a soft shadow under it.
+    const [w, h] = [WIN_W * s, WIN_H * s];
+    // Round the corners, draw the traffic lights and the outline, then grow
+    // the canvas to its margin.
     magick([
         `'${pngPath}'`,
         ...roundCorners(WIN_W * s, WIN_H * s, RADIUS * s),
         dot(20, '#ff5f57'),
         dot(40, '#febc2e'),
         dot(60, '#28c840'),
-        `\\( +clone -background black -shadow 40x${9 * s}+0+${5 * s} \\) +swap`,
-        '-background none -layers merge +repage',
+        `-fill none -stroke '${OUTLINE[theme]}' -strokewidth ${s} -draw 'roundrectangle ${s / 2},${s / 2} ${w - 1 - s / 2},${h - 1 - s / 2} ${RADIUS * s},${RADIUS * s}'`,
+        '-stroke none',
         `-gravity center -background none -extent ${WIDTH * s}x${HEIGHT * s}`,
         '-define webp:lossless=false -quality 88',
         `'${outPath}'`,
@@ -354,7 +361,7 @@ async function main() {
                 await writeFile(raw, png);
                 const out = join(OUT_DIR, shot.file(theme));
                 if (shot.phone) framePhone(raw, out);
-                else frame(raw, out);
+                else frame(raw, out, theme);
                 const [w, h] = shot.phone ? PHONE_OUT : [WIDTH * DPR, HEIGHT * DPR];
                 console.log(`${out}  ${w}x${h}`);
                 if (KEEP) console.log(`  raw: ${raw}`);
