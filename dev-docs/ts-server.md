@@ -435,6 +435,25 @@ In the cost report (`credits/usage.ts`) a keep-alive is the facilitator's cost
 but never a turn or a utility call, and its read counts toward neither the hit
 ratio nor the savings: without the cache there would be no ping.
 
+## Low-balance warnings
+
+Client-side only; the server's part is the balance it already returns. The
+Begin gate (`ui/src/cloud-gate.ts` `ensureCredits`) still stops only at zero.
+The warning measures the balance against the session's estimated ☁/hr,
+`sessionCreditsPerHour` in `ui/src/credit-rate.ts`, the same sum the setup
+pill shows, and never warns with the balance unknown, on a retreat pass, or
+for a session that spends nothing. The thresholds and copy are in
+`ui/src/low-balance.ts`.
+
+- **Setup pill.** The footer's "≈N☁/hr ?" turns "!" in the warning gold while
+  the balance covers less than the timer (`sessionClockMode` `'timer'`, a
+  timer with no end on it included) or 15 minutes with none
+  (`lowBalanceMinutes`). Its tooltip and the glyph's name become the low line
+  ("About 12 min of ☁ left"). A tap opens the "What are ☁?" explainer with the
+  same line under the balance (`showCloudsExplainer`'s `lowLine`), which is all
+  a phone gets, having no hover. Repainted on the estimate, the timer and the
+  balance (`views/setup.ts` `paintLowBalance`).
+
 ## Hosted voices & auditioning new ones
 
 The curated hosted voices live in `src/providers/voice-catalog.ts` - a short-name

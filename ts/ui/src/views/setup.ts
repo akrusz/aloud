@@ -53,15 +53,13 @@ import {
     wirePickerModalKeys,
     type ScoredVoice,
 } from '../voice-picker.js';
-import {
-    rateBadge,
-    MODE_RATE_MULTIPLIER,
-    NOTING_NARRATOR_TTS_FRACTION,
-} from '../credit-rate.js';
+import { rateBadge, sessionCreditsPerHour } from '../credit-rate.js';
 import { narratorCanBill } from '../cloud-gate.js';
 import { canReachJudge } from '../voice-commands.js';
 import { fetchMe } from '../cloud-auth.js';
 import { getRetreatCovered } from '../cloud-coverage.js';
+import { getKnownBalance, subscribeBalance } from '../cloud-balance.js';
+import { cloudsPillFace, lowBalanceLine, lowBalanceMinutes } from '../low-balance.js';
 import { createTtsForVoice } from '../adapters/tts-picker.js';
 import { mountModelPicker, cloudUtilityCreditsPerHour } from '../model-picker.js';
 import {
@@ -686,6 +684,8 @@ export async function mountSetupView(
         Object.assign(appSettings, choice);
         paintClockBtns();
         cards?.paint();
+        // The timer is what a low balance is measured against.
+        updateSessionEstimate();
         void saveAppPatch(choice);
     }
 
@@ -802,6 +802,8 @@ export async function mountSetupView(
     // noting circle (signed in with credits). Learned after /me; when false the
     // narrator leg is 0, matching the session view (narratorSilencedForCloud).
     let narratorBillable = true;
+    // The estimate the footer pill shows, 0 while it is hidden.
+    let estimateRate = 0;
     // Wired to the mounted picker so the cloud-reachability watcher can repopulate it
     // once aloud cloud is up.
     let refreshModelPicker: (provider: string) => void = () => {};
@@ -853,6 +855,7 @@ export async function mountSetupView(
         const setCloudUi = (visible: boolean): void => {
             help?.classList.toggle('hidden', !visible);
         };
+        estimateRate = 0;
 
         // Retreat attendees aren't metered (meditation-pal-414).
         if (getRetreatCovered()) {
@@ -865,26 +868,16 @@ export async function mountSetupView(
         const sttSel = root.querySelector<HTMLSelectElement>('#setup-stt-engine');
         const sttChoice = sttSel?.value ?? sttSetupChoice();
 
-        const ai = needsLLM();
-        const llm = ai && setup.provider === 'aloud' ? getModelRate() : 0;
-        const stt = cloudSttCreditsPerHour(sttChoice as SttEngineChoice);
-        const voiceRate = findVoice(stripVoicePrefix(setup.voice))?.creditsPerHour ?? 0;
-        // In an AI-free noting circle the narrator reads a few hundred
-        // characters per sit, not a conversation's worth - and nothing at all
-        // when there is no account to bill (the session view skips it).
-        const tts = ai
-            ? voiceRate
-            : narratorBillable
-              ? voiceRate * NOTING_NARRATOR_TTS_FRACTION
-              : 0;
-        // The background-assistant leg (classifiers, summaries, recap) rides
-        // every aloud-cloud session on top of the picked model's badge - so the
-        // pill runs a touch above the badges' sum, which its title explains.
-        // Outside the mode multiplier: noting leans on it MORE, not less. An
-        // AI-free circle never calls it (no labels, no recap).
-        const util = ai && setup.provider === 'aloud' ? cloudUtilityCreditsPerHour() : 0;
-        // Noting mode burns far less than the exploration-calibrated legs imply.
-        const total = (llm + stt + tts) * (MODE_RATE_MULTIPLIER[setup.meditationType] ?? 1) + util;
+        const { total, utility } = sessionCreditsPerHour({
+            mode: setup.meditationType,
+            ai: needsLLM(),
+            hostedModel: setup.provider === 'aloud',
+            modelRate: getModelRate(),
+            sttRate: cloudSttCreditsPerHour(sttChoice as SttEngineChoice),
+            voiceRate: findVoice(stripVoicePrefix(setup.voice))?.creditsPerHour ?? 0,
+            narratorBillable,
+            utilityRate: cloudUtilityCreditsPerHour(),
+        });
 
         // All-local/BYOK: hide the pill rather than show a bare "0☁".
         if (total <= 0) {
@@ -893,13 +886,44 @@ export async function mountSetupView(
             setCloudUi(false);
             return;
         }
+        estimateRate = total;
         el.classList.remove('hidden');
         setCloudUi(true);
         const rate = t('≈{rate}/hr', { rate: rateBadge(total) });
-        el.title = util > 0
+        el.title = utility > 0
             ? t('Rough estimate. Includes a small background model for summaries and quick decisions, so it can sit above the badges combined.')
             : t('Rough estimate; varies with how much is said.');
         el.textContent = rate;
+        paintLowBalance();
+    }
+
+    /** The low line for `balance` (low-balance.ts), or null when it covers the
+     *  session: its timer, set on either face, or NO_TIMER_LOW_MIN without one. */
+    function lowLineAt(balance: number | null): string | null {
+        const minutes = lowBalanceMinutes({
+            balance,
+            retreatCovered: getRetreatCovered(),
+            creditsPerHour: estimateRate,
+            timerMin: appSettings.sessionClockMode === 'timer' ? clampTimerMinutes(appSettings.sessionTimerMin) : null,
+        });
+        return minutes === null ? null : lowBalanceLine(minutes);
+    }
+
+    /** "!" for "?" on the pill while the balance is low, and the low line for
+     *  its tooltip and the glyph's name. Only from updateSessionEstimate, which
+     *  puts back the rough-estimate title first. */
+    function paintLowBalance(): void {
+        const help = root.querySelector<HTMLElement>('#clouds-help');
+        const el = help?.querySelector<HTMLElement>('#session-estimate');
+        const glyph = help?.querySelector<HTMLElement>('.info-btn-glyph');
+        if (!help || !el || !glyph) return;
+        const low = lowLineAt(getKnownBalance());
+        const face = cloudsPillFace(low);
+        help.classList.toggle('is-low', low !== null);
+        glyph.textContent = face.glyph;
+        glyph.setAttribute('aria-label', face.glyphLabel);
+        help.title = face.title;
+        if (low !== null) el.title = low;
     }
 
     /**
@@ -2486,7 +2510,8 @@ export async function mountSetupView(
                 takeTour();
             });
         }
-        wireCloudsExplainer(root, 'clouds-help');
+        // A phone has no hover for the low line, so the explainer says it too.
+        wireCloudsExplainer(root, 'clouds-help', { lowLine: lowLineAt });
     }
 
     // ---- Noting circle participants ----
@@ -2801,6 +2826,12 @@ export async function mountSetupView(
     }
 
     render();
+    // The pill's "!" follows the balance. A later mount takes over the same
+    // root, so this one lets go at the first tick after that.
+    const unsubscribeLowBalance = subscribeBalance(() => {
+        if (isLiveMount()) updateSessionEstimate();
+        else unsubscribeLowBalance();
+    });
     attachTour(tourVoice);
     // Load any pending continuation (History "Continue" / cold-boot resume) once,
     // after the first render so its tab-select + banner paint hit a live DOM.
@@ -3247,7 +3278,8 @@ function renderSetupHTML(
              column; hidden when beginning would spend nothing
              (updateSessionEstimate). The "?" carries the button's name: an
              aria-label on the button itself would hide the rate from a
-             screen reader. -->
+             screen reader. It reads "!" while the balance is low
+             (paintLowBalance). -->
         <button type="button" class="clouds-help hidden" id="clouds-help" title="${escapeHtml(t('What are ☁?'))}">
             <span id="session-estimate"></span>
             <span class="info-btn-glyph" role="img" aria-label="${escapeHtml(t('What are clouds?'))}">?</span>

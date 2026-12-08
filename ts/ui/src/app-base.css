@@ -6337,6 +6337,15 @@ input[type="range"].preview-range {
     border-color: var(--text-muted);
     color: var(--text-primary);
 }
+/* The balance won't cover the session (paintLowBalance): "!" for "?", in the
+   warning gold, hover included. --warm-text, not --warm: the fill gold is too
+   faint on light grounds. */
+.clouds-help.is-low {
+    border-color: var(--warm-text);
+}
+.clouds-help.is-low .info-btn-glyph {
+    color: var(--warm-text);
+}
 
 /* Pad the bottom of the form so content isn't hidden behind the fixed
    footer (setup-footer on index, settings-footer on settings). 7rem

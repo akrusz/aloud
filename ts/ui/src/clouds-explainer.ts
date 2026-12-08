@@ -45,22 +45,32 @@ async function needsFreeCloudsHint(): Promise<boolean> {
     }
 }
 
+export interface CloudsExplainerOptions {
+    /** The low-balance line for the balance shown, null when it isn't low:
+     *  set under the figure (the setup pill's "!", low-balance.ts). */
+    lowLine?: (balance: number) => string | null;
+}
+
 /** Signed in, the cloud is the unit of the balance: "You have 102.3 ☁", to
  *  the decimal the account page shows. On the art's own row, so the dialog,
  *  which fills a phone screen, grows no taller. */
-function artWithBalance(balance: number | null): string {
+function artWithBalance(balance: number | null, lowLine?: CloudsExplainerOptions['lowLine']): string {
     if (balance === null) return ART;
-    const figure = escapeHtml(t('You have {amount}', { amount: balance.toFixed(1) }));
-    return `<div class="clouds-explainer-head"><strong>${figure}</strong>${ART.replace('alt=""', 'alt="☁"')}</div>`;
+    const figure = `<strong>${escapeHtml(t('You have {amount}', { amount: balance.toFixed(1) }))}</strong>`;
+    const low = lowLine?.(balance);
+    const head = low
+        ? `<span class="clouds-explainer-figure">${figure}<span class="clouds-explainer-low">${escapeHtml(low)}</span></span>`
+        : figure;
+    return `<div class="clouds-explainer-head">${head}${ART.replace('alt=""', 'alt="☁"')}</div>`;
 }
 
-export async function showCloudsExplainer(): Promise<void> {
+export async function showCloudsExplainer(opts: CloudsExplainerOptions = {}): Promise<void> {
     const free = (await needsFreeCloudsHint()) ? `${t(FREE_CLOUDS_LINE, { account: signInAccount() })}\n\n` : '';
     // Where ☁ are sold, in a build that sells none and may say so (Android):
     // plain text, never a link (purchase-channel.ts).
     const hint = free + escapeHtml(topUpHint() ?? '');
     // After the hint's /me, which refreshes the figure when it answers in time.
-    const art = artWithBalance((await getCloudToken()) ? getKnownBalance() : null);
+    const art = artWithBalance((await getCloudToken()) ? getKnownBalance() : null, opts.lowLine);
     // html mode for the copy's own <strong>/<em> (EXPLAINER is our own static
     // copy, safe to inject).
     // A build that sells nothing has only the sign-in grant to offer, so once
@@ -86,6 +96,6 @@ export async function showCloudsExplainer(): Promise<void> {
 }
 
 /** Wire a "what are ☁?" link if `id` is present under `root`. */
-export function wireCloudsExplainer(root: ParentNode, id: string): void {
-    root.querySelector(`#${id}`)?.addEventListener('click', () => void showCloudsExplainer());
+export function wireCloudsExplainer(root: ParentNode, id: string, opts?: CloudsExplainerOptions): void {
+    root.querySelector(`#${id}`)?.addEventListener('click', () => void showCloudsExplainer(opts));
 }

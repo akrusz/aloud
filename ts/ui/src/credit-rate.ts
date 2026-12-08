@@ -76,6 +76,50 @@ export const MODE_RATE_MULTIPLIER: Record<'exploration' | 'noting' | 'felt_sense
  *  are separate legs. */
 export const NOTING_NARRATOR_TTS_FRACTION = 300 / 4_500;
 
+/** What a session's all-in estimate is made of: each leg's ☁/hr as its picker
+ *  shows it, 0 when local/BYOK. */
+export interface SessionRateLegs {
+    mode: keyof typeof MODE_RATE_MULTIPLIER;
+    /** A facilitator model runs: false only for an AI-free noting circle. */
+    ai: boolean;
+    /** The model is aloud cloud's (provider 'aloud'). */
+    hostedModel: boolean;
+    modelRate: number;
+    sttRate: number;
+    voiceRate: number;
+    /** AI-free circles only: whether the cloud narrator is billed at all
+     *  (signed in with credits; the session view skips it otherwise). */
+    narratorBillable: boolean;
+    /** cloudUtilityCreditsPerHour. */
+    utilityRate: number;
+}
+
+/**
+ * The session's estimated ☁/hr, the one sum the setup pill shows and both
+ * low-balance warnings measure against (low-balance.ts). `utility` is the
+ * background leg on its own, for the pill's title.
+ */
+export function sessionCreditsPerHour(legs: SessionRateLegs): { total: number; utility: number } {
+    const llm = legs.ai && legs.hostedModel ? legs.modelRate : 0;
+    // In an AI-free noting circle the narrator reads a few hundred
+    // characters per sit, not a conversation's worth - and nothing at all
+    // when there is no account to bill.
+    const tts = legs.ai
+        ? legs.voiceRate
+        : legs.narratorBillable
+          ? legs.voiceRate * NOTING_NARRATOR_TTS_FRACTION
+          : 0;
+    // The background-assistant leg (classifiers, summaries, recap) rides
+    // every aloud-cloud session on top of the picked model's badge - so the
+    // pill runs a touch above the badges' sum, which its title explains.
+    // Outside the mode multiplier: noting leans on it MORE, not less. An
+    // AI-free circle never calls it (no labels, no recap).
+    const utility = legs.ai && legs.hostedModel ? legs.utilityRate : 0;
+    // Noting mode burns far less than the exploration-calibrated legs imply.
+    const total = (llm + legs.sttRate + tts) * (MODE_RATE_MULTIPLIER[legs.mode] ?? 1) + utility;
+    return { total, utility };
+}
+
 /** Badge text for a rate, e.g. "3☁". A paid option too cheap to round to a
  *  whole credit reads "<1☁" rather than "1☁" (overstating by up to 12x at the
  *  Flash Lite end) or "" (which means free). Empty string only when free. */

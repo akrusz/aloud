@@ -8,7 +8,15 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
-import { RATE_EMOJI, rateBadge, rateSuffix, rateUnits } from '../ui/src/credit-rate.js';
+import {
+    NOTING_NARRATOR_TTS_FRACTION,
+    RATE_EMOJI,
+    rateBadge,
+    rateSuffix,
+    rateUnits,
+    sessionCreditsPerHour,
+    type SessionRateLegs,
+} from '../ui/src/credit-rate.js';
 
 describe('rateUnits', () => {
     it('rounds to nearest, not down', () => {
@@ -54,6 +62,51 @@ describe('badges compose', () => {
         const total = legs.reduce((a, b) => a + b, 0);
         expect(rateUnits(total)).toBe(8);
         expect(legs.map(rateUnits).reduce((a, b) => a + b, 0)).toBe(8);
+    });
+});
+
+describe('sessionCreditsPerHour', () => {
+    // The one sum the setup pill shows and the low-balance warnings measure
+    // against (views/setup.ts updateSessionEstimate).
+    const legs: SessionRateLegs = {
+        mode: 'exploration',
+        ai: true,
+        hostedModel: true,
+        modelRate: 2.76,
+        sttRate: 1,
+        voiceRate: 3.8,
+        narratorBillable: true,
+        utilityRate: 0.15,
+    };
+
+    it('sums the hosted legs and the background leg', () => {
+        const { total, utility } = sessionCreditsPerHour(legs);
+        expect(total).toBeCloseTo(2.76 + 1 + 3.8 + 0.15);
+        expect(utility).toBe(0.15);
+    });
+
+    it('drops the model and background legs off aloud cloud, keeping a hosted voice and STT', () => {
+        const { total, utility } = sessionCreditsPerHour({ ...legs, hostedModel: false });
+        expect(total).toBeCloseTo(1 + 3.8);
+        expect(utility).toBe(0);
+    });
+
+    it('scales noting by its multiplier, but not the background leg', () => {
+        const { total } = sessionCreditsPerHour({ ...legs, mode: 'noting' });
+        expect(total).toBeCloseTo((2.76 + 1 + 3.8) * 0.4 + 0.15);
+    });
+
+    it('bills an AI-free circle only for its narrator, and nothing when the narrator is not billed', () => {
+        const free = { ...legs, mode: 'noting' as const, ai: false };
+        expect(sessionCreditsPerHour(free).total).toBeCloseTo((1 + 3.8 * NOTING_NARRATOR_TTS_FRACTION) * 0.4);
+        expect(sessionCreditsPerHour(free).utility).toBe(0);
+        expect(sessionCreditsPerHour({ ...free, narratorBillable: false }).total).toBeCloseTo(1 * 0.4);
+    });
+
+    it('is zero for an all-local session', () => {
+        expect(
+            sessionCreditsPerHour({ ...legs, hostedModel: false, sttRate: 0, voiceRate: 0 }).total
+        ).toBe(0);
     });
 });
 
