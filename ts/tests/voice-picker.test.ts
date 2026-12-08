@@ -21,10 +21,13 @@ import {
     prefixedVoiceId,
     previewErrorMessage,
     renamedHostedVoice,
+    resolveParticipantVoices,
     sessionVoice,
     voiceLabel,
     type ScoredVoice,
 } from '../ui/src/voice-picker.js';
+import { browserVoices, browserVoicesSettled } from '../ui/src/voices.js';
+import type { NotingParticipantConfig } from '../ui/src/settings.js';
 import { setUiLang } from '../ui/src/i18n.js';
 
 afterEach(() => {
@@ -32,6 +35,17 @@ afterEach(() => {
     setUiLang('en');
     sale.channel = 'web';
 });
+
+/** An AI noting participant on `voice`. */
+const participant = (voice: string | null): NotingParticipantConfig => ({
+    type: 'llm',
+    voice,
+    reactive: 'low',
+    timing: 'adaptive',
+    fixedDelaySec: 4,
+});
+/** A participant's stored voice; undefined for a sound. */
+const voiceOf = (p: NotingParticipantConfig): string | null | undefined => (p.type === 'sound' ? undefined : p.voice);
 
 describe('voiceLabel', () => {
     it('shows a zh house voice by the name its lines say, in the zh UI only', () => {
@@ -275,7 +289,6 @@ describe('Best tier is reserved for hosted + browser cloud (not macOS/Piper)', (
         const aria = scored.find((v) => v.name.startsWith('Microsoft Aria'))!;
         expect(aria.recommended).toBe(true); // Edge cloud → Best
         expect(aria.displayEngine).toBeUndefined();
-        expect(sam.blocked).toBeUndefined(); // not Firefox
     });
 
     it("drops Chrome's Google cloud voices into Very Good, not Best", () => {
@@ -308,17 +321,13 @@ describe('macOS voices in Firefox on a Mac are off (meditation-pal-cdzu)', () =>
         });
     }
 
-    it('lists every browser voice switched off, below its tier-mates', () => {
+    it('lists none of them, anywhere a voice is listed', async () => {
         browser(FIREFOX_MAC);
-        const scored = buildScoredVoiceList(
-            [{ name: 'Tom', lang: 'en-US', engine: 'macos' }],
-            true,
-            [harper]
-        );
-        expect(scored.filter((v) => v.blocked).map((v) => v.name).sort()).toEqual(['Ava (Premium)', 'Samantha']);
-        expect(scored.find((v) => v.name === 'Harper')!.blocked).toBeUndefined();
-        // Tom (Standard, 1) sorts above Samantha, its blocked tier-mate.
-        expect(scored.findIndex((v) => v.name === 'Tom')).toBeLessThan(scored.findIndex((v) => v.name === 'Samantha'));
+        const scored = buildScoredVoiceList([{ name: 'Tom', lang: 'en-US', engine: 'macos' }], true, [harper]);
+        expect(scored.map((v) => v.name)).toEqual(['Harper', 'Tom']);
+        expect(buildScoredVoiceList(null, true)).toEqual([]);
+        expect(browserVoices()).toEqual([]);
+        expect(await browserVoicesSettled()).toEqual([]);
         expect(isBlockedVoice('browser:Samantha')).toBe(true);
         expect(isBlockedVoice('aloud:Harper')).toBe(false);
         expect(isBlockedVoice('server:Tom')).toBe(false);
@@ -332,7 +341,8 @@ describe('macOS voices in Firefox on a Mac are off (meditation-pal-cdzu)', () =>
         ] as const) {
             browser(ua, platform);
             const scored = buildScoredVoiceList(null, true);
-            expect(scored.every((v) => !v.blocked)).toBe(true);
+            expect(scored.map((v) => v.name).sort()).toEqual(['Ava (Premium)', 'Samantha']);
+            expect(browserVoices().map((v) => v.name).sort()).toEqual(['Ava (Premium)', 'Samantha']);
             expect(isBlockedVoice('browser:Samantha')).toBe(false);
             expect(effectiveVoice('browser:Samantha', scored, 'en')).toBe('browser:Samantha');
             expect(defaultVoicePick(scored)?.engine).toBe('browser');
@@ -345,19 +355,31 @@ describe('macOS voices in Firefox on a Mac are off (meditation-pal-cdzu)', () =>
         const scored = buildScoredVoiceList(null, true, [harper]);
         expect(effectiveVoice('browser:Samantha', scored, 'en')).toBe('aloud:Harper');
         expect(effectiveVoice('browser:Samantha', scored, 'en')).toBe(effectiveVoice(null, scored, 'en'));
+        expect(bestFreeVoice(scored)).toBeNull();
+        // Nothing else to speak with: none, never the stored pick itself.
+        expect(effectiveVoice('browser:Samantha', [], 'en')).toBeNull();
     });
 
-    it('lands no default, free voice or fallback on one', () => {
+    it("moves a noting participant on one to the session's voice, before any catalog", () => {
         browser(FIREFOX_MAC);
-        const only = buildScoredVoiceList(null, true);
-        expect(only.length).toBeGreaterThan(0);
-        expect(defaultVoicePick(only)).toBeNull();
-        expect(bestFreeVoice(only)).toBeNull();
-        expect(bestFreeVoice(buildScoredVoiceList(null, true, [harper]))).toBeNull();
-        // Nothing else to speak with: none, never the stored pick itself.
-        expect(effectiveVoice('browser:Samantha', only, 'en')).toBeNull();
-        expect(effectiveVoice('browser:Samantha', [], 'en')).toBeNull();
-        expect(effectiveVoice(null, only, 'en')).toBeNull();
+        const ps: NotingParticipantConfig[] = [
+            participant('browser:Samantha'),
+            participant('aloud:Leda'),
+            participant(null),
+            { type: 'sound', sound: 'crow', timing: 'adaptive', fixedDelaySec: 4 },
+        ];
+        expect(resolveParticipantVoices(ps, 'aloud:Harper')).toBe(true);
+        expect(ps.map(voiceOf)).toEqual(['aloud:Harper', 'aloud:Leda', null, undefined]);
+        expect(resolveParticipantVoices(ps, 'aloud:Harper')).toBe(false);
+        // With no session voice to take, none: it speaks in the session's.
+        const lone = [participant('browser:Samantha')];
+        expect(resolveParticipantVoices(lone, null)).toBe(true);
+        expect(lone.map(voiceOf)).toEqual([null]);
+
+        browser(CHROME_MAC);
+        const kept = [participant('browser:Samantha')];
+        expect(resolveParticipantVoices(kept, 'aloud:Harper', buildScoredVoiceList(null, true, [harper]))).toBe(false);
+        expect(kept.map(voiceOf)).toEqual(['browser:Samantha']);
     });
 
     it('resolves one at a session start, over the catalog it loads', async () => {
@@ -754,8 +776,66 @@ describe('effectiveVoice (what a stored pick, or none, speaks with)', () => {
         expect(effectiveVoice('aloud:Pulcherrima', voices, 'en')).toBe('aloud:Harper');
     });
 
+    it('moves a Piper pick whose model is gone to the default, and back once it is downloaded', () => {
+        const lessac = (downloaded: boolean): ScoredVoice => ({
+            name: 'en_US-lessac-medium',
+            lang: 'en_US',
+            score: 3,
+            engine: 'piper',
+            needsDownload: true,
+            ...(downloaded ? { downloaded } : {}),
+        });
+        expect(effectiveVoice('server:en_US-lessac-medium', [...voices, lessac(false)], 'en')).toBe('aloud:Harper');
+        expect(effectiveVoice('server:en_US-lessac-medium', [...voices, lessac(true)], 'en')).toBe(
+            'server:en_US-lessac-medium'
+        );
+    });
+
+    it('keeps a local pick the catalog does not list: it may be loading, or filtered by language', () => {
+        expect(effectiveVoice('browser:Karen', voices, 'en')).toBe('browser:Karen');
+        expect(effectiveVoice('server:en_US-lessac-medium', voices, 'en')).toBe('server:en_US-lessac-medium');
+    });
+
     it('leaves the stored value alone with no voices to judge by', () => {
         expect(effectiveVoice('aloud:Pulcherrima', [], 'en')).toBe('aloud:Pulcherrima');
         expect(effectiveVoice(null, [], 'en')).toBeNull();
+    });
+});
+
+describe('resolveParticipantVoices (a noting participant on a voice that cannot speak)', () => {
+    const voices: ScoredVoice[] = [
+        { name: 'Harper', lang: 'en-US', score: 3, engine: 'aloud', hostedDefault: true },
+        { name: 'Dahai', lang: 'en-US', score: 3, engine: 'aloud', formerly: ['Yunfan'] },
+        { name: 'en_US-lessac-medium', lang: 'en_US', score: 3, engine: 'piper', needsDownload: true },
+        { name: 'en_US-amy-medium', lang: 'en_US', score: 3, engine: 'piper', needsDownload: true, downloaded: true },
+        { name: 'Samantha', lang: 'en-US', score: 1, engine: 'browser' },
+    ];
+
+    it("moves one whose hosted voice is gone or whose Piper model is not on disk to the session's voice", () => {
+        const ps = [
+            participant('aloud:Pulcherrima'),
+            participant('server:en_US-lessac-medium'),
+            participant('aloud:Yunfan'),
+            participant('server:en_US-amy-medium'),
+            participant('browser:Samantha'),
+            participant('aloud:Harper'),
+            participant(null),
+        ];
+        expect(resolveParticipantVoices(ps, 'browser:Samantha', voices)).toBe(true);
+        expect(ps.map(voiceOf)).toEqual([
+            'browser:Samantha',
+            'browser:Samantha',
+            'aloud:Dahai', // renamed: follows the voice
+            'server:en_US-amy-medium',
+            'browser:Samantha',
+            'aloud:Harper',
+            null,
+        ]);
+    });
+
+    it('judges nothing it needs a catalog for while none has loaded', () => {
+        const ps = [participant('aloud:Pulcherrima'), participant('server:en_US-lessac-medium')];
+        expect(resolveParticipantVoices(ps, 'aloud:Harper')).toBe(false);
+        expect(ps.map(voiceOf)).toEqual(['aloud:Pulcherrima', 'server:en_US-lessac-medium']);
     });
 });

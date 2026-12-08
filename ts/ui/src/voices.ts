@@ -5,6 +5,7 @@
  */
 
 import { appUrl } from './app-base.js';
+import { macVoicesOff } from './adapters/browser-tts.js';
 import { simulateVoiceCatalog } from './dev-sim.js';
 
 export type VoiceSource = 'browser' | 'server';
@@ -25,8 +26,9 @@ const ID_PREFIX = { browser: 'browser:', server: 'server:' } as const;
 
 let cachedServerVoices: VoiceEntry[] | null = null;
 
+/** speechSynthesis's voices, none where they are off (macVoicesOff). */
 export function browserVoices(): VoiceEntry[] {
-    if (typeof speechSynthesis === 'undefined') return [];
+    if (typeof speechSynthesis === 'undefined' || macVoicesOff()) return [];
     return speechSynthesis.getVoices().map((v) => ({
         id: `${ID_PREFIX.browser}${v.voiceURI}`,
         name: v.name,
@@ -40,7 +42,7 @@ export function browserVoices(): VoiceEntry[] {
  *  to fire (mirrors BrowserTtsEngine.listVoices). Resolves after ~1s at worst;
  *  an empty result then is a real "no voices" (e.g. the Android WebView). */
 export async function browserVoicesSettled(): Promise<VoiceEntry[]> {
-    if (typeof speechSynthesis === 'undefined') return [];
+    if (typeof speechSynthesis === 'undefined' || macVoicesOff()) return [];
     if (speechSynthesis.getVoices().length === 0) {
         await new Promise<void>((resolve) => {
             let done = false;

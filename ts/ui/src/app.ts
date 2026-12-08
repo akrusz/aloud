@@ -25,7 +25,7 @@ import { detectCapabilities } from './capabilities.js';
 import { isCloudBuild } from './cloud-base.js';
 import { routePath, appPath } from './route-base.js';
 import { ensureCloudAccess } from './cloud-gate.js';
-import { sessionVoice } from './voice-picker.js';
+import { resolveParticipantVoices, sessionVoice } from './voice-picker.js';
 import { describeMicRequirement, micDeniedRoute, micForBegin } from './mic-check.js';
 import { openAppSettings } from './open-app-settings.js';
 import { discloseMicUse } from './mic-disclosure.js';
@@ -631,6 +631,8 @@ async function goNotingSession(root: HTMLElement, setup: SessionSetup): Promise<
         if (outdated && (await outdated)) return;
         if (start.stale() || !(await ensureMicAvailable('noting'))) return;
         setup.voice = await sessionVoice(setup.voice, setup.language);
+        // Ahead of the sign-in check, which counts the participants' voices.
+        resolveParticipantVoices(setup.notingParticipants ?? [], setup.voice);
         const settings = await loadAppSettings();
         // Same sign-in pre-flight as goSession; 'noting' so participant voices
         // count toward the cloud-usage decision.

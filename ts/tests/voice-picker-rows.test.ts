@@ -365,30 +365,19 @@ describe('renderVoiceList rows by keyboard and screen reader', () => {
     });
 });
 
-describe('renderVoiceList: a voice switched off (macOS voices in Firefox on a Mac)', () => {
-    const note = 'macOS voices are off in Firefox for now: a macOS bug makes them pop.';
-
-    it('lists it dimmed and says why up top, but it cannot be chosen or previewed', () => {
-        const list = render([voice('Harper', { engine: 'aloud' }), voice('Samantha', { blocked: true })], 'Harper');
-        expect(list.children[0]!.classList.contains('voice-list-notice')).toBe(true);
-        expect(list.children[0]!.textContent).toBe(note);
-        const row = rowOf(list, 'Samantha');
-        const label = row.querySelector('.voice-row-name')!;
-        expect(label.disabled).toBe(true);
-        expect(row.classList.contains('voice-row-locked')).toBe(true);
-        expect(row.classList.contains('voice-row-lang-mismatch')).toBe(true);
-        expect(row.querySelector('.voice-row-preview')).toBeNull();
-        expect(label.title).toBe(note);
-        wireLikeAView(list);
-        label.click();
-        row.click();
-        expect(pressed(list)).toEqual(['Harper']);
-    });
-
-    it('says nothing when none is listed', () => {
-        const list = render([voice('Harper', { engine: 'aloud' }), voice('Ava')], 'Harper');
-        expect(list.querySelector('.voice-list-notice')).toBeNull();
-        expect(rowOf(list, 'Ava').querySelector('.voice-row-preview')).not.toBeNull();
+describe('renderVoiceList: macOS voices in Firefox on a Mac, off (meditation-pal-cdzu)', () => {
+    it('draws no row for them, a stored pick of one included, and nothing about them', () => {
+        vi.stubGlobal('navigator', {
+            language: 'en-US',
+            platform: 'MacIntel',
+            userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:143.0) Gecko/20100101 Firefox/143.0',
+        });
+        vi.stubGlobal('speechSynthesis', {
+            getVoices: () => [{ name: 'Samantha', lang: 'en-US', localService: true, voiceURI: 'urn:moz-tts:osx:Samantha' }],
+        });
+        const voices = buildScoredVoiceList([], true, [{ name: 'Harper', gender: 'female', tier: 'premium', default: true }]);
+        const list = render(voices, 'Samantha', { showEngine: true, hideIncompatible: true });
+        expect(list.children.map((c) => c.textContent)).toEqual(['Best', expect.stringMatching(/^Harper/)]);
     });
 });
 

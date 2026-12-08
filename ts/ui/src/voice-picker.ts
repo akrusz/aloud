@@ -32,6 +32,7 @@ import { manageModalFocus } from './modal-focus.js';
 import { readNdjson } from './ndjson.js';
 import { speakShown } from './orb-voice.js';
 import { purchaseChannel } from './purchase-channel.js';
+import type { NotingParticipantConfig } from './settings.js';
 
 /** Raw voice metadata returned from `/app/v1/voices`. */
 export interface ServerVoice {
@@ -160,10 +161,6 @@ export interface ScoredVoice {
      *  dimmed with a tooltip, sunk below its tier-mates, still pickable (the
      *  mismatch is a warning, not a wall). */
     langMismatch?: boolean;
-    /** Switched off in this browser (macVoicesOff): listed, dimmed and sunk
-     *  below tier-mates, but it can't be picked or previewed, and no default
-     *  or stored pick resolves to it (isBlockedVoice). */
-    blocked?: boolean;
     /** Pace fixed server-side (styled Azure voices; CloudVoice.fixedPace) -
      *  the speed slider grays out while this voice is selected. */
     fixedPace?: boolean;
@@ -197,8 +194,6 @@ export const ENGINE_LABELS: Record<string, string> = {
 };
 
 export const PREVIEW_PHRASE = "Welcome to aloud. I'll be your facilitator.";
-
-const MAC_VOICES_OFF_NOTE = 'macOS voices are off in Firefox for now: a macOS bug makes them pop.';
 
 /** Map a scored voice's engine + name to the prefixed id stored in
  *  SessionSetup/AppSettings: `browser:` / `aloud:` / `server:` (default). */
@@ -243,6 +238,16 @@ export function renamedHostedVoice(voice: string | null | undefined, voices: rea
     return now ? prefixedVoiceId(now.engine, now.name) : null;
 }
 
+/** A stored pick of a Piper voice whose model is no longer on disk
+ *  (uninstalled since): the app backend lists every Piper voice with its
+ *  download state, so the loaded catalog says so, and the voice can't speak. */
+function isUndownloadedVoice(voice: string | null | undefined, voices: readonly ScoredVoice[]): boolean {
+    const name = /^server:(.+)$/.exec(voice ?? '')?.[1];
+    if (!name) return false;
+    const entry = voices.find((v) => v.name === name && v.engine !== 'browser' && v.engine !== 'aloud');
+    return !!entry?.needsDownload && !entry.downloaded;
+}
+
 // Known high-quality macOS base voice names (without Premium/Enhanced suffix).
 const MACOS_QUALITY_VOICES =
     /^(Ava|Allison|Samantha|Susan|Tom|Zoe|Karen|Daniel|Moira|Fiona|Tessa|Lee|Majed|Luciana|Joana|Mónica)$/i;
@@ -281,7 +286,8 @@ export function scoreVoice(name: string, engine?: string): number {
  * plus the navigator's primary language plus the session language. Server
  * voices lead when present (they're what the app backend's TTS engines
  * actually speak); browser voices fill in when `includeBrowserVoices` and no
- * server voice covers them.
+ * server voice covers them, and are left out entirely where they are off
+ * (macVoicesOff).
  *
  * `sessionLang` (a 2-letter app code, default 'en') marks each entry that
  * can't speak that language with `langMismatch` - the picker dims those and
@@ -298,7 +304,7 @@ export function buildScoredVoiceList(
     const speaks = (voiceLang: string | undefined): boolean =>
         ((voiceLang || 'en').split(/[-_]/)[0] ?? 'en') === sessionLang;
     const browserVoices =
-        includeBrowserVoices && typeof speechSynthesis !== 'undefined'
+        includeBrowserVoices && typeof speechSynthesis !== 'undefined' && !macVoicesOff()
             ? speechSynthesis.getVoices()
             : [];
 
@@ -401,7 +407,6 @@ export function buildScoredVoiceList(
             browserVoice: v,
             ...(recommended ? { recommended: true } : {}),
             ...(speaks(v.lang) ? {} : { langMismatch: true }),
-            ...(macVoicesOff() ? { blocked: true } : {}),
         });
         seen.add(v.name);
     }
@@ -415,9 +420,6 @@ export function buildScoredVoiceList(
         const am = a.langMismatch ? 1 : 0;
         const bm = b.langMismatch ? 1 : 0;
         if (am !== bm) return am - bm;
-        const ag = a.blocked ? 1 : 0;
-        const bg = b.blocked ? 1 : 0;
-        if (ag !== bg) return ag - bg;
         // In a zh session, native-audited voices outrank the merely capable.
         if (sessionLang === 'zh') {
             const an = a.zhNative ? 1 : 0;
@@ -459,39 +461,70 @@ export function defaultVoicePick(voices: readonly ScoredVoice[], sessionLang = '
         (sessionLang === 'zh' ? voices.find((v) => v.zhNative && !v.langMismatch) : undefined) ??
         voices.find((v) => v.hostedDefault && !v.langMismatch);
     if (hosted) return hosted;
-    const ready = voices.filter((v) => !v.needsDownload && !v.novelty && !v.blocked);
+    const ready = voices.filter((v) => !v.needsDownload && !v.novelty);
     return preferGoogleDefault(ready.find((v) => !v.langMismatch) ?? ready[0] ?? null, voices);
+}
+
+/** A stored voice that can't speak as itself, by the id alone or (when the
+ *  catalog has loaded) by what the catalog says of it: switched off here
+ *  (isBlockedVoice), a Piper model since uninstalled, a hosted voice gone. */
+function isDeadVoice(voice: string | null, voices: readonly ScoredVoice[]): boolean {
+    return isBlockedVoice(voice) || isUndownloadedVoice(voice, voices) || isOrphanedHostedVoice(voice, voices);
 }
 
 /**
  * The voice a stored pick speaks with: the pick itself (under its new name if
  * its hosted voice was renamed), or the default (defaultVoicePick) when there
- * is none, its hosted voice is gone, or its voice is switched off here
- * (isBlockedVoice). Resolved at use and never stored, so someone who never
- * picked follows a later default, and a switched-off pick comes back when the
- * switch does. With no voices to choose from, the stored value as it is,
- * unless it is switched off.
+ * is none or it can't speak as itself (isDeadVoice). Resolved at use and never
+ * stored, so someone who never picked follows a later default, and a pick
+ * comes back once its voice can speak again (the switch lifted, the model
+ * downloaded). With no voices to choose from, the stored value as it is,
+ * unless it can't speak.
  */
 export function effectiveVoice(stored: string | null, voices: readonly ScoredVoice[], sessionLang = 'en'): string | null {
     const renamed = renamedHostedVoice(stored, voices);
     if (renamed) return renamed;
-    const blocked = isBlockedVoice(stored);
-    if (stripVoicePrefix(stored) && !blocked && !isOrphanedHostedVoice(stored, voices)) return stored;
+    const dead = isDeadVoice(stored, voices);
+    if (stripVoicePrefix(stored) && !dead) return stored;
     const top = defaultVoicePick(voices, sessionLang);
     if (top) return prefixedVoiceId(top.engine, top.name);
-    return blocked ? null : stored;
+    return dead ? null : stored;
+}
+
+/**
+ * Move each noting participant whose voice can't speak as itself
+ * (isDeadVoice) onto the session's voice, already resolved (effectiveVoice);
+ * one under a renamed hosted voice's old name follows it. True when any
+ * moved, for the caller to save: participants save whole, so unlike the
+ * session's voice this move is stored. With no catalog, only the switch
+ * (isBlockedVoice) is judged.
+ */
+export function resolveParticipantVoices(
+    participants: readonly NotingParticipantConfig[],
+    sessionVoice: string | null,
+    voices: readonly ScoredVoice[] = []
+): boolean {
+    let moved = false;
+    for (const p of participants) {
+        if (p.type === 'sound' || !p.voice) continue;
+        const next = renamedHostedVoice(p.voice, voices) ?? (isDeadVoice(p.voice, voices) ? sessionVoice : p.voice);
+        if (next === p.voice) continue;
+        p.voice = next;
+        moved = true;
+    }
+    return moved;
 }
 
 /**
  * The best voice in a buildScoredVoiceList result (best-first) that costs
  * nothing to speak with and is ready now: not hosted, not ElevenLabs (the
- * user's own metered key), not a Piper model still to download, not switched
- * off. One that speaks the session language cleanly wins over a better-ranked
- * one that doesn't.
+ * user's own metered key), not a Piper model still to download. One that
+ * speaks the session language cleanly wins over a better-ranked one that
+ * doesn't.
  */
 export function bestFreeVoice(voices: readonly ScoredVoice[]): ScoredVoice | null {
     const free = voices.filter(
-        (v) => v.engine !== 'aloud' && v.engine !== 'elevenlabs' && (!v.needsDownload || v.downloaded) && !v.blocked
+        (v) => v.engine !== 'aloud' && v.engine !== 'elevenlabs' && (!v.needsDownload || v.downloaded)
     );
     return preferGoogleDefault(free.find((v) => !v.langMismatch) ?? free[0] ?? null, free);
 }
@@ -563,15 +596,6 @@ export function renderVoiceList(
         } else {
             (tiers[v.score] ??= []).push(v);
         }
-    }
-
-    // A tooltip alone is invisible until hovered; say it once, up top, whenever
-    // a flagged voice is actually listed.
-    if (voices.some((v) => v.blocked && !hidden.has(v))) {
-        const notice = document.createElement('div');
-        notice.className = 'voice-list-notice';
-        notice.textContent = t(MAC_VOICES_OFF_NOTE);
-        listEl.appendChild(notice);
     }
 
     if (recommended.length > 0) {
@@ -702,11 +726,11 @@ function appendRow(
     options: RenderListOptions
 ): void {
     const { row, choose } = createPickerRow(voiceLabel(entry.name), entry.name === selectedName);
-    if ((entry.needsDownload && !entry.downloaded) || entry.blocked) {
+    if (entry.needsDownload && !entry.downloaded) {
         row.classList.add('voice-row-locked');
         choose.disabled = true;
     }
-    if (entry.langMismatch || entry.blocked) row.classList.add('voice-row-lang-mismatch');
+    if (entry.langMismatch) row.classList.add('voice-row-lang-mismatch');
     row.dataset['voiceName'] = entry.name;
     // Speakers sharing a model file share data-model, so an in-flight download
     // can disable all their Download buttons at once.
@@ -736,12 +760,7 @@ function appendRow(
     }
     // No badge: the dimmed style plus this tooltip carry it. On the label too,
     // where a screen reader reads it.
-    const warning = entry.blocked
-        ? t(MAC_VOICES_OFF_NOTE)
-        : entry.langMismatch
-          ? t('This voice may not speak the session language well')
-          : '';
-    if (warning) row.title = choose.title = warning;
+    if (entry.langMismatch) row.title = choose.title = t('This voice may not speak the session language well');
 
     if (entry.needsDownload) {
         if (entry.downloaded) {
@@ -771,20 +790,18 @@ function appendRow(
         }
     }
 
-    if (!entry.blocked) {
-        const previewBtn = document.createElement('button');
-        previewBtn.type = 'button';
-        previewBtn.className = 'voice-row-preview';
-        previewBtn.textContent = t('Preview');
-        // A screen reader lists a page's buttons out of their rows.
-        previewBtn.setAttribute('aria-label', t('Preview {name}', { name: voiceLabel(entry.name) }));
-        previewBtn.dataset['voiceName'] = entry.name;
-        if (entry.needsDownload && !entry.downloaded) {
-            previewBtn.classList.add('preview-unavailable');
-            previewBtn.title = t('Download this voice first to preview it');
-        }
-        row.appendChild(previewBtn);
+    const previewBtn = document.createElement('button');
+    previewBtn.type = 'button';
+    previewBtn.className = 'voice-row-preview';
+    previewBtn.textContent = t('Preview');
+    // A screen reader lists a page's buttons out of their rows.
+    previewBtn.setAttribute('aria-label', t('Preview {name}', { name: voiceLabel(entry.name) }));
+    previewBtn.dataset['voiceName'] = entry.name;
+    if (entry.needsDownload && !entry.downloaded) {
+        previewBtn.classList.add('preview-unavailable');
+        previewBtn.title = t('Download this voice first to preview it');
     }
+    row.appendChild(previewBtn);
 
     parent.appendChild(row);
 }

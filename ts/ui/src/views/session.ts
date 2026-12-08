@@ -991,7 +991,7 @@ export async function mountSessionView(
             if (needsSwap) {
                 // The list sorts zh-native voices first in a zh session, so
                 // this lands on one when the catalog has it.
-                const capable = list.find((v) => !v.langMismatch && !v.needsDownload && !v.blocked);
+                const capable = list.find((v) => !v.langMismatch && !v.needsDownload);
                 if (capable) setup.voice = prefixedVoiceId(capable.engine, capable.name);
             } else if (!current && setup.provider === 'aloud' && sessionLanguage === 'zh') {
                 // No voice + hosted provider: the server default (Harper) does

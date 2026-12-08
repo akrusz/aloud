@@ -34,6 +34,7 @@ import {
     effectiveVoice,
     isOrphanedHostedVoice,
     renamedHostedVoice,
+    resolveParticipantVoices,
     downloadVoiceFromRow,
     invalidateServerVoicesCache,
     loadScoredVoices,
@@ -776,14 +777,7 @@ export async function mountSetupView(
         // that arrives without the hosted voices (aloud cloud not answering
         // yet) must not leave its fallback standing as if it were picked.
         setup.voice = effectiveVoice(pickedVoice, scoredVoices, setup.language);
-        // A noting participant on one takes the session's voice.
-        let moved = false;
-        for (const p of setup.notingParticipants ?? []) {
-            if (p.type === 'sound' || !isOrphanedHostedVoice(p.voice, scoredVoices)) continue;
-            p.voice = setup.voice ?? p.voice;
-            moved = true;
-        }
-        if (moved) persist();
+        if (resolveParticipantVoices(setup.notingParticipants ?? [], setup.voice, scoredVoices)) persist();
         updateVoiceButtonLabel();
         // Voices just arrived: repopulate participant voice dropdowns.
         renderParticipantList();
@@ -792,7 +786,7 @@ export async function mountSetupView(
         // [data-no-voices], not the bare class: the no-mic notice borrows the
         // same styling and must not be toggled by the voice catalog.
         root.querySelectorAll<HTMLElement>('[data-no-voices]').forEach((banner) => {
-            banner.classList.toggle('hidden', scoredVoices.some((v) => !v.blocked));
+            banner.classList.toggle('hidden', scoredVoices.length > 0);
         });
     }
 
@@ -1602,7 +1596,7 @@ export async function mountSetupView(
     /** What the voice and model lists hold right now, for a pick by name. */
     function pickContext(): Parameters<typeof parseSetupPick>[1] {
         const select = root.querySelector<HTMLSelectElement>('#model-select');
-        const usable = scoredVoices.filter((v) => !(v.needsDownload && !v.downloaded) && !v.blocked);
+        const usable = scoredVoices.filter((v) => !(v.needsDownload && !v.downloaded));
         return {
             // Voices of the session's language first: "the first listed wins".
             voices: [...usable.filter((v) => !v.langMismatch), ...usable.filter((v) => v.langMismatch)].map((v) => v.name),
@@ -2409,9 +2403,9 @@ export async function mountSetupView(
     /**
      * The initial capability probe can miss aloud cloud on a flaky connection
      * (cloud=false), stranding Begin behind a "connecting" hint forever. Watch
-     * for it to answer, then refresh markers, model picker, and gate so the
-     * page heals without a reload. Web/mobile only; no-op once cloud is
-     * reachable or a wait is already pending.
+     * for it to answer, then refresh markers, model picker, gate and voice
+     * list so the page heals without a reload. Web/mobile only; no-op once
+     * cloud is reachable or a wait is already pending.
      */
     function scheduleCloudWatch(): void {
         if (!byokOpts.webMode || cloudUnwatch !== null) return;
@@ -2420,6 +2414,7 @@ export async function mountSetupView(
             cloudUnwatch = null;
             void refreshProviderAvailability();
             refreshModelPicker(setup.provider);
+            void loadVoiceCatalog();
         });
     }
 

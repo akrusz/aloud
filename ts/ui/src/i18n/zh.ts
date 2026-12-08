@@ -591,7 +591,6 @@ export const ZH: Record<string, string> = {
     "This provider doesn't stream, so a shorter pause cuts latency.": "该服务商不支持流式输出，停顿短一些可以降低延迟。",
     'Replies use your Claude Code effort level and count toward your Claude usage limits. Higher effort is slower.': '回复使用你在 Claude Code 中设置的推理强度，并计入你的 Claude 用量限额。强度越高，回复越慢。',
     "This voice may not speak the session language well": "这个语音可能说不好本次冥想的语言",
-    "macOS voices are off in Firefox for now: a macOS bug makes them pop.": "macOS 语音在 Firefox 中暂时停用：macOS 的一个问题会让它们发出爆音。",
     "Time in session": "冥想已进行",
     "Time of day": "当前时间",
     "Timer": "计时器",
