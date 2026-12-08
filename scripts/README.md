@@ -80,6 +80,7 @@ Every script lives in a folder named for what it does; the top level holds short
 
 - `bd-board.py`: write the Beads backlog as a browsable HTML board.
 - `build-zh-review.sh`: write the Chinese-translation review doc.
+- `check-firefox-pop.py`: where the Firefox speech pop stands upstream, in a few lines.
 - `reconcile-cloud-spend.mjs`: compare aloud cloud's computed spend with provider bills.
 
 ## lib/
