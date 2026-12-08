@@ -11,7 +11,7 @@ import { getCloudToken, fetchMe } from './cloud-auth.js';
 import { getKnownBalance } from './cloud-balance.js';
 import { escapeHtml } from './escape-html.js';
 import { showBuyCreditsModal } from './buy-credits-modal.js';
-import { purchaseChannel } from './purchase-channel.js';
+import { purchaseChannel, topUpHint } from './purchase-channel.js';
 import { showSignInModal } from './sign-in-modal.js';
 import { signInAccount } from './sign-in-providers.js';
 import { withTimeout } from './net-timeout.js';
@@ -55,7 +55,10 @@ function artWithBalance(balance: number | null): string {
 }
 
 export async function showCloudsExplainer(): Promise<void> {
-    const hint = (await needsFreeCloudsHint()) ? `${t(FREE_CLOUDS_LINE, { account: signInAccount() })}\n\n` : '';
+    const free = (await needsFreeCloudsHint()) ? `${t(FREE_CLOUDS_LINE, { account: signInAccount() })}\n\n` : '';
+    // Where ☁ are sold, in a build that sells none and may say so (Android):
+    // plain text, never a link (purchase-channel.ts).
+    const hint = free + escapeHtml(topUpHint() ?? '');
     // After the hint's /me, which refreshes the figure when it answers in time.
     const art = artWithBalance((await getCloudToken()) ? getKnownBalance() : null);
     // html mode for the copy's own <strong>/<em> (EXPLAINER is our own static
