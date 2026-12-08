@@ -10,7 +10,7 @@
 import type { TtsEngine } from '../../../src/platform/tts.js';
 import { allVoices, findVoice, type VoiceEntry } from '../voices.js';
 
-import { BrowserTtsEngine } from './browser-tts.js';
+import { BrowserTtsEngine, macVoicesOff } from './browser-tts.js';
 import { CLOUD_TTS_RETRY_BUDGET_MS, CloudTtsEngine, type CloudTtsEngineOptions } from './cloud-tts.js';
 import { cloudUrl } from '../cloud-base.js';
 import { uiLang } from '../i18n.js';
@@ -77,6 +77,13 @@ function serverVoiceTts(
     return new CloudTtsEngine(opts);
 }
 
+/** A speechSynthesis voice, the browser's default when none is named. Where
+ *  those are off (macVoicesOff), aloud cloud's default speaks in its place. */
+function browserVoiceTts(name: string | undefined, options: CreateTtsOptions): TtsEngine {
+    if (macVoicesOff()) return createCloudAloudTts('', options);
+    return name ? new BrowserTtsEngine({ defaultVoice: name }) : new BrowserTtsEngine();
+}
+
 /**
  * Construct a TtsEngine for a voice id stored in SessionSetup / AppSettings.
  * An empty suffix, or no prefix at all, means the browser default.
@@ -97,7 +104,7 @@ async function buildTtsForVoice(
     options: CreateTtsOptions = {}
 ): Promise<CreateTtsResult> {
     if (!voiceId) {
-        return { engine: new BrowserTtsEngine(), voice: null };
+        return { engine: browserVoiceTts(undefined, options), voice: null };
     }
 
     if (voiceId.startsWith('aloud:')) {
@@ -107,10 +114,7 @@ async function buildTtsForVoice(
 
     if (voiceId.startsWith('browser:')) {
         const name = voiceId.slice('browser:'.length);
-        const engine = name
-            ? new BrowserTtsEngine({ defaultVoice: name })
-            : new BrowserTtsEngine();
-        return { engine, voice: null };
+        return { engine: browserVoiceTts(name || undefined, options), voice: null };
     }
 
     if (voiceId.startsWith('server:')) {
@@ -132,8 +136,5 @@ async function buildTtsForVoice(
     if (voice && voice.source === 'server') {
         return { engine: serverVoiceTts(voice.name, voice.engine, options), voice };
     }
-    return {
-        engine: voice ? new BrowserTtsEngine({ defaultVoice: voice.name }) : new BrowserTtsEngine(),
-        voice,
-    };
+    return { engine: browserVoiceTts(voice?.name, options), voice };
 }

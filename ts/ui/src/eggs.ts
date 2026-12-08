@@ -8,6 +8,7 @@
  */
 
 import { isCapacitor, isTauri } from './is-desktop.js';
+import { macVoicesOff } from './adapters/browser-tts.js';
 
 const FOUND_KEY = 'aloud:eggsFound';
 
@@ -48,7 +49,7 @@ function canRave(): boolean {
 function hasZarvox(): boolean {
     if (isTauri() && typeof navigator !== 'undefined' && /Mac/.test(navigator.platform || '')) return true;
     try {
-        return hasSpeechSynthesis() && speechSynthesis.getVoices().some((v) => v.name === 'Zarvox');
+        return hasSpeechSynthesis() && !macVoicesOff() && speechSynthesis.getVoices().some((v) => v.name === 'Zarvox');
     } catch {
         return false;
     }

@@ -3,9 +3,10 @@
 lines: the status of the two Bugzilla reports, what people have said on them
 since a date, and this Mac's macOS and Firefox versions.
 
-While the pop lasts, macOS voices are off in Firefox on a Mac (voice-picker.ts).
-Apple's fix is due in a macOS point release; once a comment names it, update
-macOS, listen to a voice preview in Firefox, and lift the block.
+While the pop lasts, macOS voices are off in Firefox on a Mac (macVoicesOff in
+ts/ui/src/adapters/browser-tts.ts). Apple's fix is due in a macOS point
+release; once a comment names it, update macOS, make macVoicesOff return
+false, listen to a voice preview in Firefox, and leave it off if it is clean.
 
 Usage:
   scripts/tools/check-firefox-pop.py              comments from the last 30 days

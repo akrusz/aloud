@@ -169,7 +169,8 @@ export interface SessionSetup {
      * 'aloud:<name>' or 'server:<name>'. null = none picked: the setup screen
      * and a session start resolve it to the default (voice-picker.ts
      * effectiveVoice) in memory, and it stays unstored. A null that reaches a
-     * TTS engine speaks in the browser's voice.
+     * TTS engine speaks in the browser's voice, or aloud cloud's default where
+     * browser voices are off (adapters/tts-picker.ts browserVoiceTts).
      */
     voice: string | null;
     /** TTS rate in words-per-minute. Browser TTS normalizes; server TTS passes through. */

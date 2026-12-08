@@ -104,6 +104,15 @@ describe('who synthesizes', () => {
         expect(isLocalVoice(null)).toBe(false);
         expect(houseVoiceFor(null, null, 'en')).toBe('Harper');
     });
+    it('nor does a macOS voice in Firefox on a Mac, which is off there', () => {
+        vi.stubGlobal('navigator', {
+            platform: 'MacIntel',
+            userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:143.0) Gecko/20100101 Firefox/143.0',
+        });
+        expect(isLocalVoice('browser:Samantha')).toBe(false);
+        expect(isLocalVoice('server:en_US-lessac')).toBe(true);
+        vi.unstubAllGlobals();
+    });
 });
 
 describe('clipPlaybackRate', () => {

@@ -21,6 +21,7 @@ import type { TtsEngine } from '../../src/platform/index.js';
 import { displayVoiceName, isNoveltyVoice, NOVELTY_VOICE_NOTE } from '../../src/facilitation/index.js';
 
 import { createTtsForVoice, createCloudAloudPreviewTts } from './adapters/tts-picker.js';
+import { macVoicesOff } from './adapters/browser-tts.js';
 import { rateBadge, RATE_LEGEND, RATE_LEGEND_TITLE } from './credit-rate.js';
 import { cloudUrl } from './cloud-base.js';
 import { appUrl } from './app-base.js';
@@ -159,9 +160,10 @@ export interface ScoredVoice {
      *  dimmed with a tooltip, sunk below its tier-mates, still pickable (the
      *  mismatch is a warning, not a wall). */
     langMismatch?: boolean;
-    /** Known to misbehave in this browser (see `isFirefoxOnMac`): dimmed like a
-     *  language mismatch and sunk below tier-mates, still pickable. */
-    glitchy?: boolean;
+    /** Switched off in this browser (macVoicesOff): listed, dimmed and sunk
+     *  below tier-mates, but it can't be picked or previewed, and no default
+     *  or stored pick resolves to it (isBlockedVoice). */
+    blocked?: boolean;
     /** Pace fixed server-side (styled Azure voices; CloudVoice.fixedPace) -
      *  the speed slider grays out while this voice is selected. */
     fixedPace?: boolean;
@@ -195,6 +197,8 @@ export const ENGINE_LABELS: Record<string, string> = {
 };
 
 export const PREVIEW_PHRASE = "Welcome to aloud. I'll be your facilitator.";
+
+const MAC_VOICES_OFF_NOTE = 'macOS voices are off in Firefox for now: a macOS bug makes them pop.';
 
 /** Map a scored voice's engine + name to the prefixed id stored in
  *  SessionSetup/AppSettings: `browser:` / `aloud:` / `server:` (default). */
@@ -248,14 +252,10 @@ function isMac(): boolean {
     return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 }
 
-/**
- * Firefox drives macOS voices badly since macOS 27: every utterance ends in a
- * loud pop, and a mid-utterance cancel() wedges speechSynthesis until reload
- * (meditation-pal-cdzu). Firefox freezes the OS version in its UA, so this
- * can't be narrowed to the affected releases.
- */
-function isFirefoxOnMac(): boolean {
-    return isMac() && typeof navigator !== 'undefined' && /Firefox\//.test(navigator.userAgent || '');
+/** A stored pick of a browser voice while those are off (macVoicesOff),
+ *  judged by the id alone, so it holds before the catalog has loaded. */
+export function isBlockedVoice(voice: string | null | undefined): boolean {
+    return macVoicesOff() && (voice?.startsWith('browser:') ?? false);
 }
 
 export function scoreVoice(name: string, engine?: string): number {
@@ -401,7 +401,7 @@ export function buildScoredVoiceList(
             browserVoice: v,
             ...(recommended ? { recommended: true } : {}),
             ...(speaks(v.lang) ? {} : { langMismatch: true }),
-            ...(isApple && isFirefoxOnMac() ? { glitchy: true } : {}),
+            ...(macVoicesOff() ? { blocked: true } : {}),
         });
         seen.add(v.name);
     }
@@ -415,8 +415,8 @@ export function buildScoredVoiceList(
         const am = a.langMismatch ? 1 : 0;
         const bm = b.langMismatch ? 1 : 0;
         if (am !== bm) return am - bm;
-        const ag = a.glitchy ? 1 : 0;
-        const bg = b.glitchy ? 1 : 0;
+        const ag = a.blocked ? 1 : 0;
+        const bg = b.blocked ? 1 : 0;
         if (ag !== bg) return ag - bg;
         // In a zh session, native-audited voices outrank the merely capable.
         if (sessionLang === 'zh') {
@@ -459,39 +459,41 @@ export function defaultVoicePick(voices: readonly ScoredVoice[], sessionLang = '
         (sessionLang === 'zh' ? voices.find((v) => v.zhNative && !v.langMismatch) : undefined) ??
         voices.find((v) => v.hostedDefault && !v.langMismatch);
     if (hosted) return hosted;
-    const ready = voices.filter((v) => !v.needsDownload && !v.novelty);
+    const ready = voices.filter((v) => !v.needsDownload && !v.novelty && !v.blocked);
     return preferGoogleDefault(ready.find((v) => !v.langMismatch) ?? ready[0] ?? null, voices);
 }
 
 /**
  * The voice a stored pick speaks with: the pick itself (under its new name if
  * its hosted voice was renamed), or the default (defaultVoicePick) when there
- * is none or its hosted voice is gone. Resolved at use and never stored, so
- * someone who never picked follows a later default. With no voices to choose
- * from, the stored value as it is.
+ * is none, its hosted voice is gone, or its voice is switched off here
+ * (isBlockedVoice). Resolved at use and never stored, so someone who never
+ * picked follows a later default, and a switched-off pick comes back when the
+ * switch does. With no voices to choose from, the stored value as it is,
+ * unless it is switched off.
  */
 export function effectiveVoice(stored: string | null, voices: readonly ScoredVoice[], sessionLang = 'en'): string | null {
     const renamed = renamedHostedVoice(stored, voices);
     if (renamed) return renamed;
-    if (stripVoicePrefix(stored) && !isOrphanedHostedVoice(stored, voices)) return stored;
+    const blocked = isBlockedVoice(stored);
+    if (stripVoicePrefix(stored) && !blocked && !isOrphanedHostedVoice(stored, voices)) return stored;
     const top = defaultVoicePick(voices, sessionLang);
-    return top ? prefixedVoiceId(top.engine, top.name) : stored;
+    if (top) return prefixedVoiceId(top.engine, top.name);
+    return blocked ? null : stored;
 }
 
 /**
  * The best voice in a buildScoredVoiceList result (best-first) that costs
  * nothing to speak with and is ready now: not hosted, not ElevenLabs (the
- * user's own metered key), not a Piper model still to download. One that speaks
- * the session language cleanly wins over a better-ranked one that doesn't.
+ * user's own metered key), not a Piper model still to download, not switched
+ * off. One that speaks the session language cleanly wins over a better-ranked
+ * one that doesn't.
  */
 export function bestFreeVoice(voices: readonly ScoredVoice[]): ScoredVoice | null {
     const free = voices.filter(
-        (v) => v.engine !== 'aloud' && v.engine !== 'elevenlabs' && (!v.needsDownload || v.downloaded)
+        (v) => v.engine !== 'aloud' && v.engine !== 'elevenlabs' && (!v.needsDownload || v.downloaded) && !v.blocked
     );
-    return preferGoogleDefault(
-        free.find((v) => !v.langMismatch && !v.glitchy) ?? free.find((v) => !v.langMismatch) ?? free[0] ?? null,
-        free
-    );
+    return preferGoogleDefault(free.find((v) => !v.langMismatch) ?? free[0] ?? null, free);
 }
 
 export interface RenderListOptions {
@@ -565,10 +567,10 @@ export function renderVoiceList(
 
     // A tooltip alone is invisible until hovered; say it once, up top, whenever
     // a flagged voice is actually listed.
-    if (voices.some((v) => v.glitchy && !hidden.has(v))) {
+    if (voices.some((v) => v.blocked && !hidden.has(v))) {
         const notice = document.createElement('div');
         notice.className = 'voice-list-notice';
-        notice.textContent = t('macOS 27 voices may interact poorly with Firefox.');
+        notice.textContent = t(MAC_VOICES_OFF_NOTE);
         listEl.appendChild(notice);
     }
 
@@ -700,11 +702,11 @@ function appendRow(
     options: RenderListOptions
 ): void {
     const { row, choose } = createPickerRow(voiceLabel(entry.name), entry.name === selectedName);
-    if (entry.needsDownload && !entry.downloaded) {
+    if ((entry.needsDownload && !entry.downloaded) || entry.blocked) {
         row.classList.add('voice-row-locked');
         choose.disabled = true;
     }
-    if (entry.langMismatch || entry.glitchy) row.classList.add('voice-row-lang-mismatch');
+    if (entry.langMismatch || entry.blocked) row.classList.add('voice-row-lang-mismatch');
     row.dataset['voiceName'] = entry.name;
     // Speakers sharing a model file share data-model, so an in-flight download
     // can disable all their Download buttons at once.
@@ -734,10 +736,10 @@ function appendRow(
     }
     // No badge: the dimmed style plus this tooltip carry it. On the label too,
     // where a screen reader reads it.
-    const warning = entry.langMismatch
-        ? t('This voice may not speak the session language well')
-        : entry.glitchy
-          ? t('macOS 27 voices may interact poorly with Firefox.')
+    const warning = entry.blocked
+        ? t(MAC_VOICES_OFF_NOTE)
+        : entry.langMismatch
+          ? t('This voice may not speak the session language well')
           : '';
     if (warning) row.title = choose.title = warning;
 
@@ -769,18 +771,20 @@ function appendRow(
         }
     }
 
-    const previewBtn = document.createElement('button');
-    previewBtn.type = 'button';
-    previewBtn.className = 'voice-row-preview';
-    previewBtn.textContent = t('Preview');
-    // A screen reader lists a page's buttons out of their rows.
-    previewBtn.setAttribute('aria-label', t('Preview {name}', { name: voiceLabel(entry.name) }));
-    previewBtn.dataset['voiceName'] = entry.name;
-    if (entry.needsDownload && !entry.downloaded) {
-        previewBtn.classList.add('preview-unavailable');
-        previewBtn.title = t('Download this voice first to preview it');
+    if (!entry.blocked) {
+        const previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
+        previewBtn.className = 'voice-row-preview';
+        previewBtn.textContent = t('Preview');
+        // A screen reader lists a page's buttons out of their rows.
+        previewBtn.setAttribute('aria-label', t('Preview {name}', { name: voiceLabel(entry.name) }));
+        previewBtn.dataset['voiceName'] = entry.name;
+        if (entry.needsDownload && !entry.downloaded) {
+            previewBtn.classList.add('preview-unavailable');
+            previewBtn.title = t('Download this voice first to preview it');
+        }
+        row.appendChild(previewBtn);
     }
-    row.appendChild(previewBtn);
 
     parent.appendChild(row);
 }
@@ -1202,10 +1206,10 @@ export async function loadScoredVoices(language: string): Promise<ScoredVoice[]>
     return buildScoredVoiceList(server, true, hosted, language);
 }
 
-/** A session's voice, with none picked resolved to the default over the full
- *  catalog (effectiveVoice). For a Begin that beat the setup screen's own
- *  catalog load. */
+/** A session's voice, with none picked (or one switched off) resolved to the
+ *  default over the full catalog (effectiveVoice). For a Begin that beat the
+ *  setup screen's own catalog load. */
 export async function sessionVoice(voice: string | null, language: string): Promise<string | null> {
-    if (stripVoicePrefix(voice)) return voice;
+    if (stripVoicePrefix(voice) && !isBlockedVoice(voice)) return voice;
     return effectiveVoice(voice, await loadScoredVoices(language), language);
 }

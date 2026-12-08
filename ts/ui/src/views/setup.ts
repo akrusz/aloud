@@ -792,7 +792,7 @@ export async function mountSetupView(
         // [data-no-voices], not the bare class: the no-mic notice borrows the
         // same styling and must not be toggled by the voice catalog.
         root.querySelectorAll<HTMLElement>('[data-no-voices]').forEach((banner) => {
-            banner.classList.toggle('hidden', scoredVoices.length > 0);
+            banner.classList.toggle('hidden', scoredVoices.some((v) => !v.blocked));
         });
     }
 
@@ -1602,7 +1602,7 @@ export async function mountSetupView(
     /** What the voice and model lists hold right now, for a pick by name. */
     function pickContext(): Parameters<typeof parseSetupPick>[1] {
         const select = root.querySelector<HTMLSelectElement>('#model-select');
-        const usable = scoredVoices.filter((v) => !(v.needsDownload && !v.downloaded));
+        const usable = scoredVoices.filter((v) => !(v.needsDownload && !v.downloaded) && !v.blocked);
         return {
             // Voices of the session's language first: "the first listed wins".
             voices: [...usable.filter((v) => !v.langMismatch), ...usable.filter((v) => v.langMismatch)].map((v) => v.name),

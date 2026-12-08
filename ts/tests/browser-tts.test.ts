@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 import { BrowserTtsEngine } from '../ui/src/adapters/browser-tts.js';
+import { CloudTtsEngine } from '../ui/src/adapters/cloud-tts.js';
+import { createTtsForVoice } from '../ui/src/adapters/tts-picker.js';
 
 /** Minimal SpeechSynthesisUtterance stand-in that captures the event handlers
  *  BrowserTtsEngine wires, so a test can fire onend / onerror by hand. */
@@ -113,5 +115,30 @@ describe('BrowserTtsEngine start watchdog', () => {
         await vi.advanceTimersByTimeAsync(8_000);
         await fourth;
         expect(settled).toBe(true);
+    });
+});
+
+describe('macOS voices in Firefox on a Mac (meditation-pal-cdzu)', () => {
+    function browser(userAgent: string): void {
+        vi.stubGlobal('navigator', { language: 'en-US', platform: 'MacIntel', userAgent });
+    }
+
+    it('never reach speechSynthesis there: aloud cloud\'s default speaks instead', async () => {
+        stubSpeechSynthesis();
+        browser('Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:143.0) Gecko/20100101 Firefox/143.0');
+        expect(() => new BrowserTtsEngine()).toThrow();
+        for (const id of ['browser:Samantha', 'browser:', null]) {
+            const { engine } = await createTtsForVoice(id);
+            expect(engine).toBeInstanceOf(CloudTtsEngine);
+        }
+    });
+
+    it('still speak in Chrome on a Mac', async () => {
+        stubSpeechSynthesis();
+        browser(
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
+        );
+        const { engine } = await createTtsForVoice('browser:Samantha');
+        expect(engine).toBeInstanceOf(BrowserTtsEngine);
     });
 });

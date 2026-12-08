@@ -11,6 +11,7 @@ import { ensureCloudToken, clearCloudToken } from './cloud-auth.js';
 import { cloudUrl } from './cloud-base.js';
 import type { CannedReason } from './billing-messages.js';
 import { playbackAudio } from './audio-unlock.js';
+import { macVoicesOff } from './adapters/browser-tts.js';
 
 const CANNED_ENDPOINT = '/tts/canned';
 
@@ -68,7 +69,7 @@ function playBlob(blob: Blob): Promise<void> {
 function speakViaBrowser(text: string): void {
     try {
         const synth = globalThis.speechSynthesis;
-        if (!synth) return;
+        if (!synth || macVoicesOff()) return;
         synth.cancel();
         synth.speak(new SpeechSynthesisUtterance(text));
     } catch {

@@ -365,6 +365,33 @@ describe('renderVoiceList rows by keyboard and screen reader', () => {
     });
 });
 
+describe('renderVoiceList: a voice switched off (macOS voices in Firefox on a Mac)', () => {
+    const note = 'macOS voices are off in Firefox for now: a macOS bug makes them pop.';
+
+    it('lists it dimmed and says why up top, but it cannot be chosen or previewed', () => {
+        const list = render([voice('Harper', { engine: 'aloud' }), voice('Samantha', { blocked: true })], 'Harper');
+        expect(list.children[0]!.classList.contains('voice-list-notice')).toBe(true);
+        expect(list.children[0]!.textContent).toBe(note);
+        const row = rowOf(list, 'Samantha');
+        const label = row.querySelector('.voice-row-name')!;
+        expect(label.disabled).toBe(true);
+        expect(row.classList.contains('voice-row-locked')).toBe(true);
+        expect(row.classList.contains('voice-row-lang-mismatch')).toBe(true);
+        expect(row.querySelector('.voice-row-preview')).toBeNull();
+        expect(label.title).toBe(note);
+        wireLikeAView(list);
+        label.click();
+        row.click();
+        expect(pressed(list)).toEqual(['Harper']);
+    });
+
+    it('says nothing when none is listed', () => {
+        const list = render([voice('Harper', { engine: 'aloud' }), voice('Ava')], 'Harper');
+        expect(list.querySelector('.voice-list-notice')).toBeNull();
+        expect(rowOf(list, 'Ava').querySelector('.voice-row-preview')).not.toBeNull();
+    });
+});
+
 describe('the Show all voices toggle by keyboard', () => {
     // An en session list with one voice hidden as not speaking it.
     const voices = [voice('Ava'), voice('Tingting', { lang: 'zh-CN', langMismatch: true }), voice('Karen')];

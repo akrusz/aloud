@@ -14,10 +14,14 @@ import {
     downloadVoiceModel,
     effectiveVoice,
     fetchCloudVoices,
+    invalidateCloudVoicesCache,
+    invalidateServerVoicesCache,
+    isBlockedVoice,
     isOrphanedHostedVoice,
     prefixedVoiceId,
     previewErrorMessage,
     renamedHostedVoice,
+    sessionVoice,
     voiceLabel,
     type ScoredVoice,
 } from '../ui/src/voice-picker.js';
@@ -271,7 +275,7 @@ describe('Best tier is reserved for hosted + browser cloud (not macOS/Piper)', (
         const aria = scored.find((v) => v.name.startsWith('Microsoft Aria'))!;
         expect(aria.recommended).toBe(true); // Edge cloud → Best
         expect(aria.displayEngine).toBeUndefined();
-        expect(sam.glitchy).toBeUndefined(); // not Firefox
+        expect(sam.blocked).toBeUndefined(); // not Firefox
     });
 
     it("drops Chrome's Google cloud voices into Very Good, not Best", () => {
@@ -285,20 +289,92 @@ describe('Best tier is reserved for hosted + browser cloud (not macOS/Piper)', (
         expect(goog.recommended).toBeFalsy();
         expect(goog.score).toBe(4);
     });
+});
 
-    it('flags macOS voices as glitchy in Firefox on a Mac', () => {
-        vi.stubGlobal('navigator', {
-            language: 'en-US',
-            platform: 'MacIntel',
-            userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:143.0) Gecko/20100101 Firefox/143.0',
-        });
+describe('macOS voices in Firefox on a Mac are off (meditation-pal-cdzu)', () => {
+    const FIREFOX_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:143.0) Gecko/20100101 Firefox/143.0';
+    const CHROME_MAC =
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
+    const FIREFOX_WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0';
+    const harper = { name: 'Harper', gender: 'female' as const, tier: 'premium' as const, default: true };
+
+    function browser(userAgent: string, platform = 'MacIntel'): void {
+        vi.stubGlobal('navigator', { language: 'en-US', platform, userAgent });
         vi.stubGlobal('speechSynthesis', {
             getVoices: () => [
                 { name: 'Samantha', lang: 'en-US', localService: true, voiceURI: 'urn:moz-tts:osx:Samantha' },
+                { name: 'Ava (Premium)', lang: 'en-US', localService: true, voiceURI: 'urn:moz-tts:osx:Ava' },
             ],
         });
-        const scored = buildScoredVoiceList(null, true);
-        expect(scored.find((v) => v.name === 'Samantha')!.glitchy).toBe(true);
+    }
+
+    it('lists every browser voice switched off, below its tier-mates', () => {
+        browser(FIREFOX_MAC);
+        const scored = buildScoredVoiceList(
+            [{ name: 'Tom', lang: 'en-US', engine: 'macos' }],
+            true,
+            [harper]
+        );
+        expect(scored.filter((v) => v.blocked).map((v) => v.name).sort()).toEqual(['Ava (Premium)', 'Samantha']);
+        expect(scored.find((v) => v.name === 'Harper')!.blocked).toBeUndefined();
+        // Tom (Standard, 1) sorts above Samantha, its blocked tier-mate.
+        expect(scored.findIndex((v) => v.name === 'Tom')).toBeLessThan(scored.findIndex((v) => v.name === 'Samantha'));
+        expect(isBlockedVoice('browser:Samantha')).toBe(true);
+        expect(isBlockedVoice('aloud:Harper')).toBe(false);
+        expect(isBlockedVoice('server:Tom')).toBe(false);
+        expect(isBlockedVoice(null)).toBe(false);
+    });
+
+    it('leaves them alone in Chrome on a Mac and in Firefox elsewhere', () => {
+        for (const [ua, platform] of [
+            [CHROME_MAC, 'MacIntel'],
+            [FIREFOX_WIN, 'Win32'],
+        ] as const) {
+            browser(ua, platform);
+            const scored = buildScoredVoiceList(null, true);
+            expect(scored.every((v) => !v.blocked)).toBe(true);
+            expect(isBlockedVoice('browser:Samantha')).toBe(false);
+            expect(effectiveVoice('browser:Samantha', scored, 'en')).toBe('browser:Samantha');
+            expect(defaultVoicePick(scored)?.engine).toBe('browser');
+            expect(bestFreeVoice(scored)?.engine).toBe('browser');
+        }
+    });
+
+    it('resolves a stored pick of one to the default, as though nothing were picked', () => {
+        browser(FIREFOX_MAC);
+        const scored = buildScoredVoiceList(null, true, [harper]);
+        expect(effectiveVoice('browser:Samantha', scored, 'en')).toBe('aloud:Harper');
+        expect(effectiveVoice('browser:Samantha', scored, 'en')).toBe(effectiveVoice(null, scored, 'en'));
+    });
+
+    it('lands no default, free voice or fallback on one', () => {
+        browser(FIREFOX_MAC);
+        const only = buildScoredVoiceList(null, true);
+        expect(only.length).toBeGreaterThan(0);
+        expect(defaultVoicePick(only)).toBeNull();
+        expect(bestFreeVoice(only)).toBeNull();
+        expect(bestFreeVoice(buildScoredVoiceList(null, true, [harper]))).toBeNull();
+        // Nothing else to speak with: none, never the stored pick itself.
+        expect(effectiveVoice('browser:Samantha', only, 'en')).toBeNull();
+        expect(effectiveVoice('browser:Samantha', [], 'en')).toBeNull();
+        expect(effectiveVoice(null, only, 'en')).toBeNull();
+    });
+
+    it('resolves one at a session start, over the catalog it loads', async () => {
+        browser(FIREFOX_MAC);
+        invalidateServerVoicesCache();
+        invalidateCloudVoicesCache();
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string) =>
+                /\/cloud\/v1\/voices/.test(String(url))
+                    ? new Response(JSON.stringify([harper]), { status: 200 })
+                    : new Response('', { status: 404 })
+            )
+        );
+        expect(await sessionVoice('browser:Samantha', 'en')).toBe('aloud:Harper');
+        expect(await sessionVoice('aloud:Harper', 'en')).toBe('aloud:Harper');
+        invalidateCloudVoicesCache();
     });
 });
 

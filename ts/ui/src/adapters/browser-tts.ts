@@ -7,6 +7,21 @@
 
 import type { TtsEngine, TtsOptions, TtsVoice } from '../../../src/platform/tts.js';
 
+/**
+ * The one switch for the block on macOS voices: in Firefox on a Mac every
+ * speechSynthesis voice is one, and since macOS 27 each utterance ends in a
+ * loud speaker pop (meditation-pal-cdzu, Bugzilla 2057741, Apple's to fix).
+ * Firefox freezes the macOS version in its UA, so the block can't be narrowed
+ * to the affected releases. Once Apple ships the fix, return false here.
+ */
+export function macVoicesOff(): boolean {
+    return (
+        typeof navigator !== 'undefined' &&
+        /Mac/.test(navigator.platform || '') &&
+        /Firefox\//.test(navigator.userAgent || '')
+    );
+}
+
 export interface BrowserTtsEngineOptions {
     /** Default voice (by `name` or `voiceURI`) when speak() gets no explicit
      *  `options.voice`, which still wins per-call. */
@@ -35,7 +50,7 @@ export class BrowserTtsEngine implements TtsEngine {
     private readonly defaultVoice: string | undefined;
 
     constructor(options: BrowserTtsEngineOptions = {}) {
-        if (typeof speechSynthesis === 'undefined') {
+        if (typeof speechSynthesis === 'undefined' || macVoicesOff()) {
             throw new Error('speechSynthesis is not available in this environment.');
         }
         this.defaultVoice = options.defaultVoice;

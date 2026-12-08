@@ -93,6 +93,15 @@ describe('eggStatus', () => {
         expect(ids()).not.toContain('zarvox');
     });
 
+    it('leaves out Zarvox in Firefox on a Mac, whose system voices are off', () => {
+        speechVoices('Samantha', 'Zarvox');
+        vi.stubGlobal('navigator', {
+            platform: 'MacIntel',
+            userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:143.0) Gecko/20100101 Firefox/143.0',
+        });
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien']);
+    });
+
     it('keeps an egg found here on the list whatever its check says now', () => {
         markEggFound('zarvox');
         expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox', 'alien']);
