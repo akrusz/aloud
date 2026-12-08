@@ -14,9 +14,9 @@ export const FREE_LIMIT_MESSAGE =
     "Apologies, but we've reached the limit of free credit usage. Please try back later.";
 
 export const OUT_OF_CREDITS_MESSAGE =
-    "We've used up the clouds. Add more to keep going, or switch to a local or bring-your-own-key provider in settings.";
+    "You've run out of cloud credits. Add more to keep going, or switch to a local or bring-your-own-key provider in settings.";
 
-export const OUT_OF_CREDITS_PLAIN_MESSAGE = "We've used up the clouds.";
+export const OUT_OF_CREDITS_PLAIN_MESSAGE = "You've run out of cloud credits.";
 
 /** The out-of-credits notice this build shows and speaks: the plain one where
  *  nothing is sold. `reason` picks the matching server-voiced clip. */
