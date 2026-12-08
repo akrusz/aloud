@@ -82,13 +82,13 @@ export const FREE_LIMIT_MESSAGE =
  *  free /tts/canned endpoint voices this exact text; the client mirrors the
  *  string for the on-screen bubble. */
 export const OUT_OF_CREDITS_MESSAGE =
-    "We've used up the clouds for this session. Add more to keep going, or switch to a local or bring-your-own-key provider in settings.";
+    "We've used up the clouds. Add more to keep going, or switch to a local or bring-your-own-key provider in settings.";
 
 /** The same notice for a build that sells nothing (the store apps, see the
  *  client's purchase-channel.ts). No "add more", which both stores read as a
  *  call to action toward another payment method, and no local provider, which
  *  mobile doesn't have. */
-export const OUT_OF_CREDITS_PLAIN_MESSAGE = "We've used up the clouds for this session.";
+export const OUT_OF_CREDITS_PLAIN_MESSAGE = "We've used up the clouds.";
 
 /** finishReason sentinel on a paused canned turn. The web client keys off it to
  *  keep the apology out of session history/logs and to skip a buy prompt (a
