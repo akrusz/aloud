@@ -1252,17 +1252,21 @@ html[data-platform] {
     width: 100%;
 }
 
-/* The store-age screen (views/age-block.ts) and the update screen
-   (views/update-block.ts) are the whole page: no nav to reach anything they
-   hold back. */
+/* The store-age screen (views/age-block.ts), the update screen
+   (views/update-block.ts) and a phone browser's notice
+   (views/mobile-web-notice.ts) are the whole page: no nav to reach anything
+   they hold back. */
 body[data-age-block] .nav,
 body[data-age-block] .bottom-nav,
 body[data-update-block] .nav,
-body[data-update-block] .bottom-nav {
+body[data-update-block] .bottom-nav,
+body[data-mobile-web-notice] .nav,
+body[data-mobile-web-notice] .bottom-nav {
     display: none;
 }
 .age-block,
-.update-block {
+.update-block,
+.mobile-web-notice {
     position: fixed;
     inset: 0;
     display: flex;
@@ -1275,7 +1279,8 @@ body[data-update-block] .bottom-nav {
     text-align: center;
 }
 .age-block h1,
-.update-block h1 {
+.update-block h1,
+.mobile-web-notice h1 {
     max-width: 22rem;
     font-size: 1.5rem;
     font-weight: 500;
@@ -1283,11 +1288,13 @@ body[data-update-block] .bottom-nav {
     color: var(--text-primary);
 }
 .age-block p,
-.update-block p {
+.update-block p,
+.mobile-web-notice p {
     max-width: 24rem;
     color: var(--text-secondary);
 }
-.update-block .btn {
+.update-block .btn,
+.mobile-web-notice .btn {
     margin-top: var(--space-sm);
 }
 .update-block-status {

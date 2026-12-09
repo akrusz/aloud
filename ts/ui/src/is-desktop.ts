@@ -92,6 +92,15 @@ export function isSingleOwnerMicPlatform(): boolean {
     return isIosWeb();
 }
 
+/**
+ * A phone or tablet's browser, where aloud is not supported: the app is the way
+ * to use it there (views/mobile-web-notice.ts). The app's own webview carries
+ * the same user agent, so the Capacitor check is what keeps the notice out of it.
+ */
+export function isMobileWeb(): boolean {
+    return !isCapacitor() && isSingleOwnerMicPlatform();
+}
+
 let cached: boolean | null = null;
 let cachedRamGb: number | null = null;
 let inflight: Promise<boolean> | null = null;

@@ -913,4 +913,9 @@ export const ZH: Record<string, string> = {
     "You talk out loud, it listens and answers. Be sure sound is on.": "你出声说话，它聆听并回应。请确认声音已打开。",
     "New here? Take a quick tour of these controls.": "第一次来？快速了解一下这些选项。",
     "Take the tour": "开始导览",
+    "The web version isn't supported on mobile": "网页版不支持手机和平板",
+    "Please use a computer, or get the app.": "请使用电脑，或下载应用。",
+    "Get the app": "下载应用",
+    "Win/Mac/Linux downloads": "Win/Mac/Linux 下载",
+    "Continue anyway": "仍然继续",
 };

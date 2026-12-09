@@ -46,6 +46,7 @@ import { setUiLang, localizeChrome, LANGUAGE_CHANGED_EVENT, t } from './i18n.js'
 import { bootAgeTier, isBlockingTier } from './age-tier.js';
 import { mountAgeBlockView } from './views/age-block.js';
 import { blockIfOutdatedAtBoot, updateBlockAtBegin } from './update-gate.js';
+import { mobileWebNotice } from './views/mobile-web-notice.js';
 import { trackOverlay } from './overlay-stack.js';
 import { probeNativeStt } from './adapters/stt-picker.js';
 import { withTimeout } from './net-timeout.js';
@@ -107,6 +108,9 @@ export async function bootApp(): Promise<void> {
     // Phones: the app store's age signal, before anything mounts, listens or
     // opens a mic (age-tier.ts). A blocking tier is the whole page.
     const root = $('app-root');
+    // A phone or tablet's browser: boot waits behind the notice
+    // (views/mobile-web-notice.ts).
+    await mobileWebNotice(root, retireBootOrb);
     const ageTier = await bootAgeTier((tier) => mountAgeBlockView(root, tier));
     if (isBlockingTier(ageTier)) {
         mountAgeBlockView(root, ageTier);

@@ -110,6 +110,17 @@ export function getSimOutdated(): OutdatedSim | null {
     return import.meta.env.DEV ? simOutdated : null;
 }
 
+/**
+ * `?sim=mobile-web`: the notice a phone or tablet's browser gets
+ * (views/mobile-web-notice.ts), in any browser. This load only, like the
+ * update screen.
+ */
+let simMobileWeb = false;
+
+export function getSimMobileWeb(): boolean {
+    return import.meta.env.DEV && simMobileWeb;
+}
+
 /** `?sim=` for a variant, as the Settings menu and the cheatsheet name it. */
 export function outdatedSimParam(sim: OutdatedSim): string {
     return sim === 'this platform' ? 'outdated' : `outdated-${sim}`;
@@ -263,8 +274,8 @@ export function simulateVoiceCatalog(voices: VoiceEntry[]): VoiceEntry[] {
  * Adopt `?sim=` and `?nomic=` params into sessionStorage, so a simulation can
  * be started from a URL as well as from Settings: `?sim=insufficient_credits`,
  * `?sim=network`, `?sim=no-voices`, `?nomic=denied`, `?sim=off`. Called once
- * at boot. `?sim=outdated[-platform]` is held for this load only, and comes off
- * the URL here, since a blocked boot never reaches the router that strips the
+ * at boot. `?sim=outdated[-platform]` and `?sim=mobile-web` are held for this
+ * load only, and come off the URL here, since a blocked boot never reaches the router that strips the
  * rest.
  */
 export function adoptSimulationParams(): void {
@@ -275,8 +286,9 @@ export function adoptSimulationParams(): void {
         const q = url.searchParams.get('sim');
         if (q === null) return;
         const outdated = OUTDATED_SIMS.find((sim) => outdatedSimParam(sim) === q);
-        if (outdated) {
-            simOutdated = outdated;
+        if (outdated || q === 'mobile-web') {
+            if (outdated) simOutdated = outdated;
+            else simMobileWeb = true;
             url.searchParams.delete('sim');
             window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
             return;
