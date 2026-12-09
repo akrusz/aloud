@@ -445,7 +445,7 @@ pill shows, and neither warns with the balance unknown, on a retreat pass, or
 for a session that spends nothing. The thresholds and copy are in
 `ui/src/low-balance.ts`.
 
-- **Setup pill.** The footer's "≈N☁/hr ?" turns "!" on the brand gold, outlined in its pink, with one ring going out from it, while
+- **Setup pill.** The footer's "≈N☁/hr ?" turns "!" on the brand gold, outlined in its pink (in dark the two swap: a pink ground, gold outline and "!"), with one ring going out from it, while
   the balance covers less than the timer (`sessionClockMode` `'timer'`, a
   timer with no end on it included) or 15 minutes with none
   (`lowBalanceMinutes`). Its tooltip and the glyph's name become the low line
