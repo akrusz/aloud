@@ -58,6 +58,8 @@ import {
     setSttFault,
     getNoVoices,
     setNoVoices,
+    getLowBalance,
+    setLowBalance,
     renderSimBanner,
     OUTDATED_SIMS,
     outdatedSimParam,
@@ -1409,6 +1411,11 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                 setNoVoices(noVoices.checked);
                 renderSimBanner();
             });
+            const lowBalance = root.querySelector<HTMLInputElement>('#s-dev-sim-low-balance');
+            lowBalance?.addEventListener('change', () => {
+                setLowBalance(lowBalance.checked);
+                renderSimBanner();
+            });
             // For one load, so it reloads into it (dev-sim.ts OUTDATED_SIMS).
             const outdated = root.querySelector<HTMLSelectElement>('#s-dev-sim-outdated');
             outdated?.addEventListener('change', () => {
@@ -2455,6 +2462,10 @@ function renderDeveloperSection(): string {
             ${devRow(
                 devCheck('s-dev-sim-no-voices', 'Empty voice catalog', getNoVoices()),
                 `${devParam('?sim=no-voices')} Raises the no-voices banners. Reload to apply.`
+            )}
+            ${devRow(
+                devCheck('s-dev-sim-low-balance', 'Low balance', getLowBalance()),
+                `${devParam('?sim=low-balance')} The balance reads 0.1: the setup pill's "!", its line in the clouds explainer, and the spoken heads-up after the greeting. Nothing is spent differently.`
             )}
             ${devRow(
                 devField(

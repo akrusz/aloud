@@ -8,23 +8,25 @@
  * for live ticks. null means unknown: signed out, or nothing observed yet.
  */
 
+import { simulateBalance } from './dev-sim.js';
+
 let known: number | null = null;
 const listeners = new Set<(balance: number | null) => void>();
 
 export function getKnownBalance(): number | null {
-    return known;
+    return simulateBalance(known);
 }
 
 /** Record an authoritative balance (from a completion or /me) and notify. */
 export function setKnownBalance(balance: number): void {
     known = balance;
-    for (const cb of [...listeners]) cb(known);
+    for (const cb of [...listeners]) cb(getKnownBalance());
 }
 
 /** Forget the balance on sign-out / account deletion. */
 export function clearKnownBalance(): void {
     known = null;
-    for (const cb of [...listeners]) cb(known);
+    for (const cb of [...listeners]) cb(getKnownBalance());
 }
 
 /** Returns an unsubscribe fn. Does NOT fire immediately; read

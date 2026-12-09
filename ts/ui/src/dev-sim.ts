@@ -2,7 +2,8 @@
  * Simulated failures, for exercising states that are painful or impossible to
  * reach on purpose: being out of credits, a browser that blocks its speech
  * recognizer, a machine with no microphone, a TTS catalog that came back empty,
- * a build too old for aloud cloud (the update screen, update-gate.ts).
+ * a balance that is nearly gone, a build too old for aloud cloud (the update
+ * screen, update-gate.ts).
  *
  * Each knob is a sessionStorage value (so it dies with the tab) settable from
  * Settings → Developer or a URL param. The wrappers below are applied at the
@@ -53,6 +54,7 @@ const KEYS = {
     cloud: 'aloud:simCloudFault',
     stt: 'aloud:simSttFault',
     voices: 'aloud:simNoVoices',
+    balance: 'aloud:simLowBalance',
 } as const;
 
 function readSim(key: string, allowed: readonly string[]): string | null {
@@ -91,6 +93,25 @@ export function getNoVoices(): boolean {
 }
 export function setNoVoices(on: boolean): void {
     writeSim(KEYS.voices, on ? '1' : null);
+}
+export function getLowBalance(): boolean {
+    return readSim(KEYS.balance, ['1']) === '1';
+}
+export function setLowBalance(on: boolean): void {
+    writeSim(KEYS.balance, on ? '1' : null);
+}
+
+/** What the balance reads as while the low-balance simulation is on: under
+ *  the in-session threshold (low-balance.ts sessionWarnCredits) even for a
+ *  cheap session on a short timer, and above zero like any balance that gets
+ *  past Begin. */
+export const SIM_LOW_BALANCE = 0.1;
+
+/** Pin the balance the app knows of (cloud-balance.ts), signed in or not: the
+ *  setup pill's "!", its line in the explainer, the spoken heads-up. Nothing
+ *  real is spent or refused differently. */
+export function simulateBalance(balance: number | null): number | null {
+    return getLowBalance() ? SIM_LOW_BALANCE : balance;
 }
 
 /**
@@ -173,6 +194,7 @@ function activeSimulations(): string[] {
     const cloud = getCloudFault();
     if (cloud) active.push(`cloud: ${cloud}`);
     if (getNoVoices()) active.push('no voices');
+    if (getLowBalance()) active.push('low balance');
     const outdated = getSimOutdated();
     if (outdated) active.push(`outdated: ${outdated}`);
     return active;
@@ -273,7 +295,8 @@ export function simulateVoiceCatalog(voices: VoiceEntry[]): VoiceEntry[] {
 /**
  * Adopt `?sim=` and `?nomic=` params into sessionStorage, so a simulation can
  * be started from a URL as well as from Settings: `?sim=insufficient_credits`,
- * `?sim=network`, `?sim=no-voices`, `?nomic=denied`, `?sim=off`. Called once
+ * `?sim=network`, `?sim=no-voices`, `?sim=low-balance`, `?nomic=denied`,
+ * `?sim=off`. Called once
  * at boot. `?sim=outdated[-platform]` and `?sim=mobile-web` are held for this
  * load only, and come off the URL here, since a blocked boot never reaches the router that strips the
  * rest.
@@ -297,12 +320,14 @@ export function adoptSimulationParams(): void {
             setCloudFault(null);
             setSttFault(null);
             setNoVoices(false);
+            setLowBalance(false);
             setSimMic(null);
             return;
         }
         if ((CLOUD_FAULT_NAMES as string[]).includes(q)) setCloudFault(q as CloudFault);
         else if ((STT_FAULTS as readonly string[]).includes(q)) setSttFault(q as SttFault);
         else if (q === 'no-voices') setNoVoices(true);
+        else if (q === 'low-balance') setLowBalance(true);
     } catch {
         /* ignore */
     }

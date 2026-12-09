@@ -106,7 +106,7 @@ off the URL on its first `replaceState`, so a param read later never sees it.
 | `?slowboot=<ms>` | Hold the boot orb on screen `<ms>` *before* the first view mounts, so you can eyeball the real loading state (static nav + orb, empty content). On localhost boot is otherwise a blink. | `bootApp` in `app.ts` |
 | `?age=<tier>` | Boot as that store-age tier: `child`, `pendingConsent` or `deniedConsent` shows the blocking screen, `teen` changes nothing yet. This load only: it never writes the stored tier and comes off the URL, so a reload is the real app. See [age-tier.md](age-tier.md). | `adoptAgeParam` in `age-tier.ts` |
 | `?nomic=<status>` | Simulate a broken mic - `denied`, `no-device`, `no-api`, or `error`. Sticky for the tab; `?nomic=off` clears it. Same switch as Settings → Developer → **Simulate failures → Microphone**. | `mic-check.ts` |
-| `?sim=<fault>` | The rest of the simulated failures: a cloud error code (`insufficient_credits`, `unauthenticated`, `email_unverified`, `quota_exceeded`), a recognizer fault (`service-not-allowed`, `network`, `not-allowed`, `whisper-503`), or `no-voices`. `?sim=off` clears all four (mic included). Also the update screen of a build too old for aloud cloud, for this load only: `?sim=outdated` (this platform's, desktop in a browser), `?sim=outdated-desktop`, `?sim=outdated-android`, `?sim=outdated-ios`. And the notice a phone or tablet's browser gets (`views/mobile-web-notice.ts`), which a dev build otherwise never shows, also for one load: `?sim=mobile-web`. | `dev-sim.ts` |
+| `?sim=<fault>` | The rest of the simulated failures: a cloud error code (`insufficient_credits`, `unauthenticated`, `email_unverified`, `quota_exceeded`), a recognizer fault (`service-not-allowed`, `network`, `not-allowed`, `whisper-503`), `no-voices`, or `low-balance`. `?sim=off` clears all five (mic included). Also the update screen of a build too old for aloud cloud, for this load only: `?sim=outdated` (this platform's, desktop in a browser), `?sim=outdated-desktop`, `?sim=outdated-android`, `?sim=outdated-ios`. And the notice a phone or tablet's browser gets (`views/mobile-web-notice.ts`), which a dev build otherwise never shows, also for one load: `?sim=mobile-web`. | `dev-sim.ts` |
 | `?emberRef=<px>` | Swap the width the ember counts are drawn for (`EMBER_REF_WIDTH`, 1100): lower means more embers at the same width. This load only. An experiment's knob, so not in Settings → Developer: type it into the URL params field. | `refWidth` in `embers.ts` |
 | `?soak=1` | Arm the tier-2 soak tap: the session view publishes structured turn/event/LLM records for the Playwright driver to read (holds, classifier routes, echo drops, timer events - none of which the DOM shows). Set by `scripts/test/soak-web.sh`, not usually by hand. See [soak-harness.md](soak-harness.md). | `soak-tap.ts` |
 
@@ -260,13 +260,15 @@ measurement (`[vad] tts window`) without a Mac attached.
 
 #### Simulate failures (dev builds)
 
-The same section carries four switches for states that are painful to reach on
+The same section carries five switches for states that are painful to reach on
 purpose - a broken **microphone** (`mic-check.ts`, also `?nomic=`), a
 **speech recognizer** that only errors, an **aloud cloud** that fails the LLM
 and TTS legs (including `insufficient_credits`, which drives the spoken apology
-and buy prompt), and an **empty voice catalog**. Each is injected at the real
+and buy prompt), an **empty voice catalog**, and a **low balance** (the
+balance store reads 0.1: the setup pill's "!", its line in the explainer, the
+spoken heads-up after the greeting; `simulateBalance`). Each is injected at the real
 seam (`dev-sim.ts`, wired in `stt-picker.ts` / `tts-picker.ts` / `voices.ts` /
-`buildProvider`), so the handling under test is the shipping handling. All four
+`cloud-balance.ts` / `buildProvider`), so the handling under test is the shipping handling. All five
 live in sessionStorage, reset when the tab closes, and raise a banner while any
 is on.
 

@@ -17,7 +17,11 @@ import {
     setCloudFault,
     setSttFault,
     setNoVoices,
+    setLowBalance,
+    SIM_LOW_BALANCE,
 } from '../ui/src/dev-sim.js';
+import { clearKnownBalance, getKnownBalance, setKnownBalance, subscribeBalance } from '../ui/src/cloud-balance.js';
+import { sessionWarnCredits } from '../ui/src/low-balance.js';
 import { describeCloudError, describeSttError } from '../ui/src/stt-errors.js';
 import type { LLMProvider } from '../../ts/src/llm/base.js';
 import type { TtsEngine } from '../../ts/src/platform/tts.js';
@@ -129,5 +133,31 @@ describe('empty voice catalog', () => {
     it('drops every voice when on', () => {
         setNoVoices(true);
         expect(simulateVoiceCatalog([{ id: 'a' }, { id: 'b' }] as never)).toEqual([]);
+    });
+});
+
+describe('low balance', () => {
+    afterEach(() => clearKnownBalance());
+
+    it('leaves the balance alone when off', () => {
+        expect(getKnownBalance()).toBeNull();
+        setKnownBalance(40);
+        expect(getKnownBalance()).toBe(40);
+    });
+
+    it('pins what the app knows of the balance, signed in or not, listeners included', () => {
+        setLowBalance(true);
+        expect(getKnownBalance()).toBe(SIM_LOW_BALANCE);
+        const heard: (number | null)[] = [];
+        const off = subscribeBalance((b) => heard.push(b));
+        setKnownBalance(40);
+        off();
+        expect(heard).toEqual([SIM_LOW_BALANCE]);
+        expect(getKnownBalance()).toBe(SIM_LOW_BALANCE);
+    });
+
+    it('sits under the in-session threshold of a cheap session on a short timer, and above zero', () => {
+        expect(SIM_LOW_BALANCE).toBeGreaterThan(0);
+        expect(SIM_LOW_BALANCE).toBeLessThan(sessionWarnCredits(2, 10));
     });
 });
