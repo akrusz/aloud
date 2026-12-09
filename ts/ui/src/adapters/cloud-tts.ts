@@ -15,6 +15,7 @@
 import type { TtsEngine, TtsOptions, TtsVoice } from '../../../src/platform/tts.js';
 import { appUrl } from '../app-base.js';
 import { getCloudSessionId } from '../cloud-session.js';
+import { setKnownBalance } from '../cloud-balance.js';
 import { playbackAudio } from '../audio-unlock.js';
 import { withTimeout } from '../net-timeout.js';
 import { sendWithNetworkRetry } from '../net-retry.js';
@@ -290,6 +291,11 @@ export class CloudTtsEngine implements TtsEngine {
             // Count the characters rendered. Fires for prefetches too: the
             // server did render, so it bills.
             this.onSynthesize?.(text.length);
+            // aloud cloud's metered /tts says what is left (exposed to the
+            // page by its CORS config); a session on another model hears of
+            // its balance only this way. Absent on the preview endpoints.
+            const remaining = parseFloat(response.headers.get('X-Credits-Remaining') ?? '');
+            if (Number.isFinite(remaining)) setKnownBalance(remaining);
             const synth = {
                 blob,
                 markTimes: parseMarkTimes(response.headers.get(MARK_TIMES_HEADER), options?.marks?.length ?? 0),

@@ -439,9 +439,9 @@ ratio nor the savings: without the cache there would be no ping.
 
 Client-side only; the server's part is the balance it already returns. The
 Begin gate (`ui/src/cloud-gate.ts` `ensureCredits`) still stops only at zero.
-The warning measures the balance against the session's estimated ☁/hr,
+Both warnings measure the balance against the session's estimated ☁/hr,
 `sessionCreditsPerHour` in `ui/src/credit-rate.ts`, the same sum the setup
-pill shows, and never warns with the balance unknown, on a retreat pass, or
+pill shows, and neither warns with the balance unknown, on a retreat pass, or
 for a session that spends nothing. The thresholds and copy are in
 `ui/src/low-balance.ts`.
 
@@ -453,6 +453,27 @@ for a session that spends nothing. The thresholds and copy are in
   same line under the balance (`showCloudsExplainer`'s `lowLine`), which is all
   a phone gets, having no hover. Repainted on the estimate, the timer and the
   balance (`views/setup.ts` `paintLowBalance`).
+- **In a session.** The threshold is fixed when it begins: the credits that
+  cover the lesser of ten minutes or a third of its timer, ten minutes with
+  none (`sessionWarnCredits`). From the first balance at or below it, a session
+  that began below it included, the in-session readout shows whatever its
+  setting says, and the facilitator says "A heads up: you're running low on
+  cloud credits." once, right after its next line (`views/session.ts`
+  `sayCreditsLowAfter`): a reply heard to its end, a spoken check-in, a timer
+  notice (into a hold too, since it rides on a line the timer was owed), or the
+  greeting. Never on its own, never over the meditator, and not behind a hold
+  bid, the timer's closing word, a command's answer, or a turn the trouble
+  check flagged or has yet to rule on, since a late note must sit right behind
+  its reply. It goes through `respondWithFacilitatorLine`, like a timer
+  notice's canned line: logged as the facilitator's own message with no event
+  or note, so the model reads it as something it said, and the next request
+  still extends the last. The noting view has no such line.
+- **Freshness.** The balance store (`ui/src/cloud-balance.ts`) hears from every
+  metered answer: LLM completions and keep-alives (`adapters/cloud-llm.ts`),
+  hosted voices' `X-Credits-Remaining` header (`adapters/cloud-tts.ts`, readable
+  cross-origin through `exposeHeaders` in `app.ts`), and hosted STT's
+  `creditsRemaining` (`adapters/whisper-pcm-stt.ts`), so a session on its own
+  key with a hosted voice or recognizer still sees its balance move.
 
 ## Hosted voices & auditioning new ones
 

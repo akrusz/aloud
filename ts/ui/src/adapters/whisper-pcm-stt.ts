@@ -31,6 +31,7 @@ import { joinTranscripts, priorPrompt } from '../../../src/platform/stt-stitch.j
 import { defaultPacingConfig, type PacingConfig } from '../../../src/facilitation/pacing.js';
 import { transcriptLooksIncomplete } from '../../../src/facilitation/end-of-turn.js';
 import { getCloudSessionId } from '../cloud-session.js';
+import { setKnownBalance } from '../cloud-balance.js';
 import { withTimeout } from '../net-timeout.js';
 import { isNetworkFailure, sendWithNetworkRetry } from '../net-retry.js';
 import { ensureMicPermission } from '../mic-permission.js';
@@ -1685,8 +1686,12 @@ export class WhisperPcmSttEngine implements SttEngine {
                 error?: string;
                 model?: unknown;
                 route?: unknown;
+                creditsRemaining?: unknown;
             };
             const repliedAt = performance.now();
+            // aloud cloud says what is left after each pass (routes/stt.ts); a
+            // session on another model hears of its balance only this way.
+            if (typeof data.creditsRemaining === 'number') setKnownBalance(data.creditsRemaining);
             if (data.error !== undefined) return { ok: false, error: new Error(data.error) };
             const text = (data.text ?? '').trim();
             // aloud cloud can answer a Parakeet pass from gpt-transcribe, and

@@ -40,6 +40,7 @@ import {
     turnSignalNames,
 } from '../src/facilitation/index.js';
 import { createFakeClock } from '../src/clock.js';
+import { CREDITS_LOW_LINES } from '../ui/src/low-balance.js';
 
 interface WireMessage {
     role: string;
@@ -408,6 +409,53 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('a late stepping
             { role: 'assistant', text: 'Notice what that disappearing is like.' },
             { role: 'user', text: systemNoteAsUserText(STEPPING_OUT_LATE_NOTE) },
             { role: 'user', text: 'It is still happening.' },
+        ]);
+    });
+});
+
+/**
+ * The low-balance heads-up (views/session.ts sayCreditsLowAfter) goes in as the
+ * facilitator's own message right behind the line it follows, with no event or
+ * note of its own, and every request after it still extends the one before.
+ */
+describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])('the low-balance heads-up (%s)', (model) => {
+    async function runLow(): Promise<WireBody[]> {
+        const { provider, bodies } = recordingFacilitator(model, {
+            turns: ['Welcome.', 'Stay with the warmth.', 'Good.'],
+            checkins: [],
+        });
+        const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
+        session.startSession();
+        const system = 'You are a meditation facilitator.';
+        const turn = async (): Promise<void> => {
+            const { text } = await provider.complete(session.getContextMessages(), { system });
+            session.addAssistantMessage(text);
+        };
+        session.addControlMessage('user', 'Open the session.', 'opener');
+        await turn();
+        session.addUserMessage('My hands feel warm.');
+        await turn();
+        session.addAssistantMessage(CREDITS_LOW_LINES[0]!);
+        session.addUserMessage('Okay.');
+        await turn();
+        return bodies;
+    }
+
+    it('every request extends the one before it', async () => {
+        const bodies = await runLow();
+        expect(bodies.length).toBe(3);
+        for (let i = 1; i < bodies.length; i++) {
+            expect(startsWith(bodies[i]!.messages.map(plain), bodies[i - 1]!.messages.map(plain)), `request ${i}`).toBe(true);
+        }
+    });
+
+    it('sends it as an assistant turn right behind the reply', async () => {
+        const last = (await runLow()).at(-1)!.messages.map(plain);
+        const at = last.findIndex((m) => m.text === 'Stay with the warmth.');
+        expect(last.slice(at, at + 3)).toEqual([
+            { role: 'assistant', text: 'Stay with the warmth.' },
+            { role: 'assistant', text: CREDITS_LOW_LINES[0] },
+            { role: 'user', text: 'Okay.' },
         ]);
     });
 });

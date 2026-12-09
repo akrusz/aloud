@@ -124,6 +124,8 @@ import {
     probeClaudeProxyModel,
     prettyModelName,
     cloudUtilityModel,
+    cloudUtilityCreditsPerHour,
+    fetchModels,
     SLOW_MODEL_NOTE,
 } from '../model-picker.js';
 import { mountSessionInfoPanel, type SessionInfoRow } from '../session-info.js';
@@ -154,7 +156,8 @@ import {
 import { ensureCloudToken } from '../cloud-auth.js';
 import { getKnownBalance, subscribeBalance } from '../cloud-balance.js';
 import { getRetreatCovered } from '../cloud-coverage.js';
-import { creditAmount } from '../credit-rate.js';
+import { creditAmount, sessionCreditsPerHour } from '../credit-rate.js';
+import { CREDITS_LOW_LINES, CreditsLowWarning, sessionWarnCredits } from '../low-balance.js';
 
 import {
     createSttForChoice,
@@ -164,6 +167,7 @@ import {
     isHostedSttChoice,
     hostedSttDefault,
     sttModelForChoice,
+    cloudSttCreditsPerHour,
     type SttBackend,
 } from '../adapters/stt-picker.js';
 import { buildRunRecord, conversationRunSettings, runBuild } from '../session-run-record.js';
@@ -1948,6 +1952,52 @@ export async function mountSessionView(
         });
     }
 
+    // The low-balance heads-up (low-balance.ts). Its threshold is fixed now,
+    // from the estimated rate and the timer the session begins with. From the
+    // first balance at or below it, the readout above shows whatever its
+    // setting says, and the facilitator says the line after its next one
+    // (sayCreditsLowAfter).
+    let creditsWarning: CreditsLowWarning | null = null;
+    let unsubscribeLowBalance: (() => void) | null = null;
+    const warnTimerMin = sessionClock.remainingSec() === null ? null : sessionClock.timerMinutes();
+    void sessionCreditRate().then((rate) => {
+        if (torn || rate <= 0 || getRetreatCovered()) return;
+        const warning = new CreditsLowWarning(sessionWarnCredits(rate, warnTimerMin));
+        creditsWarning = warning;
+        const seen = (b: number | null): void => {
+            warning.observe(b);
+            if (!warning.isReached || !balanceEl) return;
+            if (b === null) {
+                balanceEl.classList.add('hidden');
+                return;
+            }
+            balanceEl.textContent = creditAmount(b);
+            balanceEl.classList.remove('hidden');
+        };
+        seen(getKnownBalance());
+        unsubscribeLowBalance = subscribeBalance(seen);
+    });
+
+    /** The session's estimated ☁/hr: the setup pill's sum, from the catalogs
+     *  the setup screen read it off. */
+    async function sessionCreditRate(): Promise<number> {
+        const hostedModel = setup.provider === 'aloud';
+        const [models, hosted] = await Promise.all([
+            hostedModel ? fetchModels('aloud') : Promise.resolve(null),
+            fetchCloudVoices(),
+        ]);
+        return sessionCreditsPerHour({
+            mode: setup.meditationType,
+            ai: true,
+            hostedModel,
+            modelRate: models?.find((m) => m.value === setup.model)?.creditsPerHour ?? 0,
+            sttRate: cloudSttCreditsPerHour(sttChoice),
+            voiceRate: hosted.find((v) => v.name === stripVoicePrefix(setup.voice))?.creditsPerHourTypical ?? 0,
+            narratorBillable: true,
+            utilityRate: cloudUtilityCreditsPerHour(),
+        }).total;
+    }
+
     // Shared by the three silence classifiers. A judge session puts Jev in front
     // of the utility-model call (on a hosted one the dev flag can demote it to
     // shadow or off); with no judge the LLM classifier is the only path.
@@ -2704,6 +2754,9 @@ export async function mountSessionView(
         // Hoisted so every way out of the turn can say it recorded no reply.
         let lateTrouble: LateTroubleNote | null = null;
         let replyGenerated: (recorded: boolean) => void = () => {};
+        // Set once the reply has been heard and may carry the low-balance
+        // heads-up, said once the turn has let go of the floor.
+        let creditsLineAfter = false;
         try {
             pacing.onSpeechEnd();
             pacing.onTranscription();
@@ -2781,6 +2834,10 @@ export async function mountSessionView(
             };
             if (troubleSkipped) followLate('skipped-slow');
             else if (troubleAsk?.settled === 'error') followLate('failed');
+            // Until the verdict is in, a late note may still go behind the
+            // reply (LateTroubleNote), so nothing else may follow it yet.
+            let troubleOpen = troubleChecked !== null;
+            void troubleChecked?.then((answer) => (troubleOpen = answer.verdict === 'yes'));
             // Dots the instant we submit, before any network round-trip, so the
             // user sees their turn was received.
             showTyping();
@@ -3128,6 +3185,9 @@ export async function mountSessionView(
             if (bid) listenForAnswer();
             tapFlags({ awaitingHoldConfirm });
             if (hold) tapEvent('signal', awaitingHoldConfirm ? 'hold-bid' : 'hold-bid-ignored');
+            // Not behind a bid, whose yes would then answer the heads-up, nor
+            // to someone the trouble check flagged.
+            creditsLineAfter = !ephemeral && said === cleanText && !bid && !troubled && !troubleOpen;
             setStatus(idleStatus());
             pacing.onResponseEnd();
         } catch (err) {
@@ -3211,6 +3271,7 @@ export async function mountSessionView(
             recordTurnGap();
             // Every round, failed ones included (see autosaveSession).
             void autosaveSession();
+            if (creditsLineAfter) void sayCreditsLowAfter(myGen);
         }
     }
 
@@ -3837,6 +3898,8 @@ export async function mountSessionView(
                     activeFullAbort = null;
                     activeTtsAbort = null;
                 }
+                // A session that began low hears the heads-up after the greeting.
+                if (!myTtsAbort.signal.aborted) void sayCreditsLowAfter(myGen);
             }
         })();
     }
@@ -4145,8 +4208,10 @@ export async function mountSessionView(
                 undefined,
                 signals
             );
-            if (endsSession) void closeAfterTimer();
-            else restoreHoldAfterNotice();
+            if (endsSession) return void closeAfterTimer();
+            // Into a hold too: it rides on a line the timer was owed anyway.
+            await sayCreditsLowAfter(myGen);
+            restoreHoldAfterNotice();
         };
         const keepAliveTicket = cacheKeepAlive?.begin();
         try {
@@ -4300,6 +4365,22 @@ export async function mountSessionView(
     }
 
     /**
+     * The low-balance heads-up (creditsWarning), said once, right behind a
+     * facilitator line that was heard: never on its own, so never into a hold
+     * or a silence, and never over the meditator. `gen` is the turn that line
+     * belonged to; a newer one means someone took the floor, and the heads-up
+     * waits for the next line. Logged as the facilitator's own message, like a
+     * timer notice's canned line.
+     */
+    async function sayCreditsLowAfter(gen: number): Promise<void> {
+        if (torn || busy || closingByVoice || gen !== turnGen || stt?.userSpeechActive) return;
+        if (!creditsWarning?.claim()) return;
+        tapEvent('note', 'credits-low');
+        const line = localizePool(CREDITS_LOW_LINES, sessionLanguageOf(sessionLanguage))[0]!;
+        await respondWithFacilitatorLine(line, 'credits-low');
+    }
+
+    /**
      * A check-in: ask the model for a line that fits the session (contract in
      * facilitation/smart-checkin.ts). On smart timing it may keep quiet with
      * [PASS], up to SMART_CHECKIN_MAX_PASSES in a row; on fixed timing, and past
@@ -4406,6 +4487,7 @@ export async function mountSessionView(
             keepAliveTicket?.end({ messages, options: { system } });
             tapTurn('user', 'event', eventText);
             await respondWithFacilitatorLine(reply.text, 'checkin', undefined, turnSignalNames(reply));
+            await sayCreditsLowAfter(myGen);
         } catch (err) {
             keepAliveTicket?.end();
             // Provider hiccup, or aborted by a real turn: nothing said, and the
@@ -4573,6 +4655,7 @@ export async function mountSessionView(
         activeFullAbort?.abort();
         dropClosingWord();
         unsubscribeBalance?.();
+        unsubscribeLowBalance?.();
         clearInterval(checkInTimer);
         clearInterval(idleQuitTimer);
         if (debugTimer) clearInterval(debugTimer);

@@ -54,7 +54,8 @@ The hidden control tokens are the one exception: [HOLD], [NEXT], [BACK], [PASS],
 // thing in both languages (pickTimerFallback indexes by position).
 //
 // THIS MODULE IMPORTS NOTHING, deliberately. The pool owners (prompts.ts,
-// session-timer.ts, felt-sense.ts, noting.ts) import their zh twins from here
+// session-timer.ts, felt-sense.ts, noting.ts, and the app's
+// ui/src/low-balance.ts) import their zh twins from here
 // and register the en→zh pairing themselves (registerZhPool, at the end of
 // each module body). Importing the en pools here instead closes an import
 // cycle whose TDZ crash depends on module load ORDER - fine under vitest, dead
@@ -113,6 +114,8 @@ export const ZH_TIMER_CLOSE_FALLBACKS: readonly string[] = [
     '你设的时间到了。就到这里吧。',
     '这次冥想到这里结束。慢慢来。',
 ];
+
+export const ZH_CREDITS_LOW_LINES: readonly string[] = ['提醒一下，你的云端积分快用完了。'];
 
 export const ZH_FELT_SENSE_OPENERS: readonly string[] = [
     '花一点时间让自己舒服下来……当你准备好了，可以在心里问问自己：此刻，是什么隔在我和「感觉还好」之间？',

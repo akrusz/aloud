@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CloudTtsEngine, parseMarkTimes } from '../ui/src/adapters/cloud-tts.js';
 import { playbackAudio } from '../ui/src/audio-unlock.js';
+import { clearKnownBalance, getKnownBalance } from '../ui/src/cloud-balance.js';
 
 // Off: play() stays pending until the test starts playback by hand, and a
 // pause() or a new src rejects it with AbortError, as a browser does.
@@ -89,6 +90,29 @@ describe('CloudTtsEngine (hosted POST mode)', () => {
         const body = JSON.parse(init.body as string);
         expect(body).toMatchObject({ text: 'Breathe in.', voice: 'en-US-Chirp3-HD-Achernar', rate: 0.9 });
         expect(onSynthesize).toHaveBeenCalledWith('Breathe in.'.length);
+    });
+
+    it('feeds the balance store from X-Credits-Remaining, and leaves it alone without one', async () => {
+        clearKnownBalance();
+        let header: string | null = '7.25';
+        const fetchImpl = (async () =>
+            new Response(new Blob([new Uint8Array([1])], { type: 'audio/mpeg' }), {
+                status: 200,
+                headers: header === null ? {} : { 'X-Credits-Remaining': header },
+            })) as unknown as typeof fetch;
+        const engine = new CloudTtsEngine({
+            voice: 'en-US-Chirp3-HD-Achernar',
+            endpointUrl: '/v1/tts',
+            usePost: true,
+            authProvider: async () => 't',
+            fetchImpl,
+        });
+        await engine.speak('One sentence.');
+        expect(getKnownBalance()).toBe(7.25);
+        header = null;
+        await engine.speak('Another sentence.');
+        expect(getKnownBalance()).toBe(7.25);
+        clearKnownBalance();
     });
 
     it('converts a WPM rate to a Google multiplier (160 WPM baseline)', async () => {

@@ -66,8 +66,9 @@ describe('badges compose', () => {
 });
 
 describe('sessionCreditsPerHour', () => {
-    // The one sum the setup pill shows and the low-balance warnings measure
-    // against (views/setup.ts updateSessionEstimate).
+    // The one sum the setup pill shows and both low-balance warnings measure
+    // against (views/setup.ts updateSessionEstimate, views/session.ts
+    // sessionCreditRate).
     const legs: SessionRateLegs = {
         mode: 'exploration',
         ai: true,

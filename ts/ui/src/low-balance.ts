@@ -1,15 +1,24 @@
 /**
- * Low-balance warnings, measured against the session's estimated rate
- * (credit-rate.ts sessionCreditsPerHour), the same figure the setup pill shows.
+ * The two low-balance warnings, both measured against the session's estimated
+ * rate (credit-rate.ts sessionCreditsPerHour), so the setup screen and the
+ * session can never disagree about it:
  *
- * Setup: the footer pill's "?" becomes "!" while the balance covers less than
- * the session's timer, or NO_TIMER_LOW_MIN with none (lowBalanceMinutes).
+ *  - Setup: the footer pill's "?" becomes "!" while the balance covers less
+ *    than the session's timer, or NO_TIMER_LOW_MIN with none (lowBalanceMinutes).
+ *  - In a session: once the balance reaches the threshold fixed when it began
+ *    (sessionWarnCredits), the facilitator says CREDITS_LOW_LINES once, right
+ *    after its next line (CreditsLowWarning; views/session.ts sayCreditsLowAfter).
  */
 
+import { registerZhPool, ZH_CREDITS_LOW_LINES } from '../../src/facilitation/language.js';
 import { t } from './i18n.js';
 
 /** With no timer set, the setup pill reads low below this many minutes. */
 export const NO_TIMER_LOW_MIN = 15;
+
+/** The in-session heads-up comes at most this many minutes before the
+ *  balance would run out. */
+export const SESSION_WARN_MAX_MIN = 10;
 
 /** Minutes of session `balance` covers at `creditsPerHour` (above zero). */
 export function minutesCovered(balance: number, creditsPerHour: number): number {
@@ -48,3 +57,45 @@ export function cloudsPillFace(low: string | null): { glyph: string; glyphLabel:
         ? { glyph: '?', glyphLabel: t('What are clouds?'), title: t('What are ☁?') }
         : { glyph: '!', glyphLabel: low, title: low };
 }
+
+/** The balance at or below which a session hears the heads-up: what covers
+ *  the lesser of SESSION_WARN_MAX_MIN or a third of the timer the session
+ *  began with (SESSION_WARN_MAX_MIN with none). */
+export function sessionWarnCredits(creditsPerHour: number, timerMin: number | null): number {
+    const minutes = timerMin === null ? SESSION_WARN_MAX_MIN : Math.min(SESSION_WARN_MAX_MIN, timerMin / 3);
+    return (creditsPerHour * minutes) / 60;
+}
+
+/** The heads-up, spoken in the session's voice as the app's own line. */
+export const CREDITS_LOW_LINES: readonly string[] = ["A heads up: you're running low on cloud credits."];
+
+/** One session's heads-up: pending from the first balance at or below the
+ *  threshold, and said once. */
+export class CreditsLowWarning {
+    private reached = false;
+    private said = false;
+
+    constructor(readonly thresholdCredits: number) {}
+
+    /** True the first time `balance` is at or below the threshold. */
+    observe(balance: number | null): boolean {
+        if (this.reached || balance === null || balance > this.thresholdCredits) return false;
+        this.reached = true;
+        return true;
+    }
+
+    /** The threshold has been reached, whether or not the line is said yet. */
+    get isReached(): boolean {
+        return this.reached;
+    }
+
+    /** True once, while pending: the caller says the line now. */
+    claim(): boolean {
+        if (!this.reached || this.said) return false;
+        this.said = true;
+        return true;
+    }
+}
+
+// zh twin (language.ts registry; owner-registered).
+registerZhPool(CREDITS_LOW_LINES, ZH_CREDITS_LOW_LINES);

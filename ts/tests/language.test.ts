@@ -20,6 +20,7 @@ import {
 } from '../src/facilitation/session-timer.js';
 import { FELT_SENSE_OPENERS, FELT_SENSE_MODE } from '../src/facilitation/felt-sense.js';
 import { NOTING_STATIC_OPENERS } from '../src/facilitation/noting.js';
+import { CREDITS_LOW_LINES } from '../ui/src/low-balance.js';
 import { parseTurnSignals } from '../src/facilitation/modes.js';
 import { parseSmartCheckinReply } from '../src/facilitation/smart-checkin.js';
 
@@ -49,6 +50,7 @@ describe('localizePool', () => {
         ['TIMER_CLOSE_FALLBACKS', TIMER_CLOSE_FALLBACKS],
         ['FELT_SENSE_OPENERS', FELT_SENSE_OPENERS],
         ['NOTING_STATIC_OPENERS', NOTING_STATIC_OPENERS],
+        ['CREDITS_LOW_LINES', CREDITS_LOW_LINES],
         ...Object.entries(FOCUS_OPENERS).map(([k, v]): [string, readonly string[]] => [`FOCUS_OPENERS.${k}`, v]),
         ...Object.entries(QUALITY_OPENERS).map(([k, v]): [string, readonly string[]] => [`QUALITY_OPENERS.${k}`, v]),
     ];

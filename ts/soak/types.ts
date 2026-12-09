@@ -92,6 +92,7 @@ export type TurnKind =
     | 'closing-word'
     | 'reentry'
     | 'command'
+    | 'credits-low'
     | 'user'
     | 'event';
 
