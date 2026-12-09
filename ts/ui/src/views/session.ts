@@ -4374,6 +4374,8 @@ export async function mountSessionView(
      */
     async function sayCreditsLowAfter(gen: number): Promise<void> {
         if (torn || busy || closingByVoice || gen !== turnGen || stt?.userSpeechActive) return;
+        // At zero the out-of-clouds notice is the next thing said: one notice, not two.
+        if ((getKnownBalance() ?? 1) <= 0) return;
         if (!creditsWarning?.claim()) return;
         tapEvent('note', 'credits-low');
         const line = localizePool(CREDITS_LOW_LINES, sessionLanguageOf(sessionLanguage))[0]!;

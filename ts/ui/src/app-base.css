@@ -6337,14 +6337,29 @@ input[type="range"].preview-range {
     border-color: var(--text-muted);
     color: var(--text-primary);
 }
-/* The balance won't cover the session (paintLowBalance): "!" for "?", in the
-   warning gold, hover included. --warm-text, not --warm: the fill gold is too
-   faint on light grounds. */
-.clouds-help.is-low {
-    border-color: var(--warm-text);
+/* The balance won't cover the session (paintLowBalance): "!" for "?", on the
+   brand's gold with its pink for the outline and the "!", hover included. The
+   rate's ink is the light theme's in both themes: the gold is as light in
+   dark. One ring goes out from it as it turns, in box-shadow, since transform
+   is what places the pill. */
+.clouds-help.is-low,
+.clouds-help.is-low:hover {
+    background: var(--brand-stroke);
+    border-color: var(--accent-fill);
+    color: #1f1a18;
+    animation: cloudsLowFlash 1.1s ease-out 0.4s 1 both;
 }
 .clouds-help.is-low .info-btn-glyph {
-    color: var(--warm-text);
+    color: var(--accent-fill);
+    border-width: 2px;
+    font-weight: 800;
+}
+@keyframes cloudsLowFlash {
+    0% { box-shadow: 0 0 0 0 var(--accent); }
+    100% { box-shadow: 0 0 0 1rem rgba(231, 31, 117, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .clouds-help.is-low { animation: none; }
 }
 
 /* Pad the bottom of the form so content isn't hidden behind the fixed

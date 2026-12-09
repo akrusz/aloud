@@ -9,6 +9,7 @@ import {
     NO_TIMER_LOW_MIN,
     SESSION_WARN_MAX_MIN,
     cloudsPillFace,
+    lowBalanceAside,
     lowBalanceLine,
     lowBalanceMinutes,
     sessionWarnCredits,
@@ -65,6 +66,14 @@ describe('lowBalanceLine', () => {
     });
 });
 
+describe('lowBalanceAside', () => {
+    it('is the explainer\'s wording of the same minutes', () => {
+        expect(lowBalanceAside(12.9)).toBe('(~12 minutes at current settings)');
+        expect(lowBalanceAside(1.4)).toBe('(~1 minute at current settings)');
+        expect(lowBalanceAside(0.6)).toBe('(less than a minute at current settings)');
+    });
+});
+
 describe('the setup pill', () => {
     it('shows "?" and the explainer\'s name when not low', () => {
         expect(cloudsPillFace(null)).toEqual({ glyph: '?', glyphLabel: 'What are clouds?', title: 'What are ☁?' });
@@ -86,7 +95,7 @@ describe('the setup pill', () => {
     });
 
     it('hands its low line to the explainer it opens', () => {
-        expect(setup).toMatch(/wireCloudsExplainer\(root, 'clouds-help', \{ lowLine: lowLineAt \}\)/);
+        expect(setup).toMatch(/wireCloudsExplainer\(root, 'clouds-help', \{\s*lowLine: \(balance\) =>[\s\S]*?lowBalanceAside\(minutes\)/);
     });
 
     it('reads a timer from the clock setting, a timer with no end on it included', () => {

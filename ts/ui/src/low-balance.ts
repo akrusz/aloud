@@ -49,6 +49,14 @@ export function lowBalanceLine(minutes: number): string {
     return n < 1 ? t('Less than a minute of ☁ left') : t('About {n} min of ☁ left', { n });
 }
 
+/** The same, as the aside under the balance in the "What are ☁?" explainer,
+ *  where "You have 0.4 ☁" already says what is being counted. */
+export function lowBalanceAside(minutes: number): string {
+    const n = Math.floor(minutes);
+    if (n < 1) return t('(less than a minute at current settings)');
+    return n === 1 ? t('(~1 minute at current settings)') : t('(~{n} minutes at current settings)', { n });
+}
+
 /** The setup pill's glyph, the glyph's name and the pill's tooltip, for its
  *  low line (null: not low). Not low, the tooltip is the button's own; the
  *  rate inside keeps its rough-estimate one. */

@@ -445,13 +445,14 @@ pill shows, and neither warns with the balance unknown, on a retreat pass, or
 for a session that spends nothing. The thresholds and copy are in
 `ui/src/low-balance.ts`.
 
-- **Setup pill.** The footer's "≈N☁/hr ?" turns "!" in the warning gold while
+- **Setup pill.** The footer's "≈N☁/hr ?" turns "!" on the brand gold, outlined in its pink, with one ring going out from it, while
   the balance covers less than the timer (`sessionClockMode` `'timer'`, a
   timer with no end on it included) or 15 minutes with none
   (`lowBalanceMinutes`). Its tooltip and the glyph's name become the low line
-  ("About 12 min of ☁ left"). A tap opens the "What are ☁?" explainer with the
-  same line under the balance (`showCloudsExplainer`'s `lowLine`), which is all
-  a phone gets, having no hover. Repainted on the estimate, the timer and the
+  ("About 12 min of ☁ left"). A tap opens the "What are ☁?" explainer with
+  "(~12 minutes at current settings)" centred under the balance
+  (`lowBalanceAside`, `showCloudsExplainer`'s `lowLine`), which is all a phone
+  gets, having no hover. Repainted on the estimate, the timer and the
   balance (`views/setup.ts` `paintLowBalance`).
 - **In a session.** The threshold is fixed when it begins: the credits that
   cover the lesser of ten minutes or a third of its timer, ten minutes with

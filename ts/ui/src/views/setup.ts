@@ -59,7 +59,7 @@ import { canReachJudge } from '../voice-commands.js';
 import { fetchMe } from '../cloud-auth.js';
 import { getRetreatCovered } from '../cloud-coverage.js';
 import { getKnownBalance, subscribeBalance } from '../cloud-balance.js';
-import { cloudsPillFace, lowBalanceLine, lowBalanceMinutes } from '../low-balance.js';
+import { cloudsPillFace, lowBalanceAside, lowBalanceLine, lowBalanceMinutes } from '../low-balance.js';
 import { createTtsForVoice } from '../adapters/tts-picker.js';
 import { mountModelPicker, cloudUtilityCreditsPerHour } from '../model-picker.js';
 import {
@@ -897,16 +897,16 @@ export async function mountSetupView(
         paintLowBalance();
     }
 
-    /** The low line for `balance` (low-balance.ts), or null when it covers the
-     *  session: its timer, set on either face, or NO_TIMER_LOW_MIN without one. */
-    function lowLineAt(balance: number | null): string | null {
-        const minutes = lowBalanceMinutes({
+    /** The minutes `balance` covers when that is low (low-balance.ts), or null
+     *  when it covers the session: its timer, set on either face, or
+     *  NO_TIMER_LOW_MIN without one. */
+    function lowMinutesAt(balance: number | null): number | null {
+        return lowBalanceMinutes({
             balance,
             retreatCovered: getRetreatCovered(),
             creditsPerHour: estimateRate,
             timerMin: appSettings.sessionClockMode === 'timer' ? clampTimerMinutes(appSettings.sessionTimerMin) : null,
         });
-        return minutes === null ? null : lowBalanceLine(minutes);
     }
 
     /** "!" for "?" on the pill while the balance is low, and the low line for
@@ -917,7 +917,8 @@ export async function mountSetupView(
         const el = help?.querySelector<HTMLElement>('#session-estimate');
         const glyph = help?.querySelector<HTMLElement>('.info-btn-glyph');
         if (!help || !el || !glyph) return;
-        const low = lowLineAt(getKnownBalance());
+        const minutes = lowMinutesAt(getKnownBalance());
+        const low = minutes === null ? null : lowBalanceLine(minutes);
         const face = cloudsPillFace(low);
         help.classList.toggle('is-low', low !== null);
         glyph.textContent = face.glyph;
@@ -2511,7 +2512,12 @@ export async function mountSetupView(
             });
         }
         // A phone has no hover for the low line, so the explainer says it too.
-        wireCloudsExplainer(root, 'clouds-help', { lowLine: lowLineAt });
+        wireCloudsExplainer(root, 'clouds-help', {
+            lowLine: (balance) => {
+                const minutes = lowMinutesAt(balance);
+                return minutes === null ? null : lowBalanceAside(minutes);
+            },
+        });
     }
 
     // ---- Noting circle participants ----

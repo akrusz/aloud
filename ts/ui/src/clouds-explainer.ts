@@ -46,8 +46,9 @@ async function needsFreeCloudsHint(): Promise<boolean> {
 }
 
 export interface CloudsExplainerOptions {
-    /** The low-balance line for the balance shown, null when it isn't low:
-     *  set under the figure (the setup pill's "!", low-balance.ts). */
+    /** The low-balance aside for the balance shown, null when it isn't low:
+     *  centred under the figure and its cloud (the setup pill's "!",
+     *  low-balance.ts). */
     lowLine?: (balance: number) => string | null;
 }
 
@@ -56,12 +57,10 @@ export interface CloudsExplainerOptions {
  *  which fills a phone screen, grows no taller. */
 function artWithBalance(balance: number | null, lowLine?: CloudsExplainerOptions['lowLine']): string {
     if (balance === null) return ART;
-    const figure = `<strong>${escapeHtml(t('You have {amount}', { amount: balance.toFixed(1) }))}</strong>`;
+    const figure = escapeHtml(t('You have {amount}', { amount: balance.toFixed(1) }));
+    const head = `<div class="clouds-explainer-head"><strong>${figure}</strong>${ART.replace('alt=""', 'alt="☁"')}</div>`;
     const low = lowLine?.(balance);
-    const head = low
-        ? `<span class="clouds-explainer-figure">${figure}<span class="clouds-explainer-low">${escapeHtml(low)}</span></span>`
-        : figure;
-    return `<div class="clouds-explainer-head">${head}${ART.replace('alt=""', 'alt="☁"')}</div>`;
+    return low ? `${head}<div class="clouds-explainer-low">${escapeHtml(low)}</div>` : head;
 }
 
 export async function showCloudsExplainer(opts: CloudsExplainerOptions = {}): Promise<void> {
