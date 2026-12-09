@@ -6339,14 +6339,14 @@ input[type="range"].preview-range {
 }
 /* The balance won't cover the session (paintLowBalance): "!" for "?", in the
    brand's gold and pink, hover included. Light fills with the gold and takes
-   the pink for the outline and the "!"; dark swaps them, a dark ground with
-   light text like the rest of that theme. One ring goes out from it as it
+   the pink for the outline and the "!"; dark swaps them, a pink ground with
+   everything on it in the gold. One ring goes out from it as it
    turns, in box-shadow, since transform is what places the pill. */
 .clouds-help.is-low,
 .clouds-help.is-low:hover {
     background: var(--accent-fill);
     border-color: var(--brand-stroke);
-    color: var(--accent-ink);
+    color: var(--brand-stroke);
     animation: cloudsLowFlash 1.1s ease-out 0.4s 1 both;
 }
 .clouds-help.is-low .info-btn-glyph {
