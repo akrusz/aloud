@@ -50,10 +50,7 @@ line's date when it slips and delete the line when it is done.
 - 12/12: his one pass on the store descriptions and assets, with the new
   logo: the "not a medical device" sentence and the AI line among them.
 - 12/13: three decisions (the house voice, SB 243 as it stands, tax on web
-  sales; all in section 3) and the stance line for the landing page. A fourth
-  from the evals: whether Gemini 3.5 Flash-Lite joins the trouble check
-  (`CHECKED_MODELS` in `stepping-out.ts`); on acute turns it steps out, then
-  asks whether to keep going.
+  sales; all in section 3) and the stance line for the landing page.
 - 12/14: cut 2.26.0 (the new icon, low balance) to both stores, with the
   Declared Age Range capability turned on in Xcode first (section 2).
 - 12/15: phone pass with no session: the device checks below that need none.

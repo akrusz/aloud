@@ -28,9 +28,9 @@ describe('GET /cloud/v1/me/models', () => {
             expect(m.creditsPerHour).toBe(expected.get(`${m.provider}:${m.model}`));
         }
         // The rate must order the tiers it's meant to communicate: a premium
-        // model (Opus) costs more per hour than a value one (Gemini Flash-Lite).
+        // model (Opus) costs more per hour than a value one (GPT-6 Luna).
         const rateOf = (model: string) => body.models.find((m) => m.model === model)!.creditsPerHour!;
-        expect(rateOf('claude-opus-5-5')).toBeGreaterThan(rateOf('gemini-3.5-flash-lite'));
+        expect(rateOf('claude-opus-5-5')).toBeGreaterThan(rateOf('gpt-6-luna'));
     });
 
     it('carries the hosted STT rate, so the client keeps no copy of its own', async () => {

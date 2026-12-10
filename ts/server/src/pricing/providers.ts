@@ -328,8 +328,10 @@ const MODELS: Record<string, ModelPricing> = {
     //
     // Gemini 3.5 Flash-Lite, the one Google entry: direct via Google's
     // OpenAI-compatible endpoint, at Google's list prices. (Google serves 2.5
-    // Flash-Lite only to keys that already used it.) Not the floor - Haiku 5.5
-    // and GPT-6 Luna undercut it - but here as the Google voice. Thinking
+    // Flash-Lite only to keys that already used it.) Unlisted since the
+    // 2026-12-09 release sweep, priced for the installed builds that still
+    // name it: 7 calls in 90 days, GPT-6 Luna covers its slot at a fraction of
+    // the cost, and it moved felt sense stages early. Thinking
     // can't be switched fully off on Gemini 3.x: the core GoogleProvider sends
     // the 'minimal' floor (openai.ts geminiReasoningFloor), which billed no
     // reasoning tokens. Implicit-cache reads ARE reported
@@ -340,7 +342,7 @@ const MODELS: Record<string, ModelPricing> = {
     'google:gemini-3.5-flash-lite': {
         provider: 'google',
         model: 'gemini-3.5-flash-lite',
-        expanded: true, // Haiku holds the curated budget slot (see above)
+        unlisted: true,
         input: 0.3 / M,
         output: 2.5 / M,
         cacheRead: 0.03 / M, // Google list price for cached-input read, ~90% off input
