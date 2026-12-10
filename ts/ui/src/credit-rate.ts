@@ -120,6 +120,30 @@ export function sessionCreditsPerHour(legs: SessionRateLegs): { total: number; u
     return { total, utility };
 }
 
+/** The setup pill's latest estimate, so a view away from the setup screen
+ *  (the buy modal's hours) reads the same number. Null until a setup screen
+ *  has worked one out in this app load. */
+let lastSessionRate: number | null = null;
+
+/** Record the setup pill's estimate (sessionCreditsPerHour's total, 0 when
+ *  the setup spends no ☁). */
+export function setSessionRateEstimate(creditsPerHour: number): void {
+    lastSessionRate = creditsPerHour;
+}
+
+/** The setup pill's latest estimate, or null when none has been made. */
+export function sessionRateEstimate(): number | null {
+    return lastSessionRate;
+}
+
+/** How many hours `credits` last at `creditsPerHour`: whole hours to nearest,
+ *  at least 1. Null when the rate is not positive (local or own-key settings,
+ *  or no estimate), which shows no hours at all rather than a made-up rate. */
+export function packHours(credits: number, creditsPerHour: number | null | undefined): number | null {
+    if (!creditsPerHour || creditsPerHour <= 0) return null;
+    return Math.max(1, Math.round(credits / creditsPerHour));
+}
+
 /** Badge text for a rate, e.g. "3☁". A paid option too cheap to round to a
  *  whole credit reads "<1☁" rather than "1☁" (overstating by up to 12x at the
  *  Flash Lite end) or "" (which means free). Empty string only when free. */

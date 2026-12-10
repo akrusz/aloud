@@ -53,7 +53,7 @@ import {
     wirePickerModalKeys,
     type ScoredVoice,
 } from '../voice-picker.js';
-import { rateBadge, sessionCreditsPerHour } from '../credit-rate.js';
+import { rateBadge, sessionCreditsPerHour, setSessionRateEstimate } from '../credit-rate.js';
 import { narratorCanBill } from '../cloud-gate.js';
 import { canReachJudge } from '../voice-commands.js';
 import { fetchMe } from '../cloud-auth.js';
@@ -856,6 +856,8 @@ export async function mountSetupView(
             help?.classList.toggle('hidden', !visible);
         };
         estimateRate = 0;
+        // The buy modal's hours read this same number.
+        setSessionRateEstimate(0);
 
         // Retreat attendees aren't metered (meditation-pal-414).
         if (getRetreatCovered()) {
@@ -887,6 +889,7 @@ export async function mountSetupView(
             return;
         }
         estimateRate = total;
+        setSessionRateEstimate(total);
         el.classList.remove('hidden');
         setCloudUi(true);
         const rate = t('≈{rate}/hr', { rate: rateBadge(total) });

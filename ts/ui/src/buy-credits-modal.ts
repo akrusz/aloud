@@ -28,7 +28,7 @@ import {
 import { payWithUsdc, WalletError } from './x402-pay.js';
 import { getKnownBalance, setKnownBalance, subscribeBalance } from './cloud-balance.js';
 import { fetchMe } from './cloud-auth.js';
-import { creditAmount } from './credit-rate.js';
+import { creditAmount, packHours, sessionRateEstimate } from './credit-rate.js';
 import { manageModalFocus } from './modal-focus.js';
 import { openExternal } from './external-links.js';
 import { purchaseChannel } from './purchase-channel.js';
@@ -50,7 +50,7 @@ export interface BuyCreditsModalOptions {
 }
 
 const DEFAULT_TITLE = 'Buy ☁';
-const DEFAULT_SUBTITLE = 'aloud cloud uses ☁ to power high-quality speech, voice recognition, and facilitation AI.';
+const DEFAULT_SUBTITLE = 'aloud cloud uses ☁ for high-quality speech, voice recognition, and facilitation AI.';
 
 function dollars(cents: number): string {
     return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
@@ -109,6 +109,7 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                 <div class="buy-credits-packs" id="buy-credits-packs">
                     <p class="provider-hint">${t('Loading…')}</p>
                 </div>
+                <p class="buy-credits-time-note hidden" id="buy-credits-time-note">${t('≈ hours @ current settings')}</p>
                 <div class="buy-credits-custom hidden" id="buy-credits-custom"></div>
                 <div class="provider-hint buy-credits-usdc-note hidden" id="buy-credits-usdc-note">
                     ${t('Pay in USDC on Base from a connected wallet. Credited to your account on settlement.')}
@@ -275,6 +276,7 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                 'buy-credits-gift-email',
                 'buy-credits-gift-note',
                 'buy-credits-packs',
+                'buy-credits-time-note',
                 'buy-credits-custom',
                 'buy-credits-usdc-note',
             ]) {
@@ -408,6 +410,15 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
 
         const packsHost = overlay.querySelector<HTMLElement>('#buy-credits-packs')!;
         const customHost = overlay.querySelector<HTMLElement>('#buy-credits-custom')!;
+        const timeNote = overlay.querySelector<HTMLElement>('#buy-credits-time-note')!;
+        /** The packs, each with the hours it lasts at the setup's estimate
+         *  (none when the settings spend no ☁), and the note saying so. */
+        const showPacks = (packs: PackButton[]): void => {
+            const rate = sessionRateEstimate();
+            const shown = renderPacks(packsHost, packs, rate);
+            const hasRate = rate !== null && rate > 0;
+            timeNote.classList.toggle('hidden', !shown || !hasRate);
+        };
         void fetchPacks()
             .then(async ({ packs, x402, custom, store }) => {
                 if (viaStore) {
@@ -418,15 +429,13 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                         showError(t('Purchasing is temporarily unavailable. Please try again later.'));
                         return;
                     }
-                    renderPacks(
-                        packsHost,
+                    showPacks(
                         offers.map((o) => ({ credits: o.credits, price: o.displayPrice, pick: () => void buyFromStore(o) }))
                     );
                     return;
                 }
                 applyChannels(methodRow, x402);
-                renderPacks(
-                    packsHost,
+                showPacks(
                     packs.map((p) => ({ credits: p.credits, price: dollars(p.priceUsdCents), pick: () => void buy(p) }))
                 );
                 if (custom) {
@@ -449,14 +458,23 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
 }
 
 /** Price (cents) for a custom credit amount, replicating the server's
- *  centsForCredits volume curve so the preview matches the charge.
+ *  centsForCredits volume curve so the preview matches the charge: the
+ *  quadratic, then a straight line to the cap, then the flat rate.
  *  ts/server/src/billing/stripe.ts is the source of truth and re-prices. */
-function customPriceCents(credits: number, c: CustomCredits): number {
+export function customPriceCents(credits: number, c: CustomCredits): number {
     const { a, b, c: cc, capSpendCents, capCreditsPerDollar } = c.curve;
-    const capCredits = Math.round(capCreditsPerDollar * (capSpendCents / 100));
+    const lineFromCents = Math.min(c.curve.lineFromCents ?? capSpendCents, capSpendCents);
+    const capCredits = capCreditsPerDollar * (capSpendCents / 100);
     // Beyond the cap: flat best rate.
     if (credits >= capCredits) return Math.round((credits / capCreditsPerDollar) * 100);
-    // On the curve: solve a·d² + b·d + (c − credits) = 0 for dollars d.
+    // On the line from the quadratic's end to the cap.
+    const lineFrom = lineFromCents / 100;
+    const lineFromCredits = a * lineFrom * lineFrom + b * lineFrom + cc;
+    if (lineFromCents < capSpendCents && credits >= lineFromCredits) {
+        const perDollar = (capCredits - lineFromCredits) / ((capSpendCents - lineFromCents) / 100);
+        return Math.round((lineFrom + (credits - lineFromCredits) / perDollar) * 100);
+    }
+    // On the quadratic: solve a·d² + b·d + (c − credits) = 0 for dollars d.
     const d = (-b + Math.sqrt(b * b - 4 * a * (cc - credits))) / (2 * a);
     return Math.round(d * 100);
 }
@@ -527,19 +545,31 @@ interface PackButton {
     pick: () => void;
 }
 
-function renderPacks(host: HTMLElement, packs: PackButton[]): void {
+/** "≈ 12 hours", for a pack's second line. */
+export function packHoursLabel(hours: number): string {
+    return hours === 1 ? t('≈ 1 hour') : t('≈ {n} hours', { n: hours });
+}
+
+/** The pack buttons, two lines each: ☁ and price, then the hours the pack
+ *  lasts at `creditsPerHour` when that is positive. False when there are no
+ *  packs to show. */
+function renderPacks(host: HTMLElement, packs: PackButton[], creditsPerHour: number | null): boolean {
     if (packs.length === 0) {
         host.innerHTML = `<p class="provider-hint">${t('No credit packs are available right now.')}</p>`;
-        return;
+        return false;
     }
     host.innerHTML = '';
     for (const pack of packs) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-secondary buy-credits-pack';
-        btn.innerHTML = `<span class="buy-credits-pack-credits">${creditAmount(pack.credits, 0)}</span>
-            <span class="buy-credits-pack-price">${escapeHtml(pack.price)}</span>`;
+        const hours = packHours(pack.credits, creditsPerHour);
+        btn.innerHTML = `<span class="buy-credits-pack-top">
+                <span class="buy-credits-pack-credits">${creditAmount(pack.credits, 0)}</span>
+                <span class="buy-credits-pack-price">${escapeHtml(pack.price)}</span>
+            </span>${hours === null ? '' : `<span class="buy-credits-pack-hours">${escapeHtml(packHoursLabel(hours))}</span>`}`;
         btn.addEventListener('click', () => pack.pick());
         host.appendChild(btn);
     }
+    return true;
 }

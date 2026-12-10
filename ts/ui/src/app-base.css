@@ -4861,6 +4861,19 @@ p.clouds-hint-row {
     margin-left: auto;
     flex-shrink: 0;
 }
+/* In the buy modal only, the text runs the box's full width, centered, with
+   the button on a line of its own below it. The account page keeps the row. */
+.buy-credits-modal p.clouds-hint-row {
+    flex-direction: column;
+    gap: 0.6rem;
+    text-align: center;
+}
+.buy-credits-modal .clouds-hint-row > span {
+    text-wrap: balance;
+}
+.buy-credits-modal .clouds-hint-row > .btn {
+    margin-left: 0;
+}
 
 /* The custom-amount hint fills lazily (min/max/discount) - as an empty
    .provider-hint it would render a bare padded bar. */
@@ -4868,34 +4881,64 @@ p.clouds-hint-row {
     display: none;
 }
 /* Live balance, tucked just under the subtitle. Emphasized by weight/color
-   (not opacity), per house style. */
+   (not opacity), per house style. The modal's child padding alone insets it,
+   so it starts where the packs do. */
 .buy-credits-balance {
-    margin: -0.5rem 1.25rem 1rem;
+    margin: -0.5rem 0 1rem;
     font-weight: 600;
     color: var(--text-primary);
 }
 
+/* Two by two; a third pack sits alone at half width. A loading or empty note
+   takes the whole row. */
 .buy-credits-packs {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
 }
+.buy-credits-packs > :not(.buy-credits-pack) {
+    grid-column: 1 / -1;
+}
 
+/* Two lines, each at the button's own size: ☁ and price, then hours. */
 .buy-credits-pack {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    text-align: left;
+}
+/* Wraps, so a long store price ("HK$388.00") takes a line of its own. */
+.buy-credits-pack-top {
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0 0.5rem;
     width: 100%;
-    text-align: left;
 }
 
 .buy-credits-pack-credits {
     font-weight: 600;
+    color: var(--text-primary);
 }
 
 .buy-credits-pack-price {
-    opacity: 0.85;
+    color: var(--text-primary);
+}
+
+.buy-credits-pack-hours {
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+/* At the description's size. */
+.buy-credits-time-note {
+    margin: 0.7rem 0 0;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
 }
 
 .buy-credits-error {

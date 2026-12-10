@@ -1217,9 +1217,9 @@ html[data-platform] {
 /* Buy-credits custom amount (type-your-own) - a labelled input + Buy button,
    set off from the preset packs above it. */
 .buy-credits-custom {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
 }
 .buy-credits-custom-label {
     margin: 0 0 8px;

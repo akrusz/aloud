@@ -11,10 +11,13 @@ import { describe, it, expect } from 'vitest';
 import {
     NOTING_NARRATOR_TTS_FRACTION,
     RATE_EMOJI,
+    packHours,
     rateBadge,
     rateSuffix,
     rateUnits,
     sessionCreditsPerHour,
+    sessionRateEstimate,
+    setSessionRateEstimate,
     type SessionRateLegs,
 } from '../ui/src/credit-rate.js';
 
@@ -108,6 +111,38 @@ describe('sessionCreditsPerHour', () => {
         expect(
             sessionCreditsPerHour({ ...legs, hostedModel: false, sttRate: 0, voiceRate: 0 }).total
         ).toBe(0);
+    });
+});
+
+describe('packHours', () => {
+    it('rounds to the nearest whole hour', () => {
+        expect(packHours(40, 7.4)).toBe(5); // 5.4
+        expect(packHours(88, 7.4)).toBe(12); // 11.9
+        expect(packHours(190, 7.4)).toBe(26); // 25.7
+        expect(packHours(420, 7.4)).toBe(57); // 56.8
+        expect(packHours(30, 4)).toBe(8); // 7.5 goes up
+    });
+
+    it('never says less than an hour', () => {
+        expect(packHours(40, 100)).toBe(1); // 0.4
+        expect(packHours(40, 60)).toBe(1); // 0.67
+    });
+
+    it('has no hours when the settings spend no ☁ or there is no estimate', () => {
+        expect(packHours(40, 0)).toBeNull();
+        expect(packHours(40, -1)).toBeNull();
+        expect(packHours(40, null)).toBeNull();
+        expect(packHours(40, undefined)).toBeNull();
+        expect(packHours(40, NaN)).toBeNull();
+    });
+});
+
+describe('sessionRateEstimate', () => {
+    it('holds the setup pill\'s latest figure, 0 included', () => {
+        setSessionRateEstimate(7.4);
+        expect(sessionRateEstimate()).toBe(7.4);
+        setSessionRateEstimate(0);
+        expect(sessionRateEstimate()).toBe(0);
     });
 });
 

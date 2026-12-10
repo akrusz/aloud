@@ -27,13 +27,17 @@ export interface X402Capability {
 /** Custom "type your own amount" pricing: the shared volume curve so the client
  *  can preview a price (card only; the server re-prices authoritatively).
  *  Mirrors the server's /me/packs `custom`. `curve` is the quadratic in dollars
- *  (credits = a·d² + b·d + c) with a flat rate beyond capSpendCents. */
+ *  (credits = a·d² + b·d + c) up to lineFromCents, a straight line from there
+ *  to capSpendCents, and a flat rate beyond. */
 export interface CustomCredits {
     baseCentsPerCredit: number;
     curve: {
         a: number;
         b: number;
         c: number;
+        /** Where the line starts. Absent from an older server, whose quadratic
+         *  runs all the way to the cap. */
+        lineFromCents?: number;
         capSpendCents: number;
         capCreditsPerDollar: number;
     };
