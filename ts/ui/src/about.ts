@@ -36,7 +36,7 @@ const DONATE_ADDRESS = '0x7895267268918407d14a7F37f2C4035BA985E2Ca';
  * (Ko-fi, Venmo, the crypto address) leaves the About box altogether.
  */
 export function dropDonations(root: ParentNode): void {
-    if (purchaseChannel() === 'none') root.querySelector('#aboutDonate')?.remove();
+    if (purchaseChannel() !== 'web') root.querySelector('#aboutDonate')?.remove();
 }
 
 /**

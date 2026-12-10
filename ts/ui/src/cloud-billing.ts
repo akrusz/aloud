@@ -41,12 +41,21 @@ export interface CustomCredits {
     maxCredits: number;
 }
 
+/** A pack sold through a phone store. Mirrors the server's StorePackView; the
+ *  price comes from the store on the device (store-billing.ts). */
+export interface StorePack {
+    productId: string;
+    credits: number;
+}
+
 /** Packs for sale plus the available alternative payment channels. */
 export interface BillingPacks {
     packs: CreditPack[];
     x402: X402Capability;
     /** Present when the server allows custom amounts (older servers omit it). */
     custom?: CustomCredits;
+    /** Each phone store's packs, present once the server sells through it. */
+    store?: { apple?: StorePack[] };
 }
 
 /** GET /cloud/v1/me/packs: packs for sale + channel availability (public).
@@ -58,11 +67,13 @@ export async function fetchPacks(): Promise<BillingPacks> {
         packs?: CreditPack[];
         x402?: X402Capability;
         custom?: CustomCredits;
+        store?: { apple?: StorePack[] };
     };
     return {
         packs: data.packs ?? [],
         x402: data.x402 ?? { enabled: false },
         ...(data.custom ? { custom: data.custom } : {}),
+        ...(data.store ? { store: data.store } : {}),
     };
 }
 

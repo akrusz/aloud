@@ -87,7 +87,7 @@ async function render(root: HTMLElement): Promise<void> {
                ${t('Connect {providers} to claim your free credits →', { providers: signInNames() })}
            </button>`
         : '';
-    const sells = purchaseChannel() === 'web';
+    const sells = purchaseChannel() !== 'none';
     const hint = topUpHint();
 
     body.innerHTML = `

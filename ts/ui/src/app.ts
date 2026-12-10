@@ -37,6 +37,7 @@ import { dropOwedFlight, flyOrb, navOrb } from './orb-flight.js';
 import { orbLeavesCards } from './setup-cards.js';
 import { alertDialog, confirmDialog } from './dialog.js';
 import { consumePurchaseReturn } from './cloud-billing.js';
+import { startStoreBilling } from './store-billing.js';
 import { checkAndShowGifts } from './gift-modal.js';
 import { showErrorToast, showSuccessToast } from './toast.js';
 import { isCapacitor } from './is-desktop.js';
@@ -156,6 +157,10 @@ export async function bootApp(): Promise<void> {
     // History "Continue" flow uses. Must run before routeTo mounts setup, which
     // reads sessionStorage at mount.
     await seedInterruptedResume();
+
+    // iOS: whether aloud cloud sells App Store packs (purchaseChannel() reads
+    // the answer when it lands), and relaying any purchase StoreKit still holds.
+    startStoreBilling();
 
     wireNav();
     wireMobileMore();

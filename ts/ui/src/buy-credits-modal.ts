@@ -12,6 +12,10 @@
  *
  * USDC: the wallet signs and the server settles in-place (no redirect), so the
  * modal shows a success line, updates the live balance, and closes itself.
+ *
+ * Store (the iOS app, purchaseChannel() 'store'): the App Store's packs at the
+ * store's prices, bought through StoreKit and credited by aloud cloud
+ * (store-billing.ts), settling in place like USDC.
  */
 
 import {
@@ -28,6 +32,7 @@ import { creditAmount } from './credit-rate.js';
 import { manageModalFocus } from './modal-focus.js';
 import { openExternal } from './external-links.js';
 import { purchaseChannel } from './purchase-channel.js';
+import { adoptStorePacks, buyStorePack, storeOffers, type StoreBuyResult, type StoreOffer } from './store-billing.js';
 import { t } from './i18n.js';
 import { escapeHtml } from './escape-html.js';
 import type { ModalAlternative } from './sign-in-modal.js';
@@ -54,13 +59,17 @@ function dollars(cents: number): string {
 /**
  * Resolves false when dismissed (close, overlay click, Escape) and when a second
  * call finds one already open. A card pack navigates away to Stripe, so it never
- * "succeeds" in place; a USDC pack resolves true after settling.
+ * "succeeds" in place; a USDC or store pack resolves true once credited.
  */
 export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promise<boolean> {
     // The backstop for a caller that didn't check: a store build must never
     // reach our own checkout (purchase-channel.ts).
-    if (purchaseChannel() === 'none') return Promise.resolve(false);
+    const channel = purchaseChannel();
+    if (channel === 'none') return Promise.resolve(false);
     if (document.getElementById(OVERLAY_ID)) return Promise.resolve(false);
+    // The store's packs, paid through the store: no Card/USDC, no gifts, no
+    // custom amount. Settles in place like USDC.
+    const viaStore = channel === 'store';
 
     return new Promise<boolean>((resolve) => {
         const overlay = document.createElement('div');
@@ -181,6 +190,7 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
 
         const methodRow = overlay.querySelector<HTMLElement>('#buy-credits-method')!;
         const audienceRow = overlay.querySelector<HTMLElement>('#buy-credits-audience')!;
+        audienceRow.classList.toggle('hidden', viaStore);
         const usdcNote = overlay.querySelector<HTMLElement>('#buy-credits-usdc-note')!;
         const emailEl = overlay.querySelector<HTMLInputElement>('#buy-credits-gift-email')!;
         const noteEl = overlay.querySelector<HTMLElement>('#buy-credits-gift-note')!;
@@ -350,12 +360,75 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                 });
         }
 
+        /** Store: the account id rides in the purchase as its appAccountToken,
+         *  which is whom aloud cloud credits, so this needs a signed-in account. */
+        const buyFromStore = async (offer: StoreOffer): Promise<void> => {
+            showError('');
+            const account = await fetchMe().catch(() => null);
+            if (!account) {
+                showError(t('Sign in to buy credits.'));
+                return;
+            }
+            setPacksDisabled(true);
+            let result: StoreBuyResult;
+            try {
+                result = await buyStorePack(offer.productId, account.id);
+            } catch {
+                setPacksDisabled(false);
+                showError(t('Purchasing is temporarily unavailable. Please try again later.'));
+                return;
+            }
+            switch (result.status) {
+                case 'credited': {
+                    const balance = result.creditsRemaining ?? getKnownBalance();
+                    showSuccess(
+                        typeof balance === 'number'
+                            ? t('Added {added}, balance {balance}.', {
+                                  added: creditAmount(result.credits, 0),
+                                  balance: creditAmount(balance, 0),
+                              })
+                            : t('Payment received. Your credits have been added.')
+                    );
+                    setTimeout(() => close(true), 1600);
+                    return;
+                }
+                case 'paid':
+                    showSuccess(t('Paid. Your ☁ will arrive shortly.'));
+                    return;
+                case 'pending':
+                    showSuccess(t('Waiting for approval.'));
+                    return;
+                case 'refused':
+                    showError(t('Your ☁ could not be added. Please report a bug.'));
+                    return;
+                case 'cancelled':
+                    setPacksDisabled(false);
+            }
+        };
+
         const packsHost = overlay.querySelector<HTMLElement>('#buy-credits-packs')!;
         const customHost = overlay.querySelector<HTMLElement>('#buy-credits-custom')!;
         void fetchPacks()
-            .then(({ packs, x402, custom }) => {
+            .then(async ({ packs, x402, custom, store }) => {
+                if (viaStore) {
+                    adoptStorePacks(store?.apple);
+                    const offers = await storeOffers().catch(() => null);
+                    if (!offers) {
+                        packsHost.innerHTML = '';
+                        showError(t('Purchasing is temporarily unavailable. Please try again later.'));
+                        return;
+                    }
+                    renderPacks(
+                        packsHost,
+                        offers.map((o) => ({ credits: o.credits, price: o.displayPrice, pick: () => void buyFromStore(o) }))
+                    );
+                    return;
+                }
                 applyChannels(methodRow, x402);
-                renderPacks(packsHost, packs, buy);
+                renderPacks(
+                    packsHost,
+                    packs.map((p) => ({ credits: p.credits, price: dollars(p.priceUsdCents), pick: () => void buy(p) }))
+                );
                 if (custom) {
                     renderCustom(customHost, custom, buyCustom);
                     // Card-only, so hide it whenever USDC is the method.
@@ -447,7 +520,14 @@ function applyChannels(methodRow: HTMLElement, x402: X402Capability): void {
     methodRow.classList.toggle('hidden', !x402.enabled || !hasWallet);
 }
 
-function renderPacks(host: HTMLElement, packs: CreditPack[], onPick: (pack: CreditPack) => void): void {
+/** One pack button: its credits, its price as shown, and what a click does. */
+interface PackButton {
+    credits: number;
+    price: string;
+    pick: () => void;
+}
+
+function renderPacks(host: HTMLElement, packs: PackButton[]): void {
     if (packs.length === 0) {
         host.innerHTML = `<p class="provider-hint">${t('No credit packs are available right now.')}</p>`;
         return;
@@ -458,8 +538,8 @@ function renderPacks(host: HTMLElement, packs: CreditPack[], onPick: (pack: Cred
         btn.type = 'button';
         btn.className = 'btn btn-secondary buy-credits-pack';
         btn.innerHTML = `<span class="buy-credits-pack-credits">${creditAmount(pack.credits, 0)}</span>
-            <span class="buy-credits-pack-price">${dollars(pack.priceUsdCents)}</span>`;
-        btn.addEventListener('click', () => onPick(pack));
+            <span class="buy-credits-pack-price">${escapeHtml(pack.price)}</span>`;
+        btn.addEventListener('click', () => pack.pick());
         host.appendChild(btn);
     }
 }

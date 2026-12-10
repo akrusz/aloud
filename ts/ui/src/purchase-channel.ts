@@ -3,20 +3,25 @@
  *
  * 'web': our own checkout (card via Stripe, USDC) - the browser and the
  * desktop app.
+ * 'store': the store's own billing (store-billing.ts) - the iOS app, once
+ * aloud cloud says it sells store packs. No gifts, no custom amount, and
+ * still no way to pay outside the store.
  * 'none': nothing is sold in the app; ☁ bought on the web are still credited to
- * the account. The store builds, until they sell packs through store billing. Both
+ * the account. Android, and iOS until the server offers store packs. Both
  * stores bar an in-app button or link to another payment method (Play Payments
  * policy section 4, App Store guideline 3.1.1), and the regional exceptions
  * each need a program enrollment we don't hold.
  */
 
 import { isCapacitor, capacitorPlatform } from './is-desktop.js';
+import { storePacksOffered } from './store-billing.js';
 import { t } from './i18n.js';
 
-export type PurchaseChannel = 'web' | 'none';
+export type PurchaseChannel = 'web' | 'store' | 'none';
 
 export function purchaseChannel(): PurchaseChannel {
-    return isCapacitor() ? 'none' : 'web';
+    if (!isCapacitor()) return 'web';
+    return capacitorPlatform() === 'ios' && storePacksOffered() ? 'store' : 'none';
 }
 
 /**

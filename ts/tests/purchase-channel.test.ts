@@ -16,6 +16,7 @@ import { showBuyCreditsModal } from '../ui/src/buy-credits-modal.js';
 import { outOfCreditsNotice } from '../ui/src/billing-messages.js';
 import { describeCloudError } from '../ui/src/stt-errors.js';
 import { dropDonations, unlinkWordmark } from '../ui/src/about.js';
+import { adoptStorePacks } from '../ui/src/store-billing.js';
 
 function setNative(platform: 'ios' | 'android' | null): void {
     (globalThis as unknown as { window: unknown }).window = platform
@@ -25,7 +26,16 @@ function setNative(platform: 'ios' | 'android' | null): void {
 
 afterEach(() => {
     delete (globalThis as unknown as { window?: unknown }).window;
+    adoptStorePacks([]);
 });
+
+/** What GET /me/packs lists under `store.apple` once aloud cloud sells there. */
+function serverSellsStorePacks(): void {
+    adoptStorePacks([
+        { productId: 'clouds_40', credits: 40 },
+        { productId: 'clouds_88', credits: 88 },
+    ]);
+}
 
 describe('purchaseChannel', () => {
     it('is our own checkout in a browser or the desktop app', () => {
@@ -38,6 +48,24 @@ describe('purchaseChannel', () => {
         setNative('android');
         expect(purchaseChannel()).toBe('none');
         setNative('ios');
+        expect(purchaseChannel()).toBe('none');
+    });
+
+    it('is the store in the iOS app once aloud cloud offers store packs, and nowhere else', () => {
+        serverSellsStorePacks();
+        setNative('ios');
+        expect(purchaseChannel()).toBe('store');
+        setNative('android');
+        expect(purchaseChannel()).toBe('none');
+        setNative(null);
+        expect(purchaseChannel()).toBe('web');
+    });
+
+    it('stays none on iOS when the server lists no usable pack', () => {
+        setNative('ios');
+        adoptStorePacks(undefined);
+        expect(purchaseChannel()).toBe('none');
+        adoptStorePacks([{ productId: '', credits: 40 }, { productId: 'clouds_0', credits: 0 }]);
         expect(purchaseChannel()).toBe('none');
     });
 });
@@ -128,6 +156,16 @@ describe('the About box in a store build', () => {
         setNative('ios');
         dropDonations(root as unknown as ParentNode);
         expect(block.remove).toHaveBeenCalledTimes(2);
+    });
+
+    // Selling through the App Store is not a way to pay outside it.
+    it('still removes it on iOS when the App Store sells packs', () => {
+        const block = { remove: vi.fn() };
+        const root = { querySelector: (sel: string) => (sel === '#aboutDonate' ? block : null) };
+        serverSellsStorePacks();
+        setNative('ios');
+        dropDonations(root as unknown as ParentNode);
+        expect(block.remove).toHaveBeenCalledTimes(1);
     });
 
     // aloud.rest takes tips and sells ☁, and the in-app browser would open it.
