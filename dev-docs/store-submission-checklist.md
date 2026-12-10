@@ -42,8 +42,7 @@ half an hour of his, until the full release with purchases. The morning brief
 (`~/Projects/today`) takes its daily aloud step from this list, so move a
 line's date when it slips and delete the line when it is done.
 
-- 12/10: settle the app logo (`~/Projects/aloud-logo-explorations/`, kept out of
-  this public repo until the pick). Tonight's session
+- 12/10: tonight's session
   on GPT-6 Luna (aloud cloud, "Show all available models"), then Claude
   replays it and re-marks the site's model evals page (`meditation-pal-1xh6`).
 - 12/11, before `docs/model-evals/` is pushed: deploy the server, since the
@@ -54,6 +53,8 @@ line's date when it slips and delete the line when it is done.
   credits."
 - 12/12: his one pass on the store descriptions and assets, with the new
   logo: the "not a medical device" sentence and the AI line among them.
+- 12/13: settle the app logo (`~/Projects/aloud-logo-explorations/`, kept out
+  of this public repo until the pick), after the last look he is waiting on.
 - 12/13: three decisions (the house voice, SB 243 as it stands, tax on web
   sales; all in section 3) and the stance line for the landing page.
 - 12/14: cut 2.26.0 (the new icon, low balance) to both stores, with the
