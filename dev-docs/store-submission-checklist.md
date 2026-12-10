@@ -42,7 +42,8 @@ half an hour of his, until the full release with purchases. The morning brief
 (`~/Projects/today`) takes its daily aloud step from this list, so move a
 line's date when it slips and delete the line when it is done.
 
-- 12/10: settle the app logo (`assets/logo-explorations/`). Tonight's session
+- 12/10: settle the app logo (`~/Projects/aloud-logo-explorations/`, kept out of
+  this public repo until the pick). Tonight's session
   on GPT-6 Luna (aloud cloud, "Show all available models"), then Claude
   replays it and re-marks the site's model evals page (`meditation-pal-1xh6`).
 - 12/11, before `docs/model-evals/` is pushed: deploy the server, since the
