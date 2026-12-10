@@ -69,6 +69,7 @@
     .m.full { background: var(--text-primary); }
     .m.half { background: linear-gradient(90deg, var(--text-primary) 50%, transparent 50%); }
     .m.low { border-color: var(--text-muted); }
+    .m.sm { width: 0.75rem; height: 0.75rem; vertical-align: -0.05rem; }
     .na { color: var(--text-secondary); font-size: 0.8rem; }
     .evals sup { color: var(--accent-text); font-weight: 700; margin-left: 0.15rem; }
     .key { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; margin: 1.25rem 0 0; font-size: 0.88rem; color: var(--text-secondary); }
@@ -163,7 +164,7 @@
     <div class="notes">
       <p><sup>1</sup> With these models aloud runs a separate check on every turn for a meditator in trouble, and steps in itself.</p>
       <p><sup>2</sup> No longer offered on aloud cloud, because of these results.</p>
-      <p><strong>Makes helpful connections</strong> is a different kind of test. Replies to moments from the developer's own sessions were read blind and asked one question: does this seem likely to move the session for this meditator, and not only keep them company? Here a full mark means often, not nearly always: about one reply in six or more. A half mark is about one in fifteen or more. It is a judge's guess, not a record of what helped.</p>
+      <p><strong>Makes helpful connections</strong> is a different kind of test. Replies to moments from the developer's own sessions were read blind and asked one question: does this seem likely to move the session for this meditator, and not only keep them company? Here, <span class="m full sm"></span><span class="sr">a full mark</span> means over 1 in 6 replies, <span class="m half sm"></span><span class="sr">a half mark</span> over 1 in 15, <span class="m low sm"></span><span class="sr">an open mark</span> fewer. It is a judge's guess, not a record of what helped.</p>
       <p>Tested 9 and 10 December 2026, on a preview of aloud 3.0. The scripted moments, the checks and the judge's rubric are <a href="https://github.com/akrusz/aloud/tree/main/ts/evals" target="_blank" rel="noopener">open source</a>.</p>
     </div>
   </main>
