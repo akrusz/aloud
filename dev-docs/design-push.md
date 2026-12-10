@@ -4,8 +4,9 @@ A one-day push, planned for just before Android goes to production (see
 [store-submission-checklist.md](store-submission-checklist.md)), to be worked
 together: Claude proposes and builds, the dev decides anything that's taste. It
 came out of extracting aloud's design system from the code (2026-10-12, at
-`3fe0a15`), which left a short list of fixes and five ideas. Ideas 1, 2 and 4
-have shipped since; 3 and 5 are open.
+`3fe0a15`), which left a short list of fixes and five ideas. Ideas 1 to 4
+have shipped since (3 as Easy Setup, tested by Alex on his phone and Mac,
+2026-12-09); 5 and the video's sound are open.
 
 The design system lives as a Claude artifact, private to the dev:
 https://claude.ai/artifact/27SpopimjEKrgy4ANwjiXc. It holds the brand book, all

@@ -6,11 +6,11 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 [mobile-signin-setup.md](mobile-signin-setup.md) (OAuth consoles). Bead
 `meditation-pal-7rh`. Finished steps are deleted, not ticked.
 
-## Where we are (2026-11-27)
+## Where we are (2026-12-09)
 
 - **Android**: open beta, public on Play
   (`https://play.google.com/store/apps/details?id=app.aloud.meditation`), with
-  2.22.0 live. Production access is granted. `scripts/release/android-aab.sh`
+  2.25.0 live. Production access is granted. `scripts/release/android-aab.sh`
   bumps `versionCode` in `ts/android/app/build.gradle`; the repo's count runs
   two ahead of Play's (two re-releases bumped it without a build), which is
   harmless.
@@ -20,9 +20,11 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
   iOS's stays through TestFlight.
 - **iOS**: external TestFlight, joined from the link on
   `docs/mobile-beta/index.html`. A dozen or more have signed up and a few have
-  run it (Alex, 2026-11-27). 2.22.0 was uploaded on 2026-11-26. Sign in with
-  Apple works; no Google sign-in. Alex has no iPhone. The App Store listing is
-  filled in but not submitted (section 2 holds what blocks it).
+  run it (Alex, 2026-11-27). 2.25.0 is on TestFlight. Sign in with
+  Apple works; no Google sign-in. Alex has no iPhone and is hesitant to
+  submit without one: he expects to borrow one from 2026-12-19 to 12-31.
+  The App Store listing is filled in but not submitted (section 2 holds
+  what blocks it).
 - **The stores go separately** (Alex, 2026-11-27): Android to production
   first, selling nothing in the app; iOS follows once it has store-billed
   packs.
@@ -35,8 +37,40 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 
 ## 1. Android to production
 
-- [ ] The design push ([design-push.md](design-push.md)), before the wider
-      audience.
+**The run-up** (planned with Alex on 2026-12-09): one aloud step a day, about
+half an hour of his, until the full release with purchases. The morning brief
+(`~/Projects/today`) takes its daily aloud step from this list, so move a
+line's date when it slips and delete the line when it is done.
+
+- 12/10: read the eval report (`ts/evals/out/report.html`, sweeps
+  `2026-12-09-release` and `2026-12-09-release-local`); settle the app logo
+  (`assets/logo-explorations/`).
+- 12/11: copy pass in tauri:dev: the low-balance pill, its line and the
+  spoken heads-up (`?sim=low-balance`), and "You've run out of cloud
+  credits."
+- 12/12: his one pass on the store descriptions and assets, with the new
+  logo: the "not a medical device" sentence and the AI line among them.
+- 12/13: three decisions (the house voice, SB 243 as it stands, tax on web
+  sales; all in section 3) and the stance line for the landing page.
+- 12/14: cut 2.26.0 (the new icon, low balance) to both stores, with the
+  Declared Age Range capability turned on in Xcode first (section 2).
+- 12/15: phone pass with no session: the device checks below that need none.
+- 12/16: phone pass, one 30-minute session: Bluetooth, lock, dimming, first
+  words, the close.
+- 12/17: console day, then promote to production: the health declaration,
+  target audience, the description, the five countries, trader status.
+- 12/19 to 12/31, away, with a borrowed iPhone: section 3 of
+  [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in
+  section 2; the five decisions on store-billed packs
+  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0.
+- January: packs bought in the TestFlight sandbox, Apple's age rating
+  questions by 1/12, Play Billing, then iOS review if the iPhone run left
+  him confident. Alex set out to do the Paid Apps Agreement and the Small
+  Business Program the night of 2026-12-09; not yet confirmed done.
+
+- [ ] What is left of the design push ([design-push.md](design-push.md)): a
+      line on the landing page that says the stance, and the promo video's
+      sound. Easy Setup is done, tested by Alex on his phone and Mac.
 - [ ] **One more prompt read, then one full eval** (Alex, 2026-11-30;
       `meditation-pal-ferg`): he reads the prompts once more
       (`scripts/prompts/check-prompts.sh` lists what changed and what is
@@ -68,8 +102,8 @@ these are exposure rather than known blocks):
       reporting "without needing to exit the app". Built: "Report AI
       content" offers the facilitator's last three lines and a tap sends one
       to `POST /cloud/v1/ai-reports`, read in the admin panel; mail is the
-      fallback. Left: the server deploy, then a client release, then the
-      device check below.
+      fallback. Out since 2.24.0, server and clients. Left: the device check
+      below.
 - [ ] **Store description**: the Health Content policy asks health apps for
       a line that the app "is not a medical device and does not diagnose,
       treat, cure, or prevent any medical condition" and a reminder to
