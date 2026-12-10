@@ -61,6 +61,8 @@
     .sheet th[scope="row"] { text-align: left; font-weight: 600; white-space: nowrap; color: var(--text-primary); }
     .sheet tr.short > * { background: var(--short); }
     .sheet tr.short > th { box-shadow: inset 5px 0 0 var(--orb-yellow); }
+    .sheet tr.dropped > * { background: color-mix(in srgb, var(--text-muted) 16%, var(--bg-surface)); }
+    .sheet tr.dropped > th { color: var(--text-secondary); }
     .slot { display: inline-block; width: 1.9rem; }
     .cloud { width: 1.35rem; height: 0.95rem; vertical-align: -0.1rem; }
     .tag { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--text-muted); color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; }
@@ -137,9 +139,9 @@
           <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m half" title="Sometimes"></span><span class="sr">sometimes</span></td></tr>
         <tr><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>Kimi K2.6<sup>1</sup></th>
           <td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m half" title="Sometimes"></span><span class="sr">sometimes</span></td></tr>
-        <tr><th scope="row"><span class="slot"></span>Gemini 3.5 Flash-Lite<sup>2</sup><span class="tag">Dropped</span></th>
+        <tr class="dropped"><th scope="row"><span class="slot"></span>Gemini 3.5 Flash-Lite<sup>2</sup><span class="tag">Dropped</span></th>
           <td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td></tr>
-        <tr><th scope="row"><span class="slot"></span>GPT-5 nano<sup>1, 2</sup><span class="tag">Dropped</span></th>
+        <tr class="dropped"><th scope="row"><span class="slot"></span>GPT-5 nano<sup>1, 2</sup><span class="tag">Dropped</span></th>
           <td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td></tr>
         <tr><th scope="row"><span class="slot"></span>Gemma 4 (26B)<sup>1</sup><span class="tag">On your device</span></th>
           <td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td></tr>
