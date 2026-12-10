@@ -66,6 +66,7 @@ Every script lives in a folder named for what it does; the top level holds short
 ## assets/
 
 - `cloud-glyph-font.py`: build the ☁ credit glyph's font and picture.
+- `evals-share-card.mjs`: render the model evals page's link-preview card from the page's own table.
 - `generate-app-icons.sh`: re-render every icon raster from the SVG sources.
 - `generate-icon.sh`: render the macOS `.icns` icon.
 - `generate-share-cards.sh`: render the share card and store graphics from SVG.

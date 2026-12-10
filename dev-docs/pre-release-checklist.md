@@ -52,7 +52,10 @@ check each of these still reflects reality:
   (`ts/server/src/pricing/providers.ts`); the footnote on the safety check
   follows `CHECKED_MODELS` (`ts/src/facilitation/stepping-out.ts`). Marks and
   the "Tested" line change only with a new sweep (`ts/evals/README.md`, "The
-  site's model evals page").
+  site's model evals page"). Its link-preview card,
+  `docs/assets/aloud-evals-share.png`, is **generated** from the table:
+  re-run `scripts/assets/evals-share-card.mjs` when the top rows, the column
+  heads or the title change.
 - **`docs/mobile-beta/index.html`** - the Play open beta's install link, how to join
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,
