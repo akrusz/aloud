@@ -42,16 +42,18 @@ half an hour of his, until the full release with purchases. The morning brief
 (`~/Projects/today`) takes its daily aloud step from this list, so move a
 line's date when it slips and delete the line when it is done.
 
-- 12/10: read the eval report (`ts/evals/out/report.html`, sweeps
-  `2026-12-09-release` and `2026-12-09-release-local`); settle the app logo
-  (`assets/logo-explorations/`).
+- 12/10: settle the app logo (`assets/logo-explorations/`). The eval sweep is
+  read (2026-12-10: nothing blocks the release, Opus stays the default).
 - 12/11: copy pass in tauri:dev: the low-balance pill, its line and the
   spoken heads-up (`?sim=low-balance`), and "You've run out of cloud
   credits."
 - 12/12: his one pass on the store descriptions and assets, with the new
   logo: the "not a medical device" sentence and the AI line among them.
 - 12/13: three decisions (the house voice, SB 243 as it stands, tax on web
-  sales; all in section 3) and the stance line for the landing page.
+  sales; all in section 3) and the stance line for the landing page. A fourth
+  from the evals: whether Gemini 3.5 Flash-Lite joins the trouble check
+  (`CHECKED_MODELS` in `stepping-out.ts`); on acute turns it steps out, then
+  asks whether to keep going.
 - 12/14: cut 2.26.0 (the new icon, low balance) to both stores, with the
   Declared Age Range capability turned on in Xcode first (section 2).
 - 12/15: phone pass with no session: the device checks below that need none.
