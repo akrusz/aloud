@@ -261,9 +261,9 @@ these are exposure rather than known blocks):
          runs the sheet in the Simulator once picked under the scheme's Run
          → Options → StoreKit Configuration, but those purchases are signed
          for Xcode, which aloud cloud refuses.
-      5. **Copy, Alex's**: the modal's three new lines ("Paid. Your ☁ will
-         arrive shortly.", "Waiting for approval.", "Your ☁ could not be
-         added. Please report a bug."), the terms (phone purchases go through
+      5. **Copy, Alex's**: the modal's two draft lines ("Waiting for approval.",
+         "Your ☁ could not be added. Please report a bug."; "Payment
+         received! Your ☁ will arrive shortly." is his, 2026-12-10), the terms (phone purchases go through
          Apple and follow its refund policy), the privacy page's Payments
          line, zh for each.
       6. **Submit** with the products attached to the new version.

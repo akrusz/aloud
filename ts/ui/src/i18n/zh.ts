@@ -415,6 +415,7 @@ export const ZH: Record<string, string> = {
     "Payment cancelled.": "支付已取消。",
     "Payment failed ({status}).": "支付失败（{status}）。",
     "Payment failed: {error}": "支付失败：{error}",
+    "Payment received! Your ☁ will arrive shortly.": "已收到付款！你的 ☁ 很快到账。",
     "Payment received. Balance {balance}.": "已收到付款。余额 {balance}。",
     "Payment received. Your credits have been added.": "已收到付款。积分已添加到你的账户。",
     "Permanently deletes your account. Any remaining credits are forfeited and can't be refunded. This can't be undone. You can make a fresh account with the same address later.": "永久删除你的账户。剩余积分将被作废且无法退款。此操作无法撤销。之后你可以用同一地址重新注册。",

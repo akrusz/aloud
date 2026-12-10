@@ -395,7 +395,7 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                     return;
                 }
                 case 'paid':
-                    showSuccess(t('Paid. Your ☁ will arrive shortly.'));
+                    showSuccess(t('Payment received! Your ☁ will arrive shortly.'));
                     return;
                 case 'pending':
                     showSuccess(t('Waiting for approval.'));
