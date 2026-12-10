@@ -192,7 +192,7 @@ export function billingRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
     });
 
     // App Store packs (meditation-pal-6g32). Always mounted; each route answers
-    // "not configured" until APPLE_APP_APPLE_ID is set.
+    // "not configured" until APPLE_APP_STORE_ID is set.
     app.route('/apple', appleRoutes(deps));
 
     // x402 channel (meditation-pal-du9): USDC-on-Base credit purchases. Mounted

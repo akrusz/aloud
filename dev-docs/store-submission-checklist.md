@@ -228,7 +228,7 @@ these are exposure rather than known blocks):
       Play Billing is parked, and Android's production launch does not wait
       for it. In the tree: aloud cloud's Apple routes and the pack table
       (`billing/apple.ts`, `billing/store-packs.ts` `STORE_PACKS`, dark until
-      `APPLE_APP_APPLE_ID` is set, [ts-server.md](ts-server.md)), the
+      `APPLE_APP_STORE_ID` is set, [ts-server.md](ts-server.md)), the
       `StoreBilling` plugin (`StoreBillingPlugin.swift`), and the iOS app's
       store channel in the buy modal (`store-billing.ts`, `purchaseChannel()`
       'store'). Unit-tested and compiled for the Simulator; no purchase has
@@ -245,8 +245,8 @@ these are exposure rather than known blocks):
       2. **Notifications**: App Information → App Store Server Notifications,
          Version 2, Production and Sandbox URLs both
          `https://aloud-cloud.fly.dev/cloud/v1/billing/apple/notifications`.
-      3. **Server**: the app's numeric Apple ID (App Information) as
-         `APPLE_APP_APPLE_ID` on Fly, the App Review demo account on the
+      3. **Server**: the app's App Store id (the number App Information
+         calls "Apple ID") as `APPLE_APP_STORE_ID` on Fly, the App Review demo account on the
          admin panel's tester list (uncapped sandbox buys), then a server
          deploy. No key is needed. The sandbox never checks the Apple ID, so
          a wrong one shows only on the first real purchase, as kept

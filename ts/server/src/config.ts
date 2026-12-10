@@ -201,10 +201,10 @@ export interface Config {
     cdpApiKeyId?: string;
     cdpApiKeySecret?: string;
 
-    /** App Store packs (meditation-pal-6g32): the app's numeric Apple ID from
-     *  App Store Connect. Unset, the Apple routes answer "not configured" and
+    /** App Store packs (meditation-pal-6g32): the app's App Store id, the
+     *  number App Store Connect calls its "Apple ID". Unset, the Apple routes answer "not configured" and
      *  /me/packs offers no store packs, so the server deploys dark. */
-    appleAppAppleId?: number;
+    appleAppStoreId?: number;
     /** The bundle id a signed transaction must carry. */
     appleBundleId: string;
     /** Lifetime credits a sandbox purchase may add to one account; tester and
@@ -332,9 +332,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         appleBundleId: env['APPLE_BUNDLE_ID'] || 'app.aloud.meditation',
         appleSandboxCreditCap: nonNegative(env['APPLE_SANDBOX_CREDIT_CAP'], 100),
     };
-    const appleAppId = Number(env['APPLE_APP_APPLE_ID']);
-    if (Number.isSafeInteger(appleAppId) && appleAppId > 0) config.appleAppAppleId = appleAppId;
-    else if (env['APPLE_APP_APPLE_ID']) log.warn('APPLE_APP_APPLE_ID ignored: not a positive whole number');
+    const appleAppId = Number(env['APPLE_APP_STORE_ID']);
+    if (Number.isSafeInteger(appleAppId) && appleAppId > 0) config.appleAppStoreId = appleAppId;
+    else if (env['APPLE_APP_STORE_ID']) log.warn('APPLE_APP_STORE_ID ignored: not a positive whole number');
     // Fly sets FLY_APP_NAME on every machine and overwrites Fly-Client-IP on
     // every request, so there the header is trustworthy with no configuration.
     const clientIpHeader = (env['ALOUD_CLIENT_IP_HEADER'] || (env['FLY_APP_NAME'] ? 'fly-client-ip' : '')).trim().toLowerCase();

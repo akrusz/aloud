@@ -82,7 +82,7 @@ export interface Deps {
      *  PREVIEW_CLIPS_DIR (providers/preview-clips.ts). Tests point it
      *  elsewhere. */
     previewClipsDir?: string;
-    /** Checks App Store signed data; built when APPLE_APP_APPLE_ID is set
+    /** Checks App Store signed data; built when APPLE_APP_STORE_ID is set
      *  (billing/apple.ts). Tests put a fake here. */
     appleVerifier?: AppleVerifier;
 }

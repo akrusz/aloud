@@ -54,7 +54,7 @@ function setup(env: Record<string, string> = {}) {
     const deps: Deps = buildDeps(
         loadConfig({
             ANTHROPIC_API_KEY: 'sk-test',
-            APPLE_APP_APPLE_ID: '6700000000',
+            APPLE_APP_STORE_ID: '6700000000',
             ALOUD_TESTER_EMAILS: 'reviewer@example.com',
             ALOUD_ADMIN_EMAILS: 'admin@example.com',
             ...env,
@@ -354,7 +354,7 @@ describe('POST /cloud/v1/billing/apple/notifications', () => {
 
 describe('with no Apple configuration', () => {
     it('answers "not configured" on both routes and offers no store packs', async () => {
-        const { deps, app } = setup({ APPLE_APP_APPLE_ID: '' });
+        const { deps, app } = setup({ APPLE_APP_STORE_ID: '' });
         expect(deps.appleVerifier).toBeUndefined();
         const buyer = await account(deps);
         const relayed = await relay(app, buyer, tx(buyer));
@@ -451,7 +451,7 @@ describe('Production, then Sandbox', () => {
     });
 });
 
-describe('a wrong APPLE_APP_APPLE_ID', () => {
+describe('a wrong APPLE_APP_STORE_ID', () => {
     // Production refuses a real purchase as another app's, then Sandbox as
     // another environment's: what a wrong app id looks like on a live buy.
     const misconfigured = (): AppleVerifier => {
@@ -520,7 +520,7 @@ describe("Apple's verifier, for real", () => {
     });
 
     it('refuses a chain that ends at G3 without the App Store signing certificate', async () => {
-        const verifier = createAppleVerifier({ appAppleId: 6700000000, bundleId: BUNDLE });
+        const verifier = createAppleVerifier({ appStoreId: 6700000000, bundleId: BUNDLE });
         const err = await verifier.transaction(forgedJws()).then(
             () => null,
             (e: unknown) => e
@@ -533,7 +533,7 @@ describe("Apple's verifier, for real", () => {
 
     it('turns a forged transaction away for good on both routes (422 and 401)', async () => {
         const { deps, app } = setup();
-        deps.appleVerifier = createAppleVerifier({ appAppleId: 6700000000, bundleId: BUNDLE });
+        deps.appleVerifier = createAppleVerifier({ appStoreId: 6700000000, bundleId: BUNDLE });
         const buyer = await account(deps);
         expect((await relay(app, buyer, forgedJws())).status).toBe(422);
         expect((await notify(app, forgedJws())).status).toBe(401);

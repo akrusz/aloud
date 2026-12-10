@@ -16,7 +16,7 @@
  * relay from any signed-in session is harmless.
  *
  * Off (the routes answer "not configured", /me/packs offers no store packs)
- * until APPLE_APP_APPLE_ID is set, so the server deploys ahead of the app.
+ * until APPLE_APP_STORE_ID is set, so the server deploys ahead of the app.
  */
 
 import { readFileSync } from 'node:fs';
@@ -76,7 +76,7 @@ export interface AppleNotification {
  *  Apple's OCSP or network being unreachable: answer 5xx so the app keeps the
  *  transaction (or Apple re-sends) instead of giving up on a good purchase.
  *  `misconfigured` is Apple-signed data that fails only on our app id, bundle
- *  id or environment, which a wrong APPLE_APP_APPLE_ID or APPLE_BUNDLE_ID
+ *  id or environment, which a wrong APPLE_APP_STORE_ID or APPLE_BUNDLE_ID
  *  causes: also kept, and the operator is told. */
 export class AppleVerifyError extends Error {
     constructor(
@@ -97,15 +97,15 @@ export interface AppleVerifier {
 }
 
 export interface AppleSettings {
-    appAppleId: number;
+    appStoreId: number;
     bundleId: string;
     sandboxCreditCap: number;
 }
 
 export function appleSettings(config: Deps['config']): AppleSettings | undefined {
-    if (!config.appleAppAppleId) return undefined;
+    if (!config.appleAppStoreId) return undefined;
     return {
-        appAppleId: config.appleAppAppleId,
+        appStoreId: config.appleAppStoreId,
         bundleId: config.appleBundleId,
         sandboxCreditCap: config.appleSandboxCreditCap,
     };
@@ -178,10 +178,10 @@ export function toAppleTransaction(p: JWSTransactionDecodedPayload): AppleTransa
  *  and a Sandbox one for data Production refuses as another environment's.
  *  Online checks on: certificates are checked for revocation (OCSP) against
  *  today's date. */
-export function createAppleVerifier(settings: Pick<AppleSettings, 'appAppleId' | 'bundleId'>): AppleVerifier {
+export function createAppleVerifier(settings: Pick<AppleSettings, 'appStoreId' | 'bundleId'>): AppleVerifier {
     const roots = [appleRootCaG3()];
     return appleVerifierFrom(
-        new SignedDataVerifier(roots, true, Environment.PRODUCTION, settings.bundleId, settings.appAppleId),
+        new SignedDataVerifier(roots, true, Environment.PRODUCTION, settings.bundleId, settings.appStoreId),
         new SignedDataVerifier(roots, true, Environment.SANDBOX, settings.bundleId)
     );
 }
@@ -400,7 +400,7 @@ function noteRejected(deps: Deps, accountId: string, tx: AppleTransaction | unde
  *  bundle id or environment: the operator's to fix, so error-level and an
  *  incident each time it arrives. */
 function noteMisconfigured(deps: Deps, accountId: string, detail: string, via: 'app' | 'notification'): void {
-    log.error('apple data kept: app id, bundle id or environment mismatch - check APPLE_APP_APPLE_ID and APPLE_BUNDLE_ID', {
+    log.error('apple data kept: app id, bundle id or environment mismatch - check APPLE_APP_STORE_ID and APPLE_BUNDLE_ID', {
         accountId: accountId || undefined,
         reason: detail,
         via,
@@ -410,7 +410,7 @@ function noteMisconfigured(deps: Deps, accountId: string, detail: string, via: '
         kind: 'billing_error',
         source: 'server',
         provider: 'apple',
-        detail: `apple: kept, ${detail} (check APPLE_APP_APPLE_ID, APPLE_BUNDLE_ID)`,
+        detail: `apple: kept, ${detail} (check APPLE_APP_STORE_ID, APPLE_BUNDLE_ID)`,
     });
 }
 
@@ -437,7 +437,7 @@ export function appleRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
                 log.warn('apple transaction verification will be retried', { accountId: caller.id, err: e.message });
                 return c.json(apiError('internal', 'could not verify the transaction yet'), 503);
             }
-            // Trap: not 422. The sandbox never checks the app id, so a wrong APPLE_APP_APPLE_ID first shows here, on a real paid purchase, and a 422 would finish it uncredited.
+            // Trap: not 422. The sandbox never checks the app id, so a wrong APPLE_APP_STORE_ID first shows here, on a real paid purchase, and a 422 would finish it uncredited.
             if (e.misconfigured) {
                 noteMisconfigured(deps, caller.id, e.message, 'app');
                 return c.json(apiError('internal', 'transaction is for another app or environment than this server'), 503);
