@@ -119,9 +119,10 @@ describe('custom amounts', () => {
     });
 
     it('prices on the shared volume curve (matches the anchors)', () => {
-        // Anchor endpoints are exact: $5 → 40, $20 → 190.
+        // Anchors are exact: $5 → 40, $20 → 190, $40 → 420.
         expect(customPack(40)).toMatchObject({ id: 'custom', credits: 40, priceUsdCents: 500 });
         expect(customPack(190)).toMatchObject({ id: 'custom', credits: 190, priceUsdCents: 2000 });
+        expect(customPack(420)).toMatchObject({ id: 'custom', credits: 420, priceUsdCents: 4000 });
         // A custom amount is never priced above the entry rate (12.5¢).
         expect(customPack(120).priceUsdCents).toBeLessThanOrEqual(Math.ceil(120 * 12.5));
     });
@@ -137,22 +138,59 @@ describe('pricing curve', () => {
         expect(1000 / 88).toBeGreaterThan(2000 / 190);
     });
 
-    it('holds the best rate flat beyond the $20 cap', () => {
-        expect(creditsForCents(4000)).toBe(380); // $40 → 2 × the $20 rate
-        expect(creditsForCents(10_000)).toBe(950); // $100 → 9.5 credits/$
+    it('runs a straight line in credits from $20 to the $40 tier', () => {
+        expect(creditsForCents(2500)).toBe(248); // 190 + 11.5 × 5 = 247.5, rounds up
+        expect(creditsForCents(3000)).toBe(305); // 190 + 11.5 × 10
+        expect(creditsForCents(4000)).toBe(420); // $40 → 420 (9.5¢/cr)
+        // Credits per dollar keeps rising along the line: 9.5 → ~10.17 → 10.5.
+        expect(190 / 20).toBeLessThan(305 / 30);
+        expect(305 / 30).toBeLessThan(420 / 40);
+        // The $40 tier beats the $20 one per credit.
+        expect(2000 / 190).toBeGreaterThan(4000 / 420);
+    });
+
+    it('holds the best rate flat beyond the $40 cap', () => {
+        expect(creditsForCents(5000)).toBe(525); // $50 → 10.5 credits/$
+        expect(creditsForCents(10_000)).toBe(1050); // $100
     });
 
     it('regenerates the preset packs from the curve', () => {
+        expect(CREDIT_PACKS.map((p) => p.id)).toEqual(['starter', 'plus', 'pro', 'max']);
         expect(packById('starter')).toMatchObject({ credits: 40, priceUsdCents: 500 });
         expect(packById('plus')).toMatchObject({ credits: 88, priceUsdCents: 1000 });
         expect(packById('pro')).toMatchObject({ credits: 190, priceUsdCents: 2000 });
+        expect(packById('max')).toMatchObject({ credits: 420, priceUsdCents: 4000, label: '420 credits - $40' });
     });
 
     it('keeps creditsForCents and centsForCredits consistent at the anchors', () => {
         expect(centsForCredits(40)).toBe(500);
         expect(centsForCredits(88)).toBe(1000);
-        expect(centsForCredits(190)).toBe(2000);
-        expect(centsForCredits(380)).toBe(4000); // beyond the cap
+        expect(centsForCredits(190)).toBe(2000); // quadratic → line
+        expect(centsForCredits(305)).toBe(3000); // on the line
+        expect(centsForCredits(420)).toBe(4000); // line → flat
+        expect(centsForCredits(1050)).toBe(10_000); // beyond the cap
+    });
+
+    it('inverts exactly on every segment, either side of each join', () => {
+        // Whole credits → cents → the same credits back.
+        for (const credits of [40, 41, 60, 88, 150, 189, 190, 191, 248, 305, 400, 419, 420, 421, 525, 1000, 5000]) {
+            expect(creditsForCents(centsForCredits(credits))).toBe(credits);
+        }
+        // A spend that buys whole credits on the nose → its credits → the same spend back.
+        for (const dollars of [5, 10, 15, 20, 22, 30, 38, 40, 42, 50, 100]) {
+            expect(centsForCredits(creditsForCents(dollars * 100))).toBe(dollars * 100);
+        }
+    });
+
+    it('never sells a credit dearer for buying more', () => {
+        // Within rounding to whole credits, which past the cap wobbles the
+        // per-credit price by ~0.01¢ from one dollar to the next.
+        let last = Infinity;
+        for (let cents = 500; cents <= 20_000; cents += 100) {
+            const perCredit = cents / creditsForCents(cents);
+            expect(perCredit).toBeLessThanOrEqual(last + 0.02);
+            last = perCredit;
+        }
     });
 });
 

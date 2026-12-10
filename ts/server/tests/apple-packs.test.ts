@@ -377,6 +377,7 @@ describe('with no Apple configuration', () => {
             'clouds_40',
             'clouds_88',
             'clouds_190',
+            'clouds_420',
         ]);
     });
 });

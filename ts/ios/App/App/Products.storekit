@@ -48,6 +48,21 @@
       "productID" : "clouds_190",
       "referenceName" : "clouds_190",
       "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "47.99",
+      "familyShareable" : false,
+      "internalID" : "A10D0420",
+      "localizations" : [
+        {
+          "description" : "420 ☁ for aloud cloud",
+          "displayName" : "420 ☁",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "clouds_420",
+      "referenceName" : "clouds_420",
+      "type" : "Consumable"
     }
   ],
   "settings" : {

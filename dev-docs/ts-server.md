@@ -42,9 +42,16 @@ The boundary is the `ALOUD_ENV` env var (`loadConfig` in `config.ts`):
 | Content-check in logger | throws on a stray content field (catches mistakes loudly) | downgrades to drop-the-field (a logging slip can't crash a paying request) |
 | Stripe unset | billing routes report "not configured"; runs on free-grant only | same, but you'll want it configured |
 
-Solvency is enforced in **both** modes: `assertSolvent(CREDIT_PACKS)` in
-`index.ts` refuses to boot if any credit pack's markup can't clear the worst
-channel's commission (incl. the 15% IAP floor). See `pricing/commission.ts`.
+Solvency is enforced in **both** modes: `assertSolvent` in `index.ts`
+refuses to boot if any credit pack's markup, web (`CREDIT_PACKS`) or store
+(`STORE_PACKS`), can't clear the worst channel's commission (incl. the 15% IAP
+floor). See `pricing/commission.ts`.
+
+The web packs and the custom amount sit on one curve (`billing/stripe.ts`
+`creditsForCents`, inverted by `centsForCredits`): $5 → 40, $10 → 88,
+$20 → 190, $40 → 420, a quadratic to $20, a straight line to $40, then flat
+at 10.5 credits a dollar. The store packs (`billing/store-packs.ts`) are the
+same four sizes at $5.99, $11.99, $23.99 and $47.99.
 
 ## Configuration
 

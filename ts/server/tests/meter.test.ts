@@ -9,6 +9,8 @@ import {
     type PackLike,
 } from '../src/pricing/meter.js';
 import { resolveVoice } from '../src/providers/voice-catalog.js';
+import { CAP_CREDITS_PER_DOLLAR, CREDIT_PACKS, customPack, MAX_CUSTOM_CREDITS } from '../src/billing/stripe.js';
+import { STORE_PACKS } from '../src/billing/store-packs.js';
 
 describe('llmCostUsd', () => {
     it('prices input, output, and cache-read separately (never summed)', () => {
@@ -196,5 +198,21 @@ describe('assertSolvent', () => {
             { id: 'loss', credits: 100, priceUsdCents: Math.ceil(100 * USD_PER_CREDIT * 100) },
         ];
         expect(() => assertSolvent(bad)).toThrow(/insolvent/);
+    });
+
+    it('clears 15% and 30% commission on every web pack, store pack and custom amount', () => {
+        const packs: PackLike[] = [
+            ...CREDIT_PACKS,
+            ...STORE_PACKS.map((p) => ({ id: p.productId, credits: p.credits, priceUsdCents: p.priceUsdCents })),
+            customPack(MAX_CUSTOM_CREDITS),
+        ];
+        const markup = (p: PackLike): number => p.priceUsdCents / 100 / (p.credits * USD_PER_CREDIT);
+        for (const pack of packs) {
+            expect(markup(pack)).toBeGreaterThanOrEqual(1 / (1 - 0.15));
+            expect(markup(pack)).toBeGreaterThanOrEqual(1 / (1 - 0.3));
+        }
+        // The flat best rate the curve holds beyond its cap: ~1.9x.
+        expect(1 / (CAP_CREDITS_PER_DOLLAR * USD_PER_CREDIT)).toBeGreaterThanOrEqual(1 / (1 - 0.3));
+        expect(() => assertSolvent(packs)).not.toThrow();
     });
 });

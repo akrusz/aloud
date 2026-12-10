@@ -233,12 +233,15 @@ these are exposure rather than known blocks):
       store channel in the buy modal (`store-billing.ts`, `purchaseChannel()`
       'store'). Unit-tested and compiled for the Simulator; no purchase has
       run. Left, in order:
-      1. **Products**, once the Paid Apps Agreement reads Active: three
+      1. **Products**, once the Paid Apps Agreement reads Active: four
          consumables in App Store Connect, ids `clouds_40`, `clouds_88`,
-         `clouds_190` at $5.99, $11.99, $23.99 (an id's credits never change,
-         so settle `meditation-pal-55kb` first; a fourth pack is a row in
-         `STORE_PACKS` plus its consumable), display names, and a review
-         screenshot of the buy modal.
+         `clouds_190`, `clouds_420` at $5.99, $11.99, $23.99, $47.99 (an id's
+         credits never change; this is the ladder settled in
+         `meditation-pal-55kb`, and a fifth pack is a row in `STORE_PACKS`
+         plus its consumable), display names, and a review screenshot of the
+         buy modal. `clouds_420` is already in `STORE_PACKS`: until its
+         consumable exists the store does not return it and the app shows
+         the other three.
       2. **Notifications**: App Information → App Store Server Notifications,
          Version 2, Production and Sandbox URLs both
          `https://aloud-cloud.fly.dev/cloud/v1/billing/apple/notifications`.

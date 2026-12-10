@@ -26,59 +26,84 @@ export interface CreditPack {
 // ---- Pricing curve ----------------------------------------------------------
 // One curve drives BOTH the preset packs and the custom "type your own" amount,
 // so a custom amount is never out of line with a pack. Credits-per-dollar steps
-// up with spend along a gentle convex curve, so each tier is a per-credit win:
+// up with spend, so each tier is a per-credit win:
 //
 //     $5 → 40 (12.5¢/cr) · $10 → 88 (11.4¢/cr) · $20 → 190 (10.5¢/cr)
+//     · $40 → 420 (9.5¢/cr)
 //
-// On $5 to $20 that's the quadratic credits = A·d² + B·d + C (d = dollars) fit
-// through those three anchors; beyond $20 the rate is held flat at the $20 value
-// (CAP_CREDITS_PER_DOLLAR) so bigger buys don't run past solvency. Credits round
-// to nearest (fair both ways). Tunable (calibration: 7xl).
+// Three segments (d = dollars):
+//   - $5 to $20: the quadratic credits = A·d² + B·d + C, fit through the first
+//     three anchors.
+//   - $20 to $40: a straight line in credits from the $20 anchor to the $40 one
+//     (LINE_CREDITS_PER_DOLLAR more credits per extra dollar), so
+//     credits-per-dollar keeps rising: 9.5 at $20, ~10.17 at $30, 10.5 at $40.
+//   - beyond $40: held flat at the $40 rate (CAP_CREDITS_PER_DOLLAR), so bigger
+//     buys don't run past solvency.
+// Credits round to nearest (fair both ways). Tunable (calibration: 7xl).
 export const CURVE_A = 0.04;
 export const CURVE_B = 9;
 export const CURVE_C = -6;
 /** Entry tier / custom floor: $5. The curve isn't defined below this. */
 export const MIN_SPEND_CENTS = 500; // $5
+/** Where the quadratic ends and the straight line to the cap starts: the $20 tier. */
+export const LINE_FROM_CENTS = 2_000; // $20
 /** Best rate caps here; beyond it credits-per-dollar is held flat. */
-export const CAP_SPEND_CENTS = 2_000; // $20
-/** Credits per dollar at (and beyond) the cap: the $20 tier's rate, held flat. */
-export const CAP_CREDITS_PER_DOLLAR =
-    (CURVE_A * 20 * 20 + CURVE_B * 20 + CURVE_C) / 20; // 190 / 20 = 9.5
-/** The entry (smallest, priciest) per-credit rate, for the UI's discount hint. */
-export const BASE_CENTS_PER_CREDIT = MIN_SPEND_CENTS / (CURVE_A * 25 + CURVE_B * 5 + CURVE_C); // 12.5¢
+export const CAP_SPEND_CENTS = 4_000; // $40
+/** Credits the cap buys: the $40 tier, an anchor of its own (off the quadratic). */
+export const CAP_CREDITS = 420;
+/** Credits per dollar at (and beyond) the cap: the $40 tier's rate, held flat. */
+export const CAP_CREDITS_PER_DOLLAR = CAP_CREDITS / (CAP_SPEND_CENTS / 100); // 10.5
 
-/** Credits a spend of `cents` buys, on the convex volume curve (flat best rate
- *  beyond $20), rounded to nearest. Canonical: presets are points on it. */
+function quadraticCredits(dollars: number): number {
+    return CURVE_A * dollars * dollars + CURVE_B * dollars + CURVE_C;
+}
+
+/** Credits at the $20 anchor, where the line starts (190). */
+const LINE_FROM_CREDITS = quadraticCredits(LINE_FROM_CENTS / 100);
+/** The line's slope: credits each dollar past $20 adds, up to the cap (11.5). */
+const LINE_CREDITS_PER_DOLLAR =
+    (CAP_CREDITS - LINE_FROM_CREDITS) / ((CAP_SPEND_CENTS - LINE_FROM_CENTS) / 100);
+
+/** The entry (smallest, priciest) per-credit rate, for the UI's discount hint. */
+export const BASE_CENTS_PER_CREDIT = MIN_SPEND_CENTS / quadraticCredits(MIN_SPEND_CENTS / 100); // 12.5¢
+
+/** Credits a spend of `cents` buys on the volume curve, rounded to nearest.
+ *  Canonical: presets are points on it. */
 export function creditsForCents(cents: number): number {
     const d = cents / 100;
-    const credits =
-        cents <= CAP_SPEND_CENTS
-            ? CURVE_A * d * d + CURVE_B * d + CURVE_C
-            : CAP_CREDITS_PER_DOLLAR * d;
-    return Math.round(credits);
+    if (cents <= LINE_FROM_CENTS) return Math.round(quadraticCredits(d));
+    if (cents <= CAP_SPEND_CENTS) {
+        return Math.round(LINE_FROM_CREDITS + LINE_CREDITS_PER_DOLLAR * (d - LINE_FROM_CENTS / 100));
+    }
+    return Math.round(CAP_CREDITS_PER_DOLLAR * d);
 }
 
 /** Inverse of the curve for the custom field (buyer types credits, we price
- *  them): the cents that buy `credits`. Closed-form quadratic root within the
- *  curve, flat rate beyond the cap, derived from the same constants so it can't
- *  drift from creditsForCents. Rounds the price to the nearest cent. */
+ *  them): the cents that buy `credits`. The exact inverse of each segment
+ *  (closed-form quadratic root, the line, the flat rate), derived from the same
+ *  constants so it can't drift from creditsForCents. Rounds the price to the
+ *  nearest cent. */
 export function centsForCredits(credits: number): number {
-    if (credits >= creditsForCents(CAP_SPEND_CENTS)) {
+    if (credits >= CAP_CREDITS) {
         return Math.round((credits / CAP_CREDITS_PER_DOLLAR) * 100);
     }
-    // On the curve: solve A·d² + B·d + (C − credits) = 0 for dollars d.
+    if (credits >= LINE_FROM_CREDITS) {
+        return Math.round((LINE_FROM_CENTS / 100 + (credits - LINE_FROM_CREDITS) / LINE_CREDITS_PER_DOLLAR) * 100);
+    }
+    // On the quadratic: solve A·d² + B·d + (C − credits) = 0 for dollars d.
     const d =
         (-CURVE_B + Math.sqrt(CURVE_B * CURVE_B - 4 * CURVE_A * (CURVE_C - credits))) /
         (2 * CURVE_A);
     return Math.round(d * 100);
 }
 
-/** The preset packs: points on the curve at $5 / $10 / $20, regenerated from it
- *  so they always match it (and the custom amount). */
+/** The preset packs: points on the curve at $5 / $10 / $20 / $40, regenerated
+ *  from it so they always match it (and the custom amount). */
 export const CREDIT_PACKS: CreditPack[] = [
     { id: 'starter', cents: 500 },
     { id: 'plus', cents: 1000 },
     { id: 'pro', cents: 2000 },
+    { id: 'max', cents: 4000 },
 ].map(({ id, cents }) => {
     const credits = creditsForCents(cents);
     const dollars = cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;

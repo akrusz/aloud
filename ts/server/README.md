@@ -81,9 +81,10 @@ Margin lives at **purchase**, not in the debit:
   No markup in the debit - so the credit counts a user watches tick down map
   1:1 to real compute, which is easy to verify.
 - **Packs carry the markup.** A pack of N credits funds `N × USD_PER_CREDIT` of
-  cost and sells on a volume curve (`billing/stripe.ts`): `PACK_MARKUP` (2.5x)
-  at the entry tier, easing to ~2.1x on larger buys. Sales tax/VAT rides on top
-  via Stripe Tax, not from margin.
+  cost and sells on a volume curve (`billing/stripe.ts` `creditsForCents`):
+  `PACK_MARKUP` (2.5x) at the $5 entry tier, easing to ~2.1x at $20 and ~1.9x
+  at $40 and beyond. Sales tax/VAT rides on top via Stripe Tax, not from
+  margin.
 - **Solvency is enforced at boot.** `assertSolvent(CREDIT_PACKS)` **refuses to
   start** if any pack's effective markup can't clear the worst channel's
   commission - including the 15% IAP floor. Commission is a

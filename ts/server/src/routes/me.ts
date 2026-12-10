@@ -20,6 +20,7 @@ import {
     CURVE_A,
     CURVE_B,
     CURVE_C,
+    LINE_FROM_CENTS,
     CAP_SPEND_CENTS,
     CAP_CREDITS_PER_DOLLAR,
 } from '../billing/stripe.js';
@@ -143,14 +144,18 @@ export function meRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
             // priced on the shared volume curve. The client previews the price
             // from these params; the server re-prices authoritatively at
             // checkout. `base` is the entry rate for the discount-vs-base hint;
-            // `curve` is the quadratic (in dollars) plus the flat-rate cap
-            // beyond $20.
+            // `curve` is the quadratic (in dollars) up to `lineFromCents`, a
+            // straight line from there to the cap, and the flat rate beyond
+            // it. A build from before the line ignores `lineFromCents` and
+            // runs the quadratic up to the cap, which it tracks to within
+            // ~1.5% there; the server's price is the one charged.
             custom: {
                 baseCentsPerCredit: BASE_CENTS_PER_CREDIT,
                 curve: {
                     a: CURVE_A,
                     b: CURVE_B,
                     c: CURVE_C,
+                    lineFromCents: LINE_FROM_CENTS,
                     capSpendCents: CAP_SPEND_CENTS,
                     capCreditsPerDollar: CAP_CREDITS_PER_DOLLAR,
                 },

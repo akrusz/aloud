@@ -12,8 +12,9 @@
  *     source of truth is billing/stripe.ts (creditsForCents / centsForCredits):
  *     credits-per-dollar steps up with spend, so markup is highest at the entry
  *     tier and eases for larger buys - ~2.5x / 12.5¢ per credit at the $5 tier,
- *     ~2.1x / 10.5¢ at $20+. PACK_MARKUP below is only that ENTRY-tier rate (the
- *     curve's max, and the solvency reference), NOT a flat per-pack multiplier.
+ *     ~2.1x / 10.5¢ at $20, ~1.9x / 9.5¢ at $40+. PACK_MARKUP below is only
+ *     that ENTRY-tier rate (the curve's max, and the solvency reference), NOT a
+ *     flat per-pack multiplier.
  *     Markup is visible at checkout; sales tax/VAT is added on top via Stripe Tax.
  *   - Margin out of the debit means the per-session credit counts a user watches
  *     tick down map 1:1 to real compute cost: easy to verify, on-brand for the
@@ -50,7 +51,7 @@ export const USD_PER_CREDIT = 0.05;
 
 /** ENTRY-tier sell markup over the provider cost the credits fund: the steepest
  *  point of the volume curve (billing/stripe.ts), at the $5 tier. NOT a flat
- *  per-pack multiplier - larger buys sell below this (down to ~2.1x at $20+).
+ *  per-pack multiplier - larger buys sell below this (down to ~1.9x at $40+).
  *  Covers margin + payment commission; sales tax added on top by Stripe Tax.
  *  Comfortably above every channel's commission floor (see assertSolvent).
  *  Published: the one "sensitive" number, and trivially derivable anyway. */
