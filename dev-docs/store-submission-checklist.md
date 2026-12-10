@@ -83,12 +83,26 @@ line's date when it slips and delete the line when it is done.
       panel → Free credits → Android sign-in bonus → 0. The code and the iOS
       amount go when iOS ships (section 2). Granted ☁ stay.
 - [ ] EU trader status: **trader**, same contact details as Apple's (section
-      2). Every Play account must declare by **2027-02-01**, wherever its apps
-      are sold; from 2027-03-01 a personal account that is a trader shows a
-      phone number and an address (Play's "Trader status declaration" help
-      page, read 2026-11-27). The page does not say which address or whether
-      a mailbox is accepted: unlike Apple's, it may be the verified legal one.
-      Not yet looked up where Play Console keeps it.
+      2). Every Play account must declare by **2027-02-01** (Manage account →
+      Account details → About you, then per app under App content); from
+      2027-03-01 a personal account that is a trader shows a phone number and
+      an address to users everywhere. Read on Play's help pages 2026-12-09:
+      - A personal account that sells nothing on Play shows a legal name,
+        country and email, no address. **One that monetizes shows its full
+        address**, taken from the Google payments profile and changed only
+        there. So Play Billing publishes that address the day it goes live.
+      - The payments profile takes a physical address only, no P.O. box,
+        and for a US individual a proof of address that matches it exactly
+        (an ID, a utility bill, a bank or card statement, issued within 90
+        days). The pages say nothing on mailbox services: a street-address
+        mailbox with a statement sent to it is the untested route.
+      - The trader's phone number is verified by text or call and must stay
+        reachable.
+      - An organization account shows the organization's address instead,
+        needs a D-U-N-S number, and cannot be turned back into a personal
+        one.
+      Declaring "not a trader" is open only to an account that does not
+      distribute in the EEA or UK, and selling counts as a trader's motive.
 - [ ] Promote to production, roll out (another review, a few days; public
       reviews open here). On the production track's Countries / regions tab,
       check the same five are off (see "Both stores").
