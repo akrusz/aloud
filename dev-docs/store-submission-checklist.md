@@ -224,9 +224,44 @@ these are exposure rather than known blocks):
       (`TARGETED_DEVICE_FAMILY = "1,2"`); the simulator showed the desktop
       layout fine at rest. Landscape, resizing and audio are unchecked.
 - [ ] **Store-billed packs** (StoreKit). **Required before iOS review**, see
-      "Buying ☁". Play Billing can follow; Android's production launch does
-      not wait for it. A design with its open decisions is in
-      `meditation-pal-6g32`, unapproved and unbuilt.
+      "Buying ☁". Built to the approved design in `meditation-pal-6g32`;
+      Play Billing is parked, and Android's production launch does not wait
+      for it. In the tree: aloud cloud's Apple routes and the pack table
+      (`billing/apple.ts`, `billing/store-packs.ts` `STORE_PACKS`, dark until
+      `APPLE_APP_APPLE_ID` is set, [ts-server.md](ts-server.md)), the
+      `StoreBilling` plugin (`StoreBillingPlugin.swift`), and the iOS app's
+      store channel in the buy modal (`store-billing.ts`, `purchaseChannel()`
+      'store'). Unit-tested and compiled for the Simulator; no purchase has
+      run. Left, in order:
+      1. **Products**, once the Paid Apps Agreement reads Active: three
+         consumables in App Store Connect, ids `clouds_40`, `clouds_88`,
+         `clouds_190` at $5.99, $11.99, $23.99 (an id's credits never change,
+         so settle `meditation-pal-55kb` first; a fourth pack is a row in
+         `STORE_PACKS` plus its consumable), display names, and a review
+         screenshot of the buy modal.
+      2. **Notifications**: App Information → App Store Server Notifications,
+         Version 2, Production and Sandbox URLs both
+         `https://aloud-cloud.fly.dev/cloud/v1/billing/apple/notifications`.
+      3. **Server**: the app's numeric Apple ID (App Information) as
+         `APPLE_APP_APPLE_ID` on Fly, the App Review demo account on the
+         admin panel's tester list (uncapped sandbox buys), then a server
+         deploy. No key is needed.
+      4. **Sandbox test**: a sandbox Apple account (Users and Access →
+         Sandbox), then on a TestFlight build buy each pack and see the
+         balance move, and kill the app mid-purchase and see it land on the
+         next launch. Refunds stay unit-tested only: the sandbox refunds
+         through StoreKit's refund sheet, which the app does not show. A
+         sandbox account past 100 ☁ of buys gets 0 more unless it is on the
+         tester list. `Products.storekit` in the Xcode project
+         runs the sheet in the Simulator once picked under the scheme's Run
+         → Options → StoreKit Configuration, but those purchases are signed
+         for Xcode, which aloud cloud refuses.
+      5. **Copy, Alex's**: the modal's three new lines ("Paid. Your ☁ will
+         arrive shortly.", "Waiting for approval.", "Your ☁ could not be
+         added. Please report a bug."), the terms (phone purchases go through
+         Apple and follow its refund policy), the privacy page's Payments
+         line, zh for each.
+      6. **Submit** with the products attached to the new version.
 - [ ] **Two console steps, submitted by Alex on 2026-12-09 and waiting on
       Apple**: the Paid Apps Agreement with its W-9 and a bank account
       (nothing works until it is Active, the sandbox included), and the
