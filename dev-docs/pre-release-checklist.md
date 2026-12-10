@@ -47,6 +47,12 @@ check each of these still reflects reality:
 - **`docs/hard-sessions/index.html`** - where to turn after a hard session,
   and what the facilitator does (must match `dev-docs/stepping-out.md`). Check
   that the outside links still resolve.
+- **`docs/model-evals/index.html`** - the table of models and marks. The rows,
+  the cloud icon, the shortlist tint and the Default tag follow the catalog
+  (`ts/server/src/pricing/providers.ts`); the footnote on the safety check
+  follows `CHECKED_MODELS` (`ts/src/facilitation/stepping-out.ts`). Marks and
+  the "Tested" line change only with a new sweep (`ts/evals/README.md`, "The
+  site's model evals page").
 - **`docs/mobile-beta/index.html`** - the Play open beta's install link, how to join
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,

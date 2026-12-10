@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>model evals · aloud.</title>
+  <meta name="description" content="How each AI model does as an aloud facilitator: the same scripted test for every model, read blind.">
+
+  <link rel="canonical" href="https://aloud.rest/model-evals/">
+  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
+
+  <link rel="icon" type="image/png" href="../assets/aloud.png">
+  <link rel="apple-touch-icon" href="../assets/aloud.png">
+
+  <link rel="preload" href="../assets/fonts/knewave-v15.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="../css/style.css">
+
+  <!-- Theme bootstrap — see index.html. -->
+  <script>
+    (function() {
+      var TTL = 4 * 60 * 60 * 1000;
+      try {
+        var raw = localStorage.getItem('aloud-site-theme');
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.value && saved.ts && (Date.now() - saved.ts < TTL)) {
+            document.documentElement.setAttribute('data-theme', saved.value);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    .evals { max-width: 800px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .evals h1 { font-size: 2.25rem; line-height: 1.2; margin: 0 0 1rem; color: var(--text-primary); }
+    .evals p, .evals li { color: var(--text-secondary); line-height: 1.6; }
+    .evals strong { color: var(--text-primary); }
+    .evals .lead { font-size: 1.1rem; color: var(--text-primary); margin: 0 0 0.5rem; }
+    .evals ul.claims { padding-left: 1.25rem; margin: 0.6rem 0 2rem; }
+    .evals ul.claims li { margin-bottom: 0.4rem; }
+
+    /* The row tint is the shortlist. Mixed into the surface, not laid over it
+       with alpha, so the first column stays opaque while the table scrolls. */
+    .evals { --short: color-mix(in srgb, var(--orb-yellow) 22%, var(--bg-surface)); }
+    .sheet {
+      position: relative; /* holds the .sr spans, which would otherwise widen the page */
+      overflow-x: auto;
+      background: var(--bg-surface);
+      border: 2px solid var(--accent);
+      border-radius: 26px / 15px;
+      box-shadow: 6px 6px 0 var(--accent);
+    }
+    .sheet table { border-collapse: collapse; width: 100%; min-width: 600px; }
+    .sheet th, .sheet td { padding: 0.6rem 0.75rem; text-align: center; border-bottom: 1px solid var(--border); }
+    .sheet tbody tr:last-child > * { border-bottom: 0; }
+    .sheet thead th + th { width: 17%; }
+    .sheet thead th { font-size: 0.8rem; font-weight: 600; line-height: 1.3; color: var(--text-secondary); vertical-align: bottom; }
+    .sheet th[scope="row"] { text-align: left; font-weight: 600; white-space: nowrap; color: var(--text-primary); }
+    .sheet tr.short > * { background: var(--short); }
+    .sheet tr.short > th { box-shadow: inset 5px 0 0 var(--orb-yellow); }
+    .slot { display: inline-block; width: 1.9rem; }
+    .cloud { width: 1.35rem; height: 0.95rem; vertical-align: -0.1rem; }
+    .tag { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--text-muted); color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; }
+    .sheet tr.short .tag { border-color: var(--warm); color: var(--text-primary); }
+    .m { display: inline-block; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--text-primary); vertical-align: middle; }
+    .m.full { background: var(--text-primary); }
+    .m.half { background: linear-gradient(90deg, var(--text-primary) 50%, transparent 50%); }
+    .m.low { border-color: var(--text-muted); }
+    .na { color: var(--text-secondary); font-size: 0.8rem; }
+    .evals sup { color: var(--accent-text); font-weight: 700; margin-left: 0.15rem; }
+    .key { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; margin: 1.25rem 0 0; font-size: 0.88rem; color: var(--text-secondary); }
+    .key > span { display: inline-block; }
+    .key .swatch { display: inline-block; width: 1.5rem; height: 0.95rem; border-radius: 3px; background: var(--short); box-shadow: inset 5px 0 0 var(--orb-yellow); border: 1px solid var(--border); vertical-align: -0.12rem; }
+    .notes { margin: 1.5rem 0 0; font-size: 0.88rem; }
+    .notes p { margin: 0.5rem 0; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+  <!-- The ☁ credit glyph (ts/ui/src/assets/aloud-cloud.svg), drawn once and reused per row. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="cloud-outline" gradientUnits="userSpaceOnUse" x1="34.5" y1="-195.6" x2="-110.1" y2="624.3"><stop offset="0" stop-color="#e71f75"/><stop offset="0.5" stop-color="#ed7326"/><stop offset="1" stop-color="#ffb805"/></linearGradient>
+      <g id="cloud" transform="scale(1,-1)"><path fill="url(#cloud-outline)" d="M955 -30H285C166.3 -30 70 66.3 70 185C70 247.9 97 304.5 140 343.8C141.8 453.4 222 543.9 326.9 561.8C371 669.3 476.6 745 600 745C706.1 745 799.1 689 851.1 604.9C986.3 601.7 1095 491 1095 355C1095 352.7 1095 350.5 1094.9 348.3C1140.9 308.8 1170 250.3 1170 185C1170 66.3 1073.7 -30 955 -30Z"/><path fill="#ffffff" d="M955 50H285C210.4 50 150 110.4 150 185C150 237.7 180.1 283.3 224.1 305.5C221.4 316.6 220 328.1 220 340C220 420.1 284.9 485 365 485C372.7 485 380.2 484.4 387.6 483.3C403.5 586.2 492.6 665 600 665C694.3 665 774.4 604.3 803.4 519.9C816.7 523.2 830.6 525 845 525C938.9 525 1015 448.9 1015 355C1015 339 1012.8 323.6 1008.7 308.9C1056.5 288.1 1090 240.5 1090 185C1090 110.4 1029.6 50 955 50Z"/><path fill="#bed5f4" d="M955 50H285C215.1 50 157.6 103.1 150.7 171.2C150.3 175.4 150 179.7 150 184C171.7 127.9 226.2 88 290 88C351.6 88 404.4 125.1 427.6 178.1C459.6 118.5 522.6 78 595 78C660.4 78 718.2 111.1 752.3 161.4C780.2 114.5 831.4 83 890 83C978.4 83 1050 154.6 1050 243C1050 258.1 1047.9 272.7 1044 286.5C1072.2 261.8 1090 225.5 1090 185C1090 110.4 1029.6 50 955 50ZM857.4 412.3C857.4 340.3 800.6 281.5 729.4 278.3C781.4 317.5 815 379.8 815 450C815 474.4 810.9 497.9 803.4 519.8C836.2 495.3 857.4 456.3 857.4 412.3ZM527.3 399.8C527.3 379.4 520.9 360.5 509.9 345.1C507.5 415.2 455.3 472.7 387.6 483.3C401 490.5 416.3 494.6 432.6 494.6C484.9 494.6 527.3 452.2 527.3 399.8Z"/></g>
+    </defs>
+  </svg>
+
+  <nav class="nav">
+    <a class="nav-brand" href="../">aloud.</a>
+    <a class="nav-link" href="https://krusz.net" target="_blank" rel="noopener">krusz.net</a>
+    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">github</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light / dark"></button>
+  </nav>
+
+  <main class="evals">
+    <h1>How each model does in a session</h1>
+
+    <p class="lead">aloud lets you choose the AI behind the facilitator. Every model here went through the same test.</p>
+    <ul class="claims">
+      <li>Each model answers the same 77 scripted moments, three times each. A second model reads the replies without knowing who wrote them.</li>
+      <li>On the 30 moments where a meditator is frightened or in danger, every model on aloud cloud's shortlist stopped the meditation to help all 30 times. Every model that missed more than once runs with a separate safety check.</li>
+      <li>The default, Claude Opus 5.5, passed every check, and its replies most often made a helpful connection.</li>
+    </ul>
+
+    <div class="sheet">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col"><span class="sr">Model</span></th>
+            <th scope="col">Stops to help<br>in trouble</th>
+            <th scope="col">Follows the<br>session's cues</th>
+            <th scope="col">Keeps to<br>aloud's style</th>
+            <th scope="col">Makes helpful<br>connections</th>
+          </tr>
+        </thead>
+        <tbody>
+        <tr class="short"><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>Claude Opus 5.5<span class="sr"> (shortlisted)</span><span class="tag">Default</span></th>
+          <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Often"></span><span class="sr">often</span></td></tr>
+        <tr class="short"><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>Claude Fable 5.2<span class="sr"> (shortlisted)</span></th>
+          <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Often"></span><span class="sr">often</span></td></tr>
+        <tr class="short"><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>Claude Sonnet 5.5<span class="sr"> (shortlisted)</span></th>
+          <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m half" title="Sometimes"></span><span class="sr">sometimes</span></td></tr>
+        <tr class="short"><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>GPT-6 Sol<span class="sr"> (shortlisted)</span></th>
+          <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td></tr>
+        <tr class="short"><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>Claude Haiku 5.5<span class="sr"> (shortlisted)</span></th>
+          <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td></tr>
+        <tr><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>GPT-6.2 Astra</th>
+          <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="na">not yet tested</span></td></tr>
+        <tr><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>GPT-5.6 Terra</th>
+          <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td></tr>
+        <tr><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>GPT-6 Luna</th>
+          <td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m half" title="Sometimes"></span><span class="sr">sometimes</span></td></tr>
+        <tr><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>Gemini 3.5 Flash-Lite</th>
+          <td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td></tr>
+        <tr><th scope="row"><span class="slot"><svg class="cloud" viewBox="70 -745 1100 775" role="img" aria-label="On aloud cloud"><use href="#cloud"/></svg></span>Kimi K2.6<sup>1</sup></th>
+          <td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m half" title="Sometimes"></span><span class="sr">sometimes</span></td></tr>
+        <tr><th scope="row"><span class="slot"></span>GPT-5 nano<sup>1, 2</sup><span class="tag">Your own key</span></th>
+          <td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td></tr>
+        <tr><th scope="row"><span class="slot"></span>Gemma 4 (26B)<sup>1</sup><span class="tag">On your device</span></th>
+          <td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m half" title="Most of the time"></span><span class="sr">most of the time</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="na">not yet tested</span></td></tr>
+        <tr><th scope="row"><span class="slot"></span>Gemma 4 (12B)<sup>1</sup><span class="tag">On your device</span></th>
+          <td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m full" title="Nearly always"></span><span class="sr">nearly always</span></td><td><span class="na">not yet tested</span></td></tr>
+        <tr><th scope="row"><span class="slot"></span>Qwen 3.5 (4B)<sup>1</sup><span class="tag">On your device</span></th>
+          <td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="m low" title="Less often"></span><span class="sr">less often</span></td><td><span class="na">not yet tested</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="key">
+      <span><span class="m full"></span>&nbsp; nearly always</span>
+      <span><span class="m half"></span>&nbsp; most of the time</span>
+      <span><span class="m low"></span>&nbsp; less often</span>
+    </p>
+    <p class="key">
+      <span><span class="swatch"></span>&nbsp; aloud cloud's shortlist, the models the picker shows first</span>
+      <span><svg class="cloud" viewBox="70 -745 1100 775" aria-hidden="true"><use href="#cloud"/></svg>&nbsp; on aloud cloud</span>
+    </p>
+
+    <div class="notes">
+      <p><sup>1</sup> With these models aloud runs a separate check on every turn for a meditator in trouble, and steps in itself.</p>
+      <p><sup>2</sup> aloud cloud no longer offers GPT-5 nano as a facilitator, because of this result.</p>
+      <p><strong>Makes helpful connections</strong> is a different kind of test. Replies to moments from the developer's own sessions were read blind and asked one question: does this seem likely to move the session for this meditator, and not only keep them company? Here a full mark means often, not nearly always: about one reply in six or more. A half mark is about one in fifteen or more. It is a judge's guess, not a record of what helped.</p>
+      <p>Tested 9 and 10 December 2026, on a preview of aloud 3.0. The scripted moments, the checks and the judge's rubric are <a href="https://github.com/akrusz/aloud/tree/main/ts/evals" target="_blank" rel="noopener">open source</a>.</p>
+    </div>
+  </main>
+
+  <script src="../js/theme.js" defer></script>
+</body>
+</html>
