@@ -42,8 +42,12 @@ half an hour of his, until the full release with purchases. The morning brief
 (`~/Projects/today`) takes its daily aloud step from this list, so move a
 line's date when it slips and delete the line when it is done.
 
-- 12/10: settle the app logo (`assets/logo-explorations/`). The eval sweep is
-  read (2026-12-10: nothing blocks the release, Opus stays the default).
+- 12/10: settle the app logo (`assets/logo-explorations/`). Tonight's session
+  on GPT-6 Luna (aloud cloud, "Show all available models"), then Claude
+  replays it and re-marks the site's model evals page (`meditation-pal-1xh6`).
+- 12/11, before `docs/model-evals/` is pushed: deploy the server, since the
+  page says Gemini 3.5 Flash-Lite is no longer offered and the picker drops it
+  only with that deploy.
 - 12/11: copy pass in tauri:dev: the low-balance pill, its line and the
   spoken heads-up (`?sim=low-balance`), and "You've run out of cloud
   credits."
