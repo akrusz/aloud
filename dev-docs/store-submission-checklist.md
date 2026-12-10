@@ -245,7 +245,9 @@ these are exposure rather than known blocks):
       3. **Server**: the app's numeric Apple ID (App Information) as
          `APPLE_APP_APPLE_ID` on Fly, the App Review demo account on the
          admin panel's tester list (uncapped sandbox buys), then a server
-         deploy. No key is needed.
+         deploy. No key is needed. The sandbox never checks the Apple ID, so
+         a wrong one shows only on the first real purchase, as kept
+         transactions and `billing_error` incidents (provider `apple`).
       4. **Sandbox test**: a sandbox Apple account (Users and Access →
          Sandbox), then on a TestFlight build buy each pack and see the
          balance move, and kill the app mid-purchase and see it land on the

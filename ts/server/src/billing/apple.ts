@@ -74,11 +74,15 @@ export interface AppleNotification {
 
 /** A transaction or notification that failed verification. `retryable` is
  *  Apple's OCSP or network being unreachable: answer 5xx so the app keeps the
- *  transaction (or Apple re-sends) instead of giving up on a good purchase. */
+ *  transaction (or Apple re-sends) instead of giving up on a good purchase.
+ *  `misconfigured` is Apple-signed data that fails only on our app id, bundle
+ *  id or environment, which a wrong APPLE_APP_APPLE_ID or APPLE_BUNDLE_ID
+ *  causes: also kept, and the operator is told. */
 export class AppleVerifyError extends Error {
     constructor(
         message: string,
-        readonly retryable: boolean
+        readonly retryable: boolean,
+        readonly misconfigured = false
     ) {
         super(message);
         this.name = 'AppleVerifyError';
@@ -126,18 +130,20 @@ function toVerifyError(err: unknown): AppleVerifyError {
     if (err instanceof VerificationException) {
         return new AppleVerifyError(
             `verification failed: ${VerificationStatus[err.status] ?? err.status}`,
-            err.status === VerificationStatus.RETRYABLE_VERIFICATION_FAILURE
+            err.status === VerificationStatus.RETRYABLE_VERIFICATION_FAILURE,
+            isAppOrEnvironmentVerdict(err)
         );
     }
     // Not the library's own verdict, so not proof the data is bad.
     return new AppleVerifyError(`verification error: ${String(err)}`, true);
 }
 
-/** What the Production verifier says about Sandbox data. A sandbox
- *  notification may carry no appAppleId, which Production reports as the wrong
- *  app before it gets to the environment; the Sandbox verifier still checks
- *  the bundle id and the environment itself. */
-function mayBeSandbox(err: unknown): boolean {
+/** Apple-signed data refused only for its app id or environment. From the
+ *  Production verifier, possibly Sandbox data: a sandbox notification may
+ *  carry no appAppleId, which Production reports as the wrong app before it
+ *  gets to the environment, and the Sandbox verifier checks both itself.
+ *  After both verifiers, a sign of our own misconfiguration. */
+function isAppOrEnvironmentVerdict(err: unknown): boolean {
     return (
         err instanceof VerificationException &&
         (err.status === VerificationStatus.INVALID_ENVIRONMENT ||
@@ -189,7 +195,7 @@ export function appleVerifierFrom(production: LibraryVerifier, sandbox: LibraryV
         try {
             return await fn(production);
         } catch (err) {
-            if (!mayBeSandbox(err)) throw toVerifyError(err);
+            if (!isAppOrEnvironmentVerdict(err)) throw toVerifyError(err);
         }
         try {
             return await fn(sandbox);
@@ -390,6 +396,24 @@ function noteRejected(deps: Deps, accountId: string, tx: AppleTransaction | unde
     });
 }
 
+/** A transaction or notification kept because it failed only on our app id,
+ *  bundle id or environment: the operator's to fix, so error-level and an
+ *  incident each time it arrives. */
+function noteMisconfigured(deps: Deps, accountId: string, detail: string, via: 'app' | 'notification'): void {
+    log.error('apple data kept: app id, bundle id or environment mismatch - check APPLE_APP_APPLE_ID and APPLE_BUNDLE_ID', {
+        accountId: accountId || undefined,
+        reason: detail,
+        via,
+    });
+    void recordIncident(deps.store, {
+        accountId,
+        kind: 'billing_error',
+        source: 'server',
+        provider: 'apple',
+        detail: `apple: kept, ${detail} (check APPLE_APP_APPLE_ID, APPLE_BUNDLE_ID)`,
+    });
+}
+
 /** The App Store sub-app, mounted at /apple under billingRoutes. */
 export function appleRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
     const app = new Hono<{ Variables: AuthVars }>();
@@ -413,10 +437,19 @@ export function appleRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
                 log.warn('apple transaction verification will be retried', { accountId: caller.id, err: e.message });
                 return c.json(apiError('internal', 'could not verify the transaction yet'), 503);
             }
+            // Trap: not 422. The sandbox never checks the app id, so a wrong APPLE_APP_APPLE_ID first shows here, on a real paid purchase, and a 422 would finish it uncredited.
+            if (e.misconfigured) {
+                noteMisconfigured(deps, caller.id, e.message, 'app');
+                return c.json(apiError('internal', 'transaction is for another app or environment than this server'), 503);
+            }
             noteRejected(deps, caller.id, undefined, e.message);
             return c.json(apiError('bad_request', 'transaction did not verify'), 422);
         }
         const outcome = await creditAppleTransaction(deps, apple, tx);
+        if (outcome.status === 'rejected' && outcome.reason === 'wrong_bundle') {
+            noteMisconfigured(deps, caller.id, 'wrong_bundle', 'app');
+            return c.json(apiError('internal', 'transaction is for another app or environment than this server'), 503);
+        }
         if (outcome.status === 'rejected') {
             noteRejected(deps, caller.id, tx, outcome.reason);
             return c.json(apiError('bad_request', `transaction not credited: ${outcome.reason}`), 422);
@@ -456,6 +489,11 @@ export function appleRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         } catch (err) {
             const e = toVerifyError(err);
             if (e.retryable) return c.json(apiError('internal', 'could not verify the notification yet'), 503);
+            // Not 401, for the same reason as the relay's 503: Apple re-sends for days.
+            if (e.misconfigured) {
+                noteMisconfigured(deps, '', e.message, 'notification');
+                return c.json(apiError('internal', 'notification is for another app or environment than this server'), 503);
+            }
             log.warn('apple notification did not verify', { err: e.message });
             return errorJson(c, 'unauthenticated', 'bad signature');
         }

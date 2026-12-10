@@ -113,14 +113,14 @@ describe('POST /cloud/v1/billing/apple/transactions', () => {
         expect(entry?.reason).toMatch(/^purchase:clouds_40:apple:\d+$/);
     });
 
-    it('refuses a transaction for another app with 422, so the app finishes it, and credits nothing', async () => {
+    it('keeps a verified transaction for another bundle (503, a config mistake), credits nothing, and says so', async () => {
         const { deps, app } = setup();
         const buyer = await account(deps);
         const res = await relay(app, buyer, tx(buyer, { bundleId: 'com.example.other' }));
-        expect(res.status).toBe(422);
+        expect(res.status).toBe(503);
         expect(await deps.ledger.balance(buyer.id)).toBe(0);
         const incidents = await deps.store.incidentsSince(0);
-        expect(incidents.map((i) => [i.kind, i.provider])).toEqual([['billing_error', 'apple']]);
+        expect(incidents.map((i) => [i.kind, i.provider, i.accountId])).toEqual([['billing_error', 'apple', buyer.id]]);
     });
 
     it('refuses an appAccountToken that names no account, or none at all', async () => {
@@ -450,6 +450,66 @@ describe('Production, then Sandbox', () => {
     });
 });
 
+describe('a wrong APPLE_APP_APPLE_ID', () => {
+    // Production refuses a real purchase as another app's, then Sandbox as
+    // another environment's: what a wrong app id looks like on a live buy.
+    const misconfigured = (): AppleVerifier => {
+        const refuses = (status: VerificationStatus) => async (): Promise<never> => {
+            throw new VerificationException(status);
+        };
+        return appleVerifierFrom(
+            {
+                verifyAndDecodeTransaction: refuses(VerificationStatus.INVALID_APP_IDENTIFIER),
+                verifyAndDecodeNotification: refuses(VerificationStatus.INVALID_APP_IDENTIFIER),
+            },
+            {
+                verifyAndDecodeTransaction: refuses(VerificationStatus.INVALID_ENVIRONMENT),
+                verifyAndDecodeNotification: refuses(VerificationStatus.INVALID_ENVIRONMENT),
+            }
+        );
+    };
+
+    it('keeps the relayed transaction (503), credits nothing, and records an incident for the caller', async () => {
+        const { deps, app } = setup();
+        deps.appleVerifier = misconfigured();
+        const buyer = await account(deps);
+        const res = await relay(app, buyer, 'eyJ.real.purchase');
+        expect(res.status).toBe(503);
+        expect(await deps.ledger.balance(buyer.id)).toBe(0);
+        const [incident, ...rest] = await deps.store.incidentsSince(0);
+        expect(rest).toEqual([]);
+        expect(incident).toMatchObject({ kind: 'billing_error', provider: 'apple', accountId: buyer.id });
+        expect(incident?.detail).toMatch(/INVALID_ENVIRONMENT/);
+    });
+
+    it('answers a notification 503, so Apple sends it again, and records an incident', async () => {
+        const { deps, app } = setup();
+        deps.appleVerifier = misconfigured();
+        expect((await notify(app, 'signed.payload.here')).status).toBe(503);
+        const incidents = await deps.store.incidentsSince(0);
+        expect(incidents.map((i) => [i.kind, i.provider])).toEqual([['billing_error', 'apple']]);
+    });
+});
+
+/** A JWS whose chain ends at Apple Root CA G3 three times over: no App Store
+ *  signing certificate, so forged. */
+function forgedJws(): string {
+    const g3 = appleRootCaG3().toString('base64');
+    const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    return [
+        b64url({ alg: 'ES256', x5c: [g3, g3, g3] }),
+        b64url({
+            transactionId: '1',
+            productId: 'clouds_190',
+            bundleId: BUNDLE,
+            environment: 'Production',
+            appAccountToken: randomUUID(),
+            signedDate: Date.now(),
+        }),
+        'c2lnbmF0dXJl',
+    ].join('.');
+}
+
 describe("Apple's verifier, for real", () => {
     it('trusts Apple Root CA - G3 and nothing else', () => {
         const der = appleRootCaG3();
@@ -459,27 +519,23 @@ describe("Apple's verifier, for real", () => {
     });
 
     it('refuses a chain that ends at G3 without the App Store signing certificate', async () => {
-        const g3 = appleRootCaG3().toString('base64');
-        const b64url = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
-        const forged = [
-            b64url({ alg: 'ES256', x5c: [g3, g3, g3] }),
-            b64url({
-                transactionId: '1',
-                productId: 'clouds_190',
-                bundleId: BUNDLE,
-                environment: 'Production',
-                appAccountToken: randomUUID(),
-                signedDate: Date.now(),
-            }),
-            'c2lnbmF0dXJl',
-        ].join('.');
         const verifier = createAppleVerifier({ appAppleId: 6700000000, bundleId: BUNDLE });
-        const err = await verifier.transaction(forged).then(
+        const err = await verifier.transaction(forgedJws()).then(
             () => null,
             (e: unknown) => e
         );
         expect(err).toBeInstanceOf(AppleVerifyError);
         expect((err as AppleVerifyError).retryable).toBe(false);
+        expect((err as AppleVerifyError).misconfigured).toBe(false);
         expect((err as AppleVerifyError).message).toMatch(/VERIFICATION_FAILURE/);
+    });
+
+    it('turns a forged transaction away for good on both routes (422 and 401)', async () => {
+        const { deps, app } = setup();
+        deps.appleVerifier = createAppleVerifier({ appAppleId: 6700000000, bundleId: BUNDLE });
+        const buyer = await account(deps);
+        expect((await relay(app, buyer, forgedJws())).status).toBe(422);
+        expect((await notify(app, forgedJws())).status).toBe(401);
+        expect(await deps.ledger.balance(buyer.id)).toBe(0);
     });
 });
