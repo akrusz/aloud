@@ -419,6 +419,31 @@ export interface CheckoutResponse {
     checkoutUrl: string;
 }
 
+/** A pack sold through a phone store (GET /cloud/v1/me/packs `store`). The
+ *  price is the store's, read on the device. */
+export interface StorePackView {
+    productId: string;
+    credits: number;
+}
+
+/** POST /cloud/v1/billing/apple/transactions: a StoreKit 2 transaction as the
+ *  app got it (`VerificationResult.jwsRepresentation`), relayed for credit.
+ *  The app finishes the transaction on 200 or 422 and keeps it otherwise. */
+export interface AppleTransactionRequest {
+    signedTransaction: string;
+}
+
+export interface StoreCreditResponse {
+    /** credited: added now. duplicate: already credited before. refunded /
+     *  revoked: the store took the money back first, nothing added. */
+    status: 'credited' | 'duplicate' | 'refunded' | 'revoked';
+    productId: string;
+    credits: number;
+    /** The caller's balance, present when the transaction was for the
+     *  caller's own account. */
+    creditsRemaining?: number;
+}
+
 // ---- Errors -----------------------------------------------------------------
 
 export type ErrorCode =

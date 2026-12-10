@@ -14,6 +14,7 @@ import { Forwarder } from './providers/forward.js';
 import { DailyCap, FreeGrantBreaker, RateGuard } from './quota/freetier.js';
 import { InFlightSum } from './quota/in-flight.js';
 import { HttpModelProber, ModelLiveness } from './pricing/liveness.js';
+import { appleSettings, createAppleVerifier, type AppleVerifier } from './billing/apple.js';
 
 /** A busy sit makes 2-4 judge calls a minute; this leaves room for prefetching
  *  on speculative transcripts while still capping a runaway client. */
@@ -81,6 +82,9 @@ export interface Deps {
      *  PREVIEW_CLIPS_DIR (providers/preview-clips.ts). Tests point it
      *  elsewhere. */
     previewClipsDir?: string;
+    /** Checks App Store signed data; built when APPLE_APP_APPLE_ID is set
+     *  (billing/apple.ts). Tests put a fake here. */
+    appleVerifier?: AppleVerifier;
 }
 
 export interface BuildDepsOptions {
@@ -94,7 +98,9 @@ export function buildDeps(config: Config, options: BuildDepsOptions = {}): Deps 
     const store =
         options.store ??
         (config.dbPath ? new SqliteCreditsStore(config.dbPath) : new MemoryCreditsStore());
+    const apple = appleSettings(config);
     return {
+        ...(apple ? { appleVerifier: createAppleVerifier(apple) } : {}),
         config,
         store,
         ledger: new Ledger(store),

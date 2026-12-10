@@ -1,7 +1,8 @@
 /**
  * Billing routes (meditation-pal-8sj). Credit packs sold via Stripe Checkout,
  * fulfilled on a signature-verified webhook. Degrades when Stripe isn't
- * configured (dev runs on the free-tier grant alone).
+ * configured (dev runs on the free-tier grant alone). The x402 and App Store
+ * channels mount their own sub-apps below.
  *
  * The webhook is the trust boundary: credits reach the ledger ONLY here, after
  * Stripe confirms payment and the signature verifies. Checkout just starts it.
@@ -26,6 +27,7 @@ import {
     MAX_CUSTOM_CREDITS,
 } from '../billing/stripe.js';
 import { x402Configured, x402Routes } from '../billing/x402.js';
+import { appleRoutes } from '../billing/apple.js';
 import { EMAIL_RE } from '../auth/email-key.js';
 import { log } from '../logger.js';
 import { recordIncident } from '../credits/incidents.js';
@@ -188,6 +190,10 @@ export function billingRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         }
         return c.json({ received: true });
     });
+
+    // App Store packs (meditation-pal-6g32). Always mounted; each route answers
+    // "not configured" until APPLE_APP_APPLE_ID is set.
+    app.route('/apple', appleRoutes(deps));
 
     // x402 channel (meditation-pal-du9): USDC-on-Base credit purchases. Mounted
     // only when configured; otherwise the buy path reports not-configured so the

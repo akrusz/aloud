@@ -77,6 +77,15 @@ export class Ledger {
         return result;
     }
 
+    /** Run a caller's read-then-append against one account with the same
+     *  exclusion the spend paths get (a store purchase checked against its
+     *  refund and the sandbox cap). `fn` may use balance/purchase/refund/grant,
+     *  which take no lock; a call to any locking method of this class for the
+     *  same account from inside `fn` waits on itself forever. */
+    exclusive<T>(accountId: string, fn: () => Promise<T>): Promise<T> {
+        return this.runExclusive(accountId, fn);
+    }
+
     async balance(accountId: string): Promise<number> {
         const entries = await this.store.listEntries(accountId);
         return entries.reduce((sum, e) => sum + e.amount, 0);

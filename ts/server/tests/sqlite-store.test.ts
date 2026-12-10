@@ -206,6 +206,20 @@ describe.each(implementations)('CreditsStore parity: %s', (_name, make) => {
         expect(purchases).toHaveLength(1);
     });
 
+    it('finds a purchase or refund entry by its reason, from any account', async () => {
+        await store.createAccount(ACCOUNT);
+        const ledger = new Ledger(store, () => 100);
+        await ledger.purchase('acct-1', 40, 'purchase:clouds_40:apple:2000000001');
+        await ledger.refund('acct-1', 40, 'refund:apple:2000000001');
+        await ledger.debit('acct-1', 0, 'purchase:clouds_40:apple:2000000002');
+        const found = await store.findLedgerEntry('purchase', 'purchase:clouds_40:apple:2000000001');
+        expect(found).toMatchObject({ accountId: 'acct-1', kind: 'purchase', amount: 40 });
+        expect((await store.findLedgerEntry('refund', 'refund:apple:2000000001'))?.amount).toBe(-40);
+        // A debit with a purchase-shaped reason is not a purchase.
+        expect(await store.findLedgerEntry('purchase', 'purchase:clouds_40:apple:2000000002')).toBeUndefined();
+        expect(await store.findLedgerEntry('refund', 'purchase:clouds_40:apple:2000000001')).toBeUndefined();
+    });
+
     it('only purchases are deduped — same reason on other kinds still applies', async () => {
         await store.createAccount(ACCOUNT);
         const ledger = new Ledger(store, () => 100);

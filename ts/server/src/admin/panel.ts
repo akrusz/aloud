@@ -339,7 +339,7 @@ ${ADMIN_STYLE}</style>
       <p class="sub help-text" style="margin:0 0 14px">While paused, signed-in users keep their credits, but a conversation turn returns a polite "come back later" message instead of a real (billed) facilitator response - so nobody spends yet, and their session still saves. Tester emails below bypass the pause so you can keep testing.</p>
       <label class="check"><input type="checkbox" id="cPaused"> <span>Pause metered usage (conversations return the canned apology)</span></label>
       <div style="margin-top:14px">
-        <label for="cTesters">Tester emails - exempt from the pause (one per line)</label>
+        <label for="cTesters">Tester emails - exempt from the pause and the App Store sandbox cap (one per line)</label>
         <textarea id="cTesters" rows="3" placeholder="you@example.com" autocomplete="off"></textarea>
       </div>
       <div class="row" style="margin-top:12px"><button id="savePause">Save</button></div>

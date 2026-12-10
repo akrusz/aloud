@@ -37,6 +37,7 @@ import { effectiveConfig, applyRuntimeConfig, type ConfigPatch } from '../admin/
 import { errorJson } from '../http.js';
 import { apiError } from '../contract.js';
 import { MIN_CLIENT_VERSION } from '../min-client-version.js';
+import { isSandboxPurchaseReason } from '../billing/store-packs.js';
 
 /** Rows one /ai-reports answer carries; `total` still counts the window. */
 const MAX_AI_REPORTS_LISTED = 500;
@@ -363,7 +364,7 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
         const purchased = new Set<string>();
         for (const e of entries) {
             if (e.kind === 'signup_grant') granted.set(e.accountId, (granted.get(e.accountId) ?? 0) + e.amount);
-            else if (e.kind === 'purchase') purchased.add(e.accountId);
+            else if (e.kind === 'purchase' && !isSandboxPurchaseReason(e.reason)) purchased.add(e.accountId);
             else if (e.kind === 'debit') debited.set(e.accountId, (debited.get(e.accountId) ?? 0) - e.amount);
         }
         // Sign-in methods per account (google/apple/email): how someone signed

@@ -19,6 +19,7 @@ import { ageOutAiReports } from './credits/ai-reports.js';
 import { assertSolvent, PACK_MARKUP } from './pricing/meter.js';
 import { loadRuntimeOverrides } from './admin/runtime-config.js';
 import { CREDIT_PACKS } from './billing/stripe.js';
+import { STORE_PACKS } from './billing/store-packs.js';
 import { setStrictContentCheck, log } from './logger.js';
 import { askNouls } from './providers/typesafe.js';
 import { judgeQuestions, judgeState } from '@aloud/core/facilitation';
@@ -57,7 +58,11 @@ async function main(): Promise<void> {
 
     // Refuse to start if any pack's margin can't clear the worst channel. Pack
     // credits already include the volume discount, so this is the real margin.
-    const solvency = assertSolvent(CREDIT_PACKS);
+    // The store packs go through the same check at their store price.
+    const solvency = assertSolvent([
+        ...CREDIT_PACKS,
+        ...STORE_PACKS.map((p) => ({ id: p.productId, credits: p.credits, priceUsdCents: p.priceUsdCents })),
+    ]);
 
     const deps = buildDeps(config);
     // Fold persisted operator overrides (admin panel) over the env defaults

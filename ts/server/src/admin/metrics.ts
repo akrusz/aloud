@@ -13,6 +13,7 @@
 import type { Account, LedgerEntry } from '../credits/store.js';
 import { USD_PER_CREDIT, PACK_MARKUP } from '../pricing/meter.js';
 import { centsForCredits } from '../billing/stripe.js';
+import { isSandboxPurchaseReason, storePackForReason } from '../billing/store-packs.js';
 
 export interface MetricsReport {
     generatedAt: number;
@@ -68,6 +69,21 @@ function isGiftGrant(e: LedgerEntry): boolean {
     return e.reason.startsWith('gift_');
 }
 
+/** A purchase entry backed by real money: not a store sandbox buy, which is
+ *  free to its buyer (store-packs.ts). Those count as neither purchases nor
+ *  paying accounts, so their spend lands in free burn. */
+function isPaidPurchase(e: LedgerEntry): boolean {
+    return e.kind === 'purchase' && !isSandboxPurchaseReason(e.reason);
+}
+
+/** Gross cents behind a paid purchase entry: a store pack's store price, else
+ *  the web curve's price for its credits. Gift grants and a store refund's
+ *  reversal (its original purchase was counted) book nothing. */
+function purchaseGrossCents(e: LedgerEntry): number {
+    if (isGiftGrant(e) || e.reason.startsWith('refund_reversed:')) return 0;
+    return storePackForReason(e.reason)?.priceUsdCents ?? centsForCredits(e.amount);
+}
+
 function debitMagnitude(e: LedgerEntry): number {
     return e.kind === 'debit' ? -e.amount : 0; // debits are negative
 }
@@ -82,9 +98,10 @@ export function buildMetrics(
     let creditsPurchased = 0;
     let creditsDebited = 0;
     let creditsOutstanding = 0;
-    // Gross revenue summed per purchase: each priced its credits on the volume
-    // curve, so centsForCredits(amount) recovers the dollars paid, where a flat
-    // markup would over-state. Not net of refunds (a separate ledger kind).
+    // Gross revenue summed per purchase: a web purchase priced its credits on
+    // the volume curve, so centsForCredits(amount) recovers the dollars paid,
+    // where a flat markup would over-state; a store pack books its store price
+    // (purchaseGrossCents). Not net of refunds (a separate ledger kind).
     let grossRevenueCents = 0;
 
     const purchasedAccounts = new Set<string>();
@@ -93,9 +110,9 @@ export function buildMetrics(
     for (const e of entries) {
         creditsOutstanding += e.amount;
         if (e.kind === 'signup_grant') creditsGranted += e.amount;
-        else if (e.kind === 'purchase') {
+        else if (isPaidPurchase(e)) {
             creditsPurchased += e.amount;
-            if (!isGiftGrant(e)) grossRevenueCents += centsForCredits(e.amount);
+            grossRevenueCents += purchaseGrossCents(e);
             purchasedAccounts.add(e.accountId);
         } else if (e.kind === 'debit') {
             const mag = -e.amount;
@@ -114,7 +131,7 @@ export function buildMetrics(
     for (const e of entries) {
         if (e.createdAt < windowSinceTs) continue;
         if (e.kind === 'signup_grant') win.creditsGranted += e.amount;
-        else if (e.kind === 'purchase') win.creditsPurchased += e.amount;
+        else if (isPaidPurchase(e)) win.creditsPurchased += e.amount;
         else if (e.kind === 'debit') win.creditsDebited += debitMagnitude(e);
     }
 
@@ -187,10 +204,12 @@ export function buildDailyRevenue(
 
     const revenue = new Map<number, number>();
     for (const e of entries) {
-        if (e.kind !== 'purchase' || isGiftGrant(e)) continue;
+        if (!isPaidPurchase(e)) continue;
+        const cents = purchaseGrossCents(e);
+        if (cents === 0) continue;
         if (e.createdAt < firstDay || e.createdAt >= todayStart + DAY_SEC) continue;
         const day = Math.floor(e.createdAt / DAY_SEC) * DAY_SEC;
-        revenue.set(day, (revenue.get(day) ?? 0) + centsForCredits(e.amount) / 100);
+        revenue.set(day, (revenue.get(day) ?? 0) + cents / 100);
     }
     return revenue;
 }

@@ -159,7 +159,8 @@ export interface Config {
      *  testing. */
     meteredPaused: boolean;
 
-    /** Emails exempt from `meteredPaused` (the operator's own test accounts).
+    /** Emails exempt from `meteredPaused` and from `appleSandboxCreditCap`
+     *  (the operator's own test accounts, the App Review demo account).
      *  Case-insensitive match on the account email. */
     testerEmails: string[];
 
@@ -199,6 +200,17 @@ export interface Config {
     x402Network?: 'base' | 'base-sepolia';
     cdpApiKeyId?: string;
     cdpApiKeySecret?: string;
+
+    /** App Store packs (meditation-pal-6g32): the app's numeric Apple ID from
+     *  App Store Connect. Unset, the Apple routes answer "not configured" and
+     *  /me/packs offers no store packs, so the server deploys dark. */
+    appleAppAppleId?: number;
+    /** The bundle id a signed transaction must carry. */
+    appleBundleId: string;
+    /** Lifetime credits a sandbox purchase may add to one account; tester and
+     *  admin emails are exempt. Sandbox buys are free (TestFlight, App
+     *  Review), so without a cap a public TestFlight link hands out spend. */
+    appleSandboxCreditCap: number;
 
     /** Bearer token for the /cloud/v1/admin/* endpoints. When unset (and
      *  adminEmails is empty), those endpoints are disabled (404), never open. */
@@ -271,6 +283,13 @@ function truthy(v: string | undefined): boolean {
     return s === '1' || s === 'true' || s === 'yes' || s === 'on';
 }
 
+/** A whole-or-fractional count from env, or `fallback` when unset or not a
+ *  non-negative number. */
+function nonNegative(v: string | undefined, fallback: number): number {
+    const n = Number(v);
+    return v !== undefined && v.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // Normalized so `Production` or a stray trailing space still means strict:
     // failing CLOSED on a sloppy value is the safe direction for this flag.
@@ -310,7 +329,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         // `||`: a blank AZURE_SPEECH_REGION= template line falls through to the
         // default rather than producing an empty hostname segment.
         azureSpeechRegion: env['AZURE_SPEECH_REGION'] || 'eastus',
+        appleBundleId: env['APPLE_BUNDLE_ID'] || 'app.aloud.meditation',
+        appleSandboxCreditCap: nonNegative(env['APPLE_SANDBOX_CREDIT_CAP'], 100),
     };
+    const appleAppId = Number(env['APPLE_APP_APPLE_ID']);
+    if (Number.isSafeInteger(appleAppId) && appleAppId > 0) config.appleAppAppleId = appleAppId;
+    else if (env['APPLE_APP_APPLE_ID']) log.warn('APPLE_APP_APPLE_ID ignored: not a positive whole number');
     // Fly sets FLY_APP_NAME on every machine and overwrites Fly-Client-IP on
     // every request, so there the header is trustworthy with no configuration.
     const clientIpHeader = (env['ALOUD_CLIENT_IP_HEADER'] || (env['FLY_APP_NAME'] ? 'fly-client-ip' : '')).trim().toLowerCase();

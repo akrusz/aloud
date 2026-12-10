@@ -911,6 +911,10 @@ export class SqliteCreditsStore implements CreditsStore {
         return this.many('SELECT * FROM ledger WHERE account_id = ? ORDER BY rowid', rowToEntry, accountId);
     }
 
+    async findLedgerEntry(kind: 'purchase' | 'refund', reason: string): Promise<LedgerEntry | undefined> {
+        return this.one('SELECT * FROM ledger WHERE kind = ? AND reason = ?', rowToEntry, kind, reason);
+    }
+
     async allAccounts(): Promise<Account[]> {
         return this.many('SELECT * FROM accounts', rowToAccount);
     }

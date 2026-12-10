@@ -17,6 +17,7 @@
         "voices": "tsx scripts/preview-voices.ts"
     },
     "dependencies": {
+        "@apple/app-store-server-library": "^3.1.0",
         "@hono/node-server": "^2.1.7",
         "hono": "^4.13.16",
         "jose": "^6.2.17",

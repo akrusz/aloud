@@ -265,6 +265,10 @@ export interface CreditsStore {
     appendEntry(entry: LedgerEntry): Promise<void>;
     /** All entries for an account, oldest first. */
     listEntries(accountId: string): Promise<LedgerEntry[]>;
+    /** The purchase or refund entry with this reason, from any account. Those
+     *  reasons are unique (idx_ledger_purchase_ref / idx_ledger_refund_ref), so
+     *  a store refund finds the account and amount its purchase credited. */
+    findLedgerEntry(kind: 'purchase' | 'refund', reason: string): Promise<LedgerEntry | undefined>;
 
     // ---- Aggregation reads (spend monitoring) -------------------------------
     // Trial-scale implementations may scan; a SQL store should answer these with

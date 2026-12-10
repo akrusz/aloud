@@ -6,7 +6,7 @@
  */
 
 import { Hono } from 'hono';
-import type { UpdateMeRequest } from '../contract.js';
+import type { StorePackView, UpdateMeRequest } from '../contract.js';
 import type { Deps } from '../deps.js';
 import type { AuthVars } from '../auth/middleware.js';
 import { requireAuth } from '../auth/middleware.js';
@@ -24,6 +24,8 @@ import {
     CAP_CREDITS_PER_DOLLAR,
 } from '../billing/stripe.js';
 import { x402Configured } from '../billing/x402.js';
+import { appleConfigured } from '../billing/apple.js';
+import { STORE_PACKS } from '../billing/store-packs.js';
 import {
     TYPICAL_SESSION_MINUTES,
     estimateModels,
@@ -127,9 +129,16 @@ export function meRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
     // sign for. Off → card-only. (meditation-pal-du9 Phase 2.)
     app.get('/packs', (c) => {
         const x402 = x402Configured(deps);
+        const apple: StorePackView[] | undefined = appleConfigured(deps)
+            ? STORE_PACKS.map(({ productId, credits }) => ({ productId, credits }))
+            : undefined;
         return c.json({
             packs: CREDIT_PACKS,
             x402: x402 ? { enabled: true, network: x402.network } : { enabled: false },
+            // The phone stores' packs, per store, present once that store's
+            // channel is configured (billing/store-packs.ts). Each store app
+            // reads its own list and its prices from the store.
+            ...(apple ? { store: { apple } } : {}),
             // Backs the "type your own amount" field (card checkout only),
             // priced on the shared volume curve. The client previews the price
             // from these params; the server re-prices authoritatively at

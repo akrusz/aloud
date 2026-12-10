@@ -51,7 +51,8 @@ export const SERVER_INCIDENT_KINDS = [
     'judge_error',
     /** A metered call was refused for lack of credits. */
     'insufficient_credits',
-    /** Stripe checkout could not be started (routes/billing.ts). */
+    /** Stripe checkout could not be started (routes/billing.ts), or an App
+     *  Store transaction could not be credited (billing/apple.ts). */
     'billing_error',
     /** The hourly liveness sweep found a priced model its provider no longer
      *  serves; it is hidden from pickers. One row per model per process. */

@@ -231,6 +231,14 @@ export class MemoryCreditsStore implements CreditsStore {
         return [...(this.entries.get(accountId) ?? [])];
     }
 
+    async findLedgerEntry(kind: 'purchase' | 'refund', reason: string): Promise<LedgerEntry | undefined> {
+        for (const list of this.entries.values()) {
+            const hit = list.find((e) => e.kind === kind && e.reason === reason);
+            if (hit) return { ...hit };
+        }
+        return undefined;
+    }
+
     async allAccounts(): Promise<Account[]> {
         return [...this.accounts.values()];
     }
