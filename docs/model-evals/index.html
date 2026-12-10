@@ -67,10 +67,11 @@
     .cloud { width: 1.35rem; height: 0.95rem; vertical-align: -0.1rem; }
     .tag { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--text-muted); color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; }
     .sheet tr.short .tag { border-color: var(--warm); color: var(--text-primary); }
-    .m { display: inline-block; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--text-primary); vertical-align: middle; }
+    /* The ring is an inset shadow, not a border: beside a border the half fill left a hairline of the row's colour. */
+    .m { --ring: var(--text-primary); display: inline-block; width: 1rem; height: 1rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ring); vertical-align: middle; }
     .m.full { background: var(--text-primary); }
     .m.half { background: linear-gradient(90deg, var(--text-primary) 50%, transparent 50%); }
-    .m.low { border-color: var(--text-muted); }
+    .m.low { --ring: var(--text-muted); }
     .m.sm { width: 0.75rem; height: 0.75rem; vertical-align: -0.05rem; }
     .na { color: var(--text-secondary); font-size: 0.8rem; }
     .evals sup { color: var(--accent-text); font-weight: 700; margin-left: 0.15rem; }
