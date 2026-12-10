@@ -5699,13 +5699,13 @@ p.clouds-hint-row {
 }
 .preview-field-label {
     display: block;
-    font-size: 0.875em;
+    font-size: 0.9em;
     color: var(--text-secondary);
     margin-bottom: 0.2em;
 }
 .preview-select {
     width: 100%;
-    font-size: 0.875em;
+    font-size: 0.95em;
 }
 /* Typed selector, not a bare `.preview-range`: `input[type=range].slider-stops`
    sets the default --slider-segs and would out-specify a lone class. */
@@ -5714,8 +5714,10 @@ input[type="range"].preview-range {
     /* 0-10 in steps of 1: 11 stops, 10 intervals. */
     --slider-segs: 10;
 }
+/* !important to beat .checkbox-label's `0.9rem !important`, which would pin
+   this one to the applied scale while the rest follow the slider. */
 .preview-checkbox {
-    font-size: 0.875em;
+    font-size: 0.9em !important;
 }
 .preview-btn-row {
     display: flex;
@@ -7230,6 +7232,14 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     .btn-small {
         padding: 0.6rem 1rem;
         font-size: 0.95rem;
+    }
+    /* The style preview's copies of the field and .btn-small sizes above, in
+       em so they follow the Text Size slider rather than the applied scale. */
+    .preview-select {
+        font-size: 1em;
+    }
+    .btn-small.preview-btn {
+        font-size: 0.95em;
     }
 
     /* History session items: bigger header tap zone and a transcript

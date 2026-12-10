@@ -1071,16 +1071,15 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         const applyBtn = root.querySelector<HTMLButtonElement>('#s-apply-display');
         const appliedEl = root.querySelector<HTMLElement>('#display-applied');
         textScale.value = String(pendingChrome.textScale);
-        // The platform base size (18px desktop, 15px phone) times the PENDING
-        // scale. Derived from the live root font (base × applied scale) rather
-        // than hardcoding the base, so the preview always matches what Apply
-        // would produce.
+        // The platform base size (18px desktop, 15px phone layout) times the
+        // PENDING scale: the live root font (base × applied scale) with the
+        // applied scale divided out. Left to CSS, not computed to px here: the
+        // base changes when a resized window crosses the phone breakpoint, and
+        // a px snapshot would keep the old one.
         const paintTextScale = (): void => {
             textScaleLabel.textContent = `${Math.round(pendingChrome.textScale * 100)}%`;
             if (!previewInner) return;
-            const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
-            const basePx = rootPx / (settings.textScale || 1);
-            previewInner.style.fontSize = `${basePx * pendingChrome.textScale}px`;
+            previewInner.style.fontSize = `calc(1rem * ${pendingChrome.textScale} / var(--text-scale, 1))`;
         };
         paintTextScale();
         textScale.addEventListener('input', () => {
