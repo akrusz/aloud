@@ -11,5 +11,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(OutputVolumePlugin())
         bridge?.registerPluginInstance(AppSettingsPlugin())
         bridge?.registerPluginInstance(AgeSignalsPlugin())
+        bridge?.registerPluginInstance(StoreBillingPlugin())
     }
 }

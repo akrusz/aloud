@@ -1,0 +1,63 @@
+{
+  "identifier" : "A10D0C1D",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "5.99",
+      "familyShareable" : false,
+      "internalID" : "A10D0040",
+      "localizations" : [
+        {
+          "description" : "40 ☁ for aloud cloud",
+          "displayName" : "40 ☁",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "clouds_40",
+      "referenceName" : "clouds_40",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "11.99",
+      "familyShareable" : false,
+      "internalID" : "A10D0088",
+      "localizations" : [
+        {
+          "description" : "88 ☁ for aloud cloud",
+          "displayName" : "88 ☁",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "clouds_88",
+      "referenceName" : "clouds_88",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "23.99",
+      "familyShareable" : false,
+      "internalID" : "A10D0190",
+      "localizations" : [
+        {
+          "description" : "190 ☁ for aloud cloud",
+          "displayName" : "190 ☁",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "clouds_190",
+      "referenceName" : "clouds_190",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 2,
+    "minor" : 0
+  }
+}

@@ -17,6 +17,7 @@
 		AA0175AC1DE000000000001B /* AgeSignalsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE000000000001A /* AgeSignalsPlugin.swift */; };
 		AA0175AC1DE000000000001D /* AppSettingsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE000000000001C /* AppSettingsPlugin.swift */; };
 		AA0175AC1DE000000000001F /* DeviceStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE000000000001E /* DeviceStorePlugin.swift */; };
+		AA0175AC1DE0000000000021 /* StoreBillingPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE0000000000020 /* StoreBillingPlugin.swift */; };
 		AA0175AC1DE0000000000015 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE0000000000014 /* SceneDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
@@ -38,6 +39,8 @@
 		AA0175AC1DE000000000001A /* AgeSignalsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeSignalsPlugin.swift; sourceTree = "<group>"; };
 		AA0175AC1DE000000000001C /* AppSettingsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsPlugin.swift; sourceTree = "<group>"; };
 		AA0175AC1DE000000000001E /* DeviceStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceStorePlugin.swift; sourceTree = "<group>"; };
+		AA0175AC1DE0000000000020 /* StoreBillingPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreBillingPlugin.swift; sourceTree = "<group>"; };
+		AA0175AC1DE0000000000022 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Products.storekit; sourceTree = "<group>"; };
 		AA0175AC1DE0000000000014 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		504EC30C1FED79650016851F /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		504EC30E1FED79650016851F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -101,6 +104,8 @@
 				AA0175AC1DE000000000001A /* AgeSignalsPlugin.swift */,
 				AA0175AC1DE000000000001C /* AppSettingsPlugin.swift */,
 				AA0175AC1DE000000000001E /* DeviceStorePlugin.swift */,
+				AA0175AC1DE0000000000020 /* StoreBillingPlugin.swift */,
+				AA0175AC1DE0000000000022 /* Products.storekit */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -246,6 +251,7 @@
 				AA0175AC1DE000000000001B /* AgeSignalsPlugin.swift in Sources */,
 				AA0175AC1DE000000000001D /* AppSettingsPlugin.swift in Sources */,
 				AA0175AC1DE000000000001F /* DeviceStorePlugin.swift in Sources */,
+				AA0175AC1DE0000000000021 /* StoreBillingPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
