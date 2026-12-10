@@ -62,7 +62,9 @@ line's date when it slips and delete the line when it is done.
 - 12/19 to 12/31, away, with a borrowed iPhone: section 3 of
   [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in
   section 2; the five decisions on store-billed packs
-  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0.
+  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0; open
+  the mailbox and a phone number that can be public, for trader status on
+  both stores (section 2; a mailbox service takes days to set up).
 - January: packs bought in the TestFlight sandbox, Apple's age rating
   questions by 1/12, Play Billing, then iOS review if the iPhone run left
   him confident. Alex set out to do the Paid Apps Agreement and the Small
