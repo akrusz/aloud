@@ -155,10 +155,34 @@ const relay = createStoreRelay({
     setBalance: setKnownBalance,
 });
 
+/** How long a purchase made in the buy modal keeps asking the server before
+ *  it is left for the next foreground: 15 s in all. */
+const RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
+
+/** Relay, and while the answer is "kept" try again after each delay.
+ *  `onKept` fires once, on the first miss. */
+export async function relayWithRetries(
+    relayOnce: (tx: StoreTransaction) => Promise<RelayOutcome>,
+    tx: StoreTransaction,
+    delaysMs: readonly number[],
+    sleep: (ms: number) => Promise<void>,
+    onKept?: () => void
+): Promise<RelayOutcome> {
+    let outcome = await relayOnce(tx);
+    if (outcome.kind === 'kept') onKept?.();
+    for (const ms of delaysMs) {
+        if (outcome.kind !== 'kept') break;
+        await sleep(ms);
+        outcome = await relayOnce(tx);
+    }
+    return outcome;
+}
+
 // ---- Buying ------------------------------------------------------------------
 
 /** credited: on the account now (credits may be 0 for a capped sandbox buy).
- *  paid: charged, and the credit is still on its way (kept for a retry).
+ *  paid: charged, and the credit is still on its way after the retries (kept
+ *  for the next foreground).
  *  pending: waiting on an approval; it arrives later by itself.
  *  refused: the server will never credit it. */
 export type StoreBuyResult =
@@ -167,15 +191,23 @@ export type StoreBuyResult =
 
 let purchasing = false;
 
-/** Buy one pack for the signed-in account `accountId`, then relay it. */
-export async function buyStorePack(productId: string, accountId: string): Promise<StoreBuyResult> {
+/** Buy one pack for the signed-in account `accountId`, then relay it.
+ *  `onPaid` fires when the store has charged and the server has not answered
+ *  yet; the relay is then retried before this settles for 'paid'. */
+export async function buyStorePack(productId: string, accountId: string, onPaid?: () => void): Promise<StoreBuyResult> {
     await loadPlugin();
     purchasing = true;
     try {
         const result = await plugin!.purchase({ id: productId, accountToken: accountId });
         if (result.status === 'pending') return { status: 'pending' };
         if (result.status !== 'purchased' || !result.transaction) return { status: 'cancelled' };
-        const outcome = await relay(result.transaction);
+        const outcome = await relayWithRetries(
+            relay,
+            result.transaction,
+            RETRY_DELAYS_MS,
+            (ms) => new Promise((r) => setTimeout(r, ms)),
+            onPaid
+        );
         if (outcome.kind === 'kept') return { status: 'paid' };
         if (outcome.kind === 'refused') return { status: 'refused' };
         const { status, credits, creditsRemaining } = outcome.response;

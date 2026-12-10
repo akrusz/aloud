@@ -374,7 +374,9 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
             setPacksDisabled(true);
             let result: StoreBuyResult;
             try {
-                result = await buyStorePack(offer.productId, account.id);
+                result = await buyStorePack(offer.productId, account.id, () =>
+                    showSuccess(t('Payment received! Your ☁ will arrive shortly.'))
+                );
             } catch {
                 setPacksDisabled(false);
                 showError(t('Purchasing is temporarily unavailable. Please try again later.'));
@@ -382,20 +384,21 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
             }
             switch (result.status) {
                 case 'credited': {
+                    // 0 is a sandbox buy past its cap: nothing was added, so say the numbers.
                     const balance = result.creditsRemaining ?? getKnownBalance();
                     showSuccess(
-                        typeof balance === 'number'
-                            ? t('Added {added}, balance {balance}.', {
+                        result.credits > 0 || typeof balance !== 'number'
+                            ? t('Thank you! Your ☁ have been added.')
+                            : t('Added {added}, balance {balance}.', {
                                   added: creditAmount(result.credits, 0),
                                   balance: creditAmount(balance, 0),
                               })
-                            : t('Payment received. Your credits have been added.')
                     );
                     setTimeout(() => close(true), 1600);
                     return;
                 }
                 case 'paid':
-                    showSuccess(t('Payment received! Your ☁ will arrive shortly.'));
+                    // The line is already up (onPaid); the next foreground relays again.
                     return;
                 case 'pending':
                     showSuccess(t('Waiting for approval.'));

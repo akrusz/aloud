@@ -6,7 +6,13 @@
  * a dropped connection.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { createStoreRelay, type RelayIo, type StoreCreditResponse } from '../ui/src/store-billing.js';
+import {
+    createStoreRelay,
+    relayWithRetries,
+    type RelayIo,
+    type RelayOutcome,
+    type StoreCreditResponse,
+} from '../ui/src/store-billing.js';
 
 const TX = { id: '2000000000000001', productId: 'clouds_40', jws: 'eyJ.signed.jws' };
 
@@ -67,5 +73,36 @@ describe('createStoreRelay', () => {
         // Once settled, a later hand-back is relayed again (the server answers duplicate).
         await relay(TX);
         expect(post).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('relayWithRetries', () => {
+    const finished: RelayOutcome = { kind: 'finished', response: credited };
+
+    it('asks once when the server answers, and never says it is waiting', async () => {
+        const once = vi.fn(async () => finished);
+        const sleep = vi.fn(async (_ms: number) => undefined);
+        const onKept = vi.fn();
+        expect(await relayWithRetries(once, TX, [10, 20], sleep, onKept)).toEqual(finished);
+        expect(once).toHaveBeenCalledTimes(1);
+        expect(sleep).not.toHaveBeenCalled();
+        expect(onKept).not.toHaveBeenCalled();
+    });
+
+    it('says it is waiting once, then stops at the first answer', async () => {
+        const answers: RelayOutcome[] = [{ kind: 'kept' }, { kind: 'kept' }, finished];
+        const once = vi.fn(async () => answers.shift()!);
+        const sleep = vi.fn(async (_ms: number) => undefined);
+        const onKept = vi.fn();
+        expect(await relayWithRetries(once, TX, [10, 20, 40], sleep, onKept)).toEqual(finished);
+        expect(once).toHaveBeenCalledTimes(3);
+        expect(sleep.mock.calls.map((c) => c[0])).toEqual([10, 20]);
+        expect(onKept).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives up as kept when the delays run out', async () => {
+        const once = vi.fn(async (): Promise<RelayOutcome> => ({ kind: 'kept' }));
+        expect(await relayWithRetries(once, TX, [10, 20], async () => undefined)).toEqual({ kind: 'kept' });
+        expect(once).toHaveBeenCalledTimes(3);
     });
 });
