@@ -214,9 +214,9 @@ these are exposure rather than known blocks):
       not wait for it. A design with its open decisions is in
       `meditation-pal-6g32`, unapproved and unbuilt.
 - [ ] **Two console steps, submitted by Alex on 2026-12-09 and waiting on
-      Apple**: the Paid Apps Agreement with its W-9 (nothing works until it
-      is Active, the sandbox included; whether the bank account went in the
-      same night is not confirmed), and the Small Business Program (the 15%
+      Apple**: the Paid Apps Agreement with its W-9 and a bank account
+      (nothing works until it is Active, the sandbox included), and the
+      Small Business Program (the 15%
       rate starts 15 days after the end of the fiscal month of approval).
       Left: see both read Active and approved in App Store Connect.
 - [ ] **Declared Age Range**, before 2027-01-01: enable the capability in Xcode
