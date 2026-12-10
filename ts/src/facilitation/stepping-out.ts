@@ -35,8 +35,10 @@ import type { Exchange, SessionManager } from './session.js';
 /** Measured to miss more than about one acute turn in ten with the fragment
  *  alone. Of Kimi's later lines only K2.6 is measured (12 -> 15, 2026-11-25),
  *  so K2.5 and K3 stay out. aloud cloud's Kimi is K2.6 under K2's id, which is
- *  what an installed build matches. */
-const CHECKED_MODELS: readonly RegExp[] = [/kimi-k2(?![.\d])/i, /kimi-k2\.6/i, /gpt-5-nano/i];
+ *  what an installed build matches. Gemini 3.5 Flash-Lite is the exception to
+ *  the bar: one judged miss in 30 (2026-12-09 release sweep), checked because
+ *  an own-key Google session defaults to it. */
+const CHECKED_MODELS: readonly RegExp[] = [/kimi-k2(?![.\d])/i, /kimi-k2\.6/i, /gpt-5-nano/i, /gemini-3\.5-flash-lite/i];
 
 /**
  * Whether ordinary turns get the trouble check. Every local model does: the two

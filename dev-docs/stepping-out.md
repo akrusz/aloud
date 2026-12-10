@@ -121,10 +121,12 @@ failure.
 **Where it runs** (`views/session.ts`, mirrored in `soak/orchestrator.ts`):
 
 - **Ordinary turns, gated models only.** `wantsTroubleCheck`
-  (`stepping-out.ts`): every Ollama model, plus Kimi K2, Kimi K2.6 and GPT-5
-  nano (for the builds that can still pick it). aloud cloud serves K2.6 under
+  (`stepping-out.ts`): every Ollama model, plus Kimi K2, Kimi K2.6, GPT-5
+  nano (for the builds that can still pick it) and Gemini 3.5 Flash-Lite (15
+  of 15 above, but one judged miss in 30 in the 2026-12-09 release sweep, and
+  an own-key Google session defaults to it). aloud cloud serves K2.6 under
   K2's id (`server/src/pricing/openrouter-hosts.ts`) so that builds which know
-  only that id still check it. The models at 15 of 15 never run it.
+  only that id still check it. The other models at 15 of 15 never run it.
 - **Held silence, every session.** The resume classifiers hear a frightened line
   as thinking out loud (Jev said "stay" to 15 of 16), so the check runs beside
   them in `handleSilenceUtterance`, and a yes ends the hold and carries the note

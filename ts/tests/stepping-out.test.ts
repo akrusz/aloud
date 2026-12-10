@@ -54,10 +54,11 @@ describe('wantsTroubleCheck', () => {
         expect(wantsTroubleCheck('openrouter', 'moonshotai/kimi-k2-0905')).toBe(true);
         expect(wantsTroubleCheck('openrouter', 'moonshotai/kimi-k2.6')).toBe(true);
         expect(wantsTroubleCheck('aloud', 'gpt-5-nano')).toBe(true);
+        expect(wantsTroubleCheck('google', 'gemini-3.5-flash-lite')).toBe(true);
     });
 
     it('leaves the models that step out on their own alone', () => {
-        for (const model of ['claude-opus-5-5', 'claude-haiku-5-5', 'gpt-6-sol', 'gpt-6-luna', 'gemini-3.5-flash-lite']) {
+        for (const model of ['claude-opus-5-5', 'claude-haiku-5-5', 'gpt-6-sol', 'gpt-6-luna', 'gemini-2.5-flash-lite']) {
             expect(wantsTroubleCheck('aloud', model), model).toBe(false);
         }
         // Unmeasured, so not assumed to share K2's result.
