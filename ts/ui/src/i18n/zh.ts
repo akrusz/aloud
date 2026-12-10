@@ -756,7 +756,7 @@ export const ZH: Record<string, string> = {
     "≈ hours @ current settings": "≈ 小时数按当前设置估算",
     "≈ ☁ per hour": "≈ 每小时 ☁",
     "≈{rate}/hr": "≈{rate}/小时",
-    "☁ are used by aloud cloud to power the facilitator's AI, high-quality voices, and speech recognition.": "aloud cloud 用 ☁ 来驱动引导者的 AI、高品质语音和语音识别。",
+    "☁ are used by aloud cloud for the facilitator's AI, high-quality voices, and speech recognition.": "aloud cloud 的 ☁ 用于引导者的 AI、高品质语音和语音识别。",
     "Voice commands": "语音指令",
     "See what you can say": "看看可以说什么",
     "Listening… or ask \"what can I say?\"": "聆听中……也可以问“我可以说什么?”",
