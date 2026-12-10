@@ -111,7 +111,7 @@ async function render(root: HTMLElement): Promise<void> {
             ${!account.retreatCovered && hint ? `<p class="form-hint">${hint}</p>` : ''}
             <p class="form-hint clouds-hint-row">
                 <span>${t("☁ are used by aloud cloud to power the facilitator's AI, high-quality voices, and speech recognition.")}</span>
-                <button type="button" class="btn btn-secondary" id="acct-clouds-what">${t('What are {clouds}?', { clouds: RATE_EMOJI })}</button>
+                <button type="button" class="btn btn-secondary" id="acct-clouds-what">${t('More about {clouds}', { clouds: RATE_EMOJI })}</button>
             </p>
             ${connectPrompt}
         </section>

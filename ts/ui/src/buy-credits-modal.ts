@@ -83,7 +83,7 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                 </div>
                 <p class="provider-hint buy-credits-subtitle clouds-hint-row">
                     <span>${escapeHtml(options.subtitle ?? t(DEFAULT_SUBTITLE))}</span>
-                    <button type="button" class="btn btn-secondary" id="buy-credits-whatare">${t('What are {clouds}?', { clouds: '☁' })}</button>
+                    <button type="button" class="btn btn-secondary" id="buy-credits-whatare">${t('More about {clouds}', { clouds: '☁' })}</button>
                 </p>
                 ${
                     options.alternative
