@@ -6,11 +6,13 @@
  * Apple configuration nothing is offered or credited.
  *
  * Apple's library is replaced by a fake verifier that "verifies" a JSON
- * transaction, except in the last block, which feeds the real library a
- * forged chain (no network: it fails before any OCSP check).
+ * transaction, except in the last two blocks: the Production-then-Sandbox
+ * order around stand-ins for the library's verifiers, and the real library
+ * fed a forged chain (no network: it fails before any OCSP check).
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import { VerificationException, VerificationStatus } from '@apple/app-store-server-library';
 import { createHash, randomUUID, X509Certificate } from 'node:crypto';
 import { loadConfig } from '../src/config.js';
 import { buildDeps, type Deps } from '../src/deps.js';
@@ -19,6 +21,7 @@ import { issueSessionToken } from '../src/auth/session.js';
 import {
     AppleVerifyError,
     appleRootCaG3,
+    appleVerifierFrom,
     createAppleVerifier,
     type AppleNotification,
     type AppleTransaction,
@@ -375,6 +378,75 @@ describe('with no Apple configuration', () => {
             'clouds_88',
             'clouds_190',
         ]);
+    });
+});
+
+describe('Production, then Sandbox', () => {
+    const decoded = (environment: string) => ({
+        transactionId: '7',
+        productId: 'clouds_40',
+        bundleId: BUNDLE,
+        environment,
+    });
+    const refuses = (status: VerificationStatus) =>
+        vi.fn(async (): Promise<never> => {
+            throw new VerificationException(status);
+        });
+
+    it('asks the Sandbox verifier about what Production calls another environment or app', async () => {
+        for (const status of [VerificationStatus.INVALID_ENVIRONMENT, VerificationStatus.INVALID_APP_IDENTIFIER]) {
+            const sandbox = {
+                verifyAndDecodeTransaction: vi.fn(async () => decoded('Sandbox')),
+                verifyAndDecodeNotification: vi.fn(async () => ({
+                    notificationType: 'REFUND',
+                    data: { signedTransactionInfo: 'inner' },
+                })),
+            };
+            const production = { verifyAndDecodeTransaction: refuses(status), verifyAndDecodeNotification: refuses(status) };
+            const v = appleVerifierFrom(production, sandbox);
+            expect((await v.transaction('jws')).environment).toBe('Sandbox');
+            const n = await v.notification('payload');
+            expect(n.notificationType).toBe('REFUND');
+            // The inner transaction is checked by the verifier that took the notification.
+            expect(sandbox.verifyAndDecodeTransaction).toHaveBeenLastCalledWith('inner');
+            expect(n.transaction?.environment).toBe('Sandbox');
+        }
+    });
+
+    it('stops at Production for a bad signature or an unreachable Apple', async () => {
+        const sandbox = {
+            verifyAndDecodeTransaction: vi.fn(async () => decoded('Sandbox')),
+            verifyAndDecodeNotification: vi.fn(async () => ({ notificationType: 'TEST' })),
+        };
+        for (const [status, retryable] of [
+            [VerificationStatus.VERIFICATION_FAILURE, false],
+            [VerificationStatus.RETRYABLE_VERIFICATION_FAILURE, true],
+        ] as const) {
+            const v = appleVerifierFrom(
+                { verifyAndDecodeTransaction: refuses(status), verifyAndDecodeNotification: refuses(status) },
+                sandbox
+            );
+            const err = await v.transaction('jws').catch((e: unknown) => e);
+            expect(err).toBeInstanceOf(AppleVerifyError);
+            expect((err as AppleVerifyError).retryable).toBe(retryable);
+        }
+        expect(sandbox.verifyAndDecodeTransaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses an Xcode-signed transaction even if a verifier passed it', async () => {
+        const v = appleVerifierFrom(
+            {
+                verifyAndDecodeTransaction: vi.fn(async () => decoded('Xcode')),
+                verifyAndDecodeNotification: refuses(VerificationStatus.FAILURE),
+            },
+            {
+                verifyAndDecodeTransaction: refuses(VerificationStatus.FAILURE),
+                verifyAndDecodeNotification: refuses(VerificationStatus.FAILURE),
+            }
+        );
+        const err = await v.transaction('jws').catch((e: unknown) => e);
+        expect(err).toBeInstanceOf(AppleVerifyError);
+        expect((err as AppleVerifyError).retryable).toBe(false);
     });
 });
 

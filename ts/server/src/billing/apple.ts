@@ -133,8 +133,16 @@ function toVerifyError(err: unknown): AppleVerifyError {
     return new AppleVerifyError(`verification error: ${String(err)}`, true);
 }
 
-function isEnvironmentMismatch(err: unknown): boolean {
-    return err instanceof VerificationException && err.status === VerificationStatus.INVALID_ENVIRONMENT;
+/** What the Production verifier says about Sandbox data. A sandbox
+ *  notification may carry no appAppleId, which Production reports as the wrong
+ *  app before it gets to the environment; the Sandbox verifier still checks
+ *  the bundle id and the environment itself. */
+function mayBeSandbox(err: unknown): boolean {
+    return (
+        err instanceof VerificationException &&
+        (err.status === VerificationStatus.INVALID_ENVIRONMENT ||
+            err.status === VerificationStatus.INVALID_APP_IDENTIFIER)
+    );
 }
 
 /** Narrow a decoded payload to what we act on; anything missing is a bad
@@ -161,25 +169,27 @@ export function toAppleTransaction(p: JWSTransactionDecodedPayload): AppleTransa
 }
 
 /** Apple's library behind the AppleVerifier interface: a Production verifier,
- *  and a Sandbox one for data Production refuses only for its environment.
+ *  and a Sandbox one for data Production refuses as another environment's.
  *  Online checks on: certificates are checked for revocation (OCSP) against
  *  today's date. */
 export function createAppleVerifier(settings: Pick<AppleSettings, 'appAppleId' | 'bundleId'>): AppleVerifier {
     const roots = [appleRootCaG3()];
-    const production = new SignedDataVerifier(
-        roots,
-        true,
-        Environment.PRODUCTION,
-        settings.bundleId,
-        settings.appAppleId
+    return appleVerifierFrom(
+        new SignedDataVerifier(roots, true, Environment.PRODUCTION, settings.bundleId, settings.appAppleId),
+        new SignedDataVerifier(roots, true, Environment.SANDBOX, settings.bundleId)
     );
-    const sandbox = new SignedDataVerifier(roots, true, Environment.SANDBOX, settings.bundleId);
+}
 
-    async function withEither<T>(fn: (v: SignedDataVerifier) => Promise<T>): Promise<T> {
+type LibraryVerifier = Pick<SignedDataVerifier, 'verifyAndDecodeTransaction' | 'verifyAndDecodeNotification'>;
+
+/** The Production-then-Sandbox order around two library verifiers. Exported
+ *  for tests, which pass stand-ins for Apple's verifiers. */
+export function appleVerifierFrom(production: LibraryVerifier, sandbox: LibraryVerifier): AppleVerifier {
+    async function withEither<T>(fn: (v: LibraryVerifier) => Promise<T>): Promise<T> {
         try {
             return await fn(production);
         } catch (err) {
-            if (!isEnvironmentMismatch(err)) throw toVerifyError(err);
+            if (!mayBeSandbox(err)) throw toVerifyError(err);
         }
         try {
             return await fn(sandbox);
