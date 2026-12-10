@@ -67,8 +67,7 @@ line's date when it slips and delete the line when it is done.
   both stores (section 2; a mailbox service takes days to set up).
 - January: packs bought in the TestFlight sandbox, Apple's age rating
   questions by 1/12, Play Billing, then iOS review if the iPhone run left
-  him confident. Alex set out to do the Paid Apps Agreement and the Small
-  Business Program the night of 2026-12-09; not yet confirmed done.
+  him confident.
 
 - [ ] What is left of the design push ([design-push.md](design-push.md)): a
       line on the landing page that says the stance, and the promo video's
@@ -214,11 +213,12 @@ these are exposure rather than known blocks):
       "Buying ☁". Play Billing can follow; Android's production launch does
       not wait for it. A design with its open decisions is in
       `meditation-pal-6g32`, unapproved and unbuilt.
-- [ ] **Two console steps with a lead time**, worth starting before the
-      packs are built: the Paid Apps Agreement with banking and a W-9
-      (nothing works until it is Active, the sandbox included), and the
-      Small Business Program (the 15% rate starts 15 days after the end of
-      the fiscal month of approval).
+- [ ] **Two console steps, submitted by Alex on 2026-12-09 and waiting on
+      Apple**: the Paid Apps Agreement with its W-9 (nothing works until it
+      is Active, the sandbox included; whether the bank account went in the
+      same night is not confirmed), and the Small Business Program (the 15%
+      rate starts 15 days after the end of the fiscal month of approval).
+      Left: see both read Active and approved in App Store Connect.
 - [ ] **Declared Age Range**, before 2027-01-01: enable the capability in Xcode
       (App target → Signing & Capabilities), which writes
       `com.apple.developer.declared-age-range` into `App.entitlements` and
