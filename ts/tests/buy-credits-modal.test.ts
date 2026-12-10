@@ -15,7 +15,7 @@ const CUSTOM: CustomCredits = {
     baseCentsPerCredit: 12.5,
     curve: { a: 0.04, b: 9, c: -6, lineFromCents: 2000, capSpendCents: 4000, capCreditsPerDollar: 10.5 },
     minCredits: 40,
-    maxCredits: 100_000,
+    maxCredits: 10_000,
 };
 
 describe('customPriceCents', () => {

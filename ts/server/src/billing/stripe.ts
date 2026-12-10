@@ -127,7 +127,7 @@ export function packById(id: string): CreditPack | undefined {
 /** Floor: never below the smallest preset pack (kept in sync with CREDIT_PACKS). */
 export const MIN_CUSTOM_CREDITS = Math.min(...CREDIT_PACKS.map((p) => p.credits));
 /** Ceiling: a sanity cap so a typo can't trigger a four-figure charge. */
-export const MAX_CUSTOM_CREDITS = 100_000;
+export const MAX_CUSTOM_CREDITS = 10_000;
 
 export function isValidCustomCredits(credits: number): boolean {
     return (
