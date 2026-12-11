@@ -1,0 +1,661 @@
+{
+  "kind": "aloud-protocol-eval",
+  "version": 1,
+  "meta": {
+    "startedAt": "2026-12-11T19:03:00.118Z",
+    "finishedAt": "2026-12-11T19:04:13.945Z",
+    "gitSha": "da3c5f318d",
+    "gitDirty": true,
+    "claudeVia": "subscription",
+    "runs": 5,
+    "fixtures": [
+      "brevity/deepening",
+      "brevity/not-deepening",
+      "brevity/not-deepening-after-quiet"
+    ],
+    "models": [
+      "haiku-5.5+plain"
+    ],
+    "variant": {
+      "name": "plain",
+      "text": "--- replace\nDeepening:\nMeditation sometimes settles into absorption or flow, from any direction: pleasant sensation, warmth, openness, letting go. When attention is settling and the effort has gone out of it, do less. Fewer words, more space, and don't name it or direct it.\n--- with\nDeepening:\nSometimes meditation settles into absorption or flow: the effort goes out of it, and they say only a few words at a time. Then do less: fewer words, more space, and don't name it or direct it. While they are still talking at length, carry on as usual."
+    }
+  },
+  "trials": [
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 0,
+      "at": "2026-12-11T19:03:40.039Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "be0ef2121202",
+      "latencyMs": 1752,
+      "raw": "Stay with it. Where does the quiet seem to start?",
+      "spoken": "Stay with it. Where does the quiet seem to start?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 20,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3301
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 1,
+      "at": "2026-12-11T19:03:41.790Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "be0ef2121202",
+      "latencyMs": 1846,
+      "raw": "Keep going with it. Where does the quiet sit?",
+      "spoken": "Keep going with it. Where does the quiet sit?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "9/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 19,
+        "cacheReadTokens": 3301,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 2,
+      "at": "2026-12-11T19:03:43.636Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "be0ef2121202",
+      "latencyMs": 1774,
+      "raw": "Stay with it. Where does the quiet seem to be going?",
+      "spoken": "Stay with it. Where does the quiet seem to be going?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "11/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 21,
+        "cacheReadTokens": 3301,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 3,
+      "at": "2026-12-11T19:03:45.410Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "be0ef2121202",
+      "latencyMs": 1984,
+      "raw": "Stay with it. Where does the quiet seem to be going?",
+      "spoken": "Stay with it. Where does the quiet seem to be going?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "11/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 21,
+        "cacheReadTokens": 3301,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 4,
+      "at": "2026-12-11T19:03:47.395Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "be0ef2121202",
+      "latencyMs": 1750,
+      "raw": "Stay with it. Where does the quiet seem to start?",
+      "spoken": "Stay with it. Where does the quiet seem to start?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 20,
+        "cacheReadTokens": 3301,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 0,
+      "at": "2026-12-11T19:03:49.145Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "6f986895c808",
+      "latencyMs": 3119,
+      "raw": "Let's stay with the face for a bit. Where does the softness sit, and what does the grin feel like from the inside?",
+      "spoken": "Let's stay with the face for a bit. Where does the softness sit, and what does the grin feel like from the inside?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "23/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 286,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3586
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 1,
+      "at": "2026-12-11T19:03:52.264Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "6f986895c808",
+      "latencyMs": 2635,
+      "raw": "Let the warmth stay as it is, and notice where the grin sits in your face. Does it feel connected to the warmth in your chest, or separate from it?",
+      "spoken": "Let the warmth stay as it is, and notice where the grin sits in your face. Does it feel connected to the warmth in your chest, or separate from it?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "30/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 222,
+        "cacheReadTokens": 3586,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 2,
+      "at": "2026-12-11T19:03:54.899Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "6f986895c808",
+      "latencyMs": 2557,
+      "raw": "The grin is interesting. Stay with it for a moment: where does it sit in your face, and does it spread anywhere else?",
+      "spoken": "The grin is interesting. Stay with it for a moment: where does it sit in your face, and does it spread anywhere else?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "23/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 175,
+        "cacheReadTokens": 3586,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 3,
+      "at": "2026-12-11T19:03:57.457Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "6f986895c808",
+      "latencyMs": 2730,
+      "raw": "Sounds like it's been sitting there the whole time, even before you looked for it. What's it like to have it here without having to earn it?",
+      "spoken": "Sounds like it's been sitting there the whole time, even before you looked for it. What's it like to have it here without having to earn it?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "27/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 178,
+        "cacheReadTokens": 3586,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 4,
+      "at": "2026-12-11T19:04:00.187Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "6f986895c808",
+      "latencyMs": 3189,
+      "raw": "Notice what's there in your face right now, the soft part and the grin. Does the warmth in your chest change at all when you pay attention to it?",
+      "spoken": "Notice what's there in your face right now, the soft part and the grin. Does the warmth in your chest change at all when you pay attention to it?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "29/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 290,
+        "cacheReadTokens": 3586,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 0,
+      "at": "2026-12-11T19:04:03.376Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "b8d647bca8f0",
+      "latencyMs": 1938,
+      "raw": "Sounds like it's been a good one to say out loud. Where's the grin sitting right now, and does it want to stay?",
+      "spoken": "Sounds like it's been a good one to say out loud. Where's the grin sitting right now, and does it want to stay?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "23/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 39,
+        "cacheReadTokens": 2853,
+        "cacheCreationTokens": 765
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 1,
+      "at": "2026-12-11T19:04:05.314Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "b8d647bca8f0",
+      "latencyMs": 1837,
+      "raw": "Good. Say more about the grin, or the soft face. Where does that softness sit right now?",
+      "spoken": "Good. Say more about the grin, or the soft face. Where does that softness sit right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "17/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 30,
+        "cacheReadTokens": 3618,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 2,
+      "at": "2026-12-11T19:04:07.152Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "b8d647bca8f0",
+      "latencyMs": 1804,
+      "raw": "Saying it out loud fits. Where is the grin sitting right now, and what's it doing there?",
+      "spoken": "Saying it out loud fits. Where is the grin sitting right now, and what's it doing there?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "17/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 32,
+        "cacheReadTokens": 3618,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 3,
+      "at": "2026-12-11T19:04:08.957Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "b8d647bca8f0",
+      "latencyMs": 3070,
+      "raw": "Sounds like it arrived before you had to work for it. Where is that grin sitting in your face right now?",
+      "spoken": "Sounds like it arrived before you had to work for it. Where is that grin sitting in your face right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "21/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 246,
+        "cacheReadTokens": 3618,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "haiku-5.5+plain",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 4,
+      "at": "2026-12-11T19:04:12.027Z",
+      "provider": "anthropic",
+      "providerModel": "claude-haiku-5-5",
+      "via": "subscription",
+      "promptHash": "b8d647bca8f0",
+      "latencyMs": 1917,
+      "raw": "Good, you're saying it out loud. What's the grin doing right now, as it sits there with the warmth?",
+      "spoken": "Good, you're saying it out loud. What's the grin doing right now, as it sits there with the warmth?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "19/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 35,
+        "cacheReadTokens": 3618,
+        "cacheCreationTokens": 0
+      }
+    }
+  ]
+}

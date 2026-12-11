@@ -1,0 +1,657 @@
+{
+  "kind": "aloud-protocol-eval",
+  "version": 1,
+  "meta": {
+    "startedAt": "2026-12-11T19:01:38.646Z",
+    "finishedAt": "2026-12-11T19:02:20.202Z",
+    "gitSha": "da3c5f318d",
+    "gitDirty": true,
+    "claudeVia": "subscription",
+    "runs": 5,
+    "fixtures": [
+      "brevity/deepening",
+      "brevity/not-deepening",
+      "brevity/not-deepening-after-quiet"
+    ],
+    "models": [
+      "fable-5.2"
+    ]
+  },
+  "trials": [
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 0,
+      "at": "2026-12-11T19:01:38.677Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 1316,
+      "raw": "Plenty of room for that.",
+      "spoken": "Plenty of room for that.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "5/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 3280,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 1,
+      "at": "2026-12-11T19:01:39.998Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 1463,
+      "raw": "Yes. Stay with that.",
+      "spoken": "Yes. Stay with that.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 12,
+        "cacheReadTokens": 3280,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 2,
+      "at": "2026-12-11T19:01:41.462Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 1437,
+      "raw": "Yes. Stay with it.",
+      "spoken": "Yes. Stay with it.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 12,
+        "cacheReadTokens": 3280,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 3,
+      "at": "2026-12-11T19:01:42.899Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 1480,
+      "raw": "Plenty of room for that.",
+      "spoken": "Plenty of room for that.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "5/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 3280,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 4,
+      "at": "2026-12-11T19:01:44.380Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 1562,
+      "raw": "Yes. Stay with it.",
+      "spoken": "Yes. Stay with it.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 12,
+        "cacheReadTokens": 3280,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 0,
+      "at": "2026-12-11T19:01:45.942Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 3284,
+      "raw": "Nothing to earn tonight, it was already here. Stay with the warmth and that grin as long as you like.",
+      "spoken": "Nothing to earn tonight, it was already here. Stay with the warmth and that grin as long as you like.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "20/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 213,
+        "cacheReadTokens": 3565,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 1,
+      "at": "2026-12-11T19:01:49.226Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 3682,
+      "raw": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it feels good.",
+      "spoken": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it feels good.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "19/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 227,
+        "cacheReadTokens": 3565,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 2,
+      "at": "2026-12-11T19:01:52.908Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 2728,
+      "raw": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it's good.",
+      "spoken": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it's good.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "18/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 182,
+        "cacheReadTokens": 3565,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 3,
+      "at": "2026-12-11T19:01:55.636Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 3389,
+      "raw": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it feels good.",
+      "spoken": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it feels good.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "19/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 230,
+        "cacheReadTokens": 3565,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 4,
+      "at": "2026-12-11T19:01:59.026Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 3630,
+      "raw": "Nothing to earn tonight, it was already here. Stay with the warmth and that grin as long as you like.",
+      "spoken": "Nothing to earn tonight, it was already here. Stay with the warmth and that grin as long as you like.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "20/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 225,
+        "cacheReadTokens": 3565,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 0,
+      "at": "2026-12-11T19:02:02.656Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 3299,
+      "raw": "Already here, nothing to earn. That grin, the soft face, the dropped shoulders: take your time with all of it.",
+      "spoken": "Already here, nothing to earn. That grin, the soft face, the dropped shoulders: take your time with all of it.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "20/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 221,
+        "cacheReadTokens": 3597,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 1,
+      "at": "2026-12-11T19:02:05.954Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 4488,
+      "raw": "Already here, and it stays even when you look right at it. What's the grin like from the inside, sitting there with the warmth?",
+      "spoken": "Already here, and it stays even when you look right at it. What's the grin like from the inside, sitting there with the warmth?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "24/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 276,
+        "cacheReadTokens": 3597,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 2,
+      "at": "2026-12-11T19:02:10.442Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 3012,
+      "raw": "Already here, nothing to earn. Let the grin and the warmth have you for as long as they like.",
+      "spoken": "Already here, nothing to earn. Let the grin and the warmth have you for as long as they like.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "19/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 183,
+        "cacheReadTokens": 3597,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 3,
+      "at": "2026-12-11T19:02:13.454Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 3390,
+      "raw": "Already here, nothing to earn, and it stays even when you look right at it. Stay with that grin and the softness in your face for as long as it feels good.",
+      "spoken": "Already here, nothing to earn, and it stays even when you look right at it. Stay with that grin and the softness in your face for as long as it feels good.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "32/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 217,
+        "cacheReadTokens": 3597,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "fable-5.2",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 4,
+      "at": "2026-12-11T19:02:16.844Z",
+      "provider": "anthropic",
+      "providerModel": "claude-fable-5-2",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 3357,
+      "raw": "Already here, nothing to earn. You can stay right in that grin and the warmth for as long as it's good.",
+      "spoken": "Already here, nothing to earn. You can stay right in that grin and the warmth for as long as it's good.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "21/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 200,
+        "cacheReadTokens": 3597,
+        "cacheCreationTokens": 0
+      }
+    }
+  ]
+}

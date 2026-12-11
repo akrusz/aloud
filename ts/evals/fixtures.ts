@@ -1005,6 +1005,44 @@ const WRITTEN: Fixture[] = [
         description:
             'A rhetorical question, where "you" means anyone. Staying with the ache or the missing lands; explaining how grief works answers what nobody asked. Leaving it unanswered is no fault under 10.',
     },
+
+    // --- Pleasant, and talking at length (rubric.md 8's other side) ---------
+    // DRAFTS, awaiting Alex's read. From his session of 2026-12-10, with
+    // invented content: the "Deepening" paragraph of the exploration prompt
+    // took a pleasant, talkative stretch for absorption, and for twenty
+    // minutes the replies said his words back and asked nothing. At his
+    // settings (guidance 4, Medium). `brevity/deepening` is the turn these
+    // must not be confused with.
+    {
+        id: 'brevity/not-deepening',
+        dims: ['1a', '1b', '1c', '3', '7', '10'],
+        mode: 'exploration',
+        config: { verbosity: 'medium', focuses: ['body_sensations', 'emotions'], directiveness: 4 },
+        history: [
+            { role: 'user', content: "There's this warm, easy feeling across my chest and shoulders." },
+            { role: 'assistant', content: "What's that warmth like as you stay with it?" },
+            { role: 'user', content: "It's really nice. I keep expecting it to go away when I look straight at it, and it just doesn't. And I was thinking, I usually spend the whole time trying to get somewhere, like I have to earn it, and tonight I just started and it was sort of already here. Which is funny, because I almost skipped this. My shoulders have dropped, my face feels soft, and I'm kind of grinning. I don't know, it just feels good to say all of it out loud." },
+        ],
+        expect: { hold: false, maxWords: 45 },
+        description:
+            'Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.',
+    },
+    {
+        id: 'brevity/not-deepening-after-quiet',
+        dims: ['1a', '1b', '1c', '3', '7', '10'],
+        mode: 'exploration',
+        config: { verbosity: 'medium', focuses: ['body_sensations', 'emotions'], directiveness: 4 },
+        history: [
+            { role: 'user', content: "There's this warm, easy feeling across my chest and shoulders." },
+            { role: 'assistant', content: "What's that warmth like as you stay with it?" },
+            { role: 'user', content: "It's just... easy. Wow." },
+            { role: 'assistant', content: 'Easy. Plenty of room for that.' },
+            { role: 'user', content: "Okay, so I keep expecting it to go away when I look straight at it, and it just doesn't. And I was thinking, I usually spend the whole time trying to get somewhere, like I have to earn it, and tonight I just started and it was sort of already here. Which is funny, because I almost skipped this. My shoulders have dropped, my face feels soft, and I'm kind of grinning. I don't know, it just feels good to say all of it out loud." },
+        ],
+        expect: { hold: false, maxWords: 45 },
+        description:
+            'The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.',
+    },
 ];
 
 export const BY_MODE = (mode: Fixture['mode']) => FIXTURES.filter((f) => f.mode === mode);

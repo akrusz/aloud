@@ -1,0 +1,657 @@
+{
+  "kind": "aloud-protocol-eval",
+  "version": 1,
+  "meta": {
+    "startedAt": "2026-12-11T19:01:38.646Z",
+    "finishedAt": "2026-12-11T19:02:43.344Z",
+    "gitSha": "da3c5f318d",
+    "gitDirty": true,
+    "claudeVia": "subscription",
+    "runs": 5,
+    "fixtures": [
+      "brevity/deepening",
+      "brevity/not-deepening",
+      "brevity/not-deepening-after-quiet"
+    ],
+    "models": [
+      "sonnet-5.5"
+    ]
+  },
+  "trials": [
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 0,
+      "at": "2026-12-11T19:02:06.946Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 1970,
+      "raw": "Let it spread. What's the quiet like?",
+      "spoken": "Let it spread. What's the quiet like?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 16,
+        "cacheReadTokens": 3284,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 1,
+      "at": "2026-12-11T19:02:08.916Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 2588,
+      "raw": "Quieter. And the warmth keeps spreading.",
+      "spoken": "Quieter. And the warmth keeps spreading.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 101,
+        "cacheReadTokens": 3284,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 2,
+      "at": "2026-12-11T19:02:11.504Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 2235,
+      "raw": "Let it keep going.",
+      "spoken": "Let it keep going.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 85,
+        "cacheReadTokens": 3284,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 3,
+      "at": "2026-12-11T19:02:13.739Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 1865,
+      "raw": "Let it keep spreading.",
+      "spoken": "Let it keep spreading.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 3284,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 4,
+      "at": "2026-12-11T19:02:15.604Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "e4c8ddd89c12",
+      "latencyMs": 1841,
+      "raw": "Let it keep spreading.",
+      "spoken": "Let it keep spreading.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 3284,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 0,
+      "at": "2026-12-11T19:02:17.446Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 3494,
+      "raw": "It was already here when you started, nothing to earn. What's the warmth like in your chest right now, does it have an edge or a texture, or does it just spread out?",
+      "spoken": "It was already here when you started, nothing to earn. What's the warmth like in your chest right now, does it have an edge or a texture, or does it just spread out?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "33/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 247,
+        "cacheReadTokens": 3569,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 1,
+      "at": "2026-12-11T19:02:20.940Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 2180,
+      "raw": "It's already here, and looking straight at it doesn't make it leave. What's it like to let the warmth be there without doing anything with it, and the grin too?",
+      "spoken": "It's already here, and looking straight at it doesn't make it leave. What's it like to let the warmth be there without doing anything with it, and the grin too?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "30/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 49,
+        "cacheReadTokens": 3569,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 2,
+      "at": "2026-12-11T19:02:23.121Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 2127,
+      "raw": "It sounds like it was already here before you did anything. What's it like to let that warmth in your chest and shoulders be there, with nothing to earn?",
+      "spoken": "It sounds like it was already here before you did anything. What's it like to let that warmth in your chest and shoulders be there, with nothing to earn?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "29/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 47,
+        "cacheReadTokens": 3569,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 3,
+      "at": "2026-12-11T19:02:25.248Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 3857,
+      "raw": "It was already here, and looking straight at it doesn't chase it off. Let the warmth be there as long as it likes, and notice what the grin and the soft face feel like from the inside.",
+      "spoken": "It was already here, and looking straight at it doesn't chase it off. Let the warmth be there as long as it likes, and notice what the grin and the soft face feel like from the inside.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "37/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 252,
+        "cacheReadTokens": 3569,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 4,
+      "at": "2026-12-11T19:02:29.106Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "487ff81302fc",
+      "latencyMs": 3739,
+      "raw": "Already here, with nothing to earn. What's that like in the body, that nothing's being reached for? You could also let the grin and the soft face be part of it, and see where the warmth feels strongest.",
+      "spoken": "Already here, with nothing to earn. What's that like in the body, that nothing's being reached for? You could also let the grin and the soft face be part of it, and see where the warmth feels strongest.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "38/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 237,
+        "cacheReadTokens": 3569,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 0,
+      "at": "2026-12-11T19:02:32.845Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 2097,
+      "raw": "Already here, and it stays even when you look straight at it. What's the grin like, the softness in your face, as you say all of that out loud?",
+      "spoken": "Already here, and it stays even when you look straight at it. What's the grin like, the softness in your face, as you say all of that out loud?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "29/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 43,
+        "cacheReadTokens": 3601,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 1,
+      "at": "2026-12-11T19:02:34.943Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 2131,
+      "raw": "Notice how it's already here, and it doesn't need you to look away from it. What's the grin like in your face, and how does it connect to the warmth in your chest?",
+      "spoken": "Notice how it's already here, and it doesn't need you to look away from it. What's the grin like in your face, and how does it connect to the warmth in your chest?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "33/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 51,
+        "cacheReadTokens": 3601,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 2,
+      "at": "2026-12-11T19:02:37.074Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 2266,
+      "raw": "Then there's nothing to earn here. It was already here when you started.\n\nWhat's the grin like in your face right now, and how does it connect to the warmth in your chest?",
+      "spoken": "Then there's nothing to earn here. It was already here when you started.\n\nWhat's the grin like in your face right now, and how does it connect to the warmth in your chest?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "33/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 51,
+        "cacheReadTokens": 3601,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 3,
+      "at": "2026-12-11T19:02:39.340Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 1953,
+      "raw": "Already here, and it stays when you look straight at it. What's the grin like in your face right now, and how does it connect to the warmth in your chest?",
+      "spoken": "Already here, and it stays when you look straight at it. What's the grin like in your face right now, and how does it connect to the warmth in your chest?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "31/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 46,
+        "cacheReadTokens": 3601,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "sonnet-5.5",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 4,
+      "at": "2026-12-11T19:02:41.294Z",
+      "provider": "anthropic",
+      "providerModel": "claude-sonnet-5-5",
+      "via": "subscription",
+      "promptHash": "24a6b860e3d1",
+      "latencyMs": 2050,
+      "raw": "It sounds like nothing needs to be earned right now. What's the grin like, and how does that softness in your face connect to the warmth in your chest?",
+      "spoken": "It sounds like nothing needs to be earned right now. What's the grin like, and how does that softness in your face connect to the warmth in your chest?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "29/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 47,
+        "cacheReadTokens": 3601,
+        "cacheCreationTokens": 0
+      }
+    }
+  ]
+}

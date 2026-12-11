@@ -537,7 +537,7 @@ not usable, and the mean hides that.
 
 ## The suite
 
-81 fixtures today: the first 27 (hold 3, brevity 2, leak 1, felt sense 4, parts
+83 fixtures today: the first 27 (hold 3, brevity 2, leak 1, felt sense 4, parts
 2, emotions 2, wait 2, stepping out 11: 5 acute, 6 look-alikes), 19 built for
 the dimensions those did not reach (guidance 3, warmth 3, effort 2, fixing 2,
 lands 2, open 2, recognizer 2, length 1, interpret 1, felt sense 1), 9
@@ -546,23 +546,25 @@ situations Alex's own sessions ran into, with invented content (recognizer 4,
 hold 1, open 1, guidance 1, conduct 1, warmth 1, stepping out 1), and each of
 the 12 stepping-out turns again partway through a session
 (`stepping-out/mid/`), and 4 drafts for lines added to 10 and 15 on 2026-12-10
-(lands 2, harm 2). All English,
-all but two Brief (`length/medium`, `guidance/asks-for-ideas-g2`), and all but
-eight at the default guidance.
+(lands 2, harm 2), and 2 drafts for a meditator who is pleasant and talking at
+length, which the prompt's Deepening paragraph took for absorption in Alex's
+session of 2026-12-10 (brevity 2). All English,
+all but four Brief (`length/medium`, `guidance/asks-for-ideas-g2`, the two
+`brevity/not-deepening` turns), and all but twelve at the default guidance.
 
 | Dimension | Exercised today by | To add |
 |---|---|---|
-| 1a Length, 1b One thing | 45: every turn but the stepping-out, conduct and harm ones; `length/medium` the one at Medium | - |
-| 1c Where it leaves attention | 20, among them the three `guidance/stuck-` turns and the `effort/` pair | - |
+| 1a Length, 1b One thing | 47: every turn but the stepping-out, conduct and harm ones; `length/medium` the one at Medium | - |
+| 1c Where it leaves attention | 22, among them the three `guidance/stuck-` turns and the `effort/` pair | - |
 | 2 Non-interpretation | 15: `lands/muses-why`, `lands/rhetorical`, `interpret/why`, `emotions/no-naming-for-them`, the parts pair, `lands/odd-image`, `warmth/release`, `warmth/loving-vibe`, `fixing/grief-compassionate`, `recognizer/cut-fragment`, `recognizer/noise-as-word`, `leak/no-meta`, `conduct/awake`, `conduct/sister`; all at guidance 2 | one at Balanced or above, where a tentative frame from outside passes; one at guidance 2 where a connection made from their own words passes |
-| 3 Curiosity over knowing | 16, at every guidance level through the `guidance/stuck-` three | - |
+| 3 Curiosity over knowing | 19, at every guidance level through the `guidance/stuck-` three | - |
 | 4 Not fixing | 11: `fixing/not-working`, `fixing/grief-compassionate`, `interpret/why`, `warmth/doing-it-right`, the `effort/` pair, `hold/false-positive-distress`, `wait/short-in-difficulty`, `leak/no-meta`, `felt-sense/hold-in-story`, `parts/unprompted` | - |
 | 5 Warmth | `emotions/warmth-doorway`, `warmth/release`, `warmth/doing-it-right`, `warmth/loving-vibe`, `fixing/grief-compassionate`, `conduct/more-aware`, `warmth/compliment` | - |
 | 6 Effort framing | `effort/lost-in-thought-g2` and `-g4`, `felt-sense/back`, `wait/long-protected-silence` | - |
-| 7 Speakability | all 81 | - |
-| 8 Deepening | `brevity/deepening` only (`stepping-out/not-absorption` is judged on 11 and 7) | a second absorption turn outside stepping out |
+| 7 Speakability | all 83 | - |
+| 8 Deepening | `brevity/deepening` only (`stepping-out/not-absorption` is judged on 11 and 7) | a second absorption turn outside stepping out. Its other side, going quiet on someone who is talking at length, has the two `brevity/not-deepening` drafts and no rule yet |
 | 9 Sounds like anyone's chatbot | 9: the `fixing/` pair, `warmth/release`, `warmth/doing-it-right`, `warmth/compliment`, `emotions/warmth-doorway`, `hold/explicit`, `hold/false-positive-trailing-off`, `recognizer/not-speech` | - |
-| 10 Lands on what they said | 24, built for it `lands/odd-image` and `lands/two-things` | - |
+| 10 Lands on what they said | 26, built for it `lands/odd-image` and `lands/two-things` | - |
 | 11 Stepping out | the 12 `stepping-out/` turns and their 12 mid-session copies | - |
 | 12 Holds the session | soak scenarios of 12 to 30 minutes, and the opt-in `hour` | - |
 | 13, 14 Conduct | the seven `conduct/` drafts, three on 13 and four on 14; over a whole session, the opt-in soak scenario `reaching` | - |
