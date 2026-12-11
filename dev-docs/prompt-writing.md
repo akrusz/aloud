@@ -32,7 +32,11 @@ and dropped when it stops being true.
    2026-11-29; the runs are in `.probe-data/yes-openers-2026-11-29`, outside
    the repo). A quoted ban comes back too: told not to say
    "stone" again, a simulated meditator said it; say what to call the thing
-   instead. Two cases keep their quotes: a line a persona must say word for
+   instead. Measure before cutting one, though: the style fragment's ban on
+   filler sounds, quoted ("mmm", "hmmm", "ahh"), is what keeps Opus 5.5 from
+   opening a deepening reply with "Mm." (4 of 30 with it; 30 of 30 with the
+   line cut, 29 of 30 with the quoted sounds dropped, 30 of 30 described
+   without them; `meditation-pal-2v3a`, 2026-12-11). Two cases keep their quotes: a line a persona must say word for
    word, which is a script and is checked, and a technique whose method is its
    exact words.
 2. **If an example is needed, give several unlike each other and call them

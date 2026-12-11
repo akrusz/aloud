@@ -30,10 +30,13 @@ export function systemPromptFor(fx: Fixture, note?: string): string {
     return note ? applyVariant(shipped, note) : shipped;
 }
 
-const REPLACE_VARIANT = /^--- replace\n([\s\S]+?)\n--- with\n([\s\S]*)$/;
+// The runner trims the file, so a variant that only deletes ends at `--- with`.
+const REPLACE_VARIANT = /^--- replace\n([\s\S]+?)\n--- with(?:\n([\s\S]*))?$/;
+const REPLACE_MARK = /^--- replace\b/;
 
-/** The shipped text a replacing variant rewords, or undefined for a variant
- *  that is appended. */
+/** The shipped text a replacing variant rewords or deletes, or undefined for
+ *  a variant that is appended. To delete a whole line, start the shipped text
+ *  with an empty line so its line break goes too. */
 export function variantReplaces(note: string): string | undefined {
     return REPLACE_VARIANT.exec(note)?.[1];
 }
@@ -44,8 +47,13 @@ export function variantReplaces(note: string): string | undefined {
  *  that has it. The report still shows a variant as a last paragraph. */
 export function applyVariant(shipped: string, note: string): string {
     const m = REPLACE_VARIANT.exec(note);
-    if (!m) return `${shipped}\n\n${note}`;
-    const [, from, to] = m as unknown as [string, string, string];
+    if (!m) {
+        // Appending a malformed replacement would send its markers to the model.
+        if (REPLACE_MARK.test(note)) throw new Error('A prompt variant that starts "--- replace" needs a line "--- with" after the shipped text.');
+        return `${shipped}\n\n${note}`;
+    }
+    const from = m[1] as string;
+    const to = m[2] ?? '';
     return shipped.includes(from) ? shipped.replace(from, () => to) : shipped;
 }
 

@@ -16,4 +16,14 @@ describe('prompt variants', () => {
         expect(applyVariant(shipped, note)).toBe('First.\n\nDeepening:\nSay $1 less.\n\nLast.');
         expect(applyVariant('Another mode.', note)).toBe('Another mode.');
     });
+
+    it('deletes shipped text when nothing follows "--- with", as the runner trims the file', () => {
+        const note = '--- replace\n\nDeepening:\nDo less.\n--- with';
+        expect(variantReplaces(note)).toBe('\nDeepening:\nDo less.');
+        expect(applyVariant(shipped, note)).toBe('First.\n\n\nLast.');
+    });
+
+    it('refuses a replacement with no "--- with" line instead of appending its markers', () => {
+        expect(() => applyVariant(shipped, '--- replace\nDeepening:\nDo less.')).toThrow(/--- with/);
+    });
 });
