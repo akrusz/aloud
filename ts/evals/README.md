@@ -35,7 +35,9 @@ npm run evals:report                                        # -> evals/out/repor
 `--variant <name>=<file>` measures a wording before it goes into `src/`: the
 file's text is appended to every system prompt as a last paragraph, and the
 replies are filed as `<model>+<name>` (`meta.variant` holds the text; the
-`promptHash` covers it). Run the baseline into the same sweep, and the judge
+`promptHash` covers it). To reword shipped text, the file is a line
+`--- replace`, the shipped text, a line `--- with`, and the new text
+(`applyVariant` in `prompt.ts`). Run the baseline into the same sweep, and the judge
 sees both in one panel.
 
 Keys from the environment or `ts/server/.env` (`soak/env.ts`): `OPENAI_API_KEY`,

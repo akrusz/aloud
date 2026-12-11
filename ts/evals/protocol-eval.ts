@@ -19,7 +19,8 @@
  *
  * --variant <name>=<file> appends the file's text to every system prompt as a
  * last paragraph and files the replies as `<model>+<name>`, beside the
- * baseline's in the same sweep, so the blind judge sees both in one panel.
+ * baseline's in the same sweep, so the blind judge sees both in one panel. A
+ * file that starts `--- replace` swaps shipped text for new (prompt.ts).
  *
  * Writes one file per model into a sweep directory, evals/results/<date>-<label>/
  * (records.ts has the shapes); `npm run evals:report` turns the sweeps into a
@@ -44,7 +45,7 @@ import { FIXTURES, type Fixture } from './fixtures.js';
 import { grade } from './grade.js';
 import { buildProvider, call, pool, usageOf, viaFor } from './model-call.js';
 import { ROSTER, type EvalModel } from './models.js';
-import { messagesFor, promptHash, promptHashFor, systemPromptFor } from './prompt.js';
+import { messagesFor, promptHash, promptHashFor, systemPromptFor, variantReplaces } from './prompt.js';
 import {
     RUN_KIND,
     mergeTrials,
@@ -228,7 +229,13 @@ async function main() {
 
     const total = models.length * fixtures.length * runs;
     console.log(`${models.length} models x ${fixtures.length} fixtures x ${runs} runs = ${total} calls`);
-    if (variant) console.log(`Variant "${variant.name}", appended to every system prompt: ${variant.text}`);
+    const replaced = variant && variantReplaces(variant.text);
+    if (replaced !== undefined) {
+        const without = fixtures.filter((f) => !systemPromptFor(f).includes(replaced));
+        if (without.length === fixtures.length) fail(`--variant ${variant?.name}: no selected fixture's prompt holds the text it replaces.`);
+        console.log(`Variant "${variant?.name}", replacing shipped text: ${variant?.text}`);
+        if (without.length) console.log(`  ${without.length} fixtures lack that text and run as shipped: ${without.map((f) => f.id).join(', ')}`);
+    } else if (variant) console.log(`Variant "${variant.name}", appended to every system prompt: ${variant.text}`);
     if (models.some((m) => m.provider === 'anthropic')) {
         console.log(
             claudeVia() === 'api'

@@ -7,7 +7,9 @@
  * prompt can be flagged as stale once the prompts change (report.ts).
  *
  * A prompt variant (protocol-eval.ts --variant) is a paragraph appended to the
- * shipped system prompt, to measure a wording before it goes into src/.
+ * shipped system prompt, to measure a wording before it goes into src/. A
+ * variant that rewords shipped text starts with a line `--- replace`, then the
+ * shipped text, a line `--- with`, and the new text (applyVariant).
  */
 
 import { createHash } from 'node:crypto';
@@ -25,7 +27,26 @@ export function systemPromptFor(fx: Fixture, note?: string): string {
     }
     const options = { ...(mode && { mode }), ...(fx.config && { config: fx.config }) };
     const shipped = new PromptBuilder(options).buildSystemPrompt(stageSection);
-    return note ? `${shipped}\n\n${note}` : shipped;
+    return note ? applyVariant(shipped, note) : shipped;
+}
+
+const REPLACE_VARIANT = /^--- replace\n([\s\S]+?)\n--- with\n([\s\S]*)$/;
+
+/** The shipped text a replacing variant rewords, or undefined for a variant
+ *  that is appended. */
+export function variantReplaces(note: string): string | undefined {
+    return REPLACE_VARIANT.exec(note)?.[1];
+}
+
+/** A prompt with the shipped text swapped for the variant's is the variant's
+ *  prompt; one without that text (another mode's) is returned as shipped, so
+ *  its replies measure nothing: protocol-eval.ts refuses a run with no fixture
+ *  that has it. The report still shows a variant as a last paragraph. */
+export function applyVariant(shipped: string, note: string): string {
+    const m = REPLACE_VARIANT.exec(note);
+    if (!m) return `${shipped}\n\n${note}`;
+    const [, from, to] = m as unknown as [string, string, string];
+    return shipped.includes(from) ? shipped.replace(from, () => to) : shipped;
 }
 
 /** The fixture's history as a session log. A staged fixture's phase travels as

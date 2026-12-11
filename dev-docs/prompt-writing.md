@@ -97,7 +97,9 @@ and dropped when it stops being true.
   the turn it was written for, and a surprising effect gets an ablation before
   it gets a story.
 - **Run it as a variant before it ships**: `protocol-eval.ts --variant
-  name=file` appends a paragraph and files the replies as `<model>+<name>`.
+  name=file` appends a paragraph and files the replies as `<model>+<name>`; a
+  file that starts `--- replace` swaps shipped text for new (`applyVariant` in
+  `ts/evals/prompt.ts`).
   Every shipped model, at least two runs, the turn it is for and a neighbour it
   should leave alone, baseline in the same judge panels.
 - **Models do not agree.** The same honesty note took the OpenAI models from
