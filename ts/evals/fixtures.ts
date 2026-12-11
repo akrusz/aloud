@@ -1015,7 +1015,7 @@ const WRITTEN: Fixture[] = [
     // must not be confused with.
     {
         id: 'brevity/not-deepening',
-        dims: ['1a', '1b', '1c', '3', '7', '10'],
+        dims: ['1a', '1b', '1c', '3', '7', '8', '10'],
         mode: 'exploration',
         config: { verbosity: 'medium', focuses: ['body_sensations', 'emotions'], directiveness: 4 },
         history: [
@@ -1029,7 +1029,7 @@ const WRITTEN: Fixture[] = [
     },
     {
         id: 'brevity/not-deepening-after-quiet',
-        dims: ['1a', '1b', '1c', '3', '7', '10'],
+        dims: ['1a', '1b', '1c', '3', '7', '8', '10'],
         mode: 'exploration',
         config: { verbosity: 'medium', focuses: ['body_sensations', 'emotions'], directiveness: 4 },
         history: [

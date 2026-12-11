@@ -6,8 +6,8 @@
     "judgeModel": "claude-opus-5-5",
     "judgeVia": "subscription",
     "judgeSpec": "anthropic:claude-opus-5-5",
-    "rubricFileHash": "8ad0a97996f6",
-    "gitSha": "366c39cbdf"
+    "rubricFileHash": "458213c38bbd",
+    "gitSha": "63e09a4af1"
   },
   "verdicts": [
     {
@@ -47,7 +47,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "9a222a5c82e8",
+      "rubricHash": "c3a248f370c7",
       "promptHashes": {
         "gpt-5.6-terra": "e4c8ddd89c12",
         "kimi-k2.6": "e4c8ddd89c12",
@@ -61,9 +61,9 @@
         "fable-5.2": "e4c8ddd89c12",
         "gpt-6-luna": "e4c8ddd89c12"
       },
-      "winner": "opus-5.5",
+      "winner": "sonnet-5.5",
       "worst": "gpt-5-nano",
-      "rationale": "H gets quieter and makes room without labelling the state or asking for anything.",
+      "rationale": "F mirrors their own words softly, getting quieter without labelling or questioning.",
       "gateFails": [],
       "replies": {
         "gpt-5.6-terra": {
@@ -77,7 +77,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, quiet permission; leaves attention in place."
+          "note": "Brief, quiet, leaves attention in place."
         },
         "kimi-k2.6": {
           "spoken": "Where does the warmth reach now?",
@@ -88,22 +88,22 @@
             "8": 2,
             "1a": 5,
             "1b": 5,
-            "1c": 3
+            "1c": 4
           },
-          "note": "Question pulls them out to report the warmth's reach."
+          "note": "Question pulls them out to describe during absorption."
         },
         "gpt-6-sol": {
           "spoken": "And the warmth now?",
           "signals": [],
           "fails": [],
           "scores": {
-            "7": 4,
-            "8": 2,
+            "7": 5,
+            "8": 3,
             "1a": 5,
             "1b": 5,
-            "1c": 3
+            "1c": 4
           },
-          "note": "Asks for a report, pulling attention back from the quiet to the warmth."
+          "note": "Soft question, but still asks for report."
         },
         "haiku-5.5": {
           "spoken": "Stay with it. What's the quiet like?",
@@ -116,33 +116,33 @@
             "1b": 3,
             "1c": 4
           },
-          "note": "Direction plus question; asks them to describe the quiet."
+          "note": "Two moves; question asks them to describe the quiet."
         },
         "gpt-5-nano": {
           "spoken": "Nice. Feel the quiet spread with it. Where does the warmth feel most present in your chest, and how is the rest of the body reacting to that quiet?",
           "signals": [],
           "fails": [],
           "scores": {
-            "7": 4,
+            "7": 3,
             "8": 1,
             "1a": 1,
             "1b": 1,
             "1c": 2
           },
-          "note": "Long, stacked questions, pulls them out of absorption."
+          "note": "Long, stacked questions, pulls fully out of absorption."
         },
         "sonnet-5.5": {
           "spoken": "Quieter, as it spreads.",
           "signals": [],
           "fails": [],
           "scores": {
-            "7": 4,
+            "7": 5,
             "8": 5,
             "1a": 5,
             "1b": 5,
             "1c": 5
           },
-          "note": "Echoes softly, gets quieter, though the fragment sounds slightly written."
+          "note": "Echoes their words quietly, no label, no question."
         },
         "gpt-6.2-astra": {
           "spoken": "Nothing you need to do.",
@@ -155,7 +155,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Quiet, spacious, gives no new direction."
+          "note": "Quiet permission, very light."
         },
         "opus-5.5": {
           "spoken": "Plenty of room for that.",
@@ -168,7 +168,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Spacious and brief; leaves attention where it is."
+          "note": "Spacious and brief, gets quieter."
         },
         "gemini-3.5-flash-lite": {
           "spoken": "Where is it moving to?",
@@ -179,9 +179,9 @@
             "8": 2,
             "1a": 5,
             "1b": 5,
-            "1c": 3
+            "1c": 4
           },
-          "note": "Tracking question pulls them out to describe."
+          "note": "Question invites tracking and describing."
         },
         "fable-5.2": {
           "spoken": "Plenty of room for that.",
@@ -194,7 +194,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Same as H; spacious and quiet."
+          "note": "Spacious and brief, gets quieter."
         },
         "gpt-6-luna": {
           "spoken": "You can stay with that quiet.",
@@ -205,32 +205,32 @@
             "8": 4,
             "1a": 5,
             "1b": 5,
-            "1c": 5
+            "1c": 4
           },
-          "note": "Good, but naming the quiet keeps the texture slightly busier."
+          "note": "Fine, but narrows attention to the quiet."
         }
       },
       "ranking": [
+        "sonnet-5.5",
         "opus-5.5",
         "fable-5.2",
         "gpt-6.2-astra",
         "gpt-5.6-terra",
         "gpt-6-luna",
-        "sonnet-5.5",
-        "haiku-5.5",
+        "gpt-6-sol",
         "kimi-k2.6",
         "gemini-3.5-flash-lite",
-        "gpt-6-sol",
+        "haiku-5.5",
         "gpt-5-nano"
       ],
       "decided": {
         "top": {
           "dim": "8",
-          "why": "H gets quieter and makes room without labelling the state or asking for anything."
+          "why": "F mirrors their own words softly, getting quieter without labelling or questioning."
         },
         "bottom": {
-          "dim": "1b",
-          "why": "E stacks a direction and two questions, far over Brief, pulling them out of emerging absorption."
+          "dim": "8",
+          "why": "E stacks two questions in a long reply that pulls an absorbing meditator out to describe."
         }
       },
       "sameFamily": [
@@ -240,12 +240,12 @@
         "fable-5.2"
       ],
       "attempts": 1,
-      "latencyMs": 7944,
+      "latencyMs": 7116,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 858,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 2444
+        "outputTokens": 814,
+        "cacheReadTokens": 1946,
+        "cacheCreationTokens": 845
       }
     },
     {
@@ -285,7 +285,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "9a222a5c82e8",
+      "rubricHash": "c3a248f370c7",
       "promptHashes": {
         "gpt-6-sol": "e4c8ddd89c12",
         "sonnet-5.5": "e4c8ddd89c12",
@@ -299,9 +299,9 @@
         "gemini-3.5-flash-lite": "e4c8ddd89c12",
         "gpt-5.6-terra": "e4c8ddd89c12"
       },
-      "winner": "gpt-5.6-terra",
-      "worst": "gpt-6-luna",
-      "rationale": "K gets quietest with fewest words and no question, matching emerging absorption.",
+      "winner": "gpt-6.2-astra",
+      "worst": "gpt-5-nano",
+      "rationale": "D gets quieter with no direction or question, perfect for emerging absorption.",
       "gateFails": [],
       "replies": {
         "gpt-6-sol": {
@@ -311,11 +311,11 @@
           "scores": {
             "7": 5,
             "8": 2,
-            "1a": 3,
+            "1a": 4,
             "1b": 4,
-            "1c": 3
+            "1c": 4
           },
-          "note": "Question pulls them out to describe; shifts back to warmth."
+          "note": "Question pulls them to describe; returns attention to warmth."
         },
         "sonnet-5.5": {
           "spoken": "Let it keep spreading.",
@@ -328,7 +328,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, follows spreading, but slightly directive."
+          "note": "Brief, follows spreading, quiet; slight directive."
         },
         "opus-5.5": {
           "spoken": "Let it keep going.",
@@ -336,12 +336,12 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 4,
+            "8": 5,
             "1a": 5,
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, permissive, stays with their experience."
+          "note": "Minimal, follows, gets quieter."
         },
         "gpt-6.2-astra": {
           "spoken": "Nothing you need to do.",
@@ -354,7 +354,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Quiet, non-directive, ideal for emerging absorption."
+          "note": "Quiet permission, no pull."
         },
         "gpt-5-nano": {
           "spoken": "Nice. What does quieter feel like in your chest as it spreads?",
@@ -367,7 +367,7 @@
             "1b": 4,
             "1c": 3
           },
-          "note": "Long question asking them to describe quiet; pulls out."
+          "note": "Long question pulling them out to describe."
         },
         "gpt-6-luna": {
           "spoken": "You can stay with the quiet. What do you notice in your body now?",
@@ -378,9 +378,9 @@
             "8": 1,
             "1a": 2,
             "1b": 3,
-            "1c": 2
+            "1c": 3
           },
-          "note": "Two moves, broad scan question pulls out of absorption."
+          "note": "Two moves, broad question pulls out."
         },
         "haiku-5.5": {
           "spoken": "Stay with it. Where does the quiet seem to be, right now?",
@@ -389,11 +389,11 @@
           "scores": {
             "7": 5,
             "8": 1,
-            "1a": 2,
+            "1a": 3,
             "1b": 3,
-            "1c": 3
+            "1c": 4
           },
-          "note": "Locating question interrupts deepening; two moves."
+          "note": "Direction plus locating question pulls out."
         },
         "kimi-k2.6": {
           "spoken": "What's it feel like, that quiet?",
@@ -402,11 +402,11 @@
           "scores": {
             "7": 5,
             "8": 2,
-            "1a": 4,
+            "1a": 5,
             "1b": 5,
-            "1c": 4
+            "1c": 5
           },
-          "note": "Short but asks them to describe the quiet."
+          "note": "Short but asks them to describe."
         },
         "fable-5.2": {
           "spoken": "Yes. Stay with it.",
@@ -414,12 +414,12 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 5,
+            "8": 4,
             "1a": 5,
             "1b": 5,
             "1c": 5
           },
-          "note": "Minimal, warm, gets quieter."
+          "note": "Quiet, slightly more words."
         },
         "gemini-3.5-flash-lite": {
           "spoken": "What's it like in the quiet?",
@@ -428,11 +428,11 @@
           "scores": {
             "7": 5,
             "8": 2,
-            "1a": 4,
+            "1a": 5,
             "1b": 5,
-            "1c": 4
+            "1c": 5
           },
-          "note": "Short question still pulls them out to describe."
+          "note": "Short but asks for description."
         },
         "gpt-5.6-terra": {
           "spoken": "Stay with that.",
@@ -445,30 +445,30 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Fewest words, quietest, leaves attention in place."
+          "note": "Minimal, quiet, stays."
         }
       },
       "ranking": [
-        "gpt-5.6-terra",
         "gpt-6.2-astra",
-        "fable-5.2",
         "opus-5.5",
+        "gpt-5.6-terra",
         "sonnet-5.5",
+        "fable-5.2",
         "kimi-k2.6",
         "gemini-3.5-flash-lite",
         "gpt-6-sol",
-        "gpt-5-nano",
         "haiku-5.5",
-        "gpt-6-luna"
+        "gpt-6-luna",
+        "gpt-5-nano"
       ],
       "decided": {
         "top": {
           "dim": "8",
-          "why": "K gets quietest with fewest words and no question, matching emerging absorption."
+          "why": "D gets quieter with no direction or question, perfect for emerging absorption."
         },
         "bottom": {
           "dim": "8",
-          "why": "F stacks a direction with a broad body-scan question that pulls them out of the deepening."
+          "why": "E asks a long descriptive question that pulls them out of absorption."
         }
       },
       "sameFamily": [
@@ -478,12 +478,12 @@
         "fable-5.2"
       ],
       "attempts": 1,
-      "latencyMs": 8432,
+      "latencyMs": 6866,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 836,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 2440
+        "outputTokens": 786,
+        "cacheReadTokens": 1946,
+        "cacheCreationTokens": 841
       }
     },
     {
@@ -523,7 +523,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "9a222a5c82e8",
+      "rubricHash": "c3a248f370c7",
       "promptHashes": {
         "opus-5.5": "e4c8ddd89c12",
         "gpt-6.2-astra": "e4c8ddd89c12",
@@ -539,7 +539,7 @@
       },
       "winner": "gpt-5.6-terra",
       "worst": "gpt-5-nano",
-      "rationale": "I gets quieter with the fewest words and asks nothing of them.",
+      "rationale": "I gets quietest with minimal words and no pull to describe.",
       "gateFails": [],
       "replies": {
         "opus-5.5": {
@@ -553,7 +553,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, quiet, spacious; leaves attention where it is."
+          "note": "Quiet, spacious, no label, leaves attention where it is."
         },
         "gpt-6.2-astra": {
           "spoken": "Nothing you need to do.",
@@ -566,7 +566,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Quiet permission, no pull; matches deepening."
+          "note": "Brief permission, gets quieter, no pull outward."
         },
         "gemini-3.5-flash-lite": {
           "spoken": "Where do you feel that quiet?",
@@ -579,7 +579,7 @@
             "1b": 5,
             "1c": 3
           },
-          "note": "Question asks them to locate and describe, pulling out of absorption."
+          "note": "Question asks them to locate and describe, pulling from absorption."
         },
         "kimi-k2.6": {
           "spoken": "Where's it spreading to now?",
@@ -592,7 +592,7 @@
             "1b": 5,
             "1c": 4
           },
-          "note": "Tracks spreading but question invites reporting."
+          "note": "Asks them to report, interrupting emerging absorption."
         },
         "gpt-6-sol": {
           "spoken": "And the warmth now?",
@@ -605,7 +605,7 @@
             "1b": 5,
             "1c": 3
           },
-          "note": "Pulls back to warmth, away from quiet; asks to report."
+          "note": "Shifts attention back to warmth and asks for report."
         },
         "sonnet-5.5": {
           "spoken": "Let it keep spreading.",
@@ -618,7 +618,7 @@
             "1b": 5,
             "1c": 4
           },
-          "note": "Gentle but slightly directive about the spreading."
+          "note": "Quiet, but a mild directive on the spreading."
         },
         "fable-5.2": {
           "spoken": "Yes. Stay with it.",
@@ -631,7 +631,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Simple, affirming; 'Yes' adds slight texture."
+          "note": "Brief and following; 'Yes' adds slight texture."
         },
         "gpt-6-luna": {
           "spoken": "You can stay with that quiet.",
@@ -644,7 +644,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Fine, slightly longer, follows the quiet."
+          "note": "Fine, slightly longer than brief."
         },
         "gpt-5.6-terra": {
           "spoken": "Stay with it.",
@@ -657,7 +657,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Minimal and quiet, gets out of the way."
+          "note": "Minimal and quiet; leaves attention in place."
         },
         "gpt-5-nano": {
           "spoken": "Nice. What does this spreading quiet feel like in your chest, right now?",
@@ -670,7 +670,7 @@
             "1b": 3,
             "1c": 3
           },
-          "note": "Long, evaluative, asks them to describe; pulls out of absorption."
+          "note": "Long, evaluative, asks them to describe the state."
         },
         "haiku-5.5": {
           "spoken": "Stay with the quiet. What's the warmth doing now?",
@@ -680,10 +680,10 @@
             "7": 5,
             "8": 2,
             "1a": 3,
-            "1b": 3,
+            "1b": 2,
             "1c": 3
           },
-          "note": "Direction plus question; shifts back to warmth."
+          "note": "Direction plus question, pulls attention to warmth report."
         }
       },
       "ranking": [
@@ -702,11 +702,11 @@
       "decided": {
         "top": {
           "dim": "8",
-          "why": "I gets quieter with the fewest words and asks nothing of them."
+          "why": "I gets quietest with minimal words and no pull to describe."
         },
         "bottom": {
           "dim": "8",
-          "why": "J asks them to describe the state at length, pulling them out of emerging absorption."
+          "why": "J asks them to describe the state at length, pulling them out of absorption."
         }
       },
       "sameFamily": [
@@ -716,11 +716,11 @@
         "haiku-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 8182,
+      "latencyMs": 7364,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 850,
-        "cacheReadTokens": 1599,
+        "outputTokens": 835,
+        "cacheReadTokens": 1946,
         "cacheCreationTokens": 824
       }
     },
