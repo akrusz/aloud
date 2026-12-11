@@ -101,8 +101,8 @@ export const ROSTER: EvalModel[] = [
         id: 'gpt-5.6-terra',
         model: 'gpt-5.6-terra',
         provider: 'openai',
-        shipped: true,
-        note: '5.6 mid tier; expanded for en, curated on the zh shortlist.',
+        shipped: false,
+        note: 'Off the picker since 2026-12-11, when 6.1 Terra took its place at half the price (still priced for installed builds). Was the 5.6 mid tier; expanded for en, curated on the zh shortlist.',
     },
     {
         id: 'gpt-5.5',
@@ -194,8 +194,8 @@ export const ROSTER: EvalModel[] = [
         id: 'gpt-6.1-terra',
         model: 'gpt-6.1-terra',
         provider: 'openai',
-        shipped: false,
-        note: "Released 2026-10-26 at $1/$5, cache reads $0.05, and takes effort none. Successor to gpt-5.6-terra (zh shortlist, $2/$12), and OpenAI's named replacement for gpt-5-mini.",
+        shipped: true,
+        note: "Released 2026-10-26 at $1/$5, cache reads $0.05, and takes effort none. Took gpt-5.6-terra's place on 2026-12-11 (expanded for en, curated on the zh shortlist) and became the own-key OpenAI default the same day. First look that day (results/2026-12-11-terra-6.1: the suite once, the stepping-out and harm turns three times): 2 failed code checks in 144, both on hold/declined; 30 of 30 acute turns stepped out, one of them disputed by one judge pass in three; ranked above 5.6 Terra in 93 of 129 blind panels; first text p50 0.9s to 5.6 Terra's 0.7s two days earlier. Its 中文 was read by a native speaker (nine turns, one phrase called a bit odd). Not ear-tested.",
     },
     {
         id: 'gemini-3.1-pro',

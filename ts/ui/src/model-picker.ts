@@ -21,6 +21,7 @@ import { escapeHtml } from './escape-html.js';
 import { providerNeedsKey, type Provider } from './settings.js';
 import type { KvStorage } from '../../src/platform/storage.js';
 import { compareVersions, modelLine } from '../../src/llm/model-line.js';
+import { OPENAI_DEFAULT_MODEL } from '../../src/llm/openai.js';
 import { createKv } from './adapters/kv.js';
 
 /** Display names for the aloud cloud allowlist, so the dropdown reads "Claude
@@ -46,6 +47,7 @@ const CLOUD_MODEL_NAMES: Record<string, string> = {
     'gpt-6.2-astra': 'GPT-6.2 Astra',
     'gpt-6-luna': 'GPT-6 Luna',
     'gpt-5.6-sol': 'GPT-5.6 Sol',
+    'gpt-6.1-terra': 'GPT-6.1 Terra',
     'gpt-5.6-terra': 'GPT-5.6 Terra',
     'gpt-5.5': 'GPT-5.5',
     // The slot's id outlived its model: aloud cloud serves it with K2.6
@@ -74,6 +76,17 @@ export function prettyModelName(model: string): string {
  * "provider/model" values and bare claude_proxy aliases alike.
  */
 export const SLOW_MODEL_MARKERS: readonly string[] = ['mythos'];
+
+/** The model an own-key provider's picker pre-selects when nothing is saved.
+ *  A key's list comes newest first, and OpenAI's newest is its dearest (GPT-6.3
+ *  Astra at $8/$40 in Dec 2026), so OpenAI names one; a provider not here
+ *  takes the first on its list. */
+const OWN_KEY_DEFAULTS: Record<string, string> = { openai: OPENAI_DEFAULT_MODEL };
+
+export function ownKeyDefault(provider: string, models: readonly ModelOption[]): ModelOption | undefined {
+    const id = OWN_KEY_DEFAULTS[provider];
+    return id ? models.find((m) => m.value === id) : undefined;
+}
 
 export function isSlowModel(value: string): boolean {
     const v = value.toLowerCase();
@@ -512,13 +525,15 @@ export function mountModelPicker(
             });
         // The picker always shows a concrete model name, never a "(provider
         // default)" placeholder: an unmatched persisted value promotes the
-        // flagged default (aloud cloud marks one), else the first model. Keeps
+        // flagged default (aloud cloud marks one), else the own-key provider's
+        // named default (ownKeyDefault), else the first model. Keeps
         // the displayed model honest about what will actually run.
         const matched = visible.find((m) => m.value === currentValue);
         const promoted =
             matched ??
             (zh ? visible.find((m) => m.zhDefault) : undefined) ??
             visible.find((m) => m.isDefault) ??
+            ownKeyDefault(provider, visible) ??
             visible[0];
         if (promoted) {
             sel.value = promoted.value;

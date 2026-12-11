@@ -434,14 +434,31 @@ const MODELS: Record<string, ModelPricing> = {
         cacheCreation: 6.25 / M, // real 1.25x write fee, new in the 5.6 family
         cacheCreation1h: 6.25 / M, // no 1h tier on automatic caching; never accrues
     },
-    // Terra, the 5.6 family's mid tier, same caching contract as Sol.
-    // Expanded for English (Sonnet 5.5 holds the midrange slot) but curated on
-    // the zh shortlist. NOT yet ear-tested as a facilitator (checklist item 5).
+    // GPT-6.1 Terra (Oct 2026), OpenAI's mid tier, in 5.6 Terra's place at half
+    // its price (OpenAI's pricing page, read 2026-12-11): $1/$5, cache reads
+    // 0.05x input like the Astras, and the reported 1.25x write fee (seen on
+    // the wire in results/2026-12-11-terra-6.1). Takes effort 'none'
+    // (openai.ts lowestReasoningEffort). Requests over 272K input bill 2x,
+    // which a session never reaches. Expanded for English (Sonnet 5.5 holds
+    // the midrange slot) and curated on the zh shortlist, as 5.6 Terra was;
+    // its 中文 was read by a native speaker on 2026-12-11. Not ear-tested.
+    'openai:gpt-6.1-terra': {
+        provider: 'openai',
+        model: 'gpt-6.1-terra',
+        expanded: true,
+        zhCurated: true,
+        input: 1 / M,
+        output: 5 / M,
+        cacheRead: 0.05 / M,
+        cacheCreation: 1.25 / M, // real 1.25x write fee
+        cacheCreation1h: 1.25 / M, // no 1h tier on automatic caching; never accrues
+    },
+    // Off the picker (2026-12): 6.1 Terra took its place at half the price.
+    // Priced for installed builds that still name it; their picks move to 6.1.
     'openai:gpt-5.6-terra': {
         provider: 'openai',
         model: 'gpt-5.6-terra',
-        expanded: true,
-        zhCurated: true,
+        unlisted: true,
         input: 2 / M,
         output: 12 / M,
         cacheRead: 0.2 / M,

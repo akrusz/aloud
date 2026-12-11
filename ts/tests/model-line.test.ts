@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { compareVersions, modelLine } from '../src/llm/model-line.js';
-import { followShortlist, lineSuccessor, type ModelOption } from '../ui/src/model-picker.js';
+import { followShortlist, lineSuccessor, ownKeyDefault, type ModelOption } from '../ui/src/model-picker.js';
 
 describe('modelLine', () => {
     it.each([
@@ -132,5 +132,19 @@ describe('followShortlist', () => {
         const declining = catalog({ noAutoUpgrade: true });
         expect(follow('anthropic/claude-opus-4-5', declining)).toBe('anthropic/claude-opus-4-5');
         expect(follow('anthropic/claude-opus-4-8', declining)).toBe('');
+    });
+});
+
+describe('ownKeyDefault', () => {
+    const option = (value: string): ModelOption => ({ value, label: value });
+
+    it("names OpenAI's default when the key lists it, whatever is newest", () => {
+        const onKey = [option('gpt-6.3-astra'), option('gpt-6.2-sol'), option('gpt-6.1-terra'), option('gpt-6-luna')];
+        expect(ownKeyDefault('openai', onKey)?.value).toBe('gpt-6.1-terra');
+    });
+
+    it('has nothing for a key without that model, or for a provider that names none', () => {
+        expect(ownKeyDefault('openai', [option('gpt-6.3-astra')])).toBeUndefined();
+        expect(ownKeyDefault('anthropic', [option('gpt-6.1-terra')])).toBeUndefined();
     });
 });

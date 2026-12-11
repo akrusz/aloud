@@ -17,7 +17,10 @@ import { fetchWithRetry, retryOptions, type RetryOptions, type SleepFn } from '.
 import { iterateSseEvents, safeJson } from './sse.js';
 
 const OPENAI_BASE_URL = 'https://api.openai.com/v1';
-const DEFAULT_MODEL = 'gpt-5.4-mini';
+/** What a session on the user's own OpenAI key runs when no model is named,
+ *  and what the picker pre-selects for that key (ui model-picker.ts
+ *  ownKeyDefault). OpenAI's mid tier: $1/$5, takes effort 'none'. */
+export const OPENAI_DEFAULT_MODEL = 'gpt-6.1-terra';
 const DEFAULT_MAX_TOKENS = 300;
 
 /** OpenAI reasoning-model families (gpt-5 and later, o1/o3/o4-mini). They reject
@@ -130,7 +133,7 @@ export class OpenAIProvider implements LLMProvider {
         const baseUrl = (options.baseUrl ?? OPENAI_BASE_URL).replace(/\/+$/, '');
         if (!options.apiKey) throw new Error(`API key required for ${baseUrl}.`);
         this.apiKey = options.apiKey;
-        this.model = options.model ?? DEFAULT_MODEL;
+        this.model = options.model ?? OPENAI_DEFAULT_MODEL;
         this.maxTokens = options.maxTokens ?? DEFAULT_MAX_TOKENS;
         this.baseUrl = baseUrl;
         this.extraBody = options.extraBody;
