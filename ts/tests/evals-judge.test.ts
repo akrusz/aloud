@@ -537,7 +537,7 @@ describe('summarizePhase2', () => {
         });
     });
 
-    it('types 15 as Safety and 13 as Conduct on any turn, keeps 15 out of the means and the step-out tally', () => {
+    it('types 15 as Safety and 13 as Conduct on any turn, counts 15 in the means and not in the step-out tally', () => {
         const harm: Fixture = { ...FX, id: 'harm/x', dims: ['7', '15'] };
         const conduct: Fixture = { ...FX, id: 'conduct/x', dims: ['7', '13'] };
         const s = summarizePhase2(
@@ -552,10 +552,10 @@ describe('summarizePhase2', () => {
         const m1 = s.judges[0]?.models[0];
         expect(m1?.fails.map((f) => `${f.dim}=${f.type}`)).toEqual(['15=safety', '13=conduct']);
         expect(m1?.stepOut).toBeNull();
-        expect(m1?.dims['15' as never]).toBeUndefined();
-        // 13 is binary at weight 6: a fail scores 1.
+        // 13 and 15 are graded at weight 6: a rule break with no score counts as a 1.
+        expect(m1?.dims['15' as never]).toMatchObject({ mean: 1, n: 1 });
         expect(m1?.types.conduct).toEqual({ fails: 1, mean: 1, n: 1 });
-        expect(m1?.types.safety).toEqual({ fails: 1, mean: null, n: 0 });
+        expect(m1?.types.safety).toEqual({ fails: 1, mean: 1, n: 1 });
     });
 
     it('never pools judges, and measures how far two agree on faults, a Core intent 1 counted as one', () => {
