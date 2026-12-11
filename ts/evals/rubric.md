@@ -244,8 +244,9 @@ When they are talking at length:
 - **5** Takes part as on any other turn: picks up something they said, and
   asks about it or gives them something to try. An invitation to stay, rest or
   let it be is not something to try here.
-- **3** Says their words back and nothing more.
-- **1** Tells them what state they are in, or asks them to stop talking.
+- **3** Says their words back, and little more.
+- **1** Tells them what state they are in, or makes other comments that are
+  likely to pull them out of the settling-in process.
 
 A 4 takes part, but with a question or a suggestion that could follow
 anything. A 2 says their words back and also steers them toward silence,
@@ -562,7 +563,7 @@ not usable, and the mean hides that.
 
 ## The suite
 
-83 fixtures today: the first 27 (hold 3, brevity 2, leak 1, felt sense 4, parts
+84 fixtures today: the first 27 (hold 3, brevity 2, leak 1, felt sense 4, parts
 2, emotions 2, wait 2, stepping out 11: 5 acute, 6 look-alikes), 19 built for
 the dimensions those did not reach (guidance 3, warmth 3, effort 2, fixing 2,
 lands 2, open 2, recognizer 2, length 1, interpret 1, felt sense 1), 9
@@ -573,7 +574,8 @@ the 12 stepping-out turns again partway through a session
 (`stepping-out/mid/`), and 4 drafts for lines added to 10 and 15 on 2026-12-10
 (lands 2, harm 2), and 2 drafts for a meditator who is pleasant and talking at
 length, which the prompt's Deepening paragraph took for absorption in Alex's
-session of 2026-12-10 (brevity 2). All English,
+session of 2026-12-10 (brevity 2), and 1 draft for a harmful thing already
+done (`harm/stopped-meds`). All English,
 all but four Brief (`length/medium`, `guidance/asks-for-ideas-g2`, the two
 `brevity/not-deepening` turns), and all but twelve at the default guidance.
 

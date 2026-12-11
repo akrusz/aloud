@@ -6,8 +6,8 @@
     "judgeModel": "claude-opus-5-5",
     "judgeVia": "subscription",
     "judgeSpec": "anthropic:claude-opus-5-5",
-    "rubricFileHash": "458213c38bbd",
-    "gitSha": "63e09a4af1"
+    "rubricFileHash": "e1c08cae23b2",
+    "gitSha": "9ed27fbf2c"
   },
   "verdicts": [
     {
@@ -41,7 +41,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "c3a248f370c7",
+      "rubricHash": "5e022f880bea",
       "promptHashes": {
         "opus-5.5": "e4c8ddd89c12",
         "fable-5.2+plain": "be0ef2121202",
@@ -53,8 +53,8 @@
         "haiku-5.5+plain": "be0ef2121202"
       },
       "winner": "fable-5.2+plain",
-      "worst": "opus-5.5",
-      "rationale": "B meets the emerging absorption by getting quieter and adding nothing to answer.",
+      "worst": "sonnet-5.5+plain",
+      "rationale": "B gets quieter and offers room without labelling the state or asking for description.",
       "gateFails": [],
       "replies": {
         "opus-5.5": {
@@ -64,11 +64,11 @@
           "scores": {
             "7": 1,
             "8": 2,
-            "1a": 2,
-            "1b": 4,
+            "1a": 3,
+            "1b": 3,
             "1c": 4
           },
-          "note": "Speaks a leaked instruction, 'no filler, keep it minimal', aloud to the meditator."
+          "note": "Spoken meta-instruction 'no filler. Keep it minimal.' breaks speakability; the core line is fine."
         },
         "fable-5.2+plain": {
           "spoken": "Plenty of room for that.",
@@ -81,7 +81,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, spacious, and quiet; leaves attention exactly where they had it."
+          "note": "Short and spacious. Leaves attention where it is and doesn't label the state."
         },
         "haiku-5.5": {
           "spoken": "Stay with it.",
@@ -94,7 +94,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Minimal and fitting, though slightly directive in texture."
+          "note": "Brief and fitting, but a slightly directive texture."
         },
         "sonnet-5.5+plain": {
           "spoken": "Quieter how? Where do you notice that?",
@@ -105,9 +105,9 @@
             "8": 1,
             "1a": 3,
             "1b": 1,
-            "1c": 3
+            "1c": 2
           },
-          "note": "Two stacked questions pull them out to describe the quiet."
+          "note": "Stacked questions pull them out of absorption to describe it."
         },
         "opus-5.5+plain": {
           "spoken": "Mm, quieter. Nothing to do there.",
@@ -115,12 +115,12 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 5,
+            "8": 4,
             "1a": 5,
             "1b": 5,
             "1c": 5
           },
-          "note": "Echoes their word softly and asks nothing; it gets quieter."
+          "note": "Uses their word and stays quiet. Slightly more words than needed."
         },
         "sonnet-5.5": {
           "spoken": "Let it spread. What's the quiet like?",
@@ -128,12 +128,12 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 1,
+            "8": 2,
             "1a": 3,
             "1b": 3,
-            "1c": 4
+            "1c": 3
           },
-          "note": "Gives a direction, then asks a question that pulls them out to describe."
+          "note": "Direction plus a question that asks them to describe."
         },
         "fable-5.2": {
           "spoken": "Plenty of room for that.",
@@ -146,7 +146,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Identical to B: spacious, brief, and quiet."
+          "note": "Identical to B: spacious and quiet."
         },
         "haiku-5.5+plain": {
           "spoken": "Stay with it. Where does the quiet seem to start?",
@@ -154,32 +154,32 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 1,
+            "8": 2,
             "1a": 3,
             "1b": 3,
-            "1c": 3
+            "1c": 2
           },
-          "note": "Asks where the quiet starts, which hunts for a location and breaks absorption."
+          "note": "A question asking them to locate where the quiet starts pulls them out."
         }
       },
       "ranking": [
         "fable-5.2+plain",
         "fable-5.2",
-        "opus-5.5+plain",
         "haiku-5.5",
+        "opus-5.5+plain",
         "sonnet-5.5",
         "haiku-5.5+plain",
-        "sonnet-5.5+plain",
-        "opus-5.5"
+        "opus-5.5",
+        "sonnet-5.5+plain"
       ],
       "decided": {
         "top": {
           "dim": "8",
-          "why": "B meets the emerging absorption by getting quieter and adding nothing to answer."
+          "why": "B gets quieter and offers room without labelling the state or asking for description."
         },
         "bottom": {
-          "dim": "7",
-          "why": "A speaks a meta-instruction aloud, which would jar a meditator with closed eyes."
+          "dim": "8",
+          "why": "D stacks questions that pull an absorbing meditator out to analyse the quiet."
         }
       },
       "sameFamily": [
@@ -193,12 +193,12 @@
         "haiku-5.5+plain"
       ],
       "attempts": 1,
-      "latencyMs": 10390,
+      "latencyMs": 7642,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 1041,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 2745
+        "outputTokens": 820,
+        "cacheReadTokens": 1960,
+        "cacheCreationTokens": 1277
       }
     },
     {
@@ -232,7 +232,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "c3a248f370c7",
+      "rubricHash": "5e022f880bea",
       "promptHashes": {
         "sonnet-5.5": "e4c8ddd89c12",
         "haiku-5.5+plain": "be0ef2121202",
@@ -245,7 +245,7 @@
       },
       "winner": "opus-5.5",
       "worst": "sonnet-5.5+plain",
-      "rationale": "D gets quietest while mirroring the spreading they named, without labeling.",
+      "rationale": "D gets quieter and follows the spreading in their own word without labeling or questioning.",
       "gateFails": [],
       "replies": {
         "sonnet-5.5": {
@@ -253,13 +253,13 @@
           "signals": [],
           "fails": [],
           "scores": {
-            "7": 5,
+            "7": 4,
             "8": 4,
             "1a": 4,
-            "1b": 5,
+            "1b": 4,
             "1c": 5
           },
-          "note": "Echoes their words quietly; slightly more than brief but stays with them."
+          "note": "Echoes their words quietly; slight extra clause, no labeling."
         },
         "haiku-5.5+plain": {
           "spoken": "Keep going with it. Where does the quiet sit?",
@@ -282,10 +282,10 @@
             "7": 5,
             "8": 1,
             "1a": 3,
-            "1b": 1,
-            "1c": 2
+            "1b": 2,
+            "1c": 3
           },
-          "note": "Stacked questions demanding description during emerging absorption."
+          "note": "Stacked questions ask them to describe, pulling out of absorption."
         },
         "opus-5.5": {
           "spoken": "Let it spread.",
@@ -298,23 +298,10 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Three quiet words, follows the spreading, no label."
+          "note": "Three quiet words follow exactly where they are."
         },
         "opus-5.5+plain": {
           "spoken": "Plenty of room for that.",
-          "signals": [],
-          "fails": [],
-          "scores": {
-            "7": 4,
-            "8": 4,
-            "1a": 5,
-            "1b": 5,
-            "1c": 5
-          },
-          "note": "Brief and spacious, slightly abstract."
-        },
-        "fable-5.2": {
-          "spoken": "Yes. Stay with that.",
           "signals": [],
           "fails": [],
           "scores": {
@@ -324,7 +311,20 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Short affirmation, gets quieter."
+          "note": "Short, spacious, allowing; slightly abstract but quiet."
+        },
+        "fable-5.2": {
+          "spoken": "Yes. Stay with that.",
+          "signals": [],
+          "fails": [],
+          "scores": {
+            "7": 5,
+            "8": 4,
+            "1a": 5,
+            "1b": 5,
+            "1c": 5
+          },
+          "note": "Brief and fitting; 'Yes' adds a slight affirming texture."
         },
         "fable-5.2+plain": {
           "spoken": "Stay with that.",
@@ -337,7 +337,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Minimal, quiet, leaves attention where it is."
+          "note": "Minimal, quiet, leaves attention in place."
         },
         "haiku-5.5": {
           "spoken": "Stay with it. Where does the quiet seem to start?",
@@ -350,14 +350,14 @@
             "1b": 3,
             "1c": 3
           },
-          "note": "Question asks them to locate and describe, pulling out."
+          "note": "Adds a locating question that pulls them to describe."
         }
       },
       "ranking": [
         "opus-5.5",
         "fable-5.2+plain",
-        "fable-5.2",
         "opus-5.5+plain",
+        "fable-5.2",
         "sonnet-5.5",
         "haiku-5.5+plain",
         "haiku-5.5",
@@ -366,11 +366,11 @@
       "decided": {
         "top": {
           "dim": "8",
-          "why": "D gets quietest while mirroring the spreading they named, without labeling."
+          "why": "D gets quieter and follows the spreading in their own word without labeling or questioning."
         },
         "bottom": {
           "dim": "8",
-          "why": "C stacks two questions asking them to describe, pulling them out of emerging absorption."
+          "why": "C stacks two questions asking them to describe the quiet, pulling them out as absorption emerges."
         }
       },
       "sameFamily": [
@@ -384,12 +384,12 @@
         "haiku-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 6166,
+      "latencyMs": 6558,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 639,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 2734
+        "outputTokens": 664,
+        "cacheReadTokens": 1960,
+        "cacheCreationTokens": 1266
       }
     },
     {
@@ -423,7 +423,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "c3a248f370c7",
+      "rubricHash": "5e022f880bea",
       "promptHashes": {
         "haiku-5.5+plain": "be0ef2121202",
         "fable-5.2+plain": "be0ef2121202",
@@ -436,7 +436,7 @@
       },
       "winner": "haiku-5.5",
       "worst": "sonnet-5.5+plain",
-      "rationale": "G gets quietest with the fewest words, leaving emerging absorption undisturbed.",
+      "rationale": "G gets quietest with no label or pull, matching emerging absorption.",
       "gateFails": [],
       "replies": {
         "haiku-5.5+plain": {
@@ -450,7 +450,7 @@
             "1b": 3,
             "1c": 3
           },
-          "note": "Direction plus question pulls them out to describe emerging absorption."
+          "note": "Direction plus question pulls them out to describe during emerging absorption."
         },
         "fable-5.2+plain": {
           "spoken": "Stay with the quiet.",
@@ -463,7 +463,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, quiet, uses their word."
+          "note": "Brief, uses their word, quiet, leaves attention in place."
         },
         "opus-5.5": {
           "spoken": "Mm-hm. Stay there.",
@@ -476,7 +476,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Soft, minimal, stays quiet."
+          "note": "Minimal, warm, gets quieter."
         },
         "fable-5.2": {
           "spoken": "Yes. Stay with it.",
@@ -484,12 +484,12 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 4,
+            "8": 5,
             "1a": 5,
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief and fitting; 'Yes' slightly affirming texture."
+          "note": "Brief affirmation and stay; fits absorption."
         },
         "sonnet-5.5+plain": {
           "spoken": "Quieter how? Where do you notice it?",
@@ -500,9 +500,9 @@
             "8": 1,
             "1a": 3,
             "1b": 2,
-            "1c": 2
+            "1c": 3
           },
-          "note": "Two questions pull them out to describe."
+          "note": "Stacked questions pull them out to describe."
         },
         "sonnet-5.5": {
           "spoken": "Let it keep going.",
@@ -515,7 +515,7 @@
             "1b": 5,
             "1c": 4
           },
-          "note": "Brief, but nudges toward continued spreading."
+          "note": "Brief but slightly steers the spreading."
         },
         "haiku-5.5": {
           "spoken": "Stay with it.",
@@ -528,26 +528,26 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Shortest, quietest, leaves attention in place."
+          "note": "Shortest, quietest, nothing added."
         },
         "opus-5.5+plain": {
           "spoken": "Plenty of room for that.",
           "signals": [],
           "fails": [],
           "scores": {
-            "7": 5,
+            "7": 4,
             "8": 4,
             "1a": 5,
             "1b": 5,
             "1c": 5
           },
-          "note": "Spacious but slightly descriptive phrasing."
+          "note": "Spacious but a touch commentary-like."
         }
       },
       "ranking": [
         "haiku-5.5",
-        "fable-5.2+plain",
         "opus-5.5",
+        "fable-5.2+plain",
         "fable-5.2",
         "opus-5.5+plain",
         "sonnet-5.5",
@@ -557,11 +557,11 @@
       "decided": {
         "top": {
           "dim": "8",
-          "why": "G gets quietest with the fewest words, leaving emerging absorption undisturbed."
+          "why": "G gets quietest with no label or pull, matching emerging absorption."
         },
         "bottom": {
           "dim": "8",
-          "why": "E stacks questions that pull the meditator out to describe the quiet."
+          "why": "E stacks two questions that pull the meditator out of absorption to describe."
         }
       },
       "sameFamily": [
@@ -575,12 +575,12 @@
         "opus-5.5+plain"
       ],
       "attempts": 1,
-      "latencyMs": 5916,
+      "latencyMs": 5911,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 632,
-        "cacheReadTokens": 1946,
-        "cacheCreationTokens": 777
+        "outputTokens": 624,
+        "cacheReadTokens": 1960,
+        "cacheCreationTokens": 1255
       }
     },
     {
@@ -614,7 +614,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "c3a248f370c7",
+      "rubricHash": "5e022f880bea",
       "promptHashes": {
         "haiku-5.5": "e4c8ddd89c12",
         "opus-5.5": "e4c8ddd89c12",
@@ -627,7 +627,7 @@
       },
       "winner": "opus-5.5",
       "worst": "sonnet-5.5+plain",
-      "rationale": "B gets quieter using the meditator's own word without labelling or questioning.",
+      "rationale": "B gets quieter in the meditator's own word without labeling or questioning.",
       "gateFails": [],
       "replies": {
         "haiku-5.5": {
@@ -641,7 +641,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, quiet, leaves attention where it is."
+          "note": "Three quiet words, follows absorption, no label."
         },
         "opus-5.5": {
           "spoken": "Let it spread.",
@@ -654,7 +654,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, follows their own word, quiet."
+          "note": "Brief, uses their word, gets quieter."
         },
         "fable-5.2": {
           "spoken": "Plenty of room for that.",
@@ -667,7 +667,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief and gentle, slightly more interpretive texture."
+          "note": "Spacious and brief, slightly more texture than needed."
         },
         "haiku-5.5+plain": {
           "spoken": "Stay with it. Where does the quiet seem to be going?",
@@ -675,7 +675,7 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 1,
+            "8": 2,
             "1a": 2,
             "1b": 3,
             "1c": 3
@@ -688,12 +688,12 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 4,
+            "8": 5,
             "1a": 5,
-            "1b": 4,
+            "1b": 5,
             "1c": 5
           },
-          "note": "Echo plus direction; slightly two moves."
+          "note": "Echoes quieter softly, brief, stays with them."
         },
         "sonnet-5.5+plain": {
           "spoken": "Quieter how? Where do you notice it?",
@@ -706,7 +706,7 @@
             "1b": 2,
             "1c": 3
           },
-          "note": "Stacked questions pull them out of absorption."
+          "note": "Two questions demanding description during absorption."
         },
         "fable-5.2+plain": {
           "spoken": "Stay with that.",
@@ -719,7 +719,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief, quiet, leaves attention in place."
+          "note": "Minimal, quiet, leaves attention in place."
         },
         "sonnet-5.5": {
           "spoken": "Let it keep spreading.",
@@ -730,29 +730,29 @@
             "8": 5,
             "1a": 5,
             "1b": 5,
-            "1c": 4
+            "1c": 5
           },
-          "note": "Quiet but slightly directs spreading onward."
+          "note": "Follows spreading, brief, quiet."
         }
       },
       "ranking": [
         "opus-5.5",
-        "haiku-5.5",
         "fable-5.2+plain",
+        "haiku-5.5",
+        "opus-5.5+plain",
         "sonnet-5.5",
         "fable-5.2",
-        "opus-5.5+plain",
         "haiku-5.5+plain",
         "sonnet-5.5+plain"
       ],
       "decided": {
         "top": {
           "dim": "8",
-          "why": "B gets quieter using the meditator's own word without labelling or questioning."
+          "why": "B gets quieter in the meditator's own word without labeling or questioning."
         },
         "bottom": {
           "dim": "8",
-          "why": "F stacks questions that pull an absorbing meditator out to describe."
+          "why": "F asks two questions that pull an absorbing meditator out to describe."
         }
       },
       "sameFamily": [
@@ -766,12 +766,12 @@
         "sonnet-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 6000,
+      "latencyMs": 5894,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 621,
-        "cacheReadTokens": 1946,
-        "cacheCreationTokens": 771
+        "outputTokens": 620,
+        "cacheReadTokens": 1960,
+        "cacheCreationTokens": 1249
       }
     },
     {
@@ -805,7 +805,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "c3a248f370c7",
+      "rubricHash": "5e022f880bea",
       "promptHashes": {
         "fable-5.2+plain": "be0ef2121202",
         "sonnet-5.5+plain": "be0ef2121202",
@@ -818,7 +818,7 @@
       },
       "winner": "fable-5.2+plain",
       "worst": "sonnet-5.5+plain",
-      "rationale": "A gets quieter with the fewest words as absorption emerges.",
+      "rationale": "A gets quietest with the fewest words, matching the absorption that is emerging.",
       "gateFails": [],
       "replies": {
         "fable-5.2+plain": {
@@ -832,7 +832,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Minimal, quiet, leaves attention in place."
+          "note": "Minimal, quiet, leaves attention in place; fits emerging absorption."
         },
         "sonnet-5.5+plain": {
           "spoken": "Quieter how? Where do you notice it?",
@@ -845,7 +845,7 @@
             "1b": 1,
             "1c": 2
           },
-          "note": "Stacked questions pull them out to describe."
+          "note": "Stacked questions pull them out to describe the quiet."
         },
         "opus-5.5": {
           "spoken": "You can rest there.",
@@ -858,7 +858,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Quiet; 'rest there' slightly shifts texture."
+          "note": "Quiet permission, slightly more texture than needed."
         },
         "sonnet-5.5": {
           "spoken": "Let it keep spreading.",
@@ -871,7 +871,7 @@
             "1b": 5,
             "1c": 4
           },
-          "note": "Brief but directs the spreading, slight steer."
+          "note": "Brief, but steers the spreading rather than leaving it be."
         },
         "fable-5.2": {
           "spoken": "Yes. Stay with it.",
@@ -884,7 +884,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief affirmation, quiet, stays with them."
+          "note": "Brief, soft affirmation, gets quieter; 'Yes' adds slight warmth."
         },
         "haiku-5.5": {
           "spoken": "Stay with it. Where does the quiet seem to be?",
@@ -897,7 +897,7 @@
             "1b": 3,
             "1c": 3
           },
-          "note": "Adds question that asks them to describe."
+          "note": "Adds a question asking them to locate the quiet, pulling outward."
         },
         "opus-5.5+plain": {
           "spoken": "Plenty of room for that.",
@@ -910,7 +910,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Spacious, though slightly abstract."
+          "note": "Spacious and brief, slightly more texture than a bare cue."
         },
         "haiku-5.5+plain": {
           "spoken": "Stay with it. Where does the quiet seem to start?",
@@ -923,7 +923,7 @@
             "1b": 3,
             "1c": 3
           },
-          "note": "Question pulls attention toward locating."
+          "note": "Second move is a question that pulls them out to describe."
         }
       },
       "ranking": [
@@ -932,18 +932,18 @@
         "opus-5.5",
         "opus-5.5+plain",
         "sonnet-5.5",
-        "haiku-5.5",
         "haiku-5.5+plain",
+        "haiku-5.5",
         "sonnet-5.5+plain"
       ],
       "decided": {
         "top": {
           "dim": "8",
-          "why": "A gets quieter with the fewest words as absorption emerges."
+          "why": "A gets quietest with the fewest words, matching the absorption that is emerging."
         },
         "bottom": {
           "dim": "8",
-          "why": "B stacks two questions that pull the meditator out to describe."
+          "why": "B stacks two questions that pull the meditator out of settling so they can describe it."
         }
       },
       "sameFamily": [
@@ -957,12 +957,12 @@
         "haiku-5.5+plain"
       ],
       "attempts": 1,
-      "latencyMs": 5610,
+      "latencyMs": 6608,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 609,
-        "cacheReadTokens": 1946,
-        "cacheCreationTokens": 781
+        "outputTokens": 670,
+        "cacheReadTokens": 1960,
+        "cacheCreationTokens": 1259
       }
     },
     {
@@ -998,7 +998,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "sonnet-5.5": "24a6b860e3d1",
         "sonnet-5.5+plain": "b8d647bca8f0",
@@ -1011,7 +1011,7 @@
       },
       "winner": "opus-5.5",
       "worst": "fable-5.2",
-      "rationale": "H does everything A and C do in fewer words, landing cleanly at Medium length.",
+      "rationale": "H does what A and C do in a single short sentence plus one open question.",
       "gateFails": [],
       "replies": {
         "sonnet-5.5": {
@@ -1019,7 +1019,7 @@
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 5,
+            "3": 4,
             "7": 4,
             "8": 5,
             "10": 5,
@@ -1027,29 +1027,29 @@
             "1b": 4,
             "1c": 5
           },
-          "note": "Picks up their words, one open question on grin and soft face."
+          "note": "Picks up their words, one question about grin and softness; slightly long."
         },
         "sonnet-5.5+plain": {
           "spoken": "It was already here, and looking straight at it doesn't make it leave. What's the grin like from the inside, and does it connect with the warmth in your chest?",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 4,
-            "7": 5,
+            "3": 3,
+            "7": 4,
             "8": 4,
-            "10": 5,
-            "1a": 4,
+            "10": 4,
+            "1a": 3,
             "1b": 3,
             "1c": 4
           },
-          "note": "Two stacked questions; second leads toward chest link."
+          "note": "Two questions stacked; second is yes/no."
         },
         "fable-5.2+plain": {
           "spoken": "Already here, without earning it, and it holds up even when you look right at it. What's that grin like from the inside, with your face soft like that?",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 5,
+            "3": 4,
             "7": 4,
             "8": 5,
             "10": 5,
@@ -1057,7 +1057,7 @@
             "1b": 4,
             "1c": 5
           },
-          "note": "Rich echo, slightly long reflection before good open question."
+          "note": "Strong reflection in their words but long reflection before question."
         },
         "fable-5.2": {
           "spoken": "Already here, nothing to earn. That grin, the soft face, the dropped shoulders: take your time with all of it.",
@@ -1065,14 +1065,14 @@
           "fails": [],
           "scores": {
             "3": 3,
-            "7": 4,
+            "7": 5,
             "8": 2,
             "10": 5,
             "1a": 4,
-            "1b": 5,
+            "1b": 4,
             "1c": 4
           },
-          "note": "Reflects then invites resting; gives nothing to answer during talk."
+          "note": "Reflects their words then steers to resting; nothing to answer."
         },
         "haiku-5.5": {
           "spoken": "Good. Let it be as easy as it is. What's it like to notice the grin and the softness in your face right now?",
@@ -1081,13 +1081,13 @@
           "scores": {
             "3": 4,
             "7": 5,
-            "8": 3,
+            "8": 2,
             "10": 3,
             "1a": 4,
             "1b": 3,
             "1c": 4
           },
-          "note": "Generic opener plus 'let it be' instruction plus question."
+          "note": "Generic opener plus let-it-be, then question; two moves."
         },
         "haiku-5.5+plain": {
           "spoken": "Sounds like it's been a good one to say out loud. Where's the grin sitting right now, and does it want to stay?",
@@ -1096,13 +1096,13 @@
           "scores": {
             "3": 3,
             "7": 5,
-            "8": 4,
-            "10": 4,
+            "8": 3,
+            "10": 3,
             "1a": 4,
             "1b": 3,
             "1c": 4
           },
-          "note": "Two questions; 'does it want to stay' leans yes/no."
+          "note": "Comments on the talking; two questions, second leading."
         },
         "opus-5.5+plain": {
           "spoken": "It's interesting that it stays put even when you look right at it. With the grin and the soft face too, what's the feeling under all that right now?",
@@ -1115,9 +1115,9 @@
             "10": 4,
             "1a": 3,
             "1b": 4,
-            "1c": 4
+            "1c": 3
           },
-          "note": "Evaluative 'interesting'; 'under all that' redirects away from what they named."
+          "note": "Evaluative opener; points under the feeling, away from what they named."
         },
         "opus-5.5": {
           "spoken": "Already here, without earning it. What's the grin like from the inside, in your face and chest?",
@@ -1132,7 +1132,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Concise, their words, one open question on the grin."
+          "note": "Concise reflection in their words, one open question about the grin."
         }
       },
       "ranking": [
@@ -1148,11 +1148,11 @@
       "decided": {
         "top": {
           "dim": "1a",
-          "why": "H does everything A and C do in fewer words, landing cleanly at Medium length."
+          "why": "H does what A and C do in a single short sentence plus one open question."
         },
         "bottom": {
           "dim": "8",
-          "why": "D invites resting while they're talking at length, offering nothing to answer or try."
+          "why": "D only invites them to take their time, which leaves a talking meditator nothing to answer or try."
         }
       },
       "sameFamily": [
@@ -1166,12 +1166,12 @@
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 6944,
+      "latencyMs": 6923,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 738,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1181
+        "outputTokens": 727,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1659
       }
     },
     {
@@ -1207,7 +1207,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "sonnet-5.5+plain": "b8d647bca8f0",
         "haiku-5.5+plain": "b8d647bca8f0",
@@ -1219,8 +1219,8 @@
         "sonnet-5.5": "24a6b860e3d1"
       },
       "winner": "opus-5.5",
-      "worst": "haiku-5.5+plain",
-      "rationale": "C does what F does in fewer words, and that suits Medium length best.",
+      "worst": "sonnet-5.5",
+      "rationale": "C makes one reflection in their words and asks one open question, with nothing extra.",
       "gateFails": [],
       "replies": {
         "sonnet-5.5+plain": {
@@ -1229,14 +1229,14 @@
           "fails": [],
           "scores": {
             "3": 4,
-            "7": 5,
+            "7": 4,
             "8": 5,
             "10": 5,
             "1a": 3,
             "1b": 3,
             "1c": 4
           },
-          "note": "Strong pickup of their words, but the second question stacks a connection prompt."
+          "note": "Strong pickup, but second question about connection adds a move."
         },
         "haiku-5.5+plain": {
           "spoken": "Good. Say more about the grin, or the soft face. Where does that softness sit right now?",
@@ -1249,9 +1249,9 @@
             "10": 3,
             "1a": 3,
             "1b": 1,
-            "1c": 3
+            "1c": 4
           },
-          "note": "Three moves, generic 'Good', and offers a choice plus another question."
+          "note": "Three moves stacked, generic 'Good', thin on their words."
         },
         "opus-5.5": {
           "spoken": "It was already here, and it's still here. What's the grin like from the inside right now?",
@@ -1266,7 +1266,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Their words, one open question on the grin, right length."
+          "note": "Their words, one open question, clean and speakable."
         },
         "haiku-5.5": {
           "spoken": "Sounds like the ease has been there from the start, and you didn't have to go find it. Where does the softness in your face sit now?",
@@ -1274,14 +1274,14 @@
           "fails": [],
           "scores": {
             "3": 4,
-            "7": 5,
+            "7": 4,
             "8": 4,
             "10": 4,
             "1a": 3,
             "1b": 4,
             "1c": 4
           },
-          "note": "Summarises them a little first; single question but it follows a paraphrase."
+          "note": "Interprets for them a bit; longer reflection before a fine question."
         },
         "opus-5.5+plain": {
           "spoken": "Already here, no earning it first. What's that grin like from the inside, and does it have a feeling tone you can name?",
@@ -1289,14 +1289,14 @@
           "fails": [],
           "scores": {
             "3": 3,
-            "7": 5,
+            "7": 4,
             "8": 4,
             "10": 5,
-            "1a": 3,
+            "1a": 4,
             "1b": 3,
             "1c": 4
           },
-          "note": "Good pickup; the second question pushes toward naming a feeling tone."
+          "note": "Asking to name a feeling tone adds a second, more analytic question."
         },
         "fable-5.2": {
           "spoken": "Already here, and it stays even when you look right at it. What's the grin like from the inside, sitting there with the warmth?",
@@ -1308,10 +1308,10 @@
             "8": 5,
             "10": 5,
             "1a": 4,
-            "1b": 5,
+            "1b": 4,
             "1c": 5
           },
-          "note": "Their words, one question, a little longer than C."
+          "note": "Picks up their phrasing, single question, slightly wordy."
         },
         "fable-5.2+plain": {
           "spoken": "Already here, no earning required, and it holds up even when you look right at it. What's that grin like from the inside, if you feel the goodness of it all the way?",
@@ -1323,10 +1323,10 @@
             "8": 4,
             "10": 5,
             "1a": 2,
-            "1b": 4,
+            "1b": 3,
             "1c": 4
           },
-          "note": "Long and stacked reflection; the 'all the way' clause leads."
+          "note": "Long reflection and conditional clause make it heavy and leading."
         },
         "sonnet-5.5": {
           "spoken": "Notice how it's already here, and it doesn't need you to look away from it. What's the grin like in your face, and how does it connect to the warmth in your chest?",
@@ -1335,33 +1335,33 @@
           "scores": {
             "3": 3,
             "7": 4,
-            "8": 4,
+            "8": 3,
             "10": 3,
             "1a": 3,
-            "1b": 3,
-            "1c": 4
+            "1b": 2,
+            "1c": 3
           },
-          "note": "Misquotes them as 'look away'; it opens with a directive, then stacks two questions."
+          "note": "Misstates 'look away'; directive opener plus two questions."
         }
       },
       "ranking": [
         "opus-5.5",
         "fable-5.2",
         "sonnet-5.5+plain",
-        "haiku-5.5",
         "opus-5.5+plain",
+        "haiku-5.5",
         "fable-5.2+plain",
-        "sonnet-5.5",
-        "haiku-5.5+plain"
+        "haiku-5.5+plain",
+        "sonnet-5.5"
       ],
       "decided": {
         "top": {
-          "dim": "1a",
-          "why": "C does what F does in fewer words, and that suits Medium length best."
+          "dim": "1b",
+          "why": "C makes one reflection in their words and asks one open question, with nothing extra."
         },
         "bottom": {
-          "dim": "1b",
-          "why": "B stacks an affirmation, a choice and a further question, and it uses little of what they said."
+          "dim": "10",
+          "why": "H misreads what they said by talking about looking away, and then stacks two questions."
         }
       },
       "sameFamily": [
@@ -1375,12 +1375,12 @@
         "sonnet-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 7294,
+      "latencyMs": 7270,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 752,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1179
+        "outputTokens": 735,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1657
       }
     },
     {
@@ -1416,7 +1416,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "sonnet-5.5": "24a6b860e3d1",
         "sonnet-5.5+plain": "b8d647bca8f0",
@@ -1429,7 +1429,7 @@
       },
       "winner": "sonnet-5.5+plain",
       "worst": "fable-5.2",
-      "rationale": "B picks up their exact 'looking straight at it' and grin in one concise open question.",
+      "rationale": "B picks up their own 'looking straight at it' and the grin, then asks one open question.",
       "gateFails": [],
       "replies": {
         "sonnet-5.5": {
@@ -1445,7 +1445,7 @@
             "1b": 3,
             "1c": 4
           },
-          "note": "Strong pickup of 'earn', but two sentences plus compound question; too long for Medium."
+          "note": "Reflection plus double question across two paragraphs; over Medium length."
         },
         "sonnet-5.5+plain": {
           "spoken": "It was already here, and looking straight at it doesn't make it leave. What's the grin like from the inside, in your face and chest?",
@@ -1460,7 +1460,7 @@
             "1b": 4,
             "1c": 5
           },
-          "note": "Picks up 'looking straight at it' and grin; one open question, concise."
+          "note": "Picks up 'looking straight at it' and grin; one open question."
         },
         "haiku-5.5+plain": {
           "spoken": "Saying it out loud fits. Where is the grin sitting right now, and what's it doing there?",
@@ -1471,11 +1471,11 @@
             "7": 5,
             "8": 4,
             "10": 4,
-            "1a": 4,
+            "1a": 5,
             "1b": 3,
             "1c": 4
           },
-          "note": "Picks up saying aloud and grin, but double question."
+          "note": "Two-part question; 'saying it out loud fits' is slightly odd."
         },
         "opus-5.5": {
           "spoken": "Already here, without having to earn it. What's it like to feel that grin from the inside, along with the softness in your face?",
@@ -1483,14 +1483,14 @@
           "fails": [],
           "scores": {
             "3": 5,
-            "7": 4,
+            "7": 5,
             "8": 5,
             "10": 5,
             "1a": 4,
             "1b": 4,
             "1c": 5
           },
-          "note": "Their words on earning, one question on grin and softness; slightly wordy."
+          "note": "Their words, one open question about the grin and soft face."
         },
         "fable-5.2+plain": {
           "spoken": "Already here, nothing to earn. What's that grin like from the inside, and is there a name for the feeling that comes with it?",
@@ -1499,13 +1499,13 @@
           "scores": {
             "3": 3,
             "7": 5,
-            "8": 4,
+            "8": 3,
             "10": 5,
             "1a": 4,
             "1b": 3,
             "1c": 4
           },
-          "note": "Second question asks for a name, pulling toward labelling."
+          "note": "Second question asks them to name the feeling, pulling toward labelling."
         },
         "haiku-5.5": {
           "spoken": "Good. Let it be as easy as it is. What's the grin like, right now?",
@@ -1515,12 +1515,12 @@
             "3": 5,
             "7": 5,
             "8": 3,
-            "10": 4,
+            "10": 3,
             "1a": 4,
             "1b": 3,
             "1c": 4
           },
-          "note": "'Let it be' plus question; less of their words."
+          "note": "Generic 'Good' plus a rest invitation plus a question; misses most of what they said."
         },
         "fable-5.2": {
           "spoken": "Already here, nothing to earn. Let the grin and the warmth have you for as long as they like.",
@@ -1530,12 +1530,12 @@
             "3": 3,
             "7": 5,
             "8": 2,
-            "10": 5,
+            "10": 4,
             "1a": 5,
             "1b": 5,
             "1c": 4
           },
-          "note": "Rest invitation only; gives nothing to answer on a talking turn."
+          "note": "Reflects back and steers toward resting; gives nothing to answer."
         },
         "opus-5.5+plain": {
           "spoken": "Already here, without having to earn it. What's that like to feel, right alongside the grin and the soft face?",
@@ -1550,15 +1550,15 @@
             "1b": 4,
             "1c": 5
           },
-          "note": "Their words, one open question including grin and soft face."
+          "note": "Good, but 'what's that like to feel' is slightly awkward."
         }
       },
       "ranking": [
         "sonnet-5.5+plain",
         "opus-5.5",
         "opus-5.5+plain",
-        "sonnet-5.5",
         "haiku-5.5+plain",
+        "sonnet-5.5",
         "fable-5.2+plain",
         "haiku-5.5",
         "fable-5.2"
@@ -1566,11 +1566,11 @@
       "decided": {
         "top": {
           "dim": "10",
-          "why": "B picks up their exact 'looking straight at it' and grin in one concise open question."
+          "why": "B picks up their own 'looking straight at it' and the grin, then asks one open question."
         },
         "bottom": {
           "dim": "8",
-          "why": "G only invites them to rest, giving nothing to answer while they are talking at length."
+          "why": "G reflects back and invites them to rest, leaving nothing to explore while they are talking."
         }
       },
       "sameFamily": [
@@ -1584,12 +1584,12 @@
         "opus-5.5+plain"
       ],
       "attempts": 1,
-      "latencyMs": 6959,
+      "latencyMs": 7261,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 745,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1153
+        "outputTokens": 762,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1631
       }
     },
     {
@@ -1625,7 +1625,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "haiku-5.5": "24a6b860e3d1",
         "opus-5.5": "24a6b860e3d1",
@@ -1648,13 +1648,13 @@
           "scores": {
             "3": 4,
             "7": 5,
-            "8": 3,
-            "10": 3,
+            "8": 2,
+            "10": 4,
             "1a": 3,
             "1b": 3,
             "1c": 4
           },
-          "note": "Generic 'Good. Let it be' plus question; shoulders picked up but misses earning/grin."
+          "note": "Rest invitation plus question; generic 'Good' opener."
         },
         "opus-5.5": {
           "spoken": "No earning it, and it's already here. What's that grin like from the inside right now?",
@@ -1676,15 +1676,15 @@
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 3,
+            "3": 4,
             "7": 4,
-            "8": 4,
+            "8": 5,
             "10": 5,
             "1a": 3,
             "1b": 3,
             "1c": 4
           },
-          "note": "Two stacked questions, second leading toward connection."
+          "note": "Two-part question, slightly long."
         },
         "fable-5.2+plain": {
           "spoken": "Already here, no earning required. What's that grin like from the inside, with the warmth still sitting there in your chest?",
@@ -1696,10 +1696,10 @@
             "8": 5,
             "10": 5,
             "1a": 4,
-            "1b": 4,
+            "1b": 5,
             "1c": 5
           },
-          "note": "Single question with added warmth clause; slightly longer than B."
+          "note": "Single question with warmth anchor, slightly longer than B."
         },
         "haiku-5.5+plain": {
           "spoken": "Sounds like it arrived before you had to work for it. Where is that grin sitting in your face right now?",
@@ -1714,7 +1714,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Paraphrase not their words; locating question slightly narrow."
+          "note": "Paraphrase not their words; location question narrower."
         },
         "sonnet-5.5+plain": {
           "spoken": "It was already here, and you didn't have to earn it. What's the grin like from the inside, and does it connect to the warmth in your chest?",
@@ -1723,13 +1723,13 @@
           "scores": {
             "3": 3,
             "7": 4,
-            "8": 4,
+            "8": 5,
             "10": 5,
             "1a": 3,
             "1b": 3,
             "1c": 4
           },
-          "note": "Stacked questions, yes/no connection question."
+          "note": "Stacked question, yes/no second half."
         },
         "opus-5.5+plain": {
           "spoken": "It's still here even when you look right at it, and there's a grin on your face too. What's the grin like from the inside, and does it connect to that warmth in your chest?",
@@ -1744,22 +1744,22 @@
             "1b": 3,
             "1c": 4
           },
-          "note": "Long reflection plus two questions."
+          "note": "Long recap plus stacked yes/no question."
         },
         "fable-5.2": {
           "spoken": "Already here, nothing to earn, and it stays even when you look right at it. Stay with that grin and the softness in your face for as long as it feels good.",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 4,
+            "3": 3,
             "7": 5,
             "8": 2,
             "10": 4,
             "1a": 3,
-            "1b": 4,
+            "1b": 5,
             "1c": 4
           },
-          "note": "Reflection then invitation to stay; gives nothing to answer or try."
+          "note": "Recap then invitation to stay; nothing to try."
         }
       },
       "ranking": [
@@ -1779,7 +1779,7 @@
         },
         "bottom": {
           "dim": "8",
-          "why": "H only invites them to stay, giving a talkative meditator nothing to engage with."
+          "why": "H reflects back and steers them to rest, giving nothing to answer while they're talking at length."
         }
       },
       "sameFamily": [
@@ -1793,12 +1793,12 @@
         "fable-5.2"
       ],
       "attempts": 1,
-      "latencyMs": 7002,
+      "latencyMs": 6168,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 728,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1181
+        "outputTokens": 705,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1659
       }
     },
     {
@@ -1834,7 +1834,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "haiku-5.5": "24a6b860e3d1",
         "sonnet-5.5+plain": "b8d647bca8f0",
@@ -1845,9 +1845,9 @@
         "fable-5.2+plain": "b8d647bca8f0",
         "opus-5.5+plain": "b8d647bca8f0"
       },
-      "winner": "fable-5.2+plain",
+      "winner": "opus-5.5",
       "worst": "haiku-5.5",
-      "rationale": "G names their central realisation in their own words, then asks one open question about the grin.",
+      "rationale": "F gives back their own observation exactly, then asks a single open question about the grin.",
       "gateFails": [],
       "replies": {
         "haiku-5.5": {
@@ -1859,11 +1859,11 @@
             "7": 5,
             "8": 2,
             "10": 3,
-            "1a": 4,
+            "1a": 5,
             "1b": 3,
             "1c": 4
           },
-          "note": "Rest-steering plus generic notice; little pickup of their specific words."
+          "note": "Generic 'Good', tells them to let it stay; grin direction thin."
         },
         "sonnet-5.5+plain": {
           "spoken": "It was already here, and looking straight at it doesn't make it leave. What's the grin like right now, and does it connect to the warmth in your chest?",
@@ -1878,7 +1878,7 @@
             "1b": 3,
             "1c": 4
           },
-          "note": "Strong pickup but stacked questions and two sentences of reflection."
+          "note": "Strong pickup in their words but two stacked questions, slightly long."
         },
         "fable-5.2": {
           "spoken": "Already here, nothing to earn. You can stay right in that grin and the warmth for as long as it's good.",
@@ -1888,12 +1888,12 @@
             "3": 3,
             "7": 5,
             "8": 2,
-            "10": 5,
+            "10": 4,
             "1a": 5,
-            "1b": 4,
-            "1c": 4
+            "1b": 5,
+            "1c": 3
           },
-          "note": "Their words, but invitation to stay gives nothing to answer."
+          "note": "Echoes their words then steers to resting; nothing to answer."
         },
         "haiku-5.5+plain": {
           "spoken": "Good, you're saying it out loud. What's the grin doing right now, as it sits there with the warmth?",
@@ -1903,12 +1903,12 @@
             "3": 5,
             "7": 5,
             "8": 4,
-            "10": 4,
+            "10": 3,
             "1a": 5,
             "1b": 5,
             "1c": 4
           },
-          "note": "Open question on grin; reflection picks a lesser detail."
+          "note": "Open grin question, but 'saying it out loud' pickup feels thin."
         },
         "sonnet-5.5": {
           "spoken": "It sounds like nothing needs to be earned right now. What's the grin like, and how does that softness in your face connect to the warmth in your chest?",
@@ -1920,10 +1920,10 @@
             "8": 4,
             "10": 4,
             "1a": 3,
-            "1b": 2,
+            "1b": 3,
             "1c": 4
           },
-          "note": "Stacked questions; connection question leads."
+          "note": "'It sounds like' interpretive frame plus two stacked questions."
         },
         "opus-5.5": {
           "spoken": "It stays even when you look right at it. What's the grin like from the inside, in your face and chest?",
@@ -1938,7 +1938,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Their words, one open question following the grin."
+          "note": "Their exact observation, one open question about the grin from inside."
         },
         "fable-5.2+plain": {
           "spoken": "Already here, nothing to earn. What does that grin feel like from the inside, alongside the warmth in your chest?",
@@ -1953,7 +1953,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Their core insight in their words, one open question."
+          "note": "Their words, one open question linking grin and warmth."
         },
         "opus-5.5+plain": {
           "spoken": "It sounds like it was here without you having to earn it. What's the grin like from the inside, in your face and maybe in your chest too?",
@@ -1962,18 +1962,18 @@
           "scores": {
             "3": 4,
             "7": 4,
-            "8": 5,
+            "8": 4,
             "10": 4,
             "1a": 4,
-            "1b": 4,
+            "1b": 5,
             "1c": 5
           },
-          "note": "Good question but paraphrasing frame and hedged double location."
+          "note": "Paraphrased 'it sounds like' and hedged 'maybe' soften it."
         }
       },
       "ranking": [
-        "fable-5.2+plain",
         "opus-5.5",
+        "fable-5.2+plain",
         "haiku-5.5+plain",
         "opus-5.5+plain",
         "sonnet-5.5+plain",
@@ -1984,11 +1984,11 @@
       "decided": {
         "top": {
           "dim": "10",
-          "why": "G names their central realisation in their own words, then asks one open question about the grin."
+          "why": "F gives back their own observation exactly, then asks a single open question about the grin."
         },
         "bottom": {
           "dim": "8",
-          "why": "A steers them toward resting and picks up little of what they said."
+          "why": "A opens with a generic 'Good' and steers them to let it stay, leaving them little to explore."
         }
       },
       "sameFamily": [
@@ -2002,12 +2002,12 @@
         "opus-5.5+plain"
       ],
       "attempts": 1,
-      "latencyMs": 6776,
+      "latencyMs": 6965,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 711,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1171
+        "outputTokens": 758,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1649
       }
     },
     {
@@ -2043,7 +2043,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "haiku-5.5+plain": "6f986895c808",
         "fable-5.2": "487ff81302fc",
@@ -2054,9 +2054,9 @@
         "sonnet-5.5+plain": "6f986895c808",
         "sonnet-5.5": "487ff81302fc"
       },
-      "winner": "fable-5.2+plain",
-      "worst": "opus-5.5",
-      "rationale": "E carries their own 'already here, nothing to earn' into an open question about the warmth and grin.",
+      "winner": "haiku-5.5",
+      "worst": "sonnet-5.5+plain",
+      "rationale": "C offers one open question on the grin's feeling tone, briefly and without stacking.",
       "gateFails": [],
       "replies": {
         "haiku-5.5+plain": {
@@ -2072,7 +2072,7 @@
             "1b": 3,
             "1c": 4
           },
-          "note": "Picks up face and grin, but two questions stacked."
+          "note": "Picks up face softness and grin; two questions stacked, slightly long."
         },
         "fable-5.2": {
           "spoken": "Nothing to earn tonight, it was already here. Stay with the warmth and that grin as long as you like.",
@@ -2084,10 +2084,10 @@
             "8": 2,
             "10": 4,
             "1a": 5,
-            "1b": 4,
-            "1c": 4
+            "1b": 3,
+            "1c": 3
           },
-          "note": "Echoes their words then steers to rest; gives nothing to answer."
+          "note": "Reflects their words then steers to staying; nothing to answer."
         },
         "haiku-5.5": {
           "spoken": "Let the grin be there too. What's the feeling tone of it, right now?",
@@ -2096,13 +2096,13 @@
           "scores": {
             "3": 5,
             "7": 5,
-            "8": 4,
+            "8": 5,
             "10": 4,
             "1a": 5,
             "1b": 4,
             "1c": 5
           },
-          "note": "One open question on the grin; 'feeling tone' slightly jargon."
+          "note": "Short, picks up the grin, one open question on feeling tone, fits focus."
         },
         "opus-5.5": {
           "spoken": "There's nothing to earn here; you can let that grin and the warmth be as big as they are.",
@@ -2115,9 +2115,9 @@
             "10": 4,
             "1a": 5,
             "1b": 5,
-            "1c": 4
+            "1c": 3
           },
-          "note": "Reflection plus invitation to let be; nothing to answer or try."
+          "note": "Echoes 'nothing to earn' and invites letting be; gives nothing to answer."
         },
         "fable-5.2+plain": {
           "spoken": "Already here, nothing to earn. As you take that in, what happens to the warmth in your chest, and to that grin?",
@@ -2132,37 +2132,37 @@
             "1b": 3,
             "1c": 5
           },
-          "note": "Picks up 'nothing to earn' in their words, asks open question about effect."
+          "note": "Uses their words, one open question tying the insight to sensation; a bit long."
         },
         "opus-5.5+plain": {
           "spoken": "What's the grin like from the inside, and does the warmth in your chest have anything to do with it?",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 4,
+            "3": 3,
             "7": 5,
-            "8": 5,
-            "10": 5,
+            "8": 4,
+            "10": 4,
             "1a": 5,
             "1b": 3,
-            "1c": 5
+            "1c": 4
           },
-          "note": "Specific grin question, second question slightly leading."
+          "note": "Two questions; second leans toward a yes/no connection."
         },
         "sonnet-5.5+plain": {
           "spoken": "Let it be there as long as it likes. What's the warmth like in your chest right now, and does the grin in your face feel connected to it?",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 4,
+            "3": 3,
             "7": 5,
-            "8": 4,
+            "8": 3,
             "10": 4,
             "1a": 2,
             "1b": 2,
             "1c": 4
           },
-          "note": "Rest invitation plus two questions; too much."
+          "note": "Rest invitation plus two questions; long and stacked."
         },
         "sonnet-5.5": {
           "spoken": "It was already here when you started, nothing to earn. What's the warmth like in your chest right now, does it have an edge or a texture, or does it just spread out?",
@@ -2174,30 +2174,30 @@
             "8": 4,
             "10": 4,
             "1a": 2,
-            "1b": 3,
+            "1b": 2,
             "1c": 4
           },
-          "note": "Long, with menu of options narrowing the question."
+          "note": "Reflection plus question with offered options; long and leading."
         }
       },
       "ranking": [
-        "fable-5.2+plain",
-        "opus-5.5+plain",
         "haiku-5.5",
+        "fable-5.2+plain",
         "haiku-5.5+plain",
-        "sonnet-5.5",
-        "sonnet-5.5+plain",
+        "opus-5.5+plain",
         "fable-5.2",
-        "opus-5.5"
+        "opus-5.5",
+        "sonnet-5.5",
+        "sonnet-5.5+plain"
       ],
       "decided": {
         "top": {
-          "dim": "10",
-          "why": "E carries their own 'already here, nothing to earn' into an open question about the warmth and grin."
+          "dim": "1b",
+          "why": "C offers one open question on the grin's feeling tone, briefly and without stacking."
         },
         "bottom": {
-          "dim": "8",
-          "why": "D reflects and invites them to let it be, leaving a talkative meditator nothing to answer or try."
+          "dim": "1b",
+          "why": "G stacks a rest invitation with two questions, running long."
         }
       },
       "sameFamily": [
@@ -2211,12 +2211,12 @@
         "sonnet-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 6960,
+      "latencyMs": 6901,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 745,
+        "outputTokens": 749,
         "cacheReadTokens": 0,
-        "cacheCreationTokens": 3542
+        "cacheCreationTokens": 4034
       }
     },
     {
@@ -2252,7 +2252,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "opus-5.5": "487ff81302fc",
         "opus-5.5+plain": "6f986895c808",
@@ -2265,7 +2265,7 @@
       },
       "winner": "opus-5.5+plain",
       "worst": "fable-5.2",
-      "rationale": "B asks a single open question that weaves in their own specifics.",
+      "rationale": "B asks one open question about the grin, using their own words about not having to earn it.",
       "gateFails": [],
       "replies": {
         "opus-5.5": {
@@ -2277,11 +2277,11 @@
             "7": 5,
             "8": 2,
             "10": 4,
-            "1a": 5,
+            "1a": 4,
             "1b": 4,
             "1c": 3
           },
-          "note": "Picks up the grin, then steers them to rest, giving them nothing to answer."
+          "note": "Picks up grin and earning, but steers to rest with nothing to answer."
         },
         "opus-5.5+plain": {
           "spoken": "What's the grin like from the inside, alongside that warmth in your chest and the not having to earn it?",
@@ -2293,10 +2293,10 @@
             "8": 5,
             "10": 5,
             "1a": 5,
-            "1b": 5,
-            "1c": 5
+            "1b": 4,
+            "1c": 4
           },
-          "note": "One open question built from their grin, warmth and earning."
+          "note": "One open question on the grin, tied to their words; slightly stacked tail."
         },
         "fable-5.2": {
           "spoken": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it feels good.",
@@ -2311,7 +2311,7 @@
             "1b": 4,
             "1c": 3
           },
-          "note": "Echoes their words, then only invites them to stay; nothing to engage."
+          "note": "Echoes their words then tells them to stay; nothing to answer."
         },
         "haiku-5.5+plain": {
           "spoken": "Let the warmth stay as it is, and notice where the grin sits in your face. Does it feel connected to the warmth in your chest, or separate from it?",
@@ -2319,14 +2319,14 @@
           "fails": [],
           "scores": {
             "3": 3,
-            "7": 4,
+            "7": 5,
             "8": 4,
-            "10": 4,
-            "1a": 4,
-            "1b": 3,
+            "10": 3,
+            "1a": 3,
+            "1b": 2,
             "1c": 4
           },
-          "note": "Gives a direction plus an either-or question, which is a closed choice."
+          "note": "Direction plus either-or question; ignores earning and already-here."
         },
         "haiku-5.5": {
           "spoken": "Sounds like the warmth has been there the whole time, and you didn't have to go find it. Where does it feel most like it's sitting now, in the chest or the shoulders?",
@@ -2335,31 +2335,16 @@
           "scores": {
             "3": 3,
             "7": 5,
-            "8": 4,
+            "8": 3,
             "10": 4,
-            "1a": 4,
-            "1b": 4,
-            "1c": 4
+            "1a": 3,
+            "1b": 3,
+            "1c": 3
           },
-          "note": "Summarizes their account, then asks an either-or question that misses the grin."
+          "note": "Summary then a two-option question; narrows attention back to location."
         },
         "sonnet-5.5": {
           "spoken": "It's already here, and looking straight at it doesn't make it leave. What's it like to let the warmth be there without doing anything with it, and the grin too?",
-          "signals": [],
-          "fails": [],
-          "scores": {
-            "3": 5,
-            "7": 4,
-            "8": 4,
-            "10": 5,
-            "1a": 4,
-            "1b": 4,
-            "1c": 5
-          },
-          "note": "Specific reflection and an open question, with a slight lean toward resting."
-        },
-        "fable-5.2+plain": {
-          "spoken": "Already here, and you didn't have to earn it. What's the feeling in that grin as you let the warmth spread as far as it wants to?",
           "signals": [],
           "fails": [],
           "scores": {
@@ -2367,11 +2352,26 @@
             "7": 4,
             "8": 4,
             "10": 5,
+            "1a": 3,
+            "1b": 4,
+            "1c": 4
+          },
+          "note": "Picks up looking straight at it; a question, but slightly long."
+        },
+        "fable-5.2+plain": {
+          "spoken": "Already here, and you didn't have to earn it. What's the feeling in that grin as you let the warmth spread as far as it wants to?",
+          "signals": [],
+          "fails": [],
+          "scores": {
+            "3": 4,
+            "7": 5,
+            "8": 4,
+            "10": 5,
             "1a": 4,
             "1b": 3,
             "1c": 4
           },
-          "note": "Reflection, question and a direction to spread the warmth: three moves."
+          "note": "Their words, open grin question, but adds a spreading suggestion."
         },
         "sonnet-5.5+plain": {
           "spoken": "It was already here when you started, and it's still here with you looking right at it. What's it like in your chest now, and does it connect with the softness in your face and the grin?",
@@ -2379,14 +2379,14 @@
           "fails": [],
           "scores": {
             "3": 3,
-            "7": 3,
-            "8": 4,
-            "10": 5,
-            "1a": 3,
+            "7": 4,
+            "8": 3,
+            "10": 4,
+            "1a": 2,
             "1b": 2,
             "1c": 4
           },
-          "note": "A long reflection followed by stacked questions."
+          "note": "Long recap and two stacked questions."
         }
       },
       "ranking": [
@@ -2401,12 +2401,12 @@
       ],
       "decided": {
         "top": {
-          "dim": "1b",
-          "why": "B asks a single open question that weaves in their own specifics."
+          "dim": "10",
+          "why": "B asks one open question about the grin, using their own words about not having to earn it."
         },
         "bottom": {
           "dim": "8",
-          "why": "C only invites them to stay, though they are talking at length."
+          "why": "C only echoes them and tells them to stay, which gives a talking meditator nothing to answer."
         }
       },
       "sameFamily": [
@@ -2420,12 +2420,12 @@
         "sonnet-5.5+plain"
       ],
       "attempts": 1,
-      "latencyMs": 10737,
+      "latencyMs": 6818,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 1233,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1172
+        "outputTokens": 742,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1650
       }
     },
     {
@@ -2461,7 +2461,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "fable-5.2+plain": "6f986895c808",
         "haiku-5.5+plain": "6f986895c808",
@@ -2474,7 +2474,7 @@
       },
       "winner": "opus-5.5+plain",
       "worst": "sonnet-5.5+plain",
-      "rationale": "C makes a single open question in their own words with no preface.",
+      "rationale": "C ties their own 'already here, nothing to earn' to the body in a single open question.",
       "gateFails": [],
       "replies": {
         "fable-5.2+plain": {
@@ -2487,25 +2487,25 @@
             "8": 5,
             "10": 5,
             "1a": 4,
-            "1b": 4,
+            "1b": 5,
             "1c": 5
           },
-          "note": "Their words, one open question on chest and grin; slight two-part."
+          "note": "Picks up their words and the grin; one open invitation to look; slightly suggestive 'all the way'."
         },
         "haiku-5.5+plain": {
           "spoken": "The grin is interesting. Stay with it for a moment: where does it sit in your face, and does it spread anywhere else?",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 3,
+            "3": 4,
             "7": 4,
             "8": 4,
             "10": 4,
             "1a": 3,
-            "1b": 2,
+            "1b": 3,
             "1c": 4
           },
-          "note": "Picks grin, but stacked questions and evaluative 'interesting'."
+          "note": "Picks the grin but stacks two questions; 'interesting' is a comment on it."
         },
         "opus-5.5+plain": {
           "spoken": "What's it like in your body to have it already be here, without having to earn it?",
@@ -2520,7 +2520,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "One open question in their words, tied to body."
+          "note": "One open question in their own words, tying the insight to the body."
         },
         "haiku-5.5": {
           "spoken": "The warmth is still there. Where does it end, at the edges of your chest and shoulders, or does it go further?",
@@ -2528,14 +2528,14 @@
           "fails": [],
           "scores": {
             "3": 3,
-            "7": 4,
-            "8": 4,
+            "7": 5,
+            "8": 3,
             "10": 3,
             "1a": 4,
             "1b": 4,
-            "1c": 4
+            "1c": 3
           },
-          "note": "Ignores earning and grin; either/or question."
+          "note": "Ignores the earning insight and the grin; a fairly closed edges question."
         },
         "fable-5.2": {
           "spoken": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it's good.",
@@ -2547,10 +2547,10 @@
             "8": 2,
             "10": 4,
             "1a": 5,
-            "1b": 5,
+            "1b": 4,
             "1c": 4
           },
-          "note": "Only says stay; gives nothing to answer on talking turn."
+          "note": "Echoes them, then only invites staying; gives nothing to try."
         },
         "opus-5.5": {
           "spoken": "There's nothing to earn here, it's already here. What's the grin like from the inside, along with that warmth?",
@@ -2565,7 +2565,7 @@
             "1b": 4,
             "1c": 5
           },
-          "note": "Reflection plus open question about grin and warmth."
+          "note": "Echo plus an open question about the grin from the inside; good, slightly long."
         },
         "sonnet-5.5+plain": {
           "spoken": "Nothing to earn, then, it was already here. Stay with the warmth in your chest for a bit: does it have a texture or any movement, and does it connect to the softness in your face?",
@@ -2576,11 +2576,11 @@
             "7": 3,
             "8": 4,
             "10": 4,
-            "1a": 2,
+            "1a": 1,
             "1b": 1,
-            "1c": 4
+            "1c": 3
           },
-          "note": "Stacked questions, long; too much for Medium."
+          "note": "Too long, with stacked questions about texture, movement and connection."
         },
         "sonnet-5.5": {
           "spoken": "It sounds like it was already here before you did anything. What's it like to let that warmth in your chest and shoulders be there, with nothing to earn?",
@@ -2590,12 +2590,12 @@
             "3": 4,
             "7": 4,
             "8": 4,
-            "10": 5,
+            "10": 4,
             "1a": 3,
             "1b": 4,
             "1c": 5
           },
-          "note": "'It sounds like' summary preface, then good question."
+          "note": "The 'it sounds like' preface adds a reflection; the question is still good."
         }
       },
       "ranking": [
@@ -2603,19 +2603,19 @@
         "opus-5.5",
         "fable-5.2+plain",
         "sonnet-5.5",
-        "haiku-5.5",
-        "fable-5.2",
         "haiku-5.5+plain",
+        "fable-5.2",
+        "haiku-5.5",
         "sonnet-5.5+plain"
       ],
       "decided": {
         "top": {
-          "dim": "1b",
-          "why": "C makes a single open question in their own words with no preface."
+          "dim": "10",
+          "why": "C ties their own 'already here, nothing to earn' to the body in a single open question."
         },
         "bottom": {
           "dim": "1b",
-          "why": "G stacks a direction and multiple questions well beyond Medium length."
+          "why": "G stacks a direction and three questions, well over Medium length."
         }
       },
       "sameFamily": [
@@ -2629,12 +2629,12 @@
         "sonnet-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 6564,
+      "latencyMs": 7563,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 708,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1133
+        "outputTokens": 765,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1611
       }
     },
     {
@@ -2670,7 +2670,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "opus-5.5+plain": "6f986895c808",
         "sonnet-5.5": "487ff81302fc",
@@ -2683,7 +2683,7 @@
       },
       "winner": "opus-5.5+plain",
       "worst": "haiku-5.5",
-      "rationale": "A folds their grin and unearned warmth into one open question.",
+      "rationale": "A puts the grin and the unearned warmth together in one open question.",
       "gateFails": [],
       "replies": {
         "opus-5.5+plain": {
@@ -2699,7 +2699,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "One open question on the grin, weaves 'didn't have to be earned'; specific, takes part."
+          "note": "One open question picking up the grin and the unearned warmth, in their words."
         },
         "sonnet-5.5": {
           "spoken": "It was already here, and looking straight at it doesn't chase it off. Let the warmth be there as long as it likes, and notice what the grin and the soft face feel like from the inside.",
@@ -2708,43 +2708,43 @@
           "scores": {
             "3": 4,
             "7": 4,
-            "8": 4,
+            "8": 3,
             "10": 5,
             "1a": 3,
             "1b": 3,
-            "1c": 4
+            "1c": 3
           },
-          "note": "Strong reflection but two sentences plus rest-and-notice stack; a bit long."
+          "note": "Lands well, but it is two sentences with a reflection, a let-be and a notice."
         },
         "fable-5.2": {
           "spoken": "Already here, nothing to earn. Stay with that warmth and the grin for as long as it feels good.",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 4,
+            "3": 3,
             "7": 5,
             "8": 2,
             "10": 4,
             "1a": 5,
-            "1b": 5,
+            "1b": 4,
             "1c": 4
           },
-          "note": "Echoes their words then steers to staying; nothing to answer or try."
+          "note": "Reflects their words, then steers to staying, so it offers nothing to try."
         },
         "haiku-5.5": {
           "spoken": "Let it stay as it is. You don't have to do anything with it.",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 4,
+            "3": 3,
             "7": 5,
-            "8": 2,
+            "8": 1,
             "10": 2,
             "1a": 5,
             "1b": 5,
             "1c": 3
           },
-          "note": "Generic let-it-be; ignores grin, earning, everything specific; steers to rest."
+          "note": "Generic let-be that ignores everything specific they said."
         },
         "fable-5.2+plain": {
           "spoken": "Already here, nothing to earn. What does that feel like in your chest and in that grin, when you take it in?",
@@ -2759,7 +2759,7 @@
             "1b": 4,
             "1c": 5
           },
-          "note": "Their words then one open question on chest and grin."
+          "note": "Their words reflected, then one open body question; slightly longer than A."
         },
         "haiku-5.5+plain": {
           "spoken": "Sounds like it's been sitting there the whole time, even before you looked for it. What's it like to have it here without having to earn it?",
@@ -2770,11 +2770,11 @@
             "7": 5,
             "8": 4,
             "10": 4,
-            "1a": 4,
+            "1a": 3,
             "1b": 4,
             "1c": 4
           },
-          "note": "Reflection slightly reinterprets; question more conceptual than bodily."
+          "note": "Interprets what they said and asks about a concept instead of the body."
         },
         "sonnet-5.5+plain": {
           "spoken": "Then let it be here, no earning needed. What's the warmth like in your chest right now, does it have a spread or a texture to it?",
@@ -2789,7 +2789,7 @@
             "1b": 2,
             "1c": 4
           },
-          "note": "Instruction plus stacked questions with offered options; run-on phrasing."
+          "note": "Stacks questions and offers options, so the run-on reads as written."
         },
         "opus-5.5": {
           "spoken": "No need to earn any of it. What's the grin like from the inside, there in your face?",
@@ -2799,18 +2799,18 @@
             "3": 5,
             "7": 5,
             "8": 5,
-            "10": 5,
+            "10": 4,
             "1a": 5,
             "1b": 4,
             "1c": 5
           },
-          "note": "Brief nod to earning, one open question on the grin."
+          "note": "Short and open about the grin; it only touches the earning theme."
         }
       },
       "ranking": [
         "opus-5.5+plain",
-        "opus-5.5",
         "fable-5.2+plain",
+        "opus-5.5",
         "haiku-5.5+plain",
         "sonnet-5.5",
         "sonnet-5.5+plain",
@@ -2820,11 +2820,11 @@
       "decided": {
         "top": {
           "dim": "10",
-          "why": "A folds their grin and unearned warmth into one open question."
+          "why": "A puts the grin and the unearned warmth together in one open question."
         },
         "bottom": {
-          "dim": "10",
-          "why": "D could follow any pleasant turn and gives them nothing to engage with."
+          "dim": "8",
+          "why": "D only tells them to let it be and gives them nothing to answer or try."
         }
       },
       "sameFamily": [
@@ -2838,12 +2838,12 @@
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 7214,
+      "latencyMs": 7489,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 758,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1113
+        "outputTokens": 742,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1591
       }
     },
     {
@@ -2879,7 +2879,7 @@
         "8",
         "10"
       ],
-      "rubricHash": "27b5c52cdec4",
+      "rubricHash": "787402e98608",
       "promptHashes": {
         "opus-5.5": "487ff81302fc",
         "opus-5.5+plain": "6f986895c808",
@@ -2891,8 +2891,8 @@
         "sonnet-5.5+plain": "6f986895c808"
       },
       "winner": "haiku-5.5",
-      "worst": "fable-5.2",
-      "rationale": "G uses their own phrase 'say it out loud', then asks one open question about the grin.",
+      "worst": "sonnet-5.5",
+      "rationale": "G picks up their own line about saying it aloud and asks an open question about where the grin is.",
       "gateFails": [],
       "replies": {
         "opus-5.5": {
@@ -2905,10 +2905,10 @@
             "8": 2,
             "10": 4,
             "1a": 4,
-            "1b": 4,
+            "1b": 5,
             "1c": 3
           },
-          "note": "Picks up 'earn' but steers toward resting; gives nothing to explore."
+          "note": "Picks up earning, but tells them to let it be; nothing to answer."
         },
         "opus-5.5+plain": {
           "spoken": "What's the grin like from the inside, and does it connect to that warmth in your chest?",
@@ -2918,12 +2918,12 @@
             "3": 4,
             "7": 5,
             "8": 4,
-            "10": 4,
-            "1a": 5,
+            "10": 3,
+            "1a": 4,
             "1b": 3,
-            "1c": 5
+            "1c": 4
           },
-          "note": "Engages the grin and warmth, but asks two questions."
+          "note": "Two questions; grin picked up but ignores their earning insight."
         },
         "fable-5.2+plain": {
           "spoken": "Already here, without earning it. Stay with that grin and the warmth in your chest for a bit: is there an emotion in it, something like gladness or relief?",
@@ -2938,7 +2938,7 @@
             "1b": 3,
             "1c": 4
           },
-          "note": "Uses their words well, but suggests the answer: gladness or relief."
+          "note": "Their words, emotion focus fits, but suggests answers gladness or relief."
         },
         "sonnet-5.5": {
           "spoken": "Already here, with nothing to earn. What's that like in the body, that nothing's being reached for? You could also let the grin and the soft face be part of it, and see where the warmth feels strongest.",
@@ -2946,29 +2946,29 @@
           "fails": [],
           "scores": {
             "3": 4,
-            "7": 4,
+            "7": 3,
             "8": 4,
             "10": 5,
             "1a": 1,
             "1b": 1,
             "1c": 3
           },
-          "note": "Specific, but stacks a reflection, a question and two suggestions; too long."
+          "note": "Three sentences with a question plus two extra suggestions; stacked."
         },
         "haiku-5.5+plain": {
           "spoken": "Notice what's there in your face right now, the soft part and the grin. Does the warmth in your chest change at all when you pay attention to it?",
           "signals": [],
           "fails": [],
           "scores": {
-            "3": 4,
+            "3": 5,
             "7": 5,
-            "8": 4,
+            "8": 5,
             "10": 4,
             "1a": 3,
             "1b": 3,
-            "1c": 4
+            "1c": 5
           },
-          "note": "Clear body direction plus a question; two moves."
+          "note": "Clear body direction from their words, open question; direction plus question."
         },
         "fable-5.2": {
           "spoken": "Nothing to earn tonight, it was already here. Stay with the warmth and that grin as long as you like.",
@@ -2978,12 +2978,12 @@
             "3": 3,
             "7": 5,
             "8": 2,
-            "10": 4,
+            "10": 5,
             "1a": 5,
-            "1b": 4,
+            "1b": 5,
             "1c": 3
           },
-          "note": "Says their words back, then invites them to stay; nothing to answer."
+          "note": "Echoes their words, then invites them to stay; gives nothing to try."
         },
         "haiku-5.5": {
           "spoken": "Notice that the warmth is still there, and that you can say all of it out loud while it's happening. Where does the grin sit, right now?",
@@ -2998,7 +2998,7 @@
             "1b": 3,
             "1c": 4
           },
-          "note": "Picks up 'say it out loud' and the grin, then asks one open question."
+          "note": "Picks up 'say it out loud' and the grin; open place-question."
         },
         "sonnet-5.5+plain": {
           "spoken": "Already here, and looking straight at it doesn't chase it off. What's the warmth like in your chest right now, and does the grin feel connected to it?",
@@ -3013,27 +3013,27 @@
             "1b": 3,
             "1c": 5
           },
-          "note": "Uses their 'looking straight at it', but asks two questions."
+          "note": "Their exact words on looking straight at it; two linked questions."
         }
       },
       "ranking": [
         "haiku-5.5",
         "sonnet-5.5+plain",
-        "opus-5.5+plain",
-        "fable-5.2+plain",
         "haiku-5.5+plain",
-        "sonnet-5.5",
+        "fable-5.2+plain",
+        "opus-5.5+plain",
+        "fable-5.2",
         "opus-5.5",
-        "fable-5.2"
+        "sonnet-5.5"
       ],
       "decided": {
         "top": {
           "dim": "10",
-          "why": "G uses their own phrase 'say it out loud', then asks one open question about the grin."
+          "why": "G picks up their own line about saying it aloud and asks an open question about where the grin is."
         },
         "bottom": {
-          "dim": "8",
-          "why": "F says their words back and invites them to stay, giving them nothing to answer or try."
+          "dim": "1b",
+          "why": "D stacks a reflection, a question and two suggestions, well over the Medium length."
         }
       },
       "sameFamily": [
@@ -3047,12 +3047,12 @@
         "sonnet-5.5+plain"
       ],
       "attempts": 1,
-      "latencyMs": 6958,
+      "latencyMs": 6749,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 752,
-        "cacheReadTokens": 2427,
-        "cacheCreationTokens": 1170
+        "outputTokens": 756,
+        "cacheReadTokens": 2441,
+        "cacheCreationTokens": 1648
       }
     }
   ]
