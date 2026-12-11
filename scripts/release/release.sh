@@ -176,6 +176,7 @@ run_checks() {
                 # tree, thousands of lines. CI runs the check in full.
                 if ! (cd ts/src-tauri && cargo deny check --hide-inclusion-graph -A duplicate); then
                     echo "Error: cargo deny found issues — fix before releasing" >&2
+                    echo "  Its 'cargo update -p ...' suggestions run from ts/src-tauri." >&2
                     exit 1
                 fi
             else
