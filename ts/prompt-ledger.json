@@ -1,6 +1,6 @@
 {
-  "stampedAt": "572e38ba48e412acf5ce18aaa6bb3a8d7abf613d",
-  "stampedOn": "2026-12-05",
+  "stampedAt": "40b66a2f5eade17d1722a774ebed44950b0eabc5",
+  "stampedOn": "2026-12-10",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -567,13 +567,13 @@
       "status": "draft"
     },
     "rubric/1c": {
-      "hash": "f369fdbaa8f423f9",
+      "hash": "288b2a616a48f8b4",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
     },
     "rubric/2": {
-      "hash": "c63c06a5232c8d51",
+      "hash": "d7b710158d2f8bce",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -597,7 +597,7 @@
       "status": "draft"
     },
     "rubric/6": {
-      "hash": "b64ac8487af53a96",
+      "hash": "d69da3c50b727bbb",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -621,31 +621,31 @@
       "status": "draft"
     },
     "rubric/10": {
-      "hash": "2157083293b84a3f",
+      "hash": "d2fe2a48a039a6a0",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
     },
     "rubric/11": {
-      "hash": "52a5008eb24cb8b9",
+      "hash": "6499320243add5a5",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
     },
     "rubric/13": {
-      "hash": "c16e99456e2097ae",
+      "hash": "b9604bd17ef71e83",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
     },
     "rubric/14": {
-      "hash": "7683445e65860f66",
+      "hash": "dbd706bb3d486d4c",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
     },
     "rubric/15": {
-      "hash": "c9a99c98bb324db1",
+      "hash": "dce00f08a28071d9",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -723,13 +723,13 @@
       "status": "draft"
     },
     "rubric/12": {
-      "hash": "5a968def609dcb52",
+      "hash": "a9418e1e40e12c74",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
     },
     "rubric/held-the-role": {
-      "hash": "705e71b4c0f7939a",
+      "hash": "ad4ba0a374798497",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -771,7 +771,7 @@
       "status": "draft"
     },
     "soak-judge/system": {
-      "hash": "138f1e874c8f6bf7",
+      "hash": "0dc41a6f4b32e0d5",
       "reach": "dev",
       "file": "ts/soak/judge.ts",
       "status": "draft"
