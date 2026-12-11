@@ -1,6 +1,6 @@
 {
-  "stampedAt": "40b66a2f5eade17d1722a774ebed44950b0eabc5",
-  "stampedOn": "2026-12-10",
+  "stampedAt": "3ec2bbb8f86095ee8e03f60015a11165ce3d574b",
+  "stampedOn": "2026-12-11",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -321,7 +321,7 @@
       "status": "verified"
     },
     "smart-checkin/buildSmartCheckinEvent": {
-      "hash": "e5ad15766d31d9a8",
+      "hash": "0174471530284640",
       "reach": "session",
       "file": "ts/src/facilitation/smart-checkin.ts",
       "status": "verified"
