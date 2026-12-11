@@ -42,6 +42,7 @@ const CLOUD_MODEL_NAMES: Record<string, string> = {
     'claude-haiku-4-5-20251001': 'Claude Haiku 4.5',
     'gemini-3.5-flash-lite': 'Gemini 3.5 Flash Lite',
     'gpt-6-sol': 'GPT-6 Sol',
+    'gpt-6.3-astra': 'GPT-6.3 Astra',
     'gpt-6.2-astra': 'GPT-6.2 Astra',
     'gpt-6-luna': 'GPT-6 Luna',
     'gpt-5.6-sol': 'GPT-5.6 Sol',
@@ -264,7 +265,8 @@ export function lineSuccessor(pick: string, shortlist: readonly ModelOption[]): 
 /**
  * A saved pick after shortlist follow-through (see DELIBERATE_PICKS_KEY): the
  * pick itself while it is shortlisted or kept, its line's successor once it
- * has left the shortlist or the catalog, and '' when the default should take
+ * has left the shortlist or the catalog (the shortlisted one, or for a pick
+ * gone from the catalog any listed one), and '' when the default should take
  * over.
  */
 export function followShortlist(
@@ -279,7 +281,11 @@ export function followShortlist(
     if (!pick) return '';
     const current = models.find((m) => m.value === pick);
     if (current && (!opts.offShortlist(current) || opts.keepOffShortlist || opts.deliberate.has(pick))) return pick;
-    const next = lineSuccessor(pick, models.filter((m) => !opts.offShortlist(m)));
+    const next =
+        lineSuccessor(pick, models.filter((m) => !opts.offShortlist(m))) ??
+        // A pick gone from the catalog whose line lives on only off the
+        // shortlist (6.2 Astra to 6.3) was made there, so it follows there.
+        (current ? null : lineSuccessor(pick, models));
     // 'stay' needs somewhere to stay: a delisted pick has only the default.
     if (next === 'stay') return current ? pick : '';
     return next?.value ?? '';

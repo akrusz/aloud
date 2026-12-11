@@ -750,6 +750,7 @@ describe('OpenAIProvider', () => {
             // Always reasoning: 'none' and 'minimal' both 400 (probed Nov 2026).
             ['gpt-6-astra', 'low'],
             ['gpt-6.2-astra', 'low'],
+            ['gpt-6.3-astra', 'low'],
             ['gpt-6.1-sol', 'low'],
             ['gpt-6.2-sol', 'low'],
         ];

@@ -101,6 +101,15 @@ describe('followShortlist', () => {
         expect(follow('anthropic/claude-opus-4-8')).toBe('anthropic/claude-opus-5-5');
     });
 
+    it('moves a delisted pick to a newer version that is only off the shortlist', () => {
+        const withAstra = [...catalog(), option('openai/gpt-6.3-astra', { expanded: true })];
+        expect(follow('openai/gpt-6.2-astra', withAstra)).toBe('openai/gpt-6.3-astra');
+        // A shortlisted newer version still comes first, and a pick still in
+        // the catalog never moves off the shortlist this way.
+        expect(follow('anthropic/claude-fable-5-0', catalog())).toBe('anthropic/claude-fable-5-2');
+        expect(follow('openai/gpt-6.2-astra', [...withAstra, option('openai/gpt-6.2-astra', { expanded: true })])).toBe('');
+    });
+
     it('hands a demoted or delisted pick with no newer version to the default', () => {
         expect(follow('openrouter/moonshotai/kimi-k2')).toBe('');
         expect(follow('openai/gpt-5.5')).toBe('');

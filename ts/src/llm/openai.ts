@@ -29,7 +29,8 @@ const REASONING_MODEL_RE = /^(gpt-([5-9]|\d{2,})|o\d)/;
 
 /** OpenAI models that cannot stop reasoning: Astra at every version, and Sol
  *  from 6.1 on (6 Sol still takes 'none'). Each 400s on both 'none' and
- *  'minimal' (probed Nov 2026 on 6 Astra, 6.2 Astra, 6.1 Sol, 6.2 Sol). */
+ *  'minimal' (probed Nov 2026 on 6 Astra, 6.2 Astra, 6.1 Sol, 6.2 Sol; Dec 2026
+ *  on 6.3 Astra). */
 const ALWAYS_REASONING_RE = /^gpt-[\d.]+-astra|^gpt-(6\.[1-9]|[7-9]|\d{2,})[\d.]*-sol/;
 
 /** Lowest `reasoning_effort` each OpenAI reasoning family accepts (probed July

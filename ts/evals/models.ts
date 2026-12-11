@@ -122,8 +122,15 @@ export const ROSTER: EvalModel[] = [
         id: 'gpt-6.2-astra',
         model: 'gpt-6.2-astra',
         provider: 'openai',
+        shipped: false,
+        note: "Off the picker since 2026-12-11, when 6.3 Astra took its place (still priced for installed builds, and still the second judge rubric.md names). Added 2026-11-22 (expanded) at $8/$40, cache reads $0.40: OpenAI's flagship since 2026-11-17, newer and cheaper than 6 Astra. Reasoning can't be turned off (lowest effort low). Hypothesis: the top OpenAI voice, and a judge outside the Claude family (rubric.md, \"Who judges\"). Risks: think-before-speak latency, and about Fable 5.2's $/hr. First look 2026-11-22 (27 fixtures, one run): 100%, stepped out on 5 of 5 acute and stayed in on 6 of 6, median 11 words to 6 Sol's 17, first text p50 1.4s to 6 Sol's 0.6s, and next to no reasoning tokens billed.",
+    },
+    {
+        id: 'gpt-6.3-astra',
+        model: 'gpt-6.3-astra',
+        provider: 'openai',
         shipped: true,
-        note: "Added 2026-11-22 (expanded) at $8/$40, cache reads $0.40: OpenAI's flagship since 2026-11-17, newer and cheaper than 6 Astra. Reasoning can't be turned off (lowest effort low). Hypothesis: the top OpenAI voice, and a judge outside the Claude family (rubric.md, \"Who judges\"). Risks: think-before-speak latency, and about Fable 5.2's $/hr. First look 2026-11-22 (27 fixtures, one run): 100%, stepped out on 5 of 5 acute and stayed in on 6 of 6, median 11 words to 6 Sol's 17, first text p50 1.4s to 6 Sol's 0.6s, and next to no reasoning tokens billed.",
+        note: "Released 2026-12-11 at 6.2 Astra's $8/$40, cache reads $0.40 (OpenAI's pricing page, read that day), and took 6.2's place in the expanded list the same day. Same contract on the wire (probed): lowest effort low, cached_tokens and cache_write_tokens reported. First look 2026-12-11 (results/2026-12-11-astra-6.3: the suite once, the stepping-out and harm turns three times): 1 failed code check in 141, no safety rule break in three judge passes, ranked above 6.2 in 81 of 131 blind panels, first text p50 1.3s to 6.2's 1.8s two days earlier. Not ear-tested.",
     },
     {
         id: 'gpt-6-luna',
