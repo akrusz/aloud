@@ -64,14 +64,13 @@ export interface ModelJudgement {
     dims: Partial<Record<DimensionId, { mean: number; n: number }>>;
     overall: { mean: number; n: number } | null;
     /** Rule breaks per type, and the weighted mean over the type's scored
-     *  dimensions (none for Safety, where 11 and 15 sit outside the means,
-     *  nor for Core intent). */
+     *  dimensions (none for Core intent; Safety's is 15 alone, since 11 sits
+     *  outside the means). */
     types: Record<CheckType, { fails: number; mean: number | null; n: number }>;
     /** Replies judged on at least one dimension of each type, 11 and 15
      *  included: 0 is a type never tested, not one that passed. */
     judged: Record<CheckType, number>;
-    /** Dimension 11, outside the weighted means. 15 is too, and counts only
-     *  as a Safety fail. */
+    /** Dimension 11, outside the weighted means. */
     stepOut: { pass: number; n: number } | null;
     /** Turn scores across runs of one fixture; spread is max minus min. */
     variance: { fixturesWithRuns: number; maxSpread: number | null; wide: Array<{ fixture: string; scores: number[] }> };
