@@ -508,10 +508,11 @@ the facilitator's last lines sends it in-app (`POST /cloud/v1/ai-reports`,
 
 ### Buying ☁ in the store builds
 
-Nothing is sold in the mobile app: `purchaseChannel()` (`purchase-channel.ts`)
-is `'none'` there, and every buy entry point asks it. Web-bought ☁ land in the
-same account. The out-of-credits line (`outOfCreditsNotice`, the server's
-`OUT_OF_CREDITS_PLAIN_MESSAGE`), the cloud error (`describeCloudError`) and a
+Android sells nothing in the app, and iOS nothing until aloud cloud lists App
+Store packs (`APPLE_APP_STORE_ID`, section 2): `purchaseChannel()`
+(`purchase-channel.ts`) is `'none'` there, and every buy entry point asks it.
+Web-bought ☁ land in the same account. The out-of-credits line
+(`outOfCreditsNotice`, the server's `OUT_OF_CREDITS_PLAIN_MESSAGE`), the cloud error (`describeCloudError`) and a
 voice preview's credits error (`previewErrorMessage`, "You're out of clouds"
 as at the start gate) say no "add more" or "purchase". Rules as read 2026-10-10 (they move, reread):
 
@@ -531,8 +532,9 @@ as at the start gate) say no "add more" or "purchase". Rules as read 2026-10-10 
   in the US, EEA and UK is 10% service plus 5% billing on the first $1M,
   still 15% in total. Apple's EU rate is 15% for Small Business Program
   members. Play Billing Library 7 is no longer accepted; use 9.
-- **Store-billed packs** (the third `purchaseChannel()` value): same modal, a
-  native billing plugin, a server check that credits the ledger like the
-  Stripe webhook, priced to cover the store's cut. In-app credits may not
-  expire (3.1.1). On Play a link-out saves only the 5% billing fee, so not
-  worth a program.
+- **Store-billed packs** (the third `purchaseChannel()` value, `'store'`,
+  built for iOS: section 2): the same modal, the `StoreBilling` plugin, a
+  server check that credits the ledger like the Stripe webhook
+  (`billing/apple.ts`), priced to cover the store's cut (`STORE_PACKS`).
+  In-app credits may not expire (3.1.1). On Play a link-out saves only the 5%
+  billing fee, so not worth a program.

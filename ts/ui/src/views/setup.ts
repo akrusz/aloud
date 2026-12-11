@@ -2092,8 +2092,7 @@ export async function mountSetupView(
     /**
      * Every way a session starts from this screen: Begin, "begin", a resume.
      * Called from the gesture where there is one, with no await before
-     * `onBegin` (the mic prompt and the audio unlock need it). A session that
-     * comes up on a combination no card makes becomes "Yours" (setup-cards.ts).
+     * `onBegin` (the mic prompt and the audio unlock need it).
      */
     function beginFromSetup(runSetup: SessionSetup, continueFrom: SessionState | null): void {
         // One at a time: each would bring up a whole session of its own, all

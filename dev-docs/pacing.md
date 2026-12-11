@@ -108,7 +108,9 @@ Both fire **inside `[HOLD]`**: the timer's poll is deliberately not gated on
 silence mode (`timerPoll` in `views/session.ts`), and either notice puts the
 hold back afterwards (`restoreHoldAfterNotice`), since silence mode must not be
 able to suppress the timer. In a hold the approach notice can still `[PASS]`;
-the completion notice always speaks.
+the completion notice always speaks. A low-balance heads-up still owed is said
+right after a spoken notice, before the hold goes back (`sayCreditsLowAfter`,
+[ts-server.md](ts-server.md#low-balance-warnings)).
 
 Both wait for a turn boundary rather than barging in, and for the reply a
 trouble note still waits for (above). Pacing only sees finished

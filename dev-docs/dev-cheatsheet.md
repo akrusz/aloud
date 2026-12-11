@@ -711,6 +711,11 @@ role, content and kind), and never sent to a model.
   either: WebKit exposes `webkitSpeechRecognition` but can't drive the listen
   loop with it, so `isWebSpeechSupported` reports false there
   (`isIosWeb`, `is-desktop.ts`) and every iOS browser falls through to aloud cloud.
+- **No browser voices in Firefox on a Mac**, on purpose: each utterance there
+  ends in a loud speaker pop since macOS 27 (meditation-pal-cdzu), so
+  `macVoicesOff` (`adapters/browser-tts.ts`) hides them and aloud cloud's
+  default voice speaks instead. `scripts/tools/check-firefox-pop.py` says where
+  the fix stands upstream; once it ships, that function returns false.
 
 ## Licensing & third-party code
 

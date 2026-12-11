@@ -85,9 +85,10 @@ Margin lives at **purchase**, not in the debit:
   `PACK_MARKUP` (2.5x) at the $5 entry tier, easing to ~2.1x at $20 and ~1.9x
   at $40 and beyond. Sales tax/VAT rides on top via Stripe Tax, not from
   margin.
-- **Solvency is enforced at boot.** `assertSolvent(CREDIT_PACKS)` **refuses to
-  start** if any pack's effective markup can't clear the worst channel's
-  commission - including the 15% IAP floor. Commission is a
+- **Solvency is enforced at boot.** `assertSolvent` **refuses to start** if
+  any pack's effective markup, web (`CREDIT_PACKS`) or store (`STORE_PACKS`
+  at its store price), can't clear the worst channel's commission - including
+  the 15% IAP floor. Commission is a
   `(channel, jurisdiction)` lookup, not a constant (web-Stripe / EU / IAP take
   very different cuts). See `pricing/commission.ts`, ticket `meditation-pal-8sj`.
 

@@ -144,7 +144,7 @@ export const ROSTER: EvalModel[] = [
         model: 'gemini-3.5-flash-lite',
         provider: 'google',
         shipped: true,
-        note: 'Took the Google slot from 2.5 Flash Lite (Oct 2026). GA 2026-07-21, $0.30/$2.50: no longer the price floor.',
+        note: 'Took the Google slot from 2.5 Flash Lite (Oct 2026). GA 2026-07-21, $0.30/$2.50: no longer the price floor. Off the picker since the 2026-12-09 release sweep (still priced for installed builds); the own-key Google default, so it runs with the trouble check.',
     },
     {
         id: 'gemini-2.5-flash-lite',

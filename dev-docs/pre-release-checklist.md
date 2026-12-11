@@ -276,7 +276,8 @@ check each of these still reflects reality:
 - **Changed platform support** (e.g. mobile ships) → the "coming soon" lines on the
   site, README platform notes, store listings, the desktop-vs-mobile provider caveats,
   and `STORE_LISTING` in `ui/src/views/update-block.ts`, where the update screen
-  sends each phone (iOS goes to TestFlight until the App Store listing is live).
+  and a phone browser's "Get the app" (`views/mobile-web-notice.ts`) send each
+  phone (iOS goes to TestFlight until the App Store listing is live).
 - **Rebrand / rename** → sweep every surface in Part A (name, repo URL, bundle id).
 - **Changed visual identity** (orb gradient, colors, font) → `dev-docs/style.md`,
   the site CSS + app CSS (kept in sync), all icon/share-image sources, regenerate
