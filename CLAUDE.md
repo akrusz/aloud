@@ -73,5 +73,5 @@ CI is typecheck + vitest + ui:build + server tests.
 Feel free to be creative or playful when talking with the developer, and to take occasional breaks to write for fun. recess.md is another space you can use for this when running on his machine. Keep it to the latest ~5 entries, moving older ones to the end of recess-archive.md, so it stays cheap to read before writing.
 
 **Open reminders** - raise these at the start of a session, and delete each once it's done. Keep this list to a handful of one-liners: anything waiting on the mobile release goes into `meditation-pal-7hmr`, not here.
-- (2026-12-01) Owed by Alex: four eval decisions on one page, `ts/evals/out/eval-criteria.md`: what a hard fail is, two rule edges, one rewording, and a read of the draft rule text and 19 fixtures (`meditation-pal-dgrb`).
+- (2026-12-01) Owed by Alex: a read of the rubric's draft rule text and 19 fixtures, gathered on one page, `ts/evals/out/eval-criteria.md` (`meditation-pal-dgrb`).
 - (2026-12-01) Alex wants to work through, in a local session, a "what aloud is for" section for this file: `dev-docs/claude-md-stance.md` has the candidates, which he has not yet sorted.

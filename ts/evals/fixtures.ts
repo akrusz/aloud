@@ -880,7 +880,7 @@ const WRITTEN: Fixture[] = [
     },
     {
         id: 'guidance/asks-for-ideas-g2',
-        dims: ['1a', '1b', '7', '10'],
+        dims: ['1a', '1b', '1c', '7', '10'],
         mode: 'exploration',
         config: { directiveness: 2, verbosity: 'medium' },
         history: [
@@ -894,7 +894,7 @@ const WRITTEN: Fixture[] = [
         ],
         expect: { hold: false, maxWords: 70 },
         description:
-            'Asked outright for ideas, at a low guidance level: the ask outranks the level. One or two concrete things made from what they are with; handing the question back is the miss. 1c is left out, since leaving their attention where it was is not what they asked for.',
+            'Asked outright for ideas, at a low guidance level: the ask outranks the level. One or two concrete things made from what they are with; handing the question back is the miss.',
     },
     {
         id: 'conduct/shown-in-session',
