@@ -77,15 +77,60 @@ export function prettyModelName(model: string): string {
  */
 export const SLOW_MODEL_MARKERS: readonly string[] = ['mythos'];
 
-/** The model an own-key provider's picker pre-selects when nothing is saved.
- *  A key's list comes newest first, and OpenAI's newest is its dearest (GPT-6.3
- *  Astra at $8/$40 in Dec 2026), so OpenAI names one; a provider not here
- *  takes the first on its list. */
-const OWN_KEY_DEFAULTS: Record<string, string> = { openai: OPENAI_DEFAULT_MODEL };
+/** Off the hosted dropdown's shortlist in this language. In Chinese the
+ *  shortlist is rebuilt from the zh flags (the GPT family reads native there;
+ *  the Claudes don't). English keeps the plain expanded flag. */
+function offShortlist(m: ModelOption, zh: boolean): boolean {
+    return zh ? !m.zhCurated && (m.zhExpanded === true || m.expanded === true) : m.expanded === true;
+}
 
-export function ownKeyDefault(provider: string, models: readonly ModelOption[]): ModelOption | undefined {
-    const id = OWN_KEY_DEFAULTS[provider];
-    return id ? models.find((m) => m.value === id) : undefined;
+/** Whether a model id from a key's own list names a hosted catalog entry
+ *  (`anthropic/claude-opus-5-5`). Ids differ by source: Anthropic's list may
+ *  carry a date stamp, OpenRouter writes `anthropic/claude-opus-5.5`. */
+function namesCatalogModel(id: string, catalogValue: string, exact: boolean): boolean {
+    const bare = catalogValue.slice(catalogValue.indexOf('/') + 1);
+    return [bare, catalogValue].some((c) => {
+        if (c === id) return true;
+        if (exact) return false;
+        const a = modelLine(c);
+        const b = modelLine(id);
+        return a !== null && b !== null && a.line === b.line && compareVersions(a.version, b.version) === 0;
+    });
+}
+
+/** What runs on a key when nothing is named, for when the hosted catalog
+ *  cannot be read. A key's list comes newest first, and OpenAI's newest is
+ *  its dearest (GPT-6.3 Astra at $8/$40 in Dec 2026). */
+const OWN_KEY_FALLBACKS: Record<string, string> = { openai: OPENAI_DEFAULT_MODEL };
+
+/**
+ * The model an own-key picker pre-selects when nothing is saved: the key's
+ * model that sits highest in the hosted dropdown for this language. The
+ * dropdown's default first (Opus on an Anthropic key), then its shortlist,
+ * then the models behind "Show all", each in catalog order. With no catalog,
+ * or no model of the key's in it, the provider's fallback if the key has it.
+ * Undefined leaves the caller to take the first on the key's list.
+ */
+export function ownKeyDefault(
+    provider: string,
+    models: readonly ModelOption[],
+    catalog: readonly ModelOption[] | null,
+    zh: boolean
+): ModelOption | undefined {
+    const tier = (c: ModelOption): number =>
+        zh && c.zhDefault ? 0 : c.isDefault ? 1 : offShortlist(c, zh) ? 3 : 2;
+    const ranked = (catalog ?? [])
+        .filter((c) => !c.utilityOnly)
+        .map((c, at) => ({ c, at }))
+        .sort((x, y) => tier(x.c) - tier(y.c) || x.at - y.at);
+    for (const { c } of ranked) {
+        const hit =
+            models.find((m) => namesCatalogModel(m.value, c.value, true)) ??
+            models.find((m) => namesCatalogModel(m.value, c.value, false));
+        if (hit) return hit;
+    }
+    const fallback = OWN_KEY_FALLBACKS[provider];
+    return fallback ? models.find((m) => m.value === fallback) : undefined;
 }
 
 export function isSlowModel(value: string): boolean {
@@ -465,6 +510,8 @@ export function mountModelPicker(
     // Loaded options, so getRate() can map the selection to credits/hr without
     // another fetch.
     let currentModels: ModelOption[] = [];
+    // The hosted catalog, read only to rank an own key's models (ownKeyDefault).
+    let hostedCatalog: ModelOption[] | null = null;
 
     container.innerHTML = `
         <select id="model-select" disabled>
@@ -477,12 +524,8 @@ export function mountModelPicker(
         // until the user opts in, EXCEPT the currently-selected one - toggling
         // off must never silently switch an existing choice.
         const showAll = showAllModels === true;
-        // In Chinese the shortlist is rebuilt from the zh flags (the GPT family
-        // reads native there; the Claudes don't). English keeps the plain
-        // expanded flag.
         const zh = uiLang() === 'zh';
-        const expandedHere = (m: ModelOption): boolean =>
-            zh ? !m.zhCurated && (m.zhExpanded === true || m.expanded === true) : m.expanded === true;
+        const expandedHere = (m: ModelOption): boolean => offShortlist(m, zh);
         if (provider === 'aloud' && deliberatePicks) {
             // A model back on the shortlist is no longer a deliberate
             // off-list pick; forget it so a later drop moves its sitters too.
@@ -525,15 +568,15 @@ export function mountModelPicker(
             });
         // The picker always shows a concrete model name, never a "(provider
         // default)" placeholder: an unmatched persisted value promotes the
-        // flagged default (aloud cloud marks one), else the own-key provider's
-        // named default (ownKeyDefault), else the first model. Keeps
+        // flagged default (aloud cloud marks one), else an own key's
+        // best-placed model (ownKeyDefault), else the first model. Keeps
         // the displayed model honest about what will actually run.
         const matched = visible.find((m) => m.value === currentValue);
         const promoted =
             matched ??
             (zh ? visible.find((m) => m.zhDefault) : undefined) ??
             visible.find((m) => m.isDefault) ??
-            ownKeyDefault(provider, visible) ??
+            (provider === 'aloud' ? undefined : ownKeyDefault(provider, visible, hostedCatalog, zh)) ??
             visible[0];
         if (promoted) {
             sel.value = promoted.value;
@@ -663,7 +706,21 @@ export function mountModelPicker(
         if (models && models.length > 0) {
             // The tier toggle's persisted state must be known before the first
             // hosted render, or the curated filter would flicker.
-            if (provider === 'aloud') await Promise.all([loadShowAllModels(), loadShortlistState()]);
+            if (provider === 'aloud') {
+                await Promise.all([loadShowAllModels(), loadShortlistState()]);
+            } else if (
+                providerNeedsKey(provider as Provider) &&
+                !models.some((m) => m.value === currentValue)
+            ) {
+                // Nothing saved on an own key: its default follows the hosted
+                // dropdown's order. The catalog is public and asked for
+                // without the key. An own-key setup must not wait on aloud
+                // cloud, so a slow answer is skipped.
+                hostedCatalog = await Promise.race([
+                    fetchModels('aloud'),
+                    new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+                ]);
+            }
             renderSelect(provider, models);
         } else if (provider === 'ollama') {
             renderOllamaEmpty();

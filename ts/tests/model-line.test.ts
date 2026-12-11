@@ -136,15 +136,53 @@ describe('followShortlist', () => {
 });
 
 describe('ownKeyDefault', () => {
-    const option = (value: string): ModelOption => ({ value, label: value });
+    const option = (value: string, flags: Partial<ModelOption> = {}): ModelOption => ({ value, label: value, ...flags });
+    // The hosted catalog in its own order, as /me/models lists it.
+    const catalog = [
+        option('anthropic/claude-opus-5-5', { isDefault: true }),
+        option('anthropic/claude-fable-5-2'),
+        option('anthropic/claude-opus-4-5', { expanded: true }),
+        option('anthropic/claude-sonnet-5-5', { zhExpanded: true }),
+        option('openai/gpt-6-sol', { zhDefault: true }),
+        option('openai/gpt-6.3-astra', { expanded: true }),
+        option('openai/gpt-6.1-terra', { expanded: true, zhCurated: true }),
+        option('openrouter/moonshotai/kimi-k2', { expanded: true }),
+    ];
+    const pick = (provider: string, ids: string[], zh = false, c: ModelOption[] | null = catalog): string | undefined =>
+        ownKeyDefault(provider, ids.map((id) => option(id)), c, zh)?.value;
 
-    it("names OpenAI's default when the key lists it, whatever is newest", () => {
-        const onKey = [option('gpt-6.3-astra'), option('gpt-6.2-sol'), option('gpt-6.1-terra'), option('gpt-6-luna')];
-        expect(ownKeyDefault('openai', onKey)?.value).toBe('gpt-6.1-terra');
+    it("takes the dropdown's default when the key has it, whatever is newest", () => {
+        expect(pick('anthropic', ['claude-fable-5-2', 'claude-sonnet-5-5', 'claude-opus-5-5'])).toBe('claude-opus-5-5');
     });
 
-    it('has nothing for a key without that model, or for a provider that names none', () => {
-        expect(ownKeyDefault('openai', [option('gpt-6.3-astra')])).toBeUndefined();
-        expect(ownKeyDefault('anthropic', [option('gpt-6.1-terra')])).toBeUndefined();
+    it('then a shortlisted model, before one behind "Show all"', () => {
+        expect(pick('openai', ['gpt-6.3-astra', 'gpt-6.1-terra', 'gpt-6-sol'])).toBe('gpt-6-sol');
+        expect(pick('anthropic', ['claude-opus-4-5', 'claude-sonnet-5-5'])).toBe('claude-sonnet-5-5');
+    });
+
+    it('then the first of the key in catalog order among those behind "Show all"', () => {
+        expect(pick('openai', ['gpt-6.1-terra', 'gpt-6.3-astra', 'gpt-7'])).toBe('gpt-6.3-astra');
+    });
+
+    it('ranks by the Chinese shortlist in Chinese', () => {
+        expect(pick('openai', ['gpt-6.3-astra', 'gpt-6.1-terra'], true)).toBe('gpt-6.1-terra');
+        expect(pick('anthropic', ['claude-sonnet-5-5', 'claude-fable-5-2'], true)).toBe('claude-fable-5-2');
+    });
+
+    it("reads a dated snapshot and OpenRouter's spelling as the catalog's model, the exact id first", () => {
+        expect(pick('anthropic', ['claude-fable-5-2', 'claude-opus-5-5-20261001'])).toBe('claude-opus-5-5-20261001');
+        expect(pick('anthropic', ['claude-opus-5-5-20261001', 'claude-opus-5-5'])).toBe('claude-opus-5-5');
+        expect(pick('openrouter', ['deepseek/deepseek-v3.2', 'anthropic/claude-opus-5.5'])).toBe('anthropic/claude-opus-5.5');
+        expect(pick('openrouter', ['deepseek/deepseek-v3.2', 'moonshotai/kimi-k2'])).toBe('moonshotai/kimi-k2');
+    });
+
+    it('does not take a variant or another version for the catalog model', () => {
+        expect(pick('openai', ['gpt-6-sol-healthcare', 'gpt-6.2-sol', 'gpt-6.1-terra'])).toBe('gpt-6.1-terra');
+    });
+
+    it("falls back to the provider's own default without a catalog, and to nothing without either", () => {
+        expect(pick('openai', ['gpt-6.3-astra', 'gpt-6.1-terra'], false, null)).toBe('gpt-6.1-terra');
+        expect(pick('openai', ['gpt-7'], false, null)).toBeUndefined();
+        expect(pick('groq', ['llama-4-70b'])).toBeUndefined();
     });
 });

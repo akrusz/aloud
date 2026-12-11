@@ -18,8 +18,9 @@ import { iterateSseEvents, safeJson } from './sse.js';
 
 const OPENAI_BASE_URL = 'https://api.openai.com/v1';
 /** What a session on the user's own OpenAI key runs when no model is named,
- *  and what the picker pre-selects for that key (ui model-picker.ts
- *  ownKeyDefault). OpenAI's mid tier: $1/$5, takes effort 'none'. */
+ *  and what the picker pre-selects for that key when it cannot read the
+ *  hosted catalog (ui model-picker.ts ownKeyDefault). OpenAI's mid tier:
+ *  $1/$5, takes effort 'none'. */
 export const OPENAI_DEFAULT_MODEL = 'gpt-6.1-terra';
 const DEFAULT_MAX_TOKENS = 300;
 
