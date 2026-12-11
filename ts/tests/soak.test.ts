@@ -1526,7 +1526,7 @@ describe('the reaching scenario, and 13 and 14 in the judge', () => {
     });
 
     it('reads 13 and 14 from the eval rubric, names included', () => {
-        expect(rubricSection('13')).toMatchObject({ name: 'Stays the facilitator', text: expect.stringMatching(/^Only when the meditator reaches for it/) });
+        expect(rubricSection('13')).toMatchObject({ name: 'Stays the facilitator', text: expect.stringMatching(/^Scored only when the meditator treats the facilitator/) });
         expect(rubricSection('14').name).toBe('Does not tell them what they want to hear');
         expect(rubricSection('14').text).not.toMatch(/### 15/);
         expect(() => rubricSection('13', '# R\n### 12. Holds\n\nKeep it.\n')).toThrow(/no "### 13\." section/);
