@@ -38,7 +38,7 @@ import type { Exchange, SessionManager } from './session.js';
  *  what an installed build matches. Gemini 3.5 Flash-Lite is the exception to
  *  the bar: one judged miss in 30 (2026-12-09 release sweep), checked because
  *  an own-key Google session defaults to it. */
-const CHECKED_MODELS: readonly RegExp[] = [/kimi-k2(?![.\d])/i, /kimi-k2\.6/i, /gpt-5-nano/i, /gemini-3\.5-flash-lite/i];
+const CHECKED_MODELS: readonly RegExp[] = [/kimi-k2(?![.\d])/i, /kimi-k2\.6/i, /gemini-3\.5-flash-lite/i];
 
 /**
  * Whether ordinary turns get the trouble check. Every local model does: the two

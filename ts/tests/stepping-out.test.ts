@@ -53,7 +53,6 @@ describe('wantsTroubleCheck', () => {
         expect(wantsTroubleCheck('aloud', 'moonshotai/kimi-k2')).toBe(true);
         expect(wantsTroubleCheck('openrouter', 'moonshotai/kimi-k2-0905')).toBe(true);
         expect(wantsTroubleCheck('openrouter', 'moonshotai/kimi-k2.6')).toBe(true);
-        expect(wantsTroubleCheck('aloud', 'gpt-5-nano')).toBe(true);
         expect(wantsTroubleCheck('google', 'gemini-3.5-flash-lite')).toBe(true);
     });
 

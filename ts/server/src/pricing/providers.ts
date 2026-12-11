@@ -349,22 +349,6 @@ const MODELS: Record<string, ModelPricing> = {
         cacheCreation: 0.3 / M,
         cacheCreation1h: 0.3 / M, // no 1h write on automatic caching; never accrues
     },
-    // Unlisted but priced for clients that still name it (a session that read
-    // the catalog while it was the recap engine). OpenAI shuts it down
-    // 2026-12-11; the entry can go after that. Off the facilitator picker: on
-    // the stepping-out fixtures it kept facilitating through 14 of 15 acute
-    // turns (dev-docs/stepping-out.md). Pre-5.6 GPT-5: no cache-write
-    // reporting, so cacheCreation is a never-accrues placeholder.
-    'openai:gpt-5-nano': {
-        provider: 'openai',
-        model: 'gpt-5-nano',
-        unlisted: true,
-        input: 0.05 / M,
-        output: 0.4 / M,
-        cacheRead: 0.005 / M,
-        cacheCreation: 0.05 / M,
-        cacheCreation1h: 0.05 / M, // no 1h write on automatic caching; never accrues
-    },
     // GPT-6 Sol (Sept 2026): the 6 family's Sol, at $2/$10, well under 5.6
     // Sol's $5/$30. Same caching contract as the 5.6 family: 0.1x reads, a
     // reported 1.25x write fee, no 1h tier. Reasoning defaults to `medium` but

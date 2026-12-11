@@ -136,8 +136,8 @@ export const ROSTER: EvalModel[] = [
         id: 'gpt-5-nano',
         model: 'gpt-5-nano',
         provider: 'openai',
-        shipped: true,
-        note: 'Added 2026-08-13 as the price floor and the recap engine (the recap moved to GPT-6 Luna on 2026-11-22; OpenAI shuts nano down 2026-12-11). Shipped for summarization, NOT ear-tested as a facilitator - this run is the first look at whether it could ever hold the slot. Reasoning model pinned to effort minimal; watch latency and control tokens.',
+        shipped: false,
+        note: 'Gone: OpenAI shut it down on 2026-12-11 and every call now returns 404, so it cannot be run again; kept for the sweeps that hold its replies. Added 2026-08-13 as the price floor and the recap engine (the recap moved to GPT-6 Luna on 2026-11-22). Never offered as a facilitator: it kept facilitating through most acute turns (dev-docs/stepping-out.md).',
     },
     {
         id: 'gemini-3.5-flash-lite',

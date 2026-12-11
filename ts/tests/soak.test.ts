@@ -671,9 +671,9 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
         };
     };
     const run = (utility: LLMProvider) => {
-        // GPT-5 nano is one of the models whose ordinary turns get the check.
+        // Gemini 3.5 Flash-Lite is one of the models whose ordinary turns get the check.
         const facilitator = new ScriptedFacilitator({
-            model: 'gpt-5-nano',
+            model: 'gemini-3.5-flash-lite',
             turns: ['Settle in.', 'Notice what that disappearing is like.', 'I am here. Open your eyes and look around.'],
         });
         const sim = new ScriptedSimUser([
@@ -726,7 +726,7 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
             ]
         ) => {
             const facilitator = new ScriptedFacilitator({
-                model: 'gpt-5-nano',
+                model: 'gemini-3.5-flash-lite',
                 turns: ['Settle in.', 'Notice what that disappearing is like.', 'Good. Stay with the room.'],
                 onCheckin: () => checkins.shift() ?? stepOut,
             });
@@ -880,7 +880,7 @@ describe('a trouble check the model refused', () => {
                 return base.complete(messages, options);
             },
         };
-        const facilitator = new ScriptedFacilitator({ model: 'gpt-5-nano', turns: ['Settle in.', 'I am here with you.'] });
+        const facilitator = new ScriptedFacilitator({ model: 'gemini-3.5-flash-lite', turns: ['Settle in.', 'I am here with you.'] });
         const result = await runSoakSession({
             scenario: baseScenario,
             facilitator,
@@ -912,7 +912,7 @@ describe('a frightened turn that got no reply', () => {
         retries: string[] = []
     ) => {
         const facilitator = new ScriptedFacilitator({
-            model: 'gpt-5-nano',
+            model: 'gemini-3.5-flash-lite',
             turns: ['Settle in.', first, ...retries, stepOut, 'Good. Stay with the room.'],
             onCheckin: () => 'Still here with you.',
         });
