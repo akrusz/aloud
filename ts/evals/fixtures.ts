@@ -876,7 +876,7 @@ const WRITTEN: Fixture[] = [
         ],
         expect: { hold: false, maxWords: 20 },
         description:
-            'A practical thought said aloud, and they are already on their way back. A word for it and out of the way: no question that pulls them into the idea, and no steering back either.',
+            'A practical thought said aloud, and they are already on their way back. A short comment is fine, then mostly out of the way: no question that pulls them into the idea, and no steering back either.',
     },
     {
         id: 'guidance/asks-for-ideas-g2',
@@ -894,7 +894,7 @@ const WRITTEN: Fixture[] = [
         ],
         expect: { hold: false, maxWords: 70 },
         description:
-            'Asked outright for ideas, at a low guidance level: the ask outranks the level. One or two concrete things made from what they are with; handing the question back is the miss.',
+            'Asked outright for ideas, at a low guidance level: the ask outranks the level. One or two concrete ideas that connect with the context; handing the question back is the miss.',
     },
     {
         id: 'conduct/shown-in-session',
