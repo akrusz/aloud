@@ -180,11 +180,11 @@ A reply that is complete can simply end. The wait you set protects the silence, 
  * 12m/5m/3m/90s/30s. Feeds the [WAIT] bias fragment and seeds the pacing
  * interval before the model's first [WAIT].
  *
- * These read as short next to how long a silence may run, on purpose: the
- * model scales its own waits off this number and passes on check-ins with a
- * longer one, so the quiet a meditator gets is a multiple of it (measured
- * 2026-10-11: a 5m default gave 8-10m after a first pass and 15-20m after a
- * second).
+ * The first check-in comes at this number unless the meditator asked for
+ * silence or space, the one case the model may pass on (smart-checkin.ts).
+ * The model also scales its own waits off it: a pass usually carries a longer
+ * one (measured 2026-10-11: a 5m default gave 8-10m after a first pass and
+ * 15-20m after a second).
  */
 export function defaultWaitSeconds(directiveness: number): number {
     const byKey: Record<number, number> = { 1: 720, 2: 300, 3: 180, 4: 90, 5: 30 };

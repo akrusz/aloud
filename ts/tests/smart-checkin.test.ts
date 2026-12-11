@@ -56,23 +56,40 @@ describe('buildSmartCheckinEvent', () => {
         expect(buildSmartCheckinEvent(900, 3)).toContain('2 times already');
     });
 
-    // A pass is not a check-in "with no reply": the model is told what it did,
-    // and that a second pass is for silence the meditator asked for.
-    it('after a pass, says so and raises the bar for passing again', () => {
+    // A pass is not a check-in "with no reply": the model is told what it did.
+    it('after a pass, says so', () => {
         const text = buildSmartCheckinEvent(780, 1, { passedSecAgo: 600 });
         expect(text).toContain('quiet for about 13 minutes');
         expect(text).toContain('You stayed quiet at the last check-in, about 10 minutes ago');
         expect(text).toContain('so nothing has been said since your last reply');
-        expect(text).toContain('Stay quiet again only if they asked for silence or for space.');
         expect(text).not.toContain('already');
         expect(buildSmartCheckinEvent(300, 1)).not.toContain('stayed quiet');
         expect(buildSmartCheckinEvent(300, 1, { passedSecAgo: null })).not.toContain('stayed quiet');
     });
 
-    it('a pass after an unanswered spoken check-in is stated, with no bar raised', () => {
+    it('a pass after an unanswered spoken check-in is stated', () => {
         const text = buildSmartCheckinEvent(600, 2, { passedSecAgo: 300 });
         expect(text).toContain('1 time already with no reply. You stayed quiet at the last check-in, about 5 minutes ago.');
-        expect(text).not.toContain('Stay quiet again only');
+        expect(text).not.toContain('nothing has been said');
+    });
+
+    // Speaking is the default at every check-in, and the one sentence that
+    // offers the pass says what it is for.
+    it('asks for a line outright and keeps the pass for silence they asked for', () => {
+        expect(buildSmartCheckinEvent(300, 1, { suggestion: 'offered', withWaitHint: true })).toBe(
+            '[Check-in: the meditator has been quiet for about 5 minutes. They have not spoken; this message is ' +
+                'automatic. Reply with one short sentence: presence, or if it would help more (they may not know ' +
+                'what to do), a suggestion or one thing to notice. If they asked for silence or for space, reply ' +
+                'with exactly [PASS] instead. Either way you may prefix [WAIT:Nm] to set when the next check-in ' +
+                'may happen.]'
+        );
+        for (const suggestion of ['none', 'offered', 'expected'] as const) {
+            const withPass = buildSmartCheckinEvent(300, 1, { suggestion });
+            const without = buildSmartCheckinEvent(300, 1, { suggestion, offerPass: false });
+            expect(withPass).toBe(
+                without.replace(/\]$/, ' If they asked for silence or for space, reply with exactly [PASS] instead.]')
+            );
+        }
     });
 
     it('mentions [WAIT:Nm] only when the wait hint is on', () => {
@@ -105,25 +122,20 @@ describe('buildSmartCheckinEvent', () => {
         expect(isSmartCheckinEvent('I feel some tightness')).toBe(false);
     });
 
-    // Fixed timing, and past the pass budget: no pass, and an ask with no "if"
-    // whose other branch the pass sentence would have been.
-    it('leaves out the pass sentence, and the bar for a second pass, when no pass is offered', () => {
+    // Fixed timing, and past the pass budget.
+    it('leaves out the pass sentence when no pass is offered', () => {
         expect(buildSmartCheckinEvent(300, 1, { offerPass: false })).toBe(
             '[Check-in: the meditator has been quiet for about 5 minutes. They have not spoken; this message is ' +
                 'automatic. Reply with one short sentence to support their practice right now.]'
         );
         expect(buildSmartCheckinEvent(300, 1, { offerPass: false, suggestion: 'offered' })).toContain(
-            ' Reply with one short sentence to support their practice right now. You may simply show presence, ' +
-                'or offer a suggestion such as naming one thing to notice.]'
+            ' Reply with one short sentence: presence, or if it would help more (they may not know what to do), ' +
+                'a suggestion or one thing to notice.]'
         );
         expect(buildSmartCheckinEvent(300, 1, { offerPass: false, suggestion: 'expected' })).toContain(
             ' Offer a word to support their practice right now: an observation, a suggestion, or a possible next ' +
                 'step, in a sentence or two.]'
         );
-        for (const suggestion of ['none', 'offered', 'expected'] as const) {
-            expect(buildSmartCheckinEvent(300, 1, { offerPass: false, suggestion })).not.toMatch(/\bIf a\b/);
-            expect(buildSmartCheckinEvent(300, 1, { suggestion })).toMatch(/\bIf a\b/);
-        }
         const offered = buildSmartCheckinEvent(780, 1, { passedSecAgo: 600, suggestion: 'offered', withWaitHint: true });
         const none = buildSmartCheckinEvent(780, 1, {
             passedSecAgo: 600,
@@ -132,7 +144,6 @@ describe('buildSmartCheckinEvent', () => {
             offerPass: false,
         });
         expect(none).not.toContain(PASS_PREFIX);
-        expect(none).not.toContain('Stay quiet again');
         expect(none).toContain('You stayed quiet at the last check-in, about 10 minutes ago.');
         expect(none).toContain(' You may prefix [WAIT:Nm] to set when the next check-in may happen.]');
         expect(offered).toContain('Either way you may prefix [WAIT:Nm]');

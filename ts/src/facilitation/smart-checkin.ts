@@ -63,27 +63,21 @@ export interface SmartCheckinEventOptions {
      *  ago. Null or omitted when it spoke, and on the first of a stretch. */
     passedSecAgo?: number | null;
     /** Offer [PASS] (default true). Off on fixed timing, and once the pass
-     *  budget is spent: the pass sentence and the bar for a second pass are
-     *  left out, and the ask is unconditional (NO_PASS_ASKS). */
+     *  budget is spent: the pass sentence is left out. */
     offerPass?: boolean;
 }
 
 export type CheckinSuggestion = 'none' | 'offered' | 'expected';
 
-/** "If a word would support..." leaves its other branch to the pass sentence
- *  after it, so these stand only where the pass is offered. */
-const SUGGESTION_ASKS: Record<CheckinSuggestion, string> = {
-    none: 'If a brief word would support their practice right now, reply with one short sentence.',
-    offered:
-        'If a brief word would support their practice right now, reply with one short sentence: presence, or if it would help more (they may not know what to do), a suggestion or one thing to notice.',
-    expected:
-        'If a word would support their practice right now, offer it: an observation, a suggestion, or a possible next step, in a sentence or two.',
-};
-
-const NO_PASS_ASKS: Record<CheckinSuggestion, string> = {
+/** The ask is unconditional, pass offered or not: speaking is the default.
+ *  Worded as a choice ("If a brief word would support their practice... If
+ *  staying quiet serves them better, [PASS]"), every model passed on a
+ *  meditator who had only trailed off, and GPT-6 Luna passed twice running
+ *  (2026-12-10; dev-docs/pacing.md). */
+const ASKS: Record<CheckinSuggestion, string> = {
     none: 'Reply with one short sentence to support their practice right now.',
     offered:
-        'Reply with one short sentence to support their practice right now. You may simply show presence, or offer a suggestion such as naming one thing to notice.',
+        'Reply with one short sentence: presence, or if it would help more (they may not know what to do), a suggestion or one thing to notice.',
     expected:
         'Offer a word to support their practice right now: an observation, a suggestion, or a possible next step, in a sentence or two.',
 };
@@ -118,9 +112,12 @@ function quietFor(silenceSec: number): string {
  * the model can learn it already passed. Told nothing, it reads the same
  * transcript and passes again every time; told (as it once was) that a pass
  * was a check-in "with no reply", it passes and stretches the wait. Hence the
- * plain account in `passedSecAgo`, and the bar for a second pass: silence the
- * meditator asked for, not silence the model merely preferred a while ago.
- * Measured on the default model, 2026-10-11 (meditation-pal-v85a).
+ * plain account in `passedSecAgo` (measured on the default model, 2026-10-11,
+ * meditation-pal-v85a).
+ *
+ * The pass is for silence the meditator asked for, at every check-in, and its
+ * sentence carries that condition itself: stated apart from the pass sentence,
+ * GPT-6 Luna did not apply it.
  */
 export function buildSmartCheckinEvent(
     silenceSec: number,
@@ -135,14 +132,12 @@ export function buildSmartCheckinEvent(
     let passed = '';
     if (opts.passedSecAgo !== null && opts.passedSecAgo !== undefined) {
         passed = ` You stayed quiet at the last check-in, ${aboutMinutes(opts.passedSecAgo)} ago`;
-        // After an unanswered spoken check-in, quiet is a fair reading again.
-        passed +=
-            checkinIndex > 1 || !offerPass
-                ? '.'
-                : ', so nothing has been said since your last reply. Stay quiet again only if they asked for silence or for space.';
+        passed += checkinIndex > 1 || !offerPass ? '.' : ', so nothing has been said since your last reply.';
     }
-    const ask = (offerPass ? SUGGESTION_ASKS : NO_PASS_ASKS)[opts.suggestion ?? 'none'];
-    const pass = offerPass ? ` If staying quiet serves them better, reply with exactly ${PASS_PREFIX}.` : '';
+    const ask = ASKS[opts.suggestion ?? 'none'];
+    const pass = offerPass
+        ? ` If they asked for silence or for space, reply with exactly ${PASS_PREFIX} instead.`
+        : '';
     const waitHint = opts.withWaitHint
         ? ` ${offerPass ? 'Either way you' : 'You'} may prefix [WAIT:Nm] to set when the next check-in may happen.`
         : '';

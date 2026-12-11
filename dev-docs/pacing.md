@@ -26,9 +26,10 @@ wait restarts (`PacingController.onCheckinDeferred`), and the next due
 check-in asks again. Each one counts toward the streak cap below.
 
 The one setting is **timing** (`checkinTiming`): Off, a fixed interval, or
-"smart". On a fixed interval the event offers no `[PASS]` and asks for a line
-outright (`offerPass`): someone who picked one expects to hear something each
-time. On smart timing it does, and the
+"smart". Every event asks for a line outright. On a fixed interval it offers no
+`[PASS]` (`offerPass`): someone who picked one expects to hear something each
+time. On smart timing it does, for a meditator who asked for silence or for
+space, and the
 LLM prefixes `[WAIT:Nm]`
 (parsed with the other turn signals) to set how long the next silence stays
 protected, clamped and held by `PacingController.setCheckinInterval`. The
@@ -66,11 +67,28 @@ counts spoken check-ins only. Counting a pass there turned a spoken line into a
 pass with a long `[WAIT]` every time (measured on the default model,
 `meditation-pal-v85a`).
 
-The event also says when the model passed at the last one, and then holds a
-second pass to a higher bar: "Stay quiet again only if they asked for silence
-or for space" (`passedSecAgo`). Without it the model reads the same transcript
-and passes again every time, so the choice was two passes or none; with it, a
-meditator who simply trailed off gets one pass and then a short line.
+The event also says when the model passed at the last one (`passedSecAgo`).
+
+Speaking is the default at every check-in: the ask has no "if", and the pass
+sentence says what the pass is for ("If they asked for silence or for space").
+The earlier wording offered a choice ("If a brief word would support their
+practice... If staying quiet serves them better") and kept the silence-they-
+asked-for bar for a second pass only, in a sentence of its own. On a real
+session at guidance 3 where the meditator had trailed off after a question,
+that gave a first pass from GPT-6 Luna, GPT-6 Sol and Sonnet every time and
+from Opus 3 times in 5, and a second from Luna every time: 9 and a half
+minutes before the first line. With this wording all four spoke at the first
+check-in in every run, at guidance 1, 2 and 3, and all four passed when the
+meditator had said they wanted to sit quietly for a few minutes (10 runs a
+cell on the OpenAI models, 5 on Claude over the subscription, 2026-12-10).
+
+The pass stays because the wait set at reply time only goes so far. Told "I'm
+going to just follow my breath for ten minutes", all four set `[WAIT:10m]`;
+told "Let me stay with this one for a while", they set 4 to 6 minutes at
+guidance 3 and the 5 minute default at guidance 2 (Luna no wait at all in 4 of
+10). At the check-in after that turn GPT-6 Sol passed every time and Opus 3
+times in 5, reading it as a wish for space, and Luna spoke every time
+(2026-12-11, same run sizes).
 
 `?debug=checkin` shows all of this live (see the cheatsheet's dev URL params).
 
