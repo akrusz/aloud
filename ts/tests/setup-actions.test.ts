@@ -284,11 +284,21 @@ describe('a request, start to finish', () => {
         expect(state).toMatchObject({ tiles: ['own'], cards: false, qualities: ['playful'] });
     });
 
+    it('on the cards, opens the form for response length and check-ins too', () => {
+        const shorter = form({ cards: true });
+        expect(applySetupAction(shorter.f, { kind: 'verbosity', to: 'low' })).toEqual({ kind: 'verbosity', value: 'low' });
+        expect(shorter.state).toMatchObject({ tiles: ['own'], cards: false, verbosity: 'low' });
+
+        const quiet = form({ cards: true, mode: 'felt_sense' });
+        expect(applySetupAction(quiet.f, { kind: 'checkins', on: false })).toEqual({ kind: 'checkins', on: false });
+        expect(quiet.state).toMatchObject({ tiles: ['own'], cards: false, checkins: false });
+    });
+
     it('on the cards, sets what both faces share without leaving them', () => {
         const { f, state } = form({ cards: true });
         applySetupAction(f, { kind: 'length', minutes: 20 });
-        applySetupAction(f, { kind: 'verbosity', to: 'low' });
-        expect(state).toMatchObject({ tiles: [], cards: true, timer: 20, verbosity: 'low' });
+        applySetupAction(f, { kind: 'clock', show: false });
+        expect(state).toMatchObject({ tiles: [], cards: true, timer: 20, clockShown: false });
     });
 
     it('says an odd length exactly, for a voice that can', () => {

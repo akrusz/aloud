@@ -170,16 +170,20 @@ has never started a session (`isFirstRun` in `tour/index-guide.ts`) and on the
 form for anyone who has (`openingFace`). A History "Continue" holds the form
 for that visit. "Make your own" only opens the form and is never the picked
 tile. The two faces keep separate setups (`FaceStash`): the cards a picked
-card (`CARD_KEY`), the form its own mode, focuses, vibes, guidance, intention
-and special requests (`FORM_SETUP_KEY`, kept while the form is in use), and a
-switch puts the other face's in place. The form starts from the cards' setup
-the first time it opens. A card session carries no intention or special
-requests. The timer, voice, model, response length and check-ins are one
-setting for both. Said on the cards, a request only the form holds (a focus,
-a vibe, a mode, an intention) opens the form and is set there (`FORM_ONLY` in
-`ui/src/setup-actions.ts`). The
-tour starts only from "Take the full tour" or the form's offer of it, which
-someone who has started a session never sees.
+card (`CARD_KEY`), the form its own mode, focuses, vibes, guidance, response
+length, felt sense's check-in toggle and pace, intention and special requests
+(`FORM_SETUP_KEY`, kept while the form is in use), and a switch puts the other
+face's in place. The form starts from the cards' setup the first time it
+opens. A card session carries no intention or special requests, and runs on
+the defaults (`defaultSetup`) for response length and felt sense's check-in
+toggle and pace (`CARD_PINS` in `ui/src/setup-cards.ts`), which the cards
+don't show. The check-in timing on the Settings page is app-wide and belongs
+to neither face. The timer, voice and model are one setting for both. Said on
+the cards, a request only the form holds (a focus, a vibe, a mode, an
+intention, response length, check-ins) opens the form and is set there
+(`FORM_ONLY` in `ui/src/setup-actions.ts`). The tour starts only from "Take
+the full tour" or the form's offer of it, which someone who has started a
+session never sees.
 
 A first session is the first one begun from the cards, in exploration or
 felt sense (`firstSitFromCards` in `ui/src/first-sit.ts`; a noting circle has

@@ -328,9 +328,9 @@ there without changing what they mean on the form.
   the cards' own `select` and `showCards`: the same thing a tap does. A
   continuation holding the mode answers "That can't change right now."
   (`unavailable`). A request in the form's grammar that only the form's setup
-  holds (a focus, a vibe, a mode, guidance, an intention, special requests)
-  opens the form first and is set there (`FORM_ONLY`); a length, the clock,
-  response length and check-ins are shared and stay on the cards.
+  holds (a focus, a vibe, a mode, guidance, response length, check-ins, an
+  intention, special requests) opens the form first and is set there
+  (`FORM_ONLY`); a length and the clock are shared and stay on the cards.
 - **The answer** is the card's name (`card-<id>` and `easy-setup` in
   `setup-lines.ts`: "Okay, let's unwind.", "好的，慈心。"), a clip per house
   voice like every other line, and the pill shows it.

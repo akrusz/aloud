@@ -84,6 +84,8 @@ const FORM_ONLY: ReadonlySet<SetupAction['kind']> = new Set<SetupAction['kind']>
     'quality',
     'clear',
     'guidance',
+    'verbosity',
+    'checkins',
     'intention',
     'intention-ask',
     'special-request',

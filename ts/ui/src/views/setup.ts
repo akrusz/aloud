@@ -289,7 +289,7 @@ export async function mountSetupView(
     // first render, so the face doesn't flip.
     const firstRun = await isFirstRun();
     const storedFace: SetupFace = await loadSetupFace(firstRun);
-    const faceStash = await loadFaceStash();
+    const faceStash = await loadFaceStash(setup);
     let cards: SetupCardsHandle | null = null;
     // BYOK visibility: always in local mode; opt-in in web mode.
     const byokOpts: ProviderAvailabilityOpts = {
@@ -607,6 +607,9 @@ export async function mountSetupView(
         setFocuses([...own.focuses]);
         setQualities([...own.qualities]);
         setGuidance(own.directiveness);
+        setVerbosity(own.verbosity);
+        setCheckins(own.feltSenseCheckins);
+        setPace(own.feltSensePace);
         putSpecialRequests(own.customInstructions);
     }
 
@@ -652,6 +655,22 @@ export async function mountSetupView(
         setup.feltSenseCheckins = on;
         persist();
         paintCheckins();
+    }
+
+    // Felt-sense check-in pace: same stops as the guidance slider, its own
+    // stored value, timing only (SessionSetup.feltSensePace).
+    function paintPace(): void {
+        const slider = root.querySelector<HTMLInputElement>('#checkin-pace');
+        if (!slider) return;
+        slider.value = String(setup.feltSensePace);
+        sayStop(slider, t('Patient'), t('Attentive'));
+        markStop(slider);
+    }
+
+    function setPace(level: number): void {
+        setup.feltSensePace = level;
+        persist();
+        paintPace();
     }
 
     // App-level settings written from this page go one after another, each
@@ -1076,20 +1095,9 @@ export async function mountSetupView(
         paintGuidance();
         dirSlider.addEventListener('input', () => setGuidance(Number(dirSlider.value)));
 
-        // Felt-sense check-in pace: same stops as the guidance slider, its own
-        // stored value, timing only (SessionSetup.feltSensePace).
         const paceSlider = root.querySelector<HTMLInputElement>('#checkin-pace')!;
-        paceSlider.value = String(setup.feltSensePace);
-        const sayPace = (): void => {
-            sayStop(paceSlider, t('Patient'), t('Attentive'));
-            markStop(paceSlider);
-        };
-        sayPace();
-        paceSlider.addEventListener('input', () => {
-            setup.feltSensePace = Number(paceSlider.value);
-            sayPace();
-            persist();
-        });
+        paintPace();
+        paceSlider.addEventListener('input', () => setPace(Number(paceSlider.value)));
         // Felt sense owns whether silence check-ins happen at all, rather than
         // deferring to the Settings-page Check-In Timing radio (unreachable from
         // here).

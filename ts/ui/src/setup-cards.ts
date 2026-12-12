@@ -24,13 +24,14 @@ import {
     type Quality,
     type SetupPreset,
     type SetupPresetState,
+    type Verbosity,
 } from '../../src/facilitation/index.js';
 import type { SessionClockMode } from './app-settings.js';
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { flyOrb, HOP_MS, navOrb, spotOf, type OrbSpot } from './orb-flight.js';
 import { syncTopChips } from './top-chips.js';
-import { defaultSetup, type MeditationType, type SessionSetup } from './settings.js';
+import { defaultSetup, VERBOSITY_LABELS, type MeditationType, type SessionSetup } from './settings.js';
 import type { SetupForm } from './setup-actions.js';
 import { sharedKv } from './state.js';
 import { spendTourOffer, tourOfferPending } from './tour/index-guide.js';
@@ -111,8 +112,9 @@ export const OWN_TILE = 'own';
  * setup of its own, and a change on one leaves the other alone. The live setup
  * (the view's, saved as the session setup) belongs to the face in use, and a
  * switch puts the other face's in its place. The first time the form opens it
- * starts from the cards' setup. The timer, voice, model, response length and
- * check-ins are one setting for both.
+ * starts from the cards' setup. The timer, voice and model are one setting for
+ * both. What the form holds and the cards don't show is at its default on the
+ * cards (CARD_PINS).
  */
 
 /** The cards' pick, a preset's id. */
@@ -128,9 +130,23 @@ export interface FormSetup {
     focuses: Focus[];
     qualities: Quality[];
     directiveness: number;
+    verbosity: Verbosity;
+    feltSenseCheckins: boolean;
+    feltSensePace: number;
     intentionByMode: Partial<Record<MeditationType, string>>;
     customInstructions: string;
 }
+
+type Pinned = 'verbosity' | 'feltSenseCheckins' | 'feltSensePace';
+
+/** What a card session always runs with, the form's own kept apart: response
+ *  length, and felt sense's own check-in toggle and pace, none of which the
+ *  cards show. The Settings page's check-in timing is app-wide, not a face's. */
+export const CARD_PINS: Readonly<Pick<FormSetup, Pinned>> = {
+    verbosity: defaultSetup.verbosity,
+    feltSenseCheckins: defaultSetup.feltSenseCheckins,
+    feltSensePace: defaultSetup.feltSensePace,
+};
 
 /** Each face's own as the screen opens (loadFaceStash), kept current by the
  *  cards as the faces are used. */
@@ -156,9 +172,23 @@ export function formSetupOf(setup: Readonly<SessionSetup>): FormSetup {
         focuses: [...setup.focuses],
         qualities: [...setup.qualities],
         directiveness: setup.directiveness,
+        verbosity: setup.verbosity,
+        feltSenseCheckins: setup.feltSenseCheckins,
+        feltSensePace: setup.feltSensePace,
         intentionByMode: { ...setup.intentionByMode },
         customInstructions: setup.customInstructions,
     };
+}
+
+function atCardPins(setup: Readonly<Pick<SessionSetup, Pinned>>): boolean {
+    return (Object.keys(CARD_PINS) as Pinned[]).every((k) => setup[k] === CARD_PINS[k]);
+}
+
+/** The live setup as the cards take it: nothing typed, and CARD_PINS in
+ *  place. Null when it is that already. */
+export function cardsTake(setup: Readonly<SessionSetup>): FormSetup | null {
+    if (atCardPins(setup) && !hasTyped(setup)) return null;
+    return { ...formSetupOf(setup), ...CARD_PINS, intentionByMode: {}, customInstructions: '' };
 }
 
 /** An intention or special requests typed or said into the form. */
@@ -172,9 +202,12 @@ export function hasTyped(setup: Readonly<SessionSetup>): boolean {
 
 /** Opening on the cards with no form setup kept, whether the live setup is
  *  the form's all the same (from before the faces kept apart) and is to be
- *  kept as it: not a fresh install's, nor a card's with nothing typed. */
+ *  kept as it: one holding something the cards pin (CARD_PINS), or else not
+ *  a fresh install's, nor a card's with nothing typed. */
 export function keepAsForm(setup: Readonly<SessionSetup>, stash: Readonly<FaceStash>): boolean {
-    if (stash.form || isUntouchedSetup(setup)) return false;
+    if (stash.form) return false;
+    if (!atCardPins(setup)) return true;
+    if (isUntouchedSetup(setup)) return false;
     return !matchSetupPreset(presetState(setup)) || hasTyped(setup);
 }
 
@@ -191,19 +224,27 @@ export function cardToShow(stash: Readonly<FaceStash>, setup: Readonly<SessionSe
 
 const MODES: readonly MeditationType[] = ['exploration', 'felt_sense', 'noting'];
 
-/** A stored form setup, or null when there is none or it doesn't read. */
-export function parseFormSetup(raw: string | null): FormSetup | null {
+/** A stored form setup, or null when there is none or it doesn't read. One
+ *  stored before the form kept CARD_PINS' fields takes them from `live`, the
+ *  setup as the screen loads, before the cards pin anything. */
+export function parseFormSetup(raw: string | null, live: Readonly<Pick<SessionSetup, Pinned>>): FormSetup | null {
     if (!raw) return null;
     try {
         const v = JSON.parse(raw) as Partial<FormSetup> | null;
         const listOf = <T extends string>(list: unknown, allowed: readonly T[]): T[] | null =>
             Array.isArray(list) && list.every((x) => allowed.includes(x as T)) ? (list as T[]) : null;
+        const isStop = (x: unknown): x is number =>
+            typeof x === 'number' && Number.isInteger(x) && x >= 1 && x <= GUIDANCE_STOPS;
         const focuses = listOf(v?.focuses, Object.keys(FOCUS_PROMPTS) as Focus[]);
         const qualities = listOf(v?.qualities, Object.keys(QUALITY_PROMPTS) as Quality[]);
         const level = v?.directiveness;
+        const verbosity = v?.verbosity ?? live.verbosity;
+        const checkins = v?.feltSenseCheckins ?? live.feltSenseCheckins;
+        const pace = v?.feltSensePace ?? live.feltSensePace;
         const texts = v?.intentionByMode;
         if (!v || !MODES.includes(v.meditationType as MeditationType) || !focuses || !qualities) return null;
-        if (typeof level !== 'number' || !Number.isInteger(level) || level < 1 || level > GUIDANCE_STOPS) return null;
+        if (!isStop(level) || !isStop(pace)) return null;
+        if (!(Object.keys(VERBOSITY_LABELS) as Verbosity[]).includes(verbosity) || typeof checkins !== 'boolean') return null;
         if (typeof texts !== 'object' || texts === null || Object.values(texts).some((x) => typeof x !== 'string')) return null;
         if (typeof v.customInstructions !== 'string') return null;
         return {
@@ -211,6 +252,9 @@ export function parseFormSetup(raw: string | null): FormSetup | null {
             focuses,
             qualities,
             directiveness: level,
+            verbosity,
+            feltSenseCheckins: checkins,
+            feltSensePace: pace,
             intentionByMode: texts,
             customInstructions: v.customInstructions,
         };
@@ -219,9 +263,14 @@ export function parseFormSetup(raw: string | null): FormSetup | null {
     }
 }
 
-export async function loadFaceStash(): Promise<FaceStash> {
-    const [card, form] = await Promise.all([sharedKv.get(CARD_KEY), sharedKv.get(FORM_SETUP_KEY)]);
-    return { card: SETUP_PRESETS.some((p) => p.id === card) ? card : null, form: parseFormSetup(form) };
+/** Each face's own, `live` being the setup as the screen loads. */
+export async function loadFaceStash(live: Readonly<SessionSetup>): Promise<FaceStash> {
+    const [card, raw] = await Promise.all([sharedKv.get(CARD_KEY), sharedKv.get(FORM_SETUP_KEY)]);
+    const form = parseFormSetup(raw, live);
+    // Stored again as read: what a stored one lacked came from the live setup,
+    // which the cards may be about to pin.
+    if (form && JSON.stringify(form) !== raw) void sharedKv.set(FORM_SETUP_KEY, JSON.stringify(form));
+    return { card: SETUP_PRESETS.some((p) => p.id === card) ? card : null, form };
 }
 
 /** The stops the reminder rocker moves through. Off sits between the last
@@ -479,13 +528,14 @@ export function mountSetupCards(
         void sharedKv.set(FORM_SETUP_KEY, json);
     }
 
-    /** The cards take the live setup: their card, with nothing typed. */
+    /** The cards take the live setup: their card, with nothing typed and
+     *  CARD_PINS in place. */
     function enterCards(): void {
         const card = cardToShow(stash, hooks.setup());
         if (!card) return;
         keepCard(card.id);
-        const setup = hooks.setup();
-        if (hasTyped(setup)) hooks.putSetup({ ...formSetupOf(setup), intentionByMode: {}, customInstructions: '' });
+        const taken = cardsTake(hooks.setup());
+        if (taken) hooks.putSetup(taken);
         if (selectedTile(hooks.setup()) !== card.id) applyPreset(card);
     }
 

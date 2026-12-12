@@ -15,6 +15,8 @@ vi.stubGlobal('localStorage', {
     removeItem: () => undefined,
 });
 const {
+    CARD_PINS,
+    cardsTake,
     cardToShow,
     easySetupPulseDue,
     formSetupOf,
@@ -82,30 +84,100 @@ describe("Easy Setup's pulse", () => {
 describe('the two faces\' own setups', () => {
     const none: FaceStash = { card: null, form: null };
     const unwind = setupWith({ focuses: ['body_sensations'], qualities: ['effortless', 'spacious'], directiveness: 2 });
-    const custom = setupWith({ focuses: ['inner_parts', 'open_awareness'], qualities: ['playful'], directiveness: 5 });
+    const custom = setupWith({
+        focuses: ['inner_parts', 'open_awareness'],
+        qualities: ['playful'],
+        directiveness: 5,
+        verbosity: 'low',
+        feltSenseCheckins: false,
+        feltSensePace: 4,
+    });
     const kept: FormSetup = {
         meditationType: 'exploration',
         focuses: ['inner_parts', 'open_awareness'],
         qualities: ['playful'],
         directiveness: 5,
+        verbosity: 'low',
+        feltSenseCheckins: false,
+        feltSensePace: 4,
         intentionByMode: { felt_sense: 'the job' },
         customInstructions: 'slow',
     };
+    const formsOwn = { verbosity: 'low', feltSenseCheckins: false, feltSensePace: 4 } as const;
+    // As an older build stored it, before the form kept CARD_PINS' fields.
+    const older = Object.fromEntries(Object.entries(kept).filter(([key]) => !(key in CARD_PINS)));
 
     it('the form keeps all of its setup, open awareness and what was typed included', () => {
         expect(formSetupOf(setupWith({ ...custom, intentionByMode: { felt_sense: 'the job' }, customInstructions: 'slow' }))).toEqual(kept);
     });
 
     it('reads back what it wrote, and nothing malformed', () => {
-        expect(parseFormSetup(JSON.stringify(kept))).toEqual(kept);
-        expect(parseFormSetup(null)).toBeNull();
-        expect(parseFormSetup('not json')).toBeNull();
-        expect(parseFormSetup(JSON.stringify({ ...kept, meditationType: 'yoga' }))).toBeNull();
-        expect(parseFormSetup(JSON.stringify({ ...kept, focuses: ['elbows'] }))).toBeNull();
-        expect(parseFormSetup(JSON.stringify({ ...kept, qualities: ['grumpy'] }))).toBeNull();
-        expect(parseFormSetup(JSON.stringify({ ...kept, directiveness: 9 }))).toBeNull();
-        expect(parseFormSetup(JSON.stringify({ ...kept, intentionByMode: { exploration: 3 } }))).toBeNull();
-        expect(parseFormSetup(JSON.stringify({ ...kept, customInstructions: undefined }))).toBeNull();
+        expect(parseFormSetup(JSON.stringify(kept), defaultSetup)).toEqual(kept);
+        expect(parseFormSetup(null, defaultSetup)).toBeNull();
+        expect(parseFormSetup('not json', defaultSetup)).toBeNull();
+        for (const bad of [
+            { meditationType: 'yoga' },
+            { focuses: ['elbows'] },
+            { qualities: ['grumpy'] },
+            { directiveness: 9 },
+            { verbosity: 'endless' },
+            { feltSenseCheckins: 'yes' },
+            { feltSensePace: 0 },
+            { intentionByMode: { exploration: 3 } },
+            { customInstructions: undefined },
+        ]) {
+            expect(parseFormSetup(JSON.stringify({ ...kept, ...bad }), defaultSetup), JSON.stringify(bad)).toBeNull();
+        }
+    });
+
+    it('reads one stored before it kept response length and check-ins, taking those from the setup as the screen loads', () => {
+        expect(parseFormSetup(JSON.stringify(older), custom)).toEqual(kept);
+        // What it kept wins over the live setup, pinned by the cards or not.
+        expect(parseFormSetup(JSON.stringify(kept), defaultSetup)).toMatchObject(formsOwn);
+    });
+
+    describe('response length and felt sense\'s check-ins on the cards', () => {
+        const formLive = setupWith({ ...custom, intentionByMode: { felt_sense: 'the job' }, customInstructions: 'slow' });
+
+        it('a card session runs on the defaults when the form had others', () => {
+            const taken = cardsTake(formLive);
+            expect(taken).toMatchObject({ ...CARD_PINS, intentionByMode: {}, customInstructions: '' });
+            expect(CARD_PINS).toEqual({
+                verbosity: defaultSetup.verbosity,
+                feltSenseCheckins: defaultSetup.feltSenseCheckins,
+                feltSensePace: defaultSetup.feltSensePace,
+            });
+            // The rest is the card's to set, as before.
+            expect(taken).toMatchObject({ focuses: formLive.focuses, qualities: formLive.qualities, directiveness: 5 });
+        });
+
+        it('leaves a setup that is the cards\' already alone', () => {
+            expect(cardsTake(unwind)).toBeNull();
+            expect(cardsTake(setupWith({ ...unwind, verbosity: 'high' }))).toMatchObject(CARD_PINS);
+            expect(cardsTake(setupWith({ ...unwind, feltSensePace: 5 }))).toMatchObject(CARD_PINS);
+            expect(cardsTake(setupWith({ ...unwind, intention: 'rest' }))).toMatchObject({ intentionByMode: {} });
+        });
+
+        it('switching back to the form puts the form\'s own back', () => {
+            // Leaving the form keeps it (show, keepForm); the cards then pin.
+            const stored = JSON.stringify(formSetupOf(formLive));
+            const onCards = setupWith({ ...formLive, ...cardsTake(formLive) });
+            expect(onCards).toMatchObject(CARD_PINS);
+            // The form takes back what it kept, even read again after a reload.
+            expect(parseFormSetup(stored, onCards)).toMatchObject(formsOwn);
+        });
+
+        it('opening straight on the cards keeps the form\'s before pinning them', () => {
+            // A form setup from an older build: the three come from the setup
+            // as it loads, and are stored again before the cards pin it.
+            const stash = parseFormSetup(JSON.stringify(older), formLive);
+            expect(stash).toMatchObject(formsOwn);
+            const pinned = setupWith({ ...formLive, ...cardsTake(formLive) });
+            expect(parseFormSetup(JSON.stringify(stash), pinned)).toMatchObject(formsOwn);
+            // None stored, and the live setup the form's (keepAsForm): kept whole.
+            expect(keepAsForm(formLive, none)).toBe(true);
+            expect(formSetupOf(formLive)).toMatchObject(formsOwn);
+        });
     });
 
     it('the cards show the card picked last, else the one the setup makes, else the first', () => {
@@ -132,6 +204,9 @@ describe('the two faces\' own setups', () => {
         it('not when a card makes it with nothing typed, or nobody has touched it', () => {
             expect(keepAsForm(unwind, none)).toBe(false);
             expect(keepAsForm(defaultSetup, none)).toBe(false);
+            // A card's or a fresh install's, but with something the cards pin moved.
+            expect(keepAsForm(setupWith({ ...unwind, verbosity: 'low' }), none)).toBe(true);
+            expect(keepAsForm({ ...defaultSetup, feltSenseCheckins: false }, none)).toBe(true);
         });
 
         it('not when the form has kept its own already', () => {
