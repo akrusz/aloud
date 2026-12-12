@@ -240,7 +240,7 @@ these are exposure rather than known blocks):
       store channel in the buy modal (`store-billing.ts`, `purchaseChannel()`
       'store'). Unit-tested and compiled for the Simulator; no purchase has
       run. Left, in order:
-      1. **Products**, once the Paid Apps Agreement reads Active: four
+      1. **Products**: four
          consumables in App Store Connect, ids `clouds_40`, `clouds_88`,
          `clouds_190`, `clouds_420` at $5.99, $11.99, $23.99, $47.99 (an id's
          credits never change; this is the ladder settled in
@@ -274,12 +274,12 @@ these are exposure rather than known blocks):
          Apple and follow its refund policy), the privacy page's Payments
          line, zh for each.
       6. **Submit** with the products attached to the new version.
-- [ ] **Two console steps, submitted by Alex on 2026-12-09 and waiting on
-      Apple**: the Paid Apps Agreement with its W-9 and a bank account
-      (nothing works until it is Active, the sandbox included), and the
-      Small Business Program (the 15%
+- [ ] **The Small Business Program**, submitted by Alex on 2026-12-09 and
+      waiting on Apple (the 15%
       rate starts 15 days after the end of the fiscal month of approval).
-      Left: see both read Active and approved in App Store Connect.
+      Left: see it read approved in App Store Connect. The Paid Apps
+      Agreement, submitted the same day, is Active (Alex, 2026-12-11), so
+      the pack steps above are open.
 - [ ] **Declared Age Range**, before 2027-01-01: enable the capability in Xcode
       (App target → Signing & Capabilities), which writes
       `com.apple.developer.declared-age-range` into `App.entitlements` and
