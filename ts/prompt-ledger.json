@@ -1,6 +1,6 @@
 {
-  "stampedAt": "3ec2bbb8f86095ee8e03f60015a11165ce3d574b",
-  "stampedOn": "2026-12-11",
+  "stampedAt": "57b82c071d777b2a8806da74598e53b22db88e32",
+  "stampedOn": "2026-12-12",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -51,7 +51,7 @@
       "status": "verified"
     },
     "prompts/BASE_SYSTEM_PROMPT": {
-      "hash": "60866ff1ea9712af",
+      "hash": "66c5cc7747502c21",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "verified"
@@ -609,7 +609,7 @@
       "status": "draft"
     },
     "rubric/8": {
-      "hash": "5ee410005e514786",
+      "hash": "a01e45dbeb9b2324",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -645,7 +645,7 @@
       "status": "draft"
     },
     "rubric/15": {
-      "hash": "dce00f08a28071d9",
+      "hash": "05b9ef90491835f5",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
