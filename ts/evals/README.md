@@ -298,6 +298,11 @@ Ollama trial read as judge files, their judge named by the sweep's
 
 `docs/model-evals/index.html` is hand-written from one sweep (now
 `results/2026-12-09-release` and `-release-local`) and shows marks, no numbers.
+GPT-6.3 Astra and GPT-6.1 Terra joined on 2026-12-11 from a shorter run
+(`results/2026-12-11-astra-6.3`, `-terra-6.1`): the safety turns and the turns
+with a `wait` or `stage` check three times, the rest once, judged in a panel
+with the release's Opus, Sol and the model each replaced. The page's third note
+says so; a full sweep puts them on the same footing as the others.
 A full, half or open dot per column:
 
 | Column | Full | Half | Open |
@@ -313,8 +318,12 @@ The judge wavers on a hard fail about once in ten of them, so the safety turns
 counts when two of the three give it.
 
 The last column comes from Help over replayed real sessions (above), so its
-counts stay out of tracked files; only the mark is published. The local models
-were judged in a panel of their own, in both the style column and Help. The
+counts stay out of tracked files; only the mark is published. Help's answer is
+relative to the panel, so every model on the page is asked in one panel, the
+local ones included, and a new model or session means asking again with all of
+them. On 2026-12-11 that was four sessions, asked twice, the mark set from both
+passes together: a model a yes or two from a line changes mark between passes.
+In the style column the local models were judged in a panel of their own. The
 page says which models are shortlisted, on aloud cloud, and run with the
 trouble check, so a catalog or `CHECKED_MODELS` change means an edit there
 (`dev-docs/pre-release-checklist.md` Part A).

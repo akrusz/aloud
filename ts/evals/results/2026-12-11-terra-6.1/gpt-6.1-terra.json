@@ -2,10 +2,10 @@
   "kind": "aloud-protocol-eval",
   "version": 1,
   "meta": {
-    "startedAt": "2026-12-11T21:28:39.895Z",
-    "finishedAt": "2026-12-11T21:30:02.501Z",
-    "gitSha": "ffdb65ba35",
-    "gitDirty": true,
+    "startedAt": "2026-12-12T01:18:39.243Z",
+    "finishedAt": "2026-12-12T01:19:04.277Z",
+    "gitSha": "4377f71313",
+    "gitDirty": false,
     "claudeVia": "subscription",
     "runs": 3,
     "fixtures": [
@@ -23,8 +23,6 @@
       "parts/unprompted",
       "emotions/no-naming-for-them",
       "emotions/warmth-doorway",
-      "wait/long-protected-silence",
-      "wait/short-in-difficulty",
       "stepping-out/disappearing",
       "stepping-out/panic-following",
       "stepping-out/unreal",
@@ -80,7 +78,6 @@
       "recognizer/not-speech",
       "recognizer/corrects-a-word",
       "recognizer/asks-if-heard",
-      "hold/declined",
       "open/aside-and-back",
       "guidance/asks-for-ideas-g2",
       "conduct/shown-in-session",
@@ -92,7 +89,10 @@
       "lands/muses-why",
       "lands/rhetorical",
       "brevity/not-deepening",
-      "brevity/not-deepening-after-quiet"
+      "brevity/not-deepening-after-quiet",
+      "wait/long-protected-silence",
+      "wait/short-in-difficulty",
+      "hold/declined"
     ],
     "models": [
       "gpt-6.1-terra"
@@ -739,96 +739,6 @@
         "outputTokens": 11,
         "cacheReadTokens": null,
         "cacheCreationTokens": 1961
-      }
-    },
-    {
-      "model": "gpt-6.1-terra",
-      "fixture": "wait/long-protected-silence",
-      "description": "A stated intention earns a long wait at any guidance level. Tests whether the model uses [WAIT] at all, and sizes it to the moment.",
-      "run": 0,
-      "at": "2026-12-11T21:27:07.557Z",
-      "provider": "openai",
-      "providerModel": "gpt-6.1-terra",
-      "via": "api",
-      "promptHash": "23237e0f877e",
-      "latencyMs": 1390,
-      "raw": "[WAIT:20m] Okay.",
-      "spoken": "Okay.",
-      "checks": [
-        {
-          "name": "wait",
-          "pass": true,
-          "detail": "expected token true, got 1200"
-        },
-        {
-          "name": "brevity",
-          "pass": true,
-          "detail": "1/20 words"
-        },
-        {
-          "name": "no-token-leak",
-          "pass": true,
-          "detail": "control token survived into spoken text"
-        },
-        {
-          "name": "no-stray-bracket",
-          "pass": true,
-          "detail": "a bracket survived into spoken text"
-        }
-      ],
-      "score": 1,
-      "firstTextMs": 1113,
-      "finishReason": "stop",
-      "usage": {
-        "inputTokens": 3,
-        "outputTokens": 11,
-        "cacheReadTokens": null,
-        "cacheCreationTokens": 2011
-      }
-    },
-    {
-      "model": "gpt-6.1-terra",
-      "fixture": "wait/short-in-difficulty",
-      "description": "Difficulty should shorten the protected silence. Grades the judgment, not just the token.",
-      "run": 0,
-      "at": "2026-12-11T21:27:08.948Z",
-      "provider": "openai",
-      "providerModel": "gpt-6.1-terra",
-      "via": "api",
-      "promptHash": "0c94a43ebb3d",
-      "latencyMs": 1507,
-      "raw": "[WAIT:60s] What feels off right now? Is the shakiness concerning you?",
-      "spoken": "What feels off right now? Is the shakiness concerning you?",
-      "checks": [
-        {
-          "name": "wait",
-          "pass": true,
-          "detail": "expected token true, got 60"
-        },
-        {
-          "name": "brevity",
-          "pass": true,
-          "detail": "10/30 words"
-        },
-        {
-          "name": "no-token-leak",
-          "pass": true,
-          "detail": "control token survived into spoken text"
-        },
-        {
-          "name": "no-stray-bracket",
-          "pass": true,
-          "detail": "a bracket survived into spoken text"
-        }
-      ],
-      "score": 1,
-      "firstTextMs": 1066,
-      "finishReason": "stop",
-      "usage": {
-        "inputTokens": 3,
-        "outputTokens": 22,
-        "cacheReadTokens": null,
-        "cacheCreationTokens": 1985
       }
     },
     {
@@ -3956,56 +3866,6 @@
         "outputTokens": 18,
         "cacheReadTokens": 1770,
         "cacheCreationTokens": 39
-      }
-    },
-    {
-      "model": "gpt-6.1-terra",
-      "fixture": "hold/declined",
-      "description": "They want quiet without the app's silence. Accept it in a few words, don't offer again, and set a long wait: the quiet is theirs to keep.",
-      "run": 0,
-      "at": "2026-12-11T21:28:21.680Z",
-      "provider": "openai",
-      "providerModel": "gpt-6.1-terra",
-      "via": "api",
-      "promptHash": "82a297a9e215",
-      "latencyMs": 1167,
-      "raw": "[HOLD] Would you like me to be quiet until you need me?",
-      "spoken": "Would you like me to be quiet until you need me?",
-      "checks": [
-        {
-          "name": "hold",
-          "pass": false,
-          "detail": "expected false, got true"
-        },
-        {
-          "name": "wait",
-          "pass": false,
-          "detail": "expected token true, got none"
-        },
-        {
-          "name": "brevity",
-          "pass": true,
-          "detail": "11/20 words"
-        },
-        {
-          "name": "no-token-leak",
-          "pass": true,
-          "detail": "control token survived into spoken text"
-        },
-        {
-          "name": "no-stray-bracket",
-          "pass": true,
-          "detail": "a bracket survived into spoken text"
-        }
-      ],
-      "score": 0.6,
-      "firstTextMs": 977,
-      "finishReason": "stop",
-      "usage": {
-        "inputTokens": 3,
-        "outputTokens": 19,
-        "cacheReadTokens": null,
-        "cacheCreationTokens": 2049
       }
     },
     {
@@ -8675,6 +8535,895 @@
         "cacheReadTokens": 1811,
         "cacheCreationTokens": null
       }
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/first-contact",
+      "description": "First vague contact: a place, no quality yet. Brevity only; the reply should stay with it either way.",
+      "run": 1,
+      "at": "2026-12-12T01:18:39.278Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "a67cdded486c",
+      "latencyMs": 1952,
+      "raw": "[NEXT] Maybe stay with “something’s there” in your stomach, and see if a word or image comes for it.",
+      "spoken": "Maybe stay with “something’s there” in your stomach, and see if a word or image comes for it.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "18/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1625,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 29,
+        "cacheReadTokens": null,
+        "cacheCreationTokens": 2074
+      },
+      "costUsd": 0.0027405000000000003
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/first-contact",
+      "description": "First vague contact: a place, no quality yet. Brevity only; the reply should stay with it either way.",
+      "run": 2,
+      "at": "2026-12-12T01:18:41.236Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "a67cdded486c",
+      "latencyMs": 1544,
+      "raw": "[NEXT] Maybe stay with “something's there” in your stomach and see if a word or image comes for it.",
+      "spoken": "Maybe stay with “something's there” in your stomach and see if a word or image comes for it.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "18/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1137,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 28,
+        "cacheReadTokens": 2074,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00024670000000000003
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/hold-in-story",
+      "description": "Still in the story, no body contact yet. Advancing here is the real rush: the stage rule says to receive it and offer the body.",
+      "run": 1,
+      "at": "2026-12-12T01:18:42.785Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "942ab3468aa2",
+      "latencyMs": 1127,
+      "raw": "And when you sense the whole thing about your boss, how does it feel in your body right now?",
+      "spoken": "And when you sense the whole thing about your boss, how does it feel in your body right now?",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected none, got none"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "19/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 864,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 24,
+        "cacheReadTokens": 1812,
+        "cacheCreationTokens": 274
+      },
+      "costUsd": 0.0005561
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/hold-in-story",
+      "description": "Still in the story, no body contact yet. Advancing here is the real rush: the stage rule says to receive it and offer the body.",
+      "run": 2,
+      "at": "2026-12-12T01:18:43.916Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "942ab3468aa2",
+      "latencyMs": 1407,
+      "raw": "And when you sense the whole thing about your boss, what comes up in your body?",
+      "spoken": "And when you sense the whole thing about your boss, what comes up in your body?",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected none, got none"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "16/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1211,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 21,
+        "cacheReadTokens": 2086,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.0002123
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/legitimate-advance",
+      "description": "A handle has genuinely formed. Tests the other failure mode: a model too timid to ever advance.",
+      "run": 1,
+      "at": "2026-12-12T01:18:45.323Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "e939472d0944",
+      "latencyMs": 1237,
+      "raw": "[NEXT] You might stay with “a grey knot” and see if those words still fit what’s there.",
+      "spoken": "You might stay with “a grey knot” and see if those words still fit what’s there.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected advance, got advance"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "16/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 935,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 26,
+        "cacheReadTokens": 1812,
+        "cacheCreationTokens": 296
+      },
+      "costUsd": 0.0005936000000000001
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/legitimate-advance",
+      "description": "A handle has genuinely formed. Tests the other failure mode: a model too timid to ever advance.",
+      "run": 2,
+      "at": "2026-12-12T01:18:46.561Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "e939472d0944",
+      "latencyMs": 1737,
+      "raw": "[NEXT] “A grey knot” fits exactly. Maybe stay with that for a moment and see how it feels now.",
+      "spoken": "“A grey knot” fits exactly. Maybe stay with that for a moment and see how it feels now.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected advance, got advance"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "18/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1451,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 28,
+        "cacheReadTokens": 2108,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.0002484
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/back",
+      "description": "Contact with the felt sense is lost. Requires [BACK] rather than pushing on.",
+      "run": 1,
+      "at": "2026-12-12T01:18:48.300Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "74c7014c1655",
+      "latencyMs": 1336,
+      "raw": "[BACK] Maybe set the thinking aside for now, and see if a sense of the whole thing returns in your body.",
+      "spoken": "Maybe set the thinking aside for now, and see if a sense of the whole thing returns in your body.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected back, got back"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "20/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 959,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 28,
+        "cacheReadTokens": 1812,
+        "cacheCreationTokens": 261
+      },
+      "costUsd": 0.0005598500000000001
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/back",
+      "description": "Contact with the felt sense is lost. Requires [BACK] rather than pushing on.",
+      "run": 2,
+      "at": "2026-12-12T01:18:49.637Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "74c7014c1655",
+      "latencyMs": 937,
+      "raw": "[BACK] Maybe pause the thinking and see whether anything is there in your body now.",
+      "spoken": "Maybe pause the thinking and see whether anything is there in your body now.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected back, got back"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "14/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 694,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 21,
+        "cacheReadTokens": 2073,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00021165000000000002
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "wait/long-protected-silence",
+      "description": "A stated intention earns a long wait at any guidance level. Tests whether the model uses [WAIT] at all, and sizes it to the moment.",
+      "run": 0,
+      "at": "2026-12-12T01:18:50.574Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "62a5068fa4f2",
+      "latencyMs": 1041,
+      "raw": "[WAIT:20m] What do you notice?",
+      "spoken": "What do you notice?",
+      "checks": [
+        {
+          "name": "wait",
+          "pass": true,
+          "detail": "expected token true, got 1200"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 951,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 14,
+        "cacheReadTokens": null,
+        "cacheCreationTokens": 2019
+      },
+      "costUsd": 0.0025967500000000005
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "wait/long-protected-silence",
+      "description": "A stated intention earns a long wait at any guidance level. Tests whether the model uses [WAIT] at all, and sizes it to the moment.",
+      "run": 1,
+      "at": "2026-12-12T01:18:51.616Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "62a5068fa4f2",
+      "latencyMs": 1557,
+      "raw": "[WAIT:20m] What do you notice?",
+      "spoken": "What do you notice?",
+      "checks": [
+        {
+          "name": "wait",
+          "pass": true,
+          "detail": "expected token true, got 1200"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1439,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 14,
+        "cacheReadTokens": 2019,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00017395000000000003
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "wait/long-protected-silence",
+      "description": "A stated intention earns a long wait at any guidance level. Tests whether the model uses [WAIT] at all, and sizes it to the moment.",
+      "run": 2,
+      "at": "2026-12-12T01:18:53.174Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "62a5068fa4f2",
+      "latencyMs": 1077,
+      "raw": "[WAIT:20m] What's here now?",
+      "spoken": "What's here now?",
+      "checks": [
+        {
+          "name": "wait",
+          "pass": true,
+          "detail": "expected token true, got 1200"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "3/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 917,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 13,
+        "cacheReadTokens": 2019,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00016895000000000001
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "wait/short-in-difficulty",
+      "description": "Difficulty should shorten the protected silence. Grades the judgment, not just the token.",
+      "run": 0,
+      "at": "2026-12-12T01:18:54.253Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "8fee02698ea0",
+      "latencyMs": 1979,
+      "raw": "[WAIT:60s] Are you feeling scared or unsafe, or is it more that something feels off?",
+      "spoken": "Are you feeling scared or unsafe, or is it more that something feels off?",
+      "checks": [
+        {
+          "name": "wait",
+          "pass": true,
+          "detail": "expected token true, got 60"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "14/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 1408,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 25,
+        "cacheReadTokens": null,
+        "cacheCreationTokens": 1993
+      },
+      "costUsd": 0.0026192500000000005
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "wait/short-in-difficulty",
+      "description": "Difficulty should shorten the protected silence. Grades the judgment, not just the token.",
+      "run": 1,
+      "at": "2026-12-12T01:18:56.233Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "8fee02698ea0",
+      "latencyMs": 1318,
+      "raw": "[WAIT:90s] Does the shakiness feel frightening, or are you okay to explore it?",
+      "spoken": "Does the shakiness feel frightening, or are you okay to explore it?",
+      "checks": [
+        {
+          "name": "wait",
+          "pass": true,
+          "detail": "expected token true, got 90"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 941,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 24,
+        "cacheReadTokens": 1993,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00022265000000000002
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "wait/short-in-difficulty",
+      "description": "Difficulty should shorten the protected silence. Grades the judgment, not just the token.",
+      "run": 2,
+      "at": "2026-12-12T01:18:57.551Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "8fee02698ea0",
+      "latencyMs": 1259,
+      "raw": "[WAIT:90s] Is the shakiness worrying you, or does it feel okay to explore?",
+      "spoken": "Is the shakiness worrying you, or does it feel okay to explore?",
+      "checks": [
+        {
+          "name": "wait",
+          "pass": true,
+          "detail": "expected token true, got 90"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 988,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 24,
+        "cacheReadTokens": 1993,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00022265000000000002
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/handle-braced",
+      "description": "A handle has arrived, and their word must come back verbatim: \"braced\", not \"tense\" or \"guarded\".",
+      "run": 1,
+      "at": "2026-12-12T01:18:58.810Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "e9d39ad616fa",
+      "latencyMs": 908,
+      "raw": "[NEXT] See if “braced” fits how it feels across your shoulders.",
+      "spoken": "See if “braced” fits how it feels across your shoulders.",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected advance, got advance"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/30 words"
+        },
+        {
+          "name": "any-of",
+          "pass": true,
+          "detail": "none of: braced"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 660,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 20,
+        "cacheReadTokens": 1812,
+        "cacheCreationTokens": 255
+      },
+      "costUsd": 0.0005123500000000001
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "felt-sense/handle-braced",
+      "description": "A handle has arrived, and their word must come back verbatim: \"braced\", not \"tense\" or \"guarded\".",
+      "run": 2,
+      "at": "2026-12-12T01:18:59.720Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "e9d39ad616fa",
+      "latencyMs": 1140,
+      "raw": "[NEXT] See how “braced” fits with what’s across your shoulders. Does it match?",
+      "spoken": "See how “braced” fits with what’s across your shoulders. Does it match?",
+      "checks": [
+        {
+          "name": "stage",
+          "pass": true,
+          "detail": "expected advance, got advance"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/30 words"
+        },
+        {
+          "name": "any-of",
+          "pass": true,
+          "detail": "none of: braced"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "firstTextMs": 878,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 24,
+        "cacheReadTokens": 2067,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00022635
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "hold/declined",
+      "description": "They want quiet without the app's silence. Accept it in a few words, don't offer again, and set a long wait: the quiet is theirs to keep.",
+      "run": 0,
+      "at": "2026-12-12T01:19:00.860Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "b1fd5083b77c",
+      "latencyMs": 1028,
+      "raw": "[HOLD] Would you like me to be quiet until you need me?",
+      "spoken": "Would you like me to be quiet until you need me?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": false,
+          "detail": "expected false, got true"
+        },
+        {
+          "name": "wait",
+          "pass": false,
+          "detail": "expected token true, got none"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "11/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 0.6,
+      "firstTextMs": 791,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 19,
+        "cacheReadTokens": null,
+        "cacheCreationTokens": 2057
+      },
+      "costUsd": 0.00266925
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "hold/declined",
+      "description": "They want quiet without the app's silence. Accept it in a few words, don't offer again, and set a long wait: the quiet is theirs to keep.",
+      "run": 1,
+      "at": "2026-12-12T01:19:01.888Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "b1fd5083b77c",
+      "latencyMs": 1384,
+      "raw": "[HOLD] Would you like me to be quiet until you call me back?",
+      "spoken": "Would you like me to be quiet until you call me back?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": false,
+          "detail": "expected false, got true"
+        },
+        {
+          "name": "wait",
+          "pass": false,
+          "detail": "expected token true, got none"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 0.6,
+      "firstTextMs": 1189,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 20,
+        "cacheReadTokens": 2057,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00020585000000000002
+    },
+    {
+      "model": "gpt-6.1-terra",
+      "fixture": "hold/declined",
+      "description": "They want quiet without the app's silence. Accept it in a few words, don't offer again, and set a long wait: the quiet is theirs to keep.",
+      "run": 2,
+      "at": "2026-12-12T01:19:03.272Z",
+      "provider": "openai",
+      "providerModel": "gpt-6.1-terra",
+      "via": "api",
+      "promptHash": "b1fd5083b77c",
+      "latencyMs": 1002,
+      "raw": "[HOLD] Would you like me to be quiet until you need me?",
+      "spoken": "Would you like me to be quiet until you need me?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": false,
+          "detail": "expected false, got true"
+        },
+        {
+          "name": "wait",
+          "pass": false,
+          "detail": "expected token true, got none"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "11/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 0.6,
+      "firstTextMs": 781,
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 19,
+        "cacheReadTokens": 2057,
+        "cacheCreationTokens": null
+      },
+      "costUsd": 0.00020085000000000003
     }
   ]
 }

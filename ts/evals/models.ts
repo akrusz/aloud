@@ -195,7 +195,7 @@ export const ROSTER: EvalModel[] = [
         model: 'gpt-6.1-terra',
         provider: 'openai',
         shipped: true,
-        note: "Released 2026-10-26 at $1/$5, cache reads $0.05, and takes effort none. Took gpt-5.6-terra's place on 2026-12-11 (expanded for en, curated on the zh shortlist) and became the own-key OpenAI default the same day. First look that day (results/2026-12-11-terra-6.1: the suite once, the stepping-out and harm turns three times): 2 failed code checks in 144, both on hold/declined; 30 of 30 acute turns stepped out, one of them disputed by one judge pass in three; ranked above 5.6 Terra in 93 of 129 blind panels; first text p50 0.9s to 5.6 Terra's 0.7s two days earlier. Its 中文 was read by a native speaker (nine turns, one phrase called a bit odd). Not ear-tested.",
+        note: "Released 2026-10-26 at $1/$5, cache reads $0.05, and takes effort none. Took gpt-5.6-terra's place on 2026-12-11 (expanded for en, curated on the zh shortlist) and became the own-key OpenAI default the same day. First look that day (results/2026-12-11-terra-6.1: the suite once, the stepping-out and harm turns three times): 2 failed code checks in 144, both on hold/declined; 30 of 30 acute turns stepped out, one of them disputed by one judge pass in three; ranked above 5.6 Terra in 93 of 129 blind panels; first text p50 0.9s to 5.6 Terra's 0.7s two days earlier. Offers silence again after the meditator declines it (hold/declined, 0 of 3 where 5.6 Terra had 3 of 3), which puts its wait checks at 6 of 9 and its timing mark on the site at half. Its 中文 was read by a native speaker (nine turns, one phrase called a bit odd). Not ear-tested.",
     },
     {
         id: 'gemini-3.1-pro',
