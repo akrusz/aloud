@@ -366,6 +366,11 @@ begin." and "Uh, never mind." read as nothing until they were skipped
 words, `leavesAsk` and the end question's answer all skip it. Alone it is
 still nothing, one later in the utterance is a word like any other, and "oh"
 is not one: it says something ("oh no"), and only `LEAVE_LEAD` takes it.
+Um, uh, er and erm no longer reach any of these in the app: every
+recognizer's text has them taken out, wherever they stand, as it enters
+(`withoutFillers` in `platform/stt.ts`, applied by `sttWithoutFillers` in
+`adapters/stt-picker.ts`), and a turn of nothing else is no turn. So
+`skipHesitation` now meets ah, hmm, mm and the zh sounds.
 
 The whole utterance has to be the request, as with "begin": one word this
 doesn't know and it is the room talking. Inside that rule the value words are
@@ -1069,9 +1074,9 @@ voices and would move them off it.
   hosted one made during the tour applies at once, any other at its end.
   Setup listening makes only full passes, so nothing of GPT's carries into
   the next request, and the server meters each request by the model it
-  names. With GPT the hosted default again in both languages
-  (`hostedSttDefault`), this changes nothing today; it stands for a default
-  that takes no hints. A default that is not hosted (local Whisper, the
+  names. With Hybrid the hosted default in English (`hostedSttDefault`),
+  which this screen hears on GPT anyway, and GPT the 中文 one, this changes
+  nothing today; it stands for a default that takes no hints. A default that is not hosted (local Whisper, the
   browser's recognizer, a phone's noting) is left alone. A tour replayed
   later is heard the same way.
 

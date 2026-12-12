@@ -37,8 +37,8 @@ import { isTauri, isCapacitor } from '../ui/src/is-desktop.js';
 import { setUiLang } from '../ui/src/i18n.js';
 
 const isTauriMock = vi.mocked(isTauri);
-/** aloud cloud's English choices, in the picker's order: GPT (the default), then Hybrid. */
-const HOSTED_EN = ['aloud-gpt-transcribe', 'aloud-hybrid'];
+/** aloud cloud's English choices, in the picker's order: Hybrid (the default), then GPT. */
+const HOSTED_EN = ['aloud-hybrid', 'aloud-gpt-transcribe'];
 const isCapacitorMock = vi.mocked(isCapacitor);
 
 beforeEach(() => {
@@ -67,14 +67,14 @@ describe('sttEngineOptions — desktop (Tauri)', () => {
 
 describe('defaultSttChoice = first option in flow order', () => {
     it('browser local mode defaults to the hosted option', () => {
-        expect(defaultSttChoice(false)).toBe('aloud-gpt-transcribe');
+        expect(defaultSttChoice(false)).toBe('aloud-hybrid');
     });
     it('desktop local mode defaults to Whisper', () => {
         isTauriMock.mockReturnValue(true);
         expect(defaultSttChoice(false)).toBe('whisper');
     });
     it('web mode defaults to the hosted option', () => {
-        expect(defaultSttChoice(true)).toBe('aloud-gpt-transcribe');
+        expect(defaultSttChoice(true)).toBe('aloud-hybrid');
     });
 });
 
@@ -124,10 +124,10 @@ describe('sttEngineOptions — iOS/iPadOS (WebKit exposes the API, unusably)', (
         expect(sttEngineOptions(true).map((o) => o.value)).toEqual(HOSTED_EN);
     });
     it('defaults an iPhone to aloud cloud, not the browser recognizer', () => {
-        expect(defaultSttChoice(true)).toBe('aloud-gpt-transcribe');
+        expect(defaultSttChoice(true)).toBe('aloud-hybrid');
     });
     it('drops a web-speech pick stored before this gate', () => {
-        expect(resolveSttChoice('web-speech', true)).toBe('aloud-gpt-transcribe');
+        expect(resolveSttChoice('web-speech', true)).toBe('aloud-hybrid');
     });
     it('also covers iPadOS desktop-mode Safari (MacIntel + touch)', () => {
         vi.stubGlobal('navigator', {
@@ -166,7 +166,7 @@ describe('sttEngineOptions — native mobile (Capacitor)', () => {
         expect(label.toLowerCase()).not.toMatch(/private|on-device|local/);
     });
     it('defaults to aloud cloud', () => {
-        expect(defaultSttChoice(true)).toBe('aloud-gpt-transcribe');
+        expect(defaultSttChoice(true)).toBe('aloud-hybrid');
     });
     it('does not offer web-speech even if the WebView exposes it', () => {
         (globalThis as unknown as { window: unknown }).window = {
@@ -233,8 +233,8 @@ describe('a phone with no speech recognizer (meditation-pal-qk5n)', () => {
         await probeNativeStt();
         expect(nativeSttMissingHere()).toBe(true);
         expect(sttEngineOptions(true, 'noting').map((o) => o.value)).toEqual(HOSTED_EN);
-        expect(defaultSttChoice(true, 'noting')).toBe('aloud-gpt-transcribe');
-        expect(resolveSttChoice('capacitor', true, 'noting')).toBe('aloud-gpt-transcribe');
+        expect(defaultSttChoice(true, 'noting')).toBe('aloud-hybrid');
+        expect(resolveSttChoice('capacitor', true, 'noting')).toBe('aloud-hybrid');
         expect(sttEngineOptions(true).map((o) => o.value)).toEqual(HOSTED_EN);
         expect(await createSttForChoice('capacitor')).toBeNull();
     });
@@ -274,7 +274,7 @@ describe('hosted STT', () => {
     it("drops a stored 'aloud' pick from before gpt-transcribe replaced it", () => {
         // The retired gpt-4o-transcribe choice (meditation-pal-vazw). No
         // migration: it is simply no longer offered, so it resolves to default.
-        expect(resolveSttChoice('aloud' as SttEngineChoice, true)).toBe('aloud-gpt-transcribe');
+        expect(resolveSttChoice('aloud' as SttEngineChoice, true)).toBe('aloud-hybrid');
     });
     it('resolveSttChoice honors a stored gpt-transcribe pick in every mode', () => {
         expect(resolveSttChoice('aloud-gpt-transcribe', true)).toBe('aloud-gpt-transcribe');
@@ -302,13 +302,13 @@ describe('hosted STT by language', () => {
         expect(label('en', 'aloud-gpt-transcribe')).toMatch(/^GPT .*☁/);
         expect(label('zh', 'aloud-grok')).toMatch(/^Grok .*☁/);
     });
-    it('defaults aloud cloud to GPT in English and in Chinese', () => {
+    it('defaults aloud cloud to Hybrid in English and GPT in Chinese', () => {
         // Browser and phone, where aloud cloud leads; desktop's flow default
         // stays local Whisper, but its hosted default follows the language too.
         for (const phone of [false, true]) {
             isCapacitorMock.mockReturnValue(phone);
             setUiLang('en');
-            expect(defaultSttChoice(true)).toBe('aloud-gpt-transcribe');
+            expect(defaultSttChoice(true)).toBe('aloud-hybrid');
             setUiLang('zh');
             expect(defaultSttChoice(true)).toBe('aloud-gpt-transcribe');
         }
@@ -316,7 +316,7 @@ describe('hosted STT by language', () => {
         isTauriMock.mockReturnValue(true);
         setUiLang('en');
         expect(defaultSttChoice(false)).toBe('whisper');
-        expect(hostedSttDefault(false)).toBe('aloud-gpt-transcribe');
+        expect(hostedSttDefault(false)).toBe('aloud-hybrid');
         setUiLang('zh');
         expect(defaultSttChoice(false)).toBe('whisper');
         expect(hostedSttDefault(false)).toBe('aloud-gpt-transcribe');
@@ -326,7 +326,7 @@ describe('hosted STT by language', () => {
         setUiLang('zh');
         expect(resolveSttChoice('aloud-hybrid', false)).toBe('aloud-gpt-transcribe');
         setUiLang('en');
-        expect(resolveSttChoice('aloud-grok', false)).toBe('aloud-gpt-transcribe');
+        expect(resolveSttChoice('aloud-grok', false)).toBe('aloud-hybrid');
     });
 });
 
@@ -389,7 +389,7 @@ describe('Parakeet alone, no longer offered', () => {
 describe('Hybrid: GPT for short passes, Parakeet for long ones', () => {
     afterEach(() => setUiLang('en'));
 
-    it('is listed after GPT, in English only', () => {
+    it('is listed first, in English only', () => {
         expect(sttEngineOptions(true, 'exploration', 'en').map((o) => o.value)).toEqual(HOSTED_EN);
         expect(sttEngineOptions(true, 'exploration', 'zh').map((o) => o.value)).toEqual([
             'aloud-gpt-transcribe',
@@ -399,7 +399,7 @@ describe('Hybrid: GPT for short passes, Parakeet for long ones', () => {
             /^Hybrid .*☁/
         );
     });
-    it('is never the default, for someone with no pick, on any platform', () => {
+    it("is aloud cloud's default for someone with no pick, on every platform", () => {
         for (const [tauri, phone] of [
             [false, false],
             [true, false],
@@ -408,19 +408,21 @@ describe('Hybrid: GPT for short passes, Parakeet for long ones', () => {
             isTauriMock.mockReturnValue(tauri);
             isCapacitorMock.mockReturnValue(phone);
             for (const web of [false, true]) {
-                expect(hostedSttDefault(web)).toBe('aloud-gpt-transcribe');
-                expect(resolveSttChoice(null, web)).not.toBe('aloud-hybrid');
-                expect(sttChoiceForMode({ sttEngine: null, sparseSttEngine: null }, web, 'noting')).not.toBe(
-                    'aloud-hybrid'
-                );
+                expect(hostedSttDefault(web)).toBe('aloud-hybrid');
             }
         }
         isTauriMock.mockReturnValue(false);
         isCapacitorMock.mockReturnValue(false);
-        expect(defaultSttChoice(true)).toBe('aloud-gpt-transcribe');
+        expect(defaultSttChoice(true)).toBe('aloud-hybrid');
         expect(sttChoiceForMode({ sttEngine: null, sparseSttEngine: null }, true, 'exploration')).toBe(
-            'aloud-gpt-transcribe'
+            'aloud-hybrid'
         );
+        // A phone's noting keeps its own recognizer.
+        isCapacitorMock.mockReturnValue(true);
+        expect(sttChoiceForMode({ sttEngine: null, sparseSttEngine: null }, true, 'exploration')).toBe(
+            'aloud-hybrid'
+        );
+        expect(sttChoiceForMode({ sttEngine: null, sparseSttEngine: null }, true, 'noting')).toBe('capacitor');
     });
     it('keeps a stored pick', () => {
         expect(resolveSttChoice('aloud-hybrid', true)).toBe('aloud-hybrid');
@@ -465,14 +467,14 @@ describe('Hybrid: GPT for short passes, Parakeet for long ones', () => {
 
 describe('resolveSttChoice', () => {
     it('uses the flow default when nothing is stored', () => {
-        expect(resolveSttChoice(null, false)).toBe('aloud-gpt-transcribe'); // browser
+        expect(resolveSttChoice(null, false)).toBe('aloud-hybrid'); // browser
         isTauriMock.mockReturnValue(true);
         expect(resolveSttChoice(null, false)).toBe('whisper'); // desktop
     });
     it('a capacitor pick outside the native app falls back to the mode default', () => {
         // Stored 'capacitor' but not in the native app (isCapacitor=false) → not
         // offered → hosted default, never a dead native plugin.
-        expect(resolveSttChoice('capacitor', true)).toBe('aloud-gpt-transcribe');
+        expect(resolveSttChoice('capacitor', true)).toBe('aloud-hybrid');
     });
     it('honors a stored pick that is offered in this mode', () => {
         isTauriMock.mockReturnValue(true);
@@ -481,10 +483,10 @@ describe('resolveSttChoice', () => {
     it('falls back to the default when the stored pick is not offered here', () => {
         // Whisper carried into web mode → hosted default.
         isTauriMock.mockReturnValue(true);
-        expect(resolveSttChoice('whisper', true)).toBe('aloud-gpt-transcribe');
+        expect(resolveSttChoice('whisper', true)).toBe('aloud-hybrid');
         // Whisper stored but viewed in a browser (not offered) → hosted default.
         isTauriMock.mockReturnValue(false);
-        expect(resolveSttChoice('whisper', false)).toBe('aloud-gpt-transcribe');
+        expect(resolveSttChoice('whisper', false)).toBe('aloud-hybrid');
     });
 });
 

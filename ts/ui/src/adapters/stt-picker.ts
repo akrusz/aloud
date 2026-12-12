@@ -17,7 +17,7 @@
  *                     (hostedSttDefault)
  */
 
-import type { SttEngine } from '../../../src/platform/stt.js';
+import { withoutFillers, type SttEngine } from '../../../src/platform/stt.js';
 import type { PacingConfig } from '../../../src/facilitation/pacing.js';
 
 import { rateSuffix } from '../credit-rate.js';
@@ -138,16 +138,9 @@ type HostedSttSpec = {
  * here and the server's allowlist together; the choice id stays.
  *
  * The ORDER is the picker's, and the first entry a language offers is aloud
- * cloud's default there (hostedSttDefault): GPT in English and in 中文.
+ * cloud's default there (hostedSttDefault): Hybrid in English, GPT in 中文.
  */
 const HOSTED_STT: Record<HostedSttChoice, HostedSttSpec> = {
-    'aloud-gpt-transcribe': {
-        model: 'gpt-transcribe',
-        label: 'GPT',
-        seedCreditsPerHour: 1.01,
-        offeredIn: () => true,
-        takesPrompt: true,
-    },
     // English only: Parakeet knows European languages, not Chinese. Whole
     // passes, unprompted, whichever model a pass goes to (a function model,
     // createServerAloudStt).
@@ -163,6 +156,13 @@ const HOSTED_STT: Record<HostedSttChoice, HostedSttSpec> = {
         label: 'Hybrid',
         offeredIn: (lang) => lang !== 'zh',
         takesPrompt: false,
+    },
+    'aloud-gpt-transcribe': {
+        model: 'gpt-transcribe',
+        label: 'GPT',
+        seedCreditsPerHour: 1.01,
+        offeredIn: () => true,
+        takesPrompt: true,
     },
     // The cheap alternative for Chinese only (dev call, 2026-11-15).
     'aloud-grok': {
@@ -363,7 +363,37 @@ export async function createSttForChoice(
     // Dev-build simulation hook (no-op everywhere else). A recognizer that only
     // errors is otherwise reachable only on the specific browser/OS that breaks
     // it, which is exactly why those bugs reach users.
-    return simulateSttFault(await buildSttForChoice(choice, vadOpts));
+    const engine = await buildSttForChoice(choice, vadOpts);
+    return simulateSttFault(engine && sttWithoutFillers(engine));
+}
+
+/**
+ * The engine, its partial and final text passed through withoutFillers: here,
+ * where every recognizer's text enters the app, and not inside an engine. The
+ * PCM engine's own end-of-turn check (transcriptLooksIncomplete) must still
+ * see a trailing "um", which says the speaker is mid-thought, and its clip
+ * sidecars and diag lines keep what the recognizer returned.
+ *
+ * The engine itself is returned, its start() replaced, not a new object in
+ * front of it: callers test `instanceof WhisperPcmSttEngine` and use its own
+ * methods and getters. A partial left empty is dropped, as noting draws a
+ * bubble from each; a final always comes through, empty or not, since the
+ * setup listener stops the recognizer on it.
+ */
+export function sttWithoutFillers(engine: SttEngine): SttEngine {
+    const start = engine.start.bind(engine);
+    engine.start = async function* () {
+        for await (const event of start()) {
+            if (event.type === 'error') {
+                yield event;
+                continue;
+            }
+            const text = withoutFillers(event.text);
+            if (event.type === 'partial' && !text.trim()) continue;
+            yield text === event.text ? event : { ...event, text };
+        }
+    };
+    return engine;
 }
 
 async function buildSttForChoice(
@@ -563,7 +593,7 @@ export function defaultSttChoice(webMode: boolean, mode: MeditationType = 'explo
 }
 
 /** aloud cloud's default model for the mode and language: the first hosted
- *  option (GPT in English and 中文). Null when none is offered. */
+ *  option (Hybrid in English, GPT in 中文). Null when none is offered. */
 export function hostedSttDefault(webMode: boolean, mode: MeditationType = 'exploration'): HostedSttChoice | null {
     return (
         sttEngineOptions(webMode, mode)

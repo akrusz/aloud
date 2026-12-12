@@ -4,6 +4,7 @@ export {
     type SttPassTiming,
     type SttTurnTiming,
     isNonSpeechOnly,
+    withoutFillers,
 } from './stt.js';
 
 export { joinTranscripts, priorPrompt } from './stt-stitch.js';

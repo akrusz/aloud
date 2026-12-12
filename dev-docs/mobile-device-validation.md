@@ -23,8 +23,8 @@ specific manufacturer's stack.
 ## What the app offers on mobile (the options under test)
 
 - **STT**
-  - aloud cloud, one choice per hosted model: `aloud-gpt-transcribe` (OpenAI `gpt-transcribe`, shown as "GPT"), `aloud-hybrid` ("Hybrid", English only, never the default: GPT for passes of `HYBRID_GPT_MAX_SEC` or less, Parakeet beyond, GPT again for a pass Parakeet refuses) and `aloud-grok` ("Grok", zh only). `aloud-parakeet` ("Parakeet") is no longer offered: a stored pick runs as Hybrid in English and as GPT in zh (`succeededBy` in `stt-picker.ts`, read by `resolveSttChoice`).
-    **Costs credits.** Current mobile default for the facilitated modes (since 2026-10-15, see below): GPT in English and zh (`hostedSttDefault` in `stt-picker.ts`; Parakeet was the English default from 2026-11-20 to 2026-11-25, until it wrote one-word turns from sighs and breaths and its one upstream host refused passes, `meditation-pal-gxk8`).
+  - aloud cloud, one choice per hosted model: `aloud-gpt-transcribe` (OpenAI `gpt-transcribe`, shown as "GPT"), `aloud-hybrid` ("Hybrid", English only: GPT for passes of `HYBRID_GPT_MAX_SEC` or less, Parakeet beyond, GPT again for a pass Parakeet refuses) and `aloud-grok` ("Grok", zh only). `aloud-parakeet` ("Parakeet") is no longer offered: a stored pick runs as Hybrid in English and as GPT in zh (`succeededBy` in `stt-picker.ts`, read by `resolveSttChoice`).
+    **Costs credits.** Current mobile default for the facilitated modes (since 2026-10-15, see below): Hybrid in English, GPT in zh (`hostedSttDefault` in `stt-picker.ts`; Parakeet alone was the English default from 2026-11-20 to 2026-11-25, until it wrote one-word turns from sighs and breaths and its one upstream host refused passes, `meditation-pal-gxk8`, and GPT after it until Hybrid).
   - `capacitor` - native on-device (SFSpeechRecognizer / Android SpeechRecognizer). **Free.**
     The noting default, under the sparse-speech modes' own pick (`ModeSpec.sparseSpeech`,
     `AppSettings.sparseSttEngine`, `sttSettingKey`): noting hears one-word labels, talks over

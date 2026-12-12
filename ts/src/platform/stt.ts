@@ -156,3 +156,88 @@ export function isNonSpeechOnly(text: string): boolean {
         .replace(/\*[^*]*\*/g, '');
     return !/[\p{L}\p{N}]/u.test(stripped);
 }
+
+/**
+ * A hesitation filler: um, uh and their spellings (umm, uhh, uhm, erm, er).
+ * Not the reactions (hmm, mm, mhm, oh, ah, huh), which say something a
+ * facilitator can answer. Group 1 is the character before it. A whole token
+ * only: one joined to a word by a hyphen or an apostrophe is part of that
+ * word, so "uh-huh" (a yes), "uh-oh" and "huh-uh" come through whole.
+ */
+const FILLER_RE = /(^|[^\p{L}\p{N}'’\-‐])(u+m+|u+h+m*|erm+|er)(?![\p{L}\p{N}'’\-‐])/giu;
+
+/** The same words written with a space ("uh huh", "uh oh", "huh uh"). */
+function partOfAWord(token: string, before: string, after: string): boolean {
+    return /^u+h+$/iu.test(token) && (/^\s+(?:huh|oh)(?![\p{L}\p{N}])/iu.test(after) || /huh\s+$/iu.test(before));
+}
+
+/** How the text before a filler ends, and what punctuation the filler carries. */
+type Edge = 'start' | 'word' | 'comma' | 'stop' | 'ellipsis';
+
+function edgeBefore(pre: string): Edge {
+    if (!pre) return 'start';
+    if (/(?:…|\.{2,})$/u.test(pre)) return 'ellipsis';
+    if (/[.!?]$/u.test(pre)) return 'stop';
+    if (/[,;:]$/u.test(pre)) return 'comma';
+    return 'word';
+}
+
+function ownMark(after: string): { mark: string; edge: Edge | null } {
+    const mark = /^(?:…|\.{2,}|[.!?]+|[,;:])/u.exec(after)?.[0] ?? '';
+    if (!mark) return { mark, edge: null };
+    if (/^(?:…|\.{2,})$/u.test(mark)) return { mark, edge: 'ellipsis' };
+    return { mark, edge: /^[,;:]$/u.test(mark) ? 'comma' : 'stop' };
+}
+
+function capitalized(text: string): string {
+    return text.replace(/^([\s"'“‘([]*)(\p{Ll})/u, (_, lead: string, letter: string) => lead + letter.toUpperCase());
+}
+
+/** `head` then `tail`, one space between where `tail` opens on space. */
+function joined(head: string, tail: string): string {
+    return head ? head + tail.replace(/^\s+/u, ' ') : tail.trimStart();
+}
+
+/**
+ * The transcript without hesitation fillers (FILLER_RE), tidied to read as a
+ * recognizer that leaves them out would have written it: "Um, it's" -> "It's",
+ * "was um in" -> "was in", "imprinted. um, fears" -> "imprinted. Fears",
+ * "thinking, uh." -> "thinking.", "so um... I" -> "so... I". A filler's comma
+ * stays when a word comes before it ("in uh, you know" -> "in, you know").
+ * A transcript of fillers alone comes back empty. Nothing else is changed: a
+ * text with no filler is returned as it came.
+ *
+ * Written all in capitals it is an abbreviation ("the ER"), not a filler.
+ */
+export function withoutFillers(text: string): string {
+    let out = text;
+    let from = 0;
+    for (;;) {
+        FILLER_RE.lastIndex = from;
+        const m = FILLER_RE.exec(out);
+        if (!m) return out;
+        const at = m.index + m[1]!.length;
+        const token = m[2]!;
+        const end = at + token.length;
+        if (token === token.toUpperCase() || partOfAWord(token, out.slice(0, at), out.slice(end))) {
+            from = end;
+            continue;
+        }
+        const pre = out.slice(0, at).trimEnd();
+        const before = edgeBefore(pre);
+        const { mark, edge } = ownMark(out.slice(end));
+        const rest = out.slice(end + mark.length);
+        const lead = before === 'start' || before === 'stop' ? capitalized(rest) : rest;
+        if (before === 'word') {
+            // Its punctuation goes to the word before: "in uh, you know" -> "in, you know".
+            out = joined(pre + mark, rest);
+        } else if (edge === 'stop' || edge === 'ellipsis') {
+            if (before === 'comma') out = joined(pre.slice(0, -1) + mark, rest);
+            else if (before === 'start' && edge === 'ellipsis' && rest.trim()) out = mark + lead;
+            else out = joined(pre, lead);
+        } else {
+            out = joined(pre, lead);
+        }
+        from = Math.max(0, pre.length - 1);
+    }
+}
