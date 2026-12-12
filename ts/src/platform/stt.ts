@@ -164,11 +164,29 @@ export function isNonSpeechOnly(text: string): boolean {
  * only: one joined to a word by a hyphen or an apostrophe is part of that
  * word, so "uh-huh" (a yes), "uh-oh" and "huh-uh" come through whole.
  */
-const FILLER_RE = /(^|[^\p{L}\p{N}'’\-‐])(u+m+|u+h+m*|erm+|er)(?![\p{L}\p{N}'’\-‐])/giu;
+const FILLER = String.raw`(^|[^\p{L}\p{N}'’\-‐])(u+m+|u+h+m*|erm+|er)(?![\p{L}\p{N}'’\-‐])`;
+const FILLER_RE = new RegExp(FILLER, 'giu');
+/** One that closes the text, whatever punctuation or closing quote follows. */
+const LAST_FILLER_RE = new RegExp(FILLER + String.raw`[^\p{L}\p{N}]*$`, 'iu');
 
 /** The same words written with a space ("uh huh", "uh oh", "huh uh"). */
 function partOfAWord(token: string, before: string, after: string): boolean {
     return /^u+h+$/iu.test(token) && (/^\s+(?:huh|oh)(?![\p{L}\p{N}])/iu.test(after) || /huh\s+$/iu.test(before));
+}
+
+/** Written all in capitals it is an abbreviation ("the ER"), not a filler. */
+function isFiller(token: string, before: string, after: string): boolean {
+    return token !== token.toUpperCase() && !partOfAWord(token, before, after);
+}
+
+/**
+ * True when the last word of `text` is a hesitation filler, whatever
+ * punctuation follows it: "So I was, um." The speaker stopped to find the
+ * next word, and a recognizer closes the clip with a full stop all the same.
+ */
+export function endsOnFiller(text: string): boolean {
+    const m = LAST_FILLER_RE.exec(text);
+    return !!m && isFiller(m[2]!, text.slice(0, m.index + m[1]!.length), '');
 }
 
 /** How the text before a filler ends, and what punctuation the filler carries. */
@@ -206,8 +224,6 @@ function joined(head: string, tail: string): string {
  * stays when a word comes before it ("in uh, you know" -> "in, you know").
  * A transcript of fillers alone comes back empty. Nothing else is changed: a
  * text with no filler is returned as it came.
- *
- * Written all in capitals it is an abbreviation ("the ER"), not a filler.
  */
 export function withoutFillers(text: string): string {
     let out = text;
@@ -219,7 +235,7 @@ export function withoutFillers(text: string): string {
         const at = m.index + m[1]!.length;
         const token = m[2]!;
         const end = at + token.length;
-        if (token === token.toUpperCase() || partOfAWord(token, out.slice(0, at), out.slice(end))) {
+        if (!isFiller(token, out.slice(0, at), out.slice(end))) {
             from = end;
             continue;
         }

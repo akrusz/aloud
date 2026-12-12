@@ -14,7 +14,13 @@
  * A trailing ellipsis is NOT a terminator: it is how the transcriber writes a
  * trail-off ("It feels sort of..."). On a real sit's 116 passes it closed 18 of the
  * 76 pauses the speaker talked through and none of the 40 turn endings.
+ *
+ * A trailing hesitation filler ("So I was, um.") is unfinished whatever closes
+ * it. Parakeet writes them; the text is read here before they are taken out
+ * (sttWithoutFillers).
  */
+
+import { endsOnFiller } from '../platform/stt.js';
 
 /** Words that almost never end a finished statement, even with a period
  *  after them. A question mark outranks the list. */
@@ -101,6 +107,7 @@ const TRAILING_MARKERS = /(?:\s*(?:\[[^\]]*\]|\([^)]*\)|\*[^*]*\*))+\s*$/u;
 export function transcriptLooksIncomplete(text: string): boolean {
     const trimmed = text.replace(TRAILING_MARKERS, '').trim();
     if (trimmed.length === 0) return false;
+    if (endsOnFiller(trimmed)) return true;
 
     // Strip closing quotes/brackets so punctuation right before them counts.
     const unwrapped = trimmed.replace(/["'”’)\]]+$/u, '');

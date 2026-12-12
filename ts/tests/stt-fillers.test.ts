@@ -129,6 +129,11 @@ describe('the raw text stays inside the engine', () => {
         expect(transcriptLooksIncomplete('And I noticed that, um')).toBe(true);
         expect(transcriptLooksIncomplete('It reminds me of, uh,')).toBe(true);
         expect(transcriptLooksIncomplete('So I was um')).toBe(true);
+        expect(transcriptLooksIncomplete('So I was, um.')).toBe(true);
+    });
+
+    it('which the cleaned text would not say', () => {
+        expect(transcriptLooksIncomplete(withoutFillers('So I was, um.'))).toBe(false);
     });
 });
 

@@ -79,6 +79,27 @@ it('flags a contracted auxiliary before the period, but not a possessive', async
     expect(transcriptLooksIncomplete("Is that what you'd?")).toBe(false);
 });
 
+it('holds on a trailing filler whatever closes it', () => {
+    expect(transcriptLooksIncomplete('So I was, um.')).toBe(true);
+    expect(transcriptLooksIncomplete('It reminds me of my, uh.')).toBe(true);
+    expect(transcriptLooksIncomplete('And then I, uhm!')).toBe(true);
+    expect(transcriptLooksIncomplete('So what do I, um?')).toBe(true);
+    expect(transcriptLooksIncomplete('He said "I was, er."')).toBe(true);
+    expect(transcriptLooksIncomplete('I was, um. [sighs]')).toBe(true);
+    expect(transcriptLooksIncomplete('Um.')).toBe(true);
+});
+
+it('does not take a word or a yes for a trailing filler', () => {
+    expect(transcriptLooksIncomplete('Uh-huh.')).toBe(false);
+    expect(transcriptLooksIncomplete('Uh huh.')).toBe(false);
+    expect(transcriptLooksIncomplete('Huh uh.')).toBe(false);
+    expect(transcriptLooksIncomplete('Uh oh.')).toBe(false);
+    expect(transcriptLooksIncomplete('They took me to the ER.')).toBe(false);
+    expect(transcriptLooksIncomplete('I sat by the river.')).toBe(false);
+    expect(transcriptLooksIncomplete('Um, I think that is all.')).toBe(false);
+    expect(transcriptLooksIncomplete('Hmm.')).toBe(false);
+});
+
 describe('endsOnDanglingWord', () => {
     it('reads the last word only, whatever punctuation follows it', () => {
         expect(endsOnDanglingWord('I want to think about.')).toBe(true);

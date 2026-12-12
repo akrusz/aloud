@@ -6,7 +6,7 @@
  * No guard against the model echoing its prompt: on a real session it never
  * did, and the guard's only catches were phrases the speaker really said twice.
  *
- * Its one import, end-of-turn.ts, is dependency-free like stt.ts.
+ * Its one import, end-of-turn.ts, imports only stt.ts, which is dependency-free.
  */
 
 import { endsOnDanglingWord } from '../facilitation/end-of-turn.js';
