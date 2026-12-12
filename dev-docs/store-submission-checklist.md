@@ -22,7 +22,8 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
   `docs/mobile-beta/index.html`. A dozen or more have signed up and a few have
   run it (Alex, 2026-11-27). 2.25.0 is on TestFlight. Sign in with
   Apple works; no Google sign-in. Alex has no iPhone and is hesitant to
-  submit without one: he expects to borrow one from 2026-12-19 to 12-31.
+  submit without one: a friend is giving him her iPhone 14, expected by
+  about 2026-12-18 and his to keep (said 2026-12-11).
   The App Store listing is filled in but not submitted (section 2 holds
   what blocks it).
 - **The stores go separately** (Alex, 2026-11-27): Android to production
@@ -64,7 +65,8 @@ line's date when it slips and delete the line when it is done.
   words, the close.
 - 12/17: console day, then promote to production: the health declaration,
   target audience, the description, the five countries, trader status.
-- 12/19 to 12/31, away, with a borrowed iPhone: section 3 of
+- 12/19 to 12/31, away, with the iPhone 14 if it has arrived: the device
+  backup test first, while the phone holds nothing (section 2); section 3 of
   [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in
   section 2; the five decisions on store-billed packs
   (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0; open
@@ -194,8 +196,8 @@ these are exposure rather than known blocks):
 
 - [ ] **A real iPhone run** (section 3 of
       [manual-smoke.md](manual-smoke.md)). A few external testers have run
-      sessions; nobody has walked that section on one, and the dev has no
-      iPhone.
+      sessions; nobody has walked that section on one, and the dev's
+      iPhone 14 is expected by about 2026-12-18.
 - [ ] **Device backup on an iPhone** (`meditation-pal-0j8r`): the iOS app now
       keeps the sign-in and own keys in the Keychain (this device only) and
       the rest in files kept out of backups unless Settings → Session History
