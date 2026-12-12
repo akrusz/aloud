@@ -269,27 +269,41 @@ fn claude_proxy_models() -> Vec<Value> {
 /// half-price queue (minutes to hours), the others aren't ours to bill.
 const DROP_VARIANTS: [&str; 3] = [":free", ":extended", ":batch"];
 
-fn fetch_openrouter() -> Vec<Value> {
-    let data = fetch_data("https://openrouter.ai/api/v1/models", &[], 8);
-    let keep_orgs = [
-        "anthropic", "openai", "google", "meta-llama", "deepseek", "mistralai",
-        "qwen", "moonshotai",
-    ];
+const OPENROUTER_ORGS: [&str; 8] = [
+    "anthropic", "openai", "google", "meta-llama", "deepseek", "mistralai",
+    "qwen", "moonshotai",
+];
+const OPENROUTER_LIMIT: usize = 60;
+
+/// OpenRouter's list cut down for the picker: the orgs above, models that
+/// answer in text only, newest first, the newest 60. Mirrors
+/// openrouterOptions() in ts/server/src/providers/models.ts (the why is
+/// there); keep in sync.
+fn openrouter_options(data: &[Value]) -> Vec<Value> {
     let mut rows: Vec<(i64, &str, &str)> = data
         .iter()
         .filter_map(|m| {
             let id = m["id"].as_str()?;
             let org = id.split('/').next().unwrap_or("");
-            if !keep_orgs.contains(&org) || DROP_VARIANTS.iter().any(|v| id.ends_with(v)) {
+            if !OPENROUTER_ORGS.contains(&org) || DROP_VARIANTS.iter().any(|v| id.ends_with(v)) {
                 return None;
             }
+            // A row that does not say is kept: the field is newer than the API.
+            if let Some(out) = m["architecture"]["output_modalities"].as_array() {
+                if out.len() != 1 || out[0].as_str() != Some("text") {
+                    return None;
+                }
+            }
             let label = m["name"].as_str().unwrap_or(id);
-            Some((m["context_length"].as_i64().unwrap_or(0), id, label))
+            Some((m["created"].as_i64().unwrap_or(0), id, label))
         })
         .collect();
-    // Context length as a proxy for recency/capability; cap at 30.
-    rows.sort_by_key(|&(ctx, _, _)| Reverse(ctx));
-    rows.iter().take(30).map(|&(_, id, label)| opt(id, label)).collect()
+    rows.sort_by_key(|&(created, _, _)| Reverse(created));
+    rows.iter().take(OPENROUTER_LIMIT).map(|&(_, id, label)| opt(id, label)).collect()
+}
+
+fn fetch_openrouter() -> Vec<Value> {
+    openrouter_options(&fetch_data("https://openrouter.ai/api/v1/models", &[], 8))
 }
 
 fn fetch_venice(key: &str) -> Vec<Value> {
@@ -604,6 +618,30 @@ fn version_outdated(version: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn openrouter_list_is_newest_text_models_of_known_orgs() {
+        let row = |id: &str, created: i64, out: &[&str]| {
+            json!({ "id": id, "name": id, "created": created, "context_length": 1_000_000,
+                    "architecture": { "output_modalities": out } })
+        };
+        let data = vec![
+            row("openai/gpt-6-sol", 10, &["text"]),
+            row("anthropic/claude-opus-5.5", 30, &["text"]),
+            row("anthropic/claude-opus-5.5:batch", 31, &["text"]),
+            row("google/gemini-nano-banana-3", 40, &["image", "text"]),
+            row("x-ai/grok-9", 50, &["text"]),
+            json!({ "id": "qwen/qwen4-max", "created": 20 }),
+        ];
+        let kept = openrouter_options(&data);
+        let ids: Vec<&str> = kept.iter().map(|o| o["value"].as_str().unwrap()).collect();
+        assert_eq!(ids, ["anthropic/claude-opus-5.5", "qwen/qwen4-max", "openai/gpt-6-sol"]);
+
+        let many: Vec<Value> = (0..80).map(|i| row(&format!("openai/m-{i}"), i, &["text"])).collect();
+        let kept = openrouter_options(&many);
+        assert_eq!(kept.len(), 60);
+        assert_eq!(kept[0]["value"], "openai/m-79");
+    }
 
     fn raw(name: &str, size_bytes: u64) -> RawOllamaModel {
         RawOllamaModel { name: name.to_string(), size_bytes }

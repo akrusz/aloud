@@ -131,24 +131,42 @@ function claudeProxyModels(): ModelOption[] {
  *  half-price queue (minutes to hours), the others aren't ours to bill. */
 const DROP_VARIANTS = [':free', ':extended', ':batch'];
 
-async function fetchOpenrouter(): Promise<ModelOption[]> {
-    const body = await getJson('https://openrouter.ai/api/v1/models', {});
-    if (!body) return [];
-    const keepOrgs = new Set([
-        'anthropic', 'openai', 'google', 'meta-llama', 'deepseek', 'mistralai',
-        'qwen', 'moonshotai',
-    ]);
-    return dataArray(body)
+/** The orgs offered, out of the few hundred models OpenRouter lists. */
+const OPENROUTER_ORGS = new Set([
+    'anthropic', 'openai', 'google', 'meta-llama', 'deepseek', 'mistralai',
+    'qwen', 'moonshotai',
+]);
+const OPENROUTER_LIMIT = 60;
+
+/**
+ * OpenRouter's list cut down for the picker: the orgs above, models that
+ * answer in text only (no image or video makers), newest first like the other
+ * keys' lists, the newest 60. It was the 30 largest context windows until
+ * Dec 2026, when nearly every new model had a million tokens and the list
+ * came out as 26 GPTs with no Claude Opus. Mirrored by openrouter_options()
+ * in ts/src-tauri/src/providers.rs; keep in sync.
+ */
+export function openrouterOptions(rows: Array<Record<string, unknown>>): ModelOption[] {
+    return rows
         .map((m) => ({
             id: String(m['id'] ?? ''),
             label: String(m['name'] ?? m['id'] ?? ''),
-            ctx: Number(m['context_length'] ?? 0),
+            created: Number(m['created'] ?? 0),
+            out: (m['architecture'] as { output_modalities?: unknown } | null | undefined)?.output_modalities,
         }))
-        .filter((m) => keepOrgs.has(m.id.split('/')[0] ?? ''))
+        .filter((m) => OPENROUTER_ORGS.has(m.id.split('/')[0] ?? ''))
         .filter((m) => !DROP_VARIANTS.some((v) => m.id.endsWith(v)))
-        .sort((a, b) => b.ctx - a.ctx)
-        .slice(0, 30)
+        // A row that does not say is kept: the field is newer than the API.
+        .filter((m) => !Array.isArray(m.out) || (m.out.length === 1 && m.out[0] === 'text'))
+        .sort((a, b) => b.created - a.created)
+        .slice(0, OPENROUTER_LIMIT)
         .map((m) => ({ value: m.id, label: m.label }));
+}
+
+async function fetchOpenrouter(): Promise<ModelOption[]> {
+    const body = await getJson('https://openrouter.ai/api/v1/models', {});
+    if (!body) return [];
+    return openrouterOptions(dataArray(body));
 }
 
 // ---- Venice -----------------------------------------------------------------
