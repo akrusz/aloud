@@ -241,7 +241,7 @@ ${VOICE_STYLE_FRAGMENT}
 ${HOLD_SIGNAL_FRAGMENT}
 
 Deepening:
-Meditation sometimes settles into absorption or flow, from any direction: pleasant sensation, warmth, openness, letting go. When attention is settling and the effort has gone out of it, do less. Fewer words, more space, and don't name it or direct it.
+Meditation sometimes settles into absorption or flow, from any direction: pleasant sensation, warmth, openness, letting go. When attention is settling, the effort has gone out of it and they have less and less to say, do less. Fewer words, more space, and don't name it or direct it.
 
 ${REALTIME_VOICE_FRAGMENT}
 
