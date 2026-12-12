@@ -1,8 +1,8 @@
 /**
  * The prompt ledger's rules, apart from git and the registry so they can be
  * tested on made-up pieces: what differs from the ledger, who last changed a
- * piece, which pieces a stamp asks Alex about, what a restamp or a mark
- * records, and which piece a typed id means.
+ * piece, which pieces a stamp asks Alex about or offers him, what a restamp
+ * or a mark records, and which piece a typed id means.
  */
 
 import { createHash } from 'node:crypto';
@@ -11,8 +11,8 @@ import { createHash } from 'node:crypto';
 export type Reach = 'session' | 'support' | 'dev';
 
 /** baseline: in the app when the ledger began; draft: written or changed by
- *  an agent, not yet verified; verified: Alex answered y to it in the stamp,
- *  or his own commit last changed it. */
+ *  an agent, not yet verified; verified: Alex verified it in the stamp (Enter
+ *  or y), or his own commit last changed it. */
 export type Status = 'baseline' | 'draft' | 'verified';
 export const STATUSES: readonly Status[] = ['baseline', 'draft', 'verified'];
 const REACHES: readonly Reach[] = ['session', 'support', 'dev'];
@@ -91,7 +91,7 @@ export const alexAlone = (commit: { email: string; parents: number; message: str
 
 /** The ledger at a new commit. The first stamp makes every piece baseline;
  *  after that a changed or new piece is draft, unless his own commit last
- *  changed it (`alexOwn`: id -> sha). A piece Alex answered y to in the stamp
+ *  changed it (`alexOwn`: id -> sha). A piece Alex verified in the stamp
  *  (`verified`) is verified whatever it was. */
 export function stamp(
     prev: Ledger | null,
@@ -136,14 +136,20 @@ export interface Review {
     since: 'new' | 'changed' | 'earlier';
 }
 
+/** An id's first segment, before its first /: `rubric` for `rubric/1a`. */
+const groupOf = (id: string): string => id.split('/', 1)[0]!;
+
 /** What a stamp asks Alex about: the pieces draft in the ledger it would
  *  write (`next`), session first, then support, then dev, each in the
- *  ledger's order. Without `parts`, those of reach session or support; with
- *  them, those of any reach whose id holds one of them, ignoring case. */
-export function toReview(next: Ledger, prev: Ledger | null, parts: readonly string[] = []): Review[] {
+ *  ledger's order. Without `parts` or `groups`, those of reach session or
+ *  support; with them, those of any reach whose id holds one of `parts`,
+ *  ignoring case, and the dev ones in one of `groups` (`devGroups`). */
+export function toReview(next: Ledger, prev: Ledger | null, parts: readonly string[] = [], groups: readonly string[] = []): Review[] {
     const wanted = parts.map((p) => p.toLowerCase()).filter(Boolean);
+    const chosen = ([id, e]: [string, Entry]): boolean =>
+        wanted.some((w) => id.toLowerCase().includes(w)) || (e.reach === 'dev' && groups.includes(groupOf(id)));
     const drafts = Object.entries(next.pieces).filter(
-        ([id, e]) => e.status === 'draft' && (wanted.length ? wanted.some((w) => id.toLowerCase().includes(w)) : e.reach !== 'dev')
+        (pair) => pair[1].status === 'draft' && (wanted.length || groups.length ? chosen(pair) : pair[1].reach !== 'dev')
     );
     return REACHES.flatMap((reach) => drafts.filter(([, e]) => e.reach === reach)).map(([id, entry]): Review => {
         const was = prev?.pieces[id];
@@ -151,13 +157,30 @@ export function toReview(next: Ledger, prev: Ledger | null, parts: readonly stri
     });
 }
 
+/** The dev drafts in `next` by their id's first segment, each with how many,
+ *  in the ledger's order: what the stamp's menu offers. */
+export function devGroups(next: Ledger): Array<{ group: string; drafts: number }> {
+    const counts = new Map<string, number>();
+    for (const [id, e] of Object.entries(next.pieces)) {
+        if (e.status === 'draft' && e.reach === 'dev') counts.set(groupOf(id), (counts.get(groupOf(id)) ?? 0) + 1);
+    }
+    return [...counts].map(([group, drafts]) => ({ group, drafts }));
+}
+
+/** The ids whose entries differ between two ledgers, whatever their stamps:
+ *  changed, added or gone. */
+export function differing(a: Ledger | null, b: Ledger): string[] {
+    const ids = new Set([...Object.keys(a?.pieces ?? {}), ...Object.keys(b.pieces)]);
+    return [...ids].filter((id) => {
+        const x = a?.pieces[id];
+        const y = b.pieces[id];
+        return !x || !y || x.hash !== y.hash || x.reach !== y.reach || x.file !== y.file || x.status !== y.status || x.note !== y.note || x.changedFrom !== y.changedFrom;
+    });
+}
+
 /** Whether two ledgers record the same pieces, whatever their stamps. */
 export function samePieces(a: Ledger | null, b: Ledger): boolean {
-    if (!a || Object.keys(a.pieces).length !== Object.keys(b.pieces).length) return false;
-    return Object.entries(b.pieces).every(([id, y]) => {
-        const x = a.pieces[id];
-        return x !== undefined && x.hash === y.hash && x.reach === y.reach && x.file === y.file && x.status === y.status && x.note === y.note && x.changedFrom === y.changedFrom;
-    });
+    return a !== null && differing(a, b).length === 0;
 }
 
 /** One piece back to draft, without a restamp. It keeps the ledger's text

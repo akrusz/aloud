@@ -48,7 +48,7 @@ e edit in $EDITOR, s write your own there from an empty file, n write in gh
 tag: [iOS], [Android], [Mobile], [Desktop], [Web], or several ([iOS, Web]).
 GitHub shows them all; the closing what's-new blocks, one per store, keep
 the untagged bullets and that store's own, tag stripped. Then the
-prompt ledger: it says which prompts wait for your y and offers the stamp
+prompt ledger: it says which prompts wait for you and offers the stamp
 (scripts/prompts/stamp-prompts.sh; n skips it, q inside it finishes early
 and keeps your answers). With nothing waiting but the stamp out of date
 (dev prompts only, or your own edits to record) Enter skips it, y restamps.

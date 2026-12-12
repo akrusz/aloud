@@ -11,7 +11,7 @@ Every script lives in a folder named for what it does; the top level holds short
 - `smoke-test.sh`: check a signed-out first visit still works, about 10 s, spends nothing (`test/smoke-test.sh`).
 - `site-screenshots.sh`: re-shoot the landing page's app screenshots (`assets/site-screenshots.mjs`).
 - `store-screenshots.sh`: shoot the app-store screenshots (`assets/store-screenshots.mjs`).
-- `stamp-prompts.sh`: restamp the prompt ledger; shows each draft prompt and asks (`prompts/stamp-prompts.sh`).
+- `stamp-prompts.sh`: restamp the prompt ledger: with no arguments, a menu of what waits and the dev drafts by group; Enter verifies each prompt shown (`prompts/stamp-prompts.sh`).
 
 ## dev/
 
@@ -38,7 +38,7 @@ Every script lives in a folder named for what it does; the top level holds short
 ## prompts/
 
 - `check-prompts.sh`: list the prompts changed since the ledger was stamped.
-- `stamp-prompts.sh`: restamp the ledger once a release; Alex runs it in a terminal, and it shows each draft prompt and asks.
+- `stamp-prompts.sh`: restamp the ledger once a release; Alex runs it in a terminal, and it shows each draft prompt and asks (Enter or y verifies). No menu: the shortcut has that.
 
 ## test/
 

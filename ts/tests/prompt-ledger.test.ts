@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 import {
     alexAlone,
     compare,
+    devGroups,
+    differing,
     IdError,
     lastChanger,
     markDraft,
@@ -41,7 +43,7 @@ describe('stamp', () => {
         expect(ledger.stampedAt).toBe('s1');
     });
 
-    it('makes changed and new pieces draft unless Alex answered y to them or his own commit changed them', () => {
+    it('makes changed and new pieces draft unless Alex verified them in the stamp or his own commit changed them', () => {
         const first = stamp(null, [piece('a', '1'), piece('b', '2'), piece('c', '3'), piece('e', '5')], at('s1'));
         const next = stamp(
             first,
@@ -58,7 +60,7 @@ describe('stamp', () => {
         expect(next.pieces.f).toMatchObject({ status: 'verified', note: "Alex's commit 0054251c" });
     });
 
-    it('takes his y over his own commit, with no note', () => {
+    it('takes his answer over his own commit, with no note', () => {
         const first = stamp(null, [piece('a', '1')], at('s1'));
         const next = stamp(first, [piece('a', '2')], at('s2'), ['a'], { a: 'e9cb770b21e10d7c' });
         expect(next.pieces.a).toEqual({ hash: '2', reach: 'session', file: 'ts/a.ts', status: 'verified' });
@@ -170,6 +172,15 @@ describe('toReview', () => {
         expect(toReview(drafts, ledger, ['nothing']).map((r) => r.id)).toEqual([]);
     });
 
+    it('with groups, walks the dev drafts whose id begins with one, and id parts besides', () => {
+        const ids = ['soak/one', 'soak-judge/held', 'soak/two', 'rubric/1a', 'soak/session'];
+        const reach = (id: string): Piece['reach'] => (id === 'soak/session' ? 'session' : 'dev');
+        const ledger = stamp(null, ids.map((id) => piece(id, '1', reach(id))), at('s1'));
+        const drafts = stamp(ledger, ids.map((id) => piece(id, '2', reach(id))), at('s2'));
+        expect(toReview(drafts, ledger, [], ['soak']).map((r) => r.id)).toEqual(['soak/one', 'soak/two']);
+        expect(toReview(drafts, ledger, ['1A'], ['soak-judge']).map((r) => r.id)).toEqual(['soak-judge/held', 'rubric/1a']);
+    });
+
     it('has nothing to walk on the first stamp', () => {
         expect(toReview(first, null)).toEqual([]);
     });
@@ -185,8 +196,34 @@ describe('toReview', () => {
     });
 });
 
+describe('devGroups', () => {
+    it('counts the dev drafts by the id before its first /, in the ledger\'s order', () => {
+        const ids = ['rubric/1a', 'soak-judge/held', 'rubric/12', 'persona/calm', 'soak/one', 'rubric/13', 'audition', 'prompts/NOTE', 'persona/kept'];
+        const reach = (id: string): Piece['reach'] => (id.startsWith('prompts') ? 'session' : 'dev');
+        const ledger = stamp(null, ids.map((id) => piece(id, '1', reach(id))), at('s1'));
+        // All but persona/kept changed: it stays baseline, and the session draft is not dev.
+        const next = stamp(ledger, ids.map((id) => piece(id, id === 'persona/kept' ? '1' : '2', reach(id))), at('s2'));
+        expect(devGroups(next)).toEqual([
+            { group: 'rubric', drafts: 3 },
+            { group: 'soak-judge', drafts: 1 },
+            { group: 'persona', drafts: 1 },
+            { group: 'soak', drafts: 1 },
+            { group: 'audition', drafts: 1 },
+        ]);
+        expect(devGroups(ledger)).toEqual([]);
+    });
+});
+
 describe('samePieces', () => {
     const ledger = stamp(null, [piece('a', '1'), piece('b', '2')], at('s1'));
+
+    it('stands on differing, which names each piece changed, added or gone', () => {
+        const next = stamp(ledger, [piece('a', '1'), piece('b', '3'), piece('c', '4')], at('s2'));
+        expect(differing(ledger, next)).toEqual(['b', 'c']);
+        expect(differing(next, ledger)).toEqual(['b', 'c']);
+        expect(differing(null, ledger)).toEqual(['a', 'b']);
+        expect(differing(ledger, stamp(ledger, [piece('a', '1'), piece('b', '2')], at('s2')))).toEqual([]);
+    });
 
     it('ignores the stamp and the order of the pieces', () => {
         expect(samePieces(ledger, stamp(ledger, [piece('b', '2'), piece('a', '1')], at('s2')))).toBe(true);
