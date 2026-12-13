@@ -55,7 +55,10 @@ check each of these still reflects reality:
   site's model evals page"). Its link-preview card,
   `docs/assets/aloud-evals-share.png`, is **generated** from the table:
   re-run `scripts/assets/evals-share-card.mjs` when the top rows, the column
-  heads or the title change.
+  heads or the title change (`--out` to look at a card first). A redesign is
+  built from `ts/evals/site-page.md` by `scripts/evals/build-evals-page.sh`;
+  until that has written this page it stays hand-written, and once it has,
+  `release.sh` rebuilds and commits it when it is out of date.
 - **`docs/mobile-beta/index.html`** - the Play open beta's install link, how to join
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,

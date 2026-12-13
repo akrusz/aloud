@@ -52,9 +52,10 @@ prompt ledger: it says which prompts wait for you and offers the stamp
 (scripts/prompts/stamp-prompts.sh; n skips it, q inside it finishes early
 and keeps your answers). With nothing waiting but the stamp out of date
 (dev prompts only, or your own edits to record) Enter skips it, y restamps.
-It never blocks the release. Then the
-pre-release doc check: Y run, n skip, q abort; if it leaves items, f fixes
-them in a claude session here. When it recommends raising the minimum app
+It never blocks the release. A generated model evals page that is out of
+date with ts/evals/site-page.md is rebuilt and committed on its own, without
+asking. Then the pre-release doc check: Y run, n skip, q abort; if it leaves
+items, f fixes them in a claude session here. When it recommends raising the minimum app
 version aloud cloud serves, Enter writes and commits it, n leaves it.
 To raise one it did not recommend, or before a retry: scripts/release/min-version.sh.
 
@@ -82,6 +83,7 @@ IOS_ONLY=false
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 . scripts/lib/clean-tree.sh
 . scripts/lib/prompt-ledger.sh
+. scripts/lib/evals-page.sh
 
 # The version/title/notes approved for a release in progress, so a run that
 # fails after approval can be finished by 'retry'. Lives in .git/, so it's
@@ -494,8 +496,10 @@ No headings, no preamble, no closing note. No em-dashes (use ' - ' or a comma). 
     # on a prerelease: the desktop updater never offers one, and a phone
     # minimum waits for a stable release.
     # Ahead of it, since it is quick and the check is not: what the prompt
-    # ledger holds for you, and an offer to run the stamp. Skippable.
+    # ledger holds for you, and an offer to run the stamp. Skippable. Then the
+    # model evals page, rebuilt and committed if it is out of date.
     ledger_step
+    evals_page_step
     CHECK_FROM=$(git rev-parse HEAD)
 
     CHECK_OUT=""

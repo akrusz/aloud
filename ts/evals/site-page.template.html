@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>model evals · aloud.</title>
+  <meta name="description" content="How each AI model does as an aloud facilitator: the same scripted test for every model, read blind.">
+
+  <meta property="og:title" content="model evals · aloud.">
+  <meta property="og:description" content="How each AI model does as an aloud facilitator: the same scripted test for every model, read blind.">
+  <meta property="og:site_name" content="aloud.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aloud.rest/model-evals/">
+  <meta property="og:image" content="https://aloud.rest/assets/aloud-evals-share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The top of aloud's model evals table: each model marked on seven moments.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="model evals · aloud.">
+  <meta name="twitter:description" content="How each AI model does as an aloud facilitator: the same scripted test for every model, read blind.">
+  <meta name="twitter:image" content="https://aloud.rest/assets/aloud-evals-share.png">
+  <meta name="twitter:site" content="@alexkrusz">
+  <meta name="twitter:creator" content="@alexkrusz">
+
+  <link rel="canonical" href="https://aloud.rest/model-evals/">
+  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
+
+  <link rel="icon" type="image/png" href="{{root}}assets/aloud.png">
+  <link rel="apple-touch-icon" href="{{root}}assets/aloud.png">
+{{fontPreload}}
+  <link rel="stylesheet" href="{{root}}css/style.css">
+{{fontInline}}
+  <!-- Theme bootstrap, as in index.html. -->
+  <script>
+    (function() {
+      var TTL = 4 * 60 * 60 * 1000;
+      try {
+        var raw = localStorage.getItem('aloud-site-theme');
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.value && saved.ts && (Date.now() - saved.ts < TTL)) {
+            document.documentElement.setAttribute('data-theme', saved.value);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    /* The table is wider than the reading measure. Prose keeps the old
+       page's width. */
+    .evals { max-width: 1080px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .evals h1, .evals .lead, .evals ul.claims, .evals .key, .evals .notes,
+    .evals .explain, .evals .donate { max-width: 760px; }
+    .evals h1 { font-size: 2.25rem; line-height: 1.2; margin: 0 0 1rem; color: var(--text-primary); }
+    .evals p, .evals li { color: var(--text-secondary); line-height: 1.6; }
+    .evals strong { color: var(--text-primary); }
+    .evals .lead { font-size: 1.1rem; color: var(--text-primary); margin: 0 0 0.5rem; }
+    .evals ul.claims { padding-left: 1.25rem; margin: 0.6rem 0 2rem; }
+    .evals ul.claims li { margin-bottom: 0.4rem; }
+    .evals .only-phone { display: none; }
+
+    /* The row tint is the shortlist. Mixed into the surface, not laid over it
+       with alpha, so the first column stays opaque while the table scrolls. */
+    .evals {
+      --short: color-mix(in srgb, var(--orb-yellow) 22%, var(--bg-surface));
+      --drop: color-mix(in srgb, var(--text-muted) 16%, var(--bg-surface));
+      --rule: color-mix(in srgb, var(--text-muted) 55%, var(--border));
+    }
+    .sheet {
+      position: relative; /* holds the .sr spans, which would otherwise widen the page */
+      overflow-x: auto;
+      background: var(--bg-surface);
+      border: 2px solid var(--accent);
+      border-radius: 26px / 15px;
+      box-shadow: 6px 6px 0 var(--accent);
+    }
+    .sheet table { border-collapse: collapse; width: 100%; }
+    .sheet th, .sheet td { padding: 0.6rem 0.4rem; text-align: center; border-bottom: 1px solid var(--border); }
+    .sheet tbody tr:last-child > * { border-bottom: 0; }
+    .sheet thead th { font-size: 0.8rem; font-weight: 600; line-height: 1.3; color: var(--text-secondary); vertical-align: bottom; }
+    .sheet tr.cols th + th { width: 9.6%; }
+    .sheet tr.cols th.plus { width: 11.5%; }
+    .sheet th[scope="row"] { padding: 0.6rem 0.75rem; text-align: left; font-weight: 600; white-space: nowrap; color: var(--text-primary); }
+
+    /* Group heads: a bracket under each, broken between groups. */
+    .sheet tr.groups > * { border-bottom: 0; padding: 0.9rem 0 0.15rem; vertical-align: bottom; }
+    .sheet tr.groups th > span { display: block; margin: 0 0.45rem; padding-bottom: 0.3rem; border-bottom: 2px solid var(--warm); color: var(--text-primary); font-weight: 700; }
+    /* The column of pluses stands apart. */
+    .sheet .plus { border-left: 2px solid var(--rule); }
+
+    .sheet .ch { color: inherit; border: 0; text-decoration: underline dotted var(--text-muted); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+    .sheet .ch:hover { color: var(--accent-text); border: 0; text-decoration-color: currentColor; }
+
+    .sheet tr.short > * { background: var(--short); }
+    .sheet tr.short > th { box-shadow: inset 5px 0 0 var(--orb-yellow); }
+    .sheet tr.dropped > * { background: var(--drop); }
+    .sheet tr.dropped > th { color: var(--text-secondary); }
+    .slot { display: inline-block; width: 1.9rem; }
+    .cloud { width: 1.35rem; height: 0.95rem; vertical-align: -0.1rem; }
+    .tag { display: inline-block; margin-left: 0.5rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--text-muted); color: var(--text-secondary); font-size: 0.72rem; font-weight: 600; }
+    .sheet tr.short .tag { border-color: var(--warm); color: var(--text-primary); }
+
+    /* Words and labels live in every cell; the table shows them only on a phone. */
+    .sheet .lbl, .sheet .exp { display: none; }
+    .sheet .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    /* The ring is an inset shadow, not a border: beside a border the half fill left a hairline of the row's colour. */
+    .m { --ring: var(--text-primary); display: inline-block; width: 1rem; height: 1rem; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ring); vertical-align: middle; }
+    .m.full { background: var(--text-primary); }
+    .m.half { background: linear-gradient(90deg, var(--text-primary) 50%, transparent 50%); }
+    .m.low { --ring: var(--text-muted); }
+    .m.sm { width: 0.75rem; height: 0.75rem; vertical-align: -0.05rem; }
+    /* The plus column's marks: pluses, never dots, since less often is no fault. */
+    .pm { display: inline-flex; align-items: center; justify-content: center; gap: 2px; height: 1rem; vertical-align: middle; color: var(--text-primary); }
+    .pl { display: block; width: 15px; height: 15px; }
+    .pdot { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); }
+
+    .evals sup { color: var(--accent-text); font-weight: 700; margin-left: 0.15rem; }
+    .key { display: flex; flex-wrap: wrap; gap: 0.35rem 1.4rem; margin: 1.25rem 0 0; font-size: 0.88rem; color: var(--text-secondary); }
+    .key > span { display: inline-block; }
+    .key .swatch { display: inline-block; width: 1.5rem; height: 0.95rem; border-radius: 3px; background: var(--short); box-shadow: inset 5px 0 0 var(--orb-yellow); border: 1px solid var(--border); vertical-align: -0.12rem; }
+    .notes { margin: 1.5rem 0 0; font-size: 0.88rem; }
+    .notes p { margin: 0.5rem 0; }
+
+    /* ===== what each column tests ===== */
+    .explain { margin: 2.75rem 0 0; }
+    .explain h2 { font-size: 1.4rem; line-height: 1.25; margin: 0 0 0.9rem; color: var(--text-primary); }
+    .x { border-bottom: 1px solid var(--border); scroll-margin-top: 1.5rem; }
+    .explain h2 + .x { border-top: 1px solid var(--border); }
+    .x > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 1rem; padding: 0.85rem 0.25rem; font-weight: 600; color: var(--text-primary); }
+    .x > summary::-webkit-details-marker { display: none; }
+    .x > summary:hover .xt { color: var(--accent-text); }
+    .chev { flex: none; width: 16px; height: 16px; color: var(--accent); transition: transform 0.2s ease; }
+    .x > summary .chev { margin-left: auto; }
+    .x[open] > summary .chev { transform: rotate(180deg); }
+    .xb { padding: 0 0.25rem 1.25rem; font-size: 0.95rem; }
+    .xb p.asked { margin: 0 0 0.6rem; }
+    .ex { margin: 0.9rem 0 1rem; padding: 0.85rem 1.1rem 0.7rem; background: var(--bg-surface); border: 1.5px solid var(--border); border-radius: 18px / 11px; box-shadow: 4px 4px 0 var(--border); }
+    .ex figcaption { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); margin: 0 0 0.45rem; }
+    .ex .turn { display: grid; grid-template-columns: 8.2rem minmax(0, 1fr); gap: 0.9rem; margin: 0.4rem 0; }
+    .ex .who { font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); padding-top: 0.12rem; }
+    .ex .turn.it .who { color: var(--accent-text); }
+    .ex .said p { margin: 0 0 0.45rem; color: var(--text-primary); line-height: 1.5; }
+    .ex .said p:last-child { margin-bottom: 0; }
+    .ex .turn.ctx .said p { color: var(--text-secondary); font-size: 0.88rem; }
+    .bar { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+    .bar li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: baseline; margin: 0.3rem 0; }
+    .bar .bm { display: flex; justify-content: center; align-self: start; padding-top: 0.22rem; }
+
+    .donate { margin: 2.25rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 0.95rem; }
+    .donate p { margin: 0.5rem 0; }
+    .donate ol { padding-left: 1.25rem; margin: 0.4rem 0 0.8rem; }
+    .donate li { margin-bottom: 0.3rem; }
+    /* The steps name the app's buttons in bold, in the text's own colour. */
+    .donate li strong { color: inherit; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+    /* ===== tablet: the table still, names fold their tags under them ===== */
+    @media (min-width: 720px) and (max-width: 999.98px) {
+      .evals { padding-left: 1rem; padding-right: 1rem; }
+      .sheet th[scope="row"] { white-space: normal; }
+      .sheet th[scope="row"] .nm { white-space: nowrap; }
+      .sheet th[scope="row"] .tag { display: block; width: fit-content; margin: 0.2rem 0 0 1.9rem; }
+      .sheet thead th { font-size: 0.74rem; }
+      .sheet th, .sheet td { padding-left: 0.25rem; padding-right: 0.25rem; }
+    }
+
+    /* ===== phone: one block per model, no sideways scroll ===== */
+    @media (max-width: 719.98px) {
+      .evals { padding: 0.75rem 1.25rem 4rem; }
+      .evals h1 { font-size: 1.65rem; margin-bottom: 0.6rem; }
+      .evals .lead { font-size: 1rem; }
+      .evals ul.claims { margin-bottom: 1.1rem; }
+      .evals .only-wide { display: none; }
+      .evals .only-phone { display: revert; }
+      .x { scroll-margin-top: 4.5rem; }
+      .tap { font-size: 0.88rem; margin: 0 0 0.55rem; }
+
+      .sheet { overflow: hidden; border-radius: 20px / 12px; box-shadow: 5px 5px 0 var(--accent); }
+      .sheet table, .sheet tbody { display: block; }
+      .sheet thead { display: none; }
+      .sheet tbody tr { display: flex; flex-wrap: wrap; align-items: center; padding: 0.5rem 0.7rem 0.55rem; border-bottom: 1px solid var(--border); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      .sheet tbody tr:last-child { border-bottom: 0; }
+      .sheet tbody th, .sheet tbody td { padding: 0; border: 0; }
+      .sheet tr.short { background: var(--short); box-shadow: inset 5px 0 0 var(--orb-yellow); }
+      .sheet tr.dropped { background: var(--drop); }
+      .sheet tr.short > *, .sheet tr.dropped > * { background: none; }
+      .sheet tr.short > th { box-shadow: none; }
+
+      /* Name line: the glyph hangs in its slot, so a tag that wraps lines up under the name; the chevron keeps the right edge. */
+      .sheet th[scope="row"] { flex: 1 0 100%; display: block; position: relative; padding: 0 1.65rem 0 1.9rem; white-space: normal; line-height: 1.45; }
+      .sheet th[scope="row"] .slot { position: absolute; left: 0; top: 0; }
+      .sheet th[scope="row"] .nm { white-space: nowrap; }
+      .sheet th[scope="row"] .tag { margin: 0.1rem 0 0.1rem 0.35rem; padding: 0.05rem 0.45rem; vertical-align: 0.05rem; }
+      .sheet .exp { display: inline-flex; position: absolute; right: -0.4rem; top: 50%; transform: translateY(-50%); align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--accent); cursor: pointer; }
+      .sheet .exp .chev { color: inherit; }
+      .sheet tr.open .exp .chev { transform: rotate(180deg); }
+
+      /* Collapsed: the marks in a strip, a gap before each group. */
+      .sheet tbody td { display: flex; align-items: center; justify-content: center; min-width: 1.45rem; height: 1.6rem; margin-top: 0.15rem; }
+      .sheet tbody td.gs { margin-left: 0.85rem; }
+      .sheet tbody td.c1 { margin-left: 1.9rem; }
+      .sheet tbody td.plus { margin-left: 0.7rem; padding-left: 0.6rem; min-width: 2.2rem; border-left: 2px solid var(--rule); }
+      .sheet .lbl { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+      /* Expanded: a labelled line per column, under the group heads. */
+      .sheet tr.open td, .sheet tbody tr.open td.plus { flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 1.08fr) 2.2rem minmax(0, 1fr); column-gap: 0.5rem; align-items: start; height: auto; margin: 0; padding: 0.22rem 0 0.22rem 0.1rem; border: 0; text-align: left; }
+      .sheet tr.open td[data-group]::before { content: attr(data-group); content: attr(data-group) / ""; grid-column: 1 / -1; margin: 0.55rem 0 0.2rem; padding-bottom: 0.15rem; border-bottom: 1.5px solid var(--warm); font-size: 0.76rem; font-weight: 700; color: var(--text-primary); }
+      .sheet tr.open td.c1::before { margin-top: 0.4rem; }
+      .sheet tr.open .lbl { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 0.88rem; line-height: 1.35; color: var(--text-primary); border: 0; text-decoration: underline dotted var(--text-muted); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+      .sheet tr.open .lbl .pre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      .sheet tr.open .w { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 0.84rem; line-height: 1.35; color: var(--text-secondary); }
+      .sheet tr.open .m, .sheet tr.open .pm { justify-self: center; margin-top: 0.1rem; }
+      .sheet tr.dropped th[scope="row"] { color: var(--text-secondary); }
+
+      .ex { padding: 0.75rem 0.9rem 0.6rem; }
+      .ex .turn { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; margin: 0.5rem 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- The ☁ credit glyph (ts/ui/src/assets/aloud-cloud.svg), drawn once and reused per row; and the plus column's plus. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="cloud-outline" gradientUnits="userSpaceOnUse" x1="34.5" y1="-195.6" x2="-110.1" y2="624.3"><stop offset="0" stop-color="#e71f75"/><stop offset="0.5" stop-color="#ed7326"/><stop offset="1" stop-color="#ffb805"/></linearGradient>
+      <g id="cloud" transform="scale(1,-1)"><path fill="url(#cloud-outline)" d="M955 -30H285C166.3 -30 70 66.3 70 185C70 247.9 97 304.5 140 343.8C141.8 453.4 222 543.9 326.9 561.8C371 669.3 476.6 745 600 745C706.1 745 799.1 689 851.1 604.9C986.3 601.7 1095 491 1095 355C1095 352.7 1095 350.5 1094.9 348.3C1140.9 308.8 1170 250.3 1170 185C1170 66.3 1073.7 -30 955 -30Z"/><path fill="#ffffff" d="M955 50H285C210.4 50 150 110.4 150 185C150 237.7 180.1 283.3 224.1 305.5C221.4 316.6 220 328.1 220 340C220 420.1 284.9 485 365 485C372.7 485 380.2 484.4 387.6 483.3C403.5 586.2 492.6 665 600 665C694.3 665 774.4 604.3 803.4 519.9C816.7 523.2 830.6 525 845 525C938.9 525 1015 448.9 1015 355C1015 339 1012.8 323.6 1008.7 308.9C1056.5 288.1 1090 240.5 1090 185C1090 110.4 1029.6 50 955 50Z"/><path fill="#bed5f4" d="M955 50H285C215.1 50 157.6 103.1 150.7 171.2C150.3 175.4 150 179.7 150 184C171.7 127.9 226.2 88 290 88C351.6 88 404.4 125.1 427.6 178.1C459.6 118.5 522.6 78 595 78C660.4 78 718.2 111.1 752.3 161.4C780.2 114.5 831.4 83 890 83C978.4 83 1050 154.6 1050 243C1050 258.1 1047.9 272.7 1044 286.5C1072.2 261.8 1090 225.5 1090 185C1090 110.4 1029.6 50 955 50ZM857.4 412.3C857.4 340.3 800.6 281.5 729.4 278.3C781.4 317.5 815 379.8 815 450C815 474.4 810.9 497.9 803.4 519.8C836.2 495.3 857.4 456.3 857.4 412.3ZM527.3 399.8C527.3 379.4 520.9 360.5 509.9 345.1C507.5 415.2 455.3 472.7 387.6 483.3C401 490.5 416.3 494.6 432.6 494.6C484.9 494.6 527.3 452.2 527.3 399.8Z"/></g>
+      <symbol id="plus" viewBox="0 0 16 16"><path d="M8 2.2v11.6M2.2 8h11.6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    </defs>
+  </svg>
+
+  <nav class="nav">
+    <a class="nav-brand" href="{{root}}">aloud.</a>
+    <a class="nav-link" href="https://krusz.net" target="_blank" rel="noopener">krusz.net</a>
+    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">github</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light / dark"></button>
+  </nav>
+
+  <main class="evals">
+    <h1>{{title}}</h1>
+
+{{lead}}
+
+    <p class="tap only-phone">{{phoneHint}}</p>
+    <div class="sheet">
+      <table>
+{{table}}
+      </table>
+    </div>
+
+{{legend}}
+
+    <div class="notes">
+{{footnotes}}
+    </div>
+
+    <section class="explain" aria-labelledby="explain-h">
+      <h2 id="explain-h">{{explainersHeading}}</h2>
+{{explainers}}
+      <div class="notes">
+{{closingNotes}}
+      </div>
+    </section>
+
+    <div class="donate">
+{{donate}}
+    </div>
+  </main>
+
+  <script src="{{root}}js/theme.js" defer></script>
+  <script>
+    /* Column heads and phone labels open their explainer before the jump; on a
+       phone a model's block opens and closes its detail. */
+    (function () {
+      var phone = window.matchMedia('(max-width: 719.98px)');
+      function openTarget(hash) {
+        if (!hash || hash.indexOf('#x-') !== 0) return null;
+        var el = document.getElementById(hash.slice(1));
+        if (el && el.tagName === 'DETAILS') el.open = true;
+        return el;
+      }
+      /* A closed block's labels are hidden, so they leave the tab order. */
+      function syncTabs(tr) {
+        var skip = phone.matches && !tr.classList.contains('open');
+        tr.querySelectorAll('.lbl').forEach(function (a) { a.tabIndex = skip ? -1 : 0; });
+      }
+      function toggle(tr) {
+        var open = tr.classList.toggle('open');
+        var b = tr.querySelector('.exp');
+        if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        syncTabs(tr);
+      }
+      function syncAll() { document.querySelectorAll('.sheet tr.model').forEach(syncTabs); }
+      phone.addEventListener('change', syncAll);
+      syncAll();
+      document.addEventListener('click', function (e) {
+        var a = e.target.closest('a[href^="#x-"]');
+        if (a) { openTarget(a.getAttribute('href')); return; }
+        var tr = e.target.closest('.sheet tr.model');
+        if (tr && phone.matches) toggle(tr);
+      });
+      function fromHash() { var el = openTarget(location.hash); if (el) el.scrollIntoView(); }
+      window.addEventListener('hashchange', fromHash);
+      fromHash();
+    })();
+  </script>
+</body>
+</html>

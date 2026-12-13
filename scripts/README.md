@@ -50,6 +50,7 @@ Every script lives in a folder named for what it does; the top level holds short
 
 ## evals/
 
+- `build-evals-page.sh`: build the site's model evals page from `ts/evals/site-page.md`, its marks computed from the sweeps it names; `--preview` writes a copy to look at and leaves `docs/` alone, `--marks` shows each mark and the number behind it. Once it has written the page, `run-evals.sh`, `judge-evals.sh`, `report-evals.sh` and the release rebuild it.
 - `check-report.sh`: drive the eval report page in headless Chrome: every tab, the bar, the side panel, Back and focus, the hover box, check and judge text, replies with the line they answered and their transcripts, an old link, narrow windows, and a dataset with gaps.
 - `collect-stt-clips.sh`: receive a phone's speech clips over USB, for `replay-stt.sh`.
 - `compare-stt-latency.sh`: how long speech recognition makes you wait in your own sessions, GPT against Hybrid, stage by stage; reads saved sessions, spends nothing.

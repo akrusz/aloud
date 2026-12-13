@@ -10,6 +10,10 @@
 # was run, so a relative path with a / in it that exists from here, or whose
 # folder does, is passed as an absolute path. A bare name stays as typed and is
 # read from the package, as with the npm script.
+#
+# An entry that sets ENTRY_THEN to a function's name runs the tool instead of
+# exec'ing it, then that function from the repo root, and exits with the
+# tool's status whatever the function does.
 
 ENTRY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
@@ -46,13 +50,22 @@ entry_args() {
     done
 }
 
+entry_run() {
+    local status=0
+    [ -n "${ENTRY_THEN:-}" ] || exec "$@"
+    "$@" || status=$?
+    cd "$ENTRY_ROOT" || exit "$status"
+    "$ENTRY_THEN" || true
+    exit "$status"
+}
+
 # entry_npm <package dir> <npm script> "$@"
 entry_npm() {
     local dir="$1" script="$2"
     shift 2
     entry_args "$@"
     cd "$ENTRY_ROOT" || exit 1
-    exec npm --prefix "$dir" run "$script" -- ${ENTRY_ARGS[@]+"${ENTRY_ARGS[@]}"}
+    entry_run npm --prefix "$dir" run "$script" -- ${ENTRY_ARGS[@]+"${ENTRY_ARGS[@]}"}
 }
 
 # entry_tsx <file under ts/> "$@": a script with no npm script of its own.
@@ -61,5 +74,5 @@ entry_tsx() {
     shift
     entry_args "$@"
     cd "$ENTRY_ROOT/ts" || exit 1
-    exec npx tsx "$file" ${ENTRY_ARGS[@]+"${ENTRY_ARGS[@]}"}
+    entry_run npx tsx "$file" ${ENTRY_ARGS[@]+"${ENTRY_ARGS[@]}"}
 }

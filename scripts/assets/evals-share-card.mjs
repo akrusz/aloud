@@ -13,19 +13,24 @@
  *
  * Needs Chrome (CHROME_PATH overrides the default path). No dev server.
  *
- * Usage: node scripts/assets/evals-share-card.mjs [--keep]
- *        --keep leaves the card's HTML beside the page to open in a browser.
+ * Usage: node scripts/assets/evals-share-card.mjs [--page <html>] [--out <png>] [--keep]
+ *        --page  another copy of the page, e.g. a build in a scratch folder
+ *        --out   another place for the card, to look before replacing it
+ *        --keep  leaves the card's HTML in a temp folder to open in a browser
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const PAGE = resolve(ROOT, 'docs/model-evals/index.html');
-const OUT = resolve(ROOT, 'docs/assets/aloud-evals-share.png');
-// Beside the page, so its relative links (the site stylesheet, the font) hold.
-const CARD = resolve(ROOT, 'docs/model-evals/.share-card.html');
+const arg = (flag, fallback) => {
+    const i = process.argv.indexOf(flag);
+    return i === -1 ? fallback : resolve(process.argv[i + 1]);
+};
+const PAGE = arg('--page', resolve(ROOT, 'docs/model-evals/index.html'));
+const OUT = arg('--out', resolve(ROOT, 'docs/assets/aloud-evals-share.png'));
 const CHROME =
     process.env['CHROME_PATH'] ??
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -50,26 +55,29 @@ const cloudDefs = lift(page, /<svg width="0" height="0"[\s\S]*?<\/svg>/, 'the cl
 const sheet = lift(page, /<div class="sheet">[\s\S]*?<\/table>\s*<\/div>/, 'the table');
 const title = lift(page, /<h1>([\s\S]*?)<\/h1>/, 'the title').replace(/<\/?h1>/g, '');
 
+const CARD = join(mkdtempSync(join(tmpdir(), 'aloud-share-card-')), 'card.html');
 writeFileSync(
     CARD,
     `<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<!-- The page's relative links (the site stylesheet, the font) as from the published page. -->
+<base href="${pathToFileURL(resolve(ROOT, 'docs/model-evals'))}/">
 <link rel="stylesheet" href="../css/style.css">
 ${pageStyle}
 <style>
-  /* The page sizes its table in rem, so the root size scales all of it. */
-  html { font-size: 24px; }
+  /* The page sizes its table in rem, so the root size scales all of it: five rows fit. */
+  html { font-size: 20px; }
   html, body { width: 1200px; height: 630px; margin: 0; overflow: hidden; background: var(--bg-primary); }
   .card { position: relative; width: 1200px; height: 630px; padding: 0; max-width: none; }
   .words { position: absolute; left: 60px; right: 60px; top: 36px; display: flex; align-items: center; gap: 40px; }
   .words .nav-brand { font-size: 78px; line-height: 1; margin: 0; }
   .words h1 { font-size: 46px; line-height: 1.1; margin: 0; letter-spacing: -0.01em; }
   .card .sheet { position: absolute; left: 60px; top: 150px; width: 1068px; overflow: visible; }
-  .card .sheet table { min-width: 0; table-layout: fixed; }
-  .card .sheet thead th + th { width: 17.5%; }
+  .card .sheet table { min-width: 0; }
   .card .sheet th[scope="row"] { font-size: 1.1rem; }
+  .card .sheet .ch { text-decoration: none; }
 </style>
 </head>
 <body>
@@ -101,6 +109,7 @@ try {
         { stdio: ['ignore', 'ignore', 'ignore'] },
     );
 } finally {
-    if (!process.argv.includes('--keep')) rmSync(CARD, { force: true });
+    if (process.argv.includes('--keep')) console.log(`card HTML: ${CARD}`);
+    else rmSync(dirname(CARD), { recursive: true, force: true });
 }
 console.log(`→ ${OUT}`);
