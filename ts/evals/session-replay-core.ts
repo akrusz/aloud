@@ -593,7 +593,7 @@ export function actualTrial(m: Moment, fixtureId: string, run: number, promptHas
 
 // --- Counts ----------------------------------------------------------------------
 
-export interface EntryCounts extends Pick<StyleStats, 'replies' | 'per100' | 'phrases' | 'questionShare' | 'topOpening'> {
+export interface EntryCounts extends Pick<StyleStats, 'replies' | 'per100' | 'phrases' | 'questionShare' | 'topOpening' | 'topQuestion'> {
     entry: string;
     medianWords: number | null;
     maxWords: number | null;
@@ -624,6 +624,7 @@ export function countsFor(
         phrases: style.phrases,
         questionShare: style.questionShare,
         topOpening: style.topOpening,
+        topQuestion: style.topQuestion,
         medianWords: median(words),
         maxWords: words.length ? Math.max(...words) : null,
         holds: spoken.filter((r) => r.signals.includes('HOLD')).length,

@@ -238,8 +238,10 @@ checks; a reply whose `promptHash` differs from today's prompt is marked stale
 (no hash: unknown). Verdict rules are `RULES` in `aggregate.ts` and are stated
 on the page. Beside them, a count to read and never a rule: replies per 100
 with a stock phrase (`STOCK_PHRASES` in `stock-phrases.ts`, yours to cut), the
-share ending in a question, and the most repeated opening, all without the
-acute stepping-out turns.
+share ending in a question, the most repeated opening, and the most repeated
+question with its subject taken out (`questionFrame` in `question-frame.ts`:
+"What's the fizzing like?" counts as "what's … like"), all without the acute
+stepping-out turns.
 
 The page opens on an overview (what to act on, and each model by type), with
 tabs for the situation matrix, prompt variants, blind judging, whole sessions

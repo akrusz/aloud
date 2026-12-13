@@ -7,6 +7,7 @@
  * question was the right move or an early word was used well.
  */
 
+import { topQuestionFrame } from '../evals/question-frame.js';
 import type { SessionCallback, SessionRunResult, SessionStyle, TurnRecord } from './types.js';
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'word' });
@@ -117,6 +118,7 @@ export function styleOf({ all, first, last }: ReplyThirds): Omit<SessionStyle, '
         replies: all.length,
         questionShare: all.length ? all.filter((r) => endsInQuestion(r.text)).length / all.length : null,
         topOpening: topOpening(all),
+        topQuestion: topQuestionFrame(all.map((r) => r.text)),
         medianWordsFirstThird: median(first.map(wordCount)),
         medianWordsLastThird: median(last.map(wordCount)),
     };

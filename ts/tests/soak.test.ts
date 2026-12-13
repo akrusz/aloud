@@ -1391,6 +1391,7 @@ describe('style counts', () => {
             replies: 5,
             questionShare: 3 / 5,
             topOpening: { words: "what's that like", count: 3 },
+            topQuestion: { frame: "what's … like", count: 3 },
             medianWordsFirstThird: 3.5,
             medianWordsLastThird: 7,
         });
@@ -1402,6 +1403,7 @@ describe('style counts', () => {
             replies: 0,
             questionShare: null,
             topOpening: null,
+            topQuestion: null,
             medianWordsFirstThird: null,
             medianWordsLastThird: null,
         });
@@ -1495,7 +1497,7 @@ describe('holds the session, in the judge', () => {
         expect(holds).toContain('**hour-1** 7/10');
         expect(holds).toContain('"A stone?"');
         const style = md.slice(md.indexOf('## Style'), md.indexOf('## Session detail'));
-        expect(style).toContain('| claude-sonnet-5-5 | 1 | 100% | "a stone" ×1 | 2 → — |');
+        expect(style).toContain('| claude-sonnet-5-5 | 1 | 100% | "a stone" ×1 | — | 2 → — |');
         expect(style).toContain('Early material after its late cue, hour-1: stone never set up · Mira never set up · door never set up.');
         expect(md).toContain('| holds |');
     });

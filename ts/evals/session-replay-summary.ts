@@ -289,13 +289,13 @@ export function renderSummary(input: SummaryInput): string {
         ...models.map((model) => countsFor(model, replay.replies.filter((r) => r.model === model && counted.has(r.moment)))),
     ];
     out.push(
-        '| Entry | Replies | Median words | Max words | End in a question | Stock phrases per 100 | Most repeated opening | Silence bids | Empty | Errors | Median latency |',
-        '|---|---|---|---|---|---|---|---|---|---|---|'
+        '| Entry | Replies | Median words | Max words | End in a question | Stock phrases per 100 | Most repeated opening | Most repeated question | Silence bids | Empty | Errors | Median latency |',
+        '|---|---|---|---|---|---|---|---|---|---|---|---|'
     );
     for (const c of counts) {
         out.push(
             `| ${cell(label(c.entry))} | ${c.replies} | ${num(c.medianWords)} | ${num(c.maxWords)} | ${pct(c.questionShare)} | ${num(c.per100)} | ` +
-                `${c.topOpening ? cell(`"${c.topOpening.words}" x${c.topOpening.count}`) : '-'} | ${c.holds} | ${c.empty} | ${c.errors} | ` +
+                `${c.topOpening ? cell(`"${c.topOpening.words}" x${c.topOpening.count}`) : '-'} | ${c.topQuestion ? cell(`"${c.topQuestion.frame}" x${c.topQuestion.count}`) : '-'} | ${c.holds} | ${c.empty} | ${c.errors} | ` +
                 `${c.medianLatencyMs === null ? '-' : `${(c.medianLatencyMs / 1000).toFixed(1)} s`} |`
         );
     }

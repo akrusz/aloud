@@ -12,6 +12,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { questionFrame, topQuestionFrame } from '../evals/question-frame.js';
 import { cellFor, familyOf, familyResults, rulesFor, styleOf, summarizeEvals, verdictFor } from '../evals/aggregate.js';
 import type { Fixture } from '../evals/fixtures.js';
 import { summarizePhase2 } from '../evals/judge-aggregate.js';
@@ -398,8 +399,30 @@ describe('stock phrases', () => {
             ],
             questionShare: 0.5,
             topOpening: { words: "what's that like", count: 2 },
+            topQuestion: { frame: "what's … like", count: 2 },
         });
         expect(styleOf([{ fixture: 'x', spoken: 'One reply.' }]).topOpening).toBeNull();
+    });
+
+    it('takes the subject out of a question, so one asked about different things counts as one', () => {
+        const frames = (...replies: string[]) => replies.map(questionFrame);
+        expect(
+            frames(
+                "What's the fizzing like as it gets brighter?",
+                'Both can be true at once. What’s it like, the quiet?',
+                "Brighter how? What is that like there now?",
+                'Right now, what does the gratitude feel like?'
+            )
+        ).toEqual(["what's … like", "what's … like", "what's … like", 'what … feel']);
+        expect(frames("What's here right now?", 'Where do you feel it?', 'Is there a feeling in the heaviness?', "What's loudest?")).toEqual([
+            "what's here",
+            'where … feel',
+            'is there',
+            "what's …",
+        ]);
+        expect(frames('Plenty of room for that.', 'Still with it?', '现在注意到了什么？')).toEqual([null, 'still with it', '现在注意到了什么']);
+        expect(topQuestionFrame(["What's the hum like?", 'Let it be.', "What's that like?", 'Where is it?'])).toEqual({ frame: "what's … like", count: 2 });
+        expect(topQuestionFrame(["What's the hum like?", 'Where is it?'])).toBeNull();
     });
 
     it('stays out of the verdict', () => {

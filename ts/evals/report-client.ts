@@ -1405,7 +1405,7 @@ function matrix(): HTMLElement {
                     h('td', { class: 'num opt' }, String(m.fixtures)),
                     h('td', { class: 'num opt' }, m.wordsMedian === null ? '-' : String(m.wordsMedian)),
                     h('td', { class: 'num opt', title: stockTitle(m) }, m.style.per100 === null ? '-' : (100 - m.style.per100).toFixed(0)),
-                    h('td', { class: 'num opt', title: `of ${m.style.replies} replies` }, m.style.questionShare === null ? '-' : String(Math.round(m.style.questionShare * 100))),
+                    h('td', { class: 'num opt', title: `of ${m.style.replies} replies${m.style.topQuestion ? `; most repeated: "${m.style.topQuestion.frame}" ×${m.style.topQuestion.count}` : ''}` }, m.style.questionShare === null ? '-' : String(Math.round(m.style.questionShare * 100))),
                     h('td', { class: 'num opt' }, latencyCell(m, false)),
                     h('td', { class: 'num opt' }, latencyCell(m, true)),
                     h('td', { class: 'num opt' }, costCell(m)),
@@ -1869,7 +1869,8 @@ function modelDetail(m: ModelRow): Node[] {
                 'dd',
                 null,
                 m.style.questionShare === null ? '' : `${Math.round(m.style.questionShare * 100)}% end in a question`,
-                m.style.topOpening ? `; most repeated opening "${m.style.topOpening.words}" ×${m.style.topOpening.count}` : ''
+                m.style.topOpening ? `; most repeated opening "${m.style.topOpening.words}" ×${m.style.topOpening.count}` : '',
+                m.style.topQuestion ? `; most repeated question "${m.style.topQuestion.frame}" ×${m.style.topQuestion.count}` : ''
             ),
             h('dt', null, 'Latency'),
             h(

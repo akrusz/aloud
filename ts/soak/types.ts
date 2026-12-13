@@ -223,6 +223,10 @@ export interface SessionStyle {
     /** The most frequent first three words (lowercased) and how many replies
      *  open with them; null with no replies. */
     topOpening: { words: string; count: number } | null;
+    /** The most repeated question with its subject taken out
+     *  (evals/question-frame.ts), when more than one reply asks it. Absent
+     *  from a run stored before it was counted. */
+    topQuestion?: { frame: string; count: number } | null;
     /** Median words per reply in the first and the last third of the
      *  session's simulated time; null when that third has no reply. */
     medianWordsFirstThird: number | null;

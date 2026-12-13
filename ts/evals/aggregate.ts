@@ -10,6 +10,7 @@ import { grade, wordCount, type Check } from './grade.js';
 import { settingsLine } from './judge-core.js';
 import { ROSTER, type EvalModel } from './models.js';
 import { baseModelId, type JudgeVerdictRecord, type Sweep, type Trial, type Via } from './records.js';
+import { topQuestionFrame } from './question-frame.js';
 import { STOCK_PHRASES, stockPhrasesIn } from './stock-phrases.js';
 
 // --- Situation families -----------------------------------------------------
@@ -180,6 +181,8 @@ export interface StyleStats {
     questionShare: number | null;
     /** The most repeated first three words, when any repeat. */
     topOpening: { words: string; count: number } | null;
+    /** The most repeated question, its subject taken out (question-frame.ts). */
+    topQuestion: { frame: string; count: number } | null;
 }
 
 function openingOf(spoken: string): string {
@@ -221,6 +224,7 @@ export function styleOf(
             .sort((a, b) => b.replies - a.replies || a.phrase.localeCompare(b.phrase)),
         questionShare: n ? questions / n : null,
         topOpening: top && top[1] > 1 ? { words: top[0], count: top[1] } : null,
+        topQuestion: topQuestionFrame(counted.map((r) => r.spoken)),
     };
 }
 

@@ -600,6 +600,7 @@ function styleCells(s: Omit<SessionStyle, 'callbacks'>): string[] {
         String(s.replies),
         s.questionShare === null ? '—' : `${Math.round(s.questionShare * 100)}%`,
         s.topOpening ? `"${s.topOpening.words}" ×${s.topOpening.count}` : '—',
+        s.topQuestion ? `"${s.topQuestion.frame}" ×${s.topQuestion.count}` : '—',
         `${words(s.medianWordsFirstThird)} → ${words(s.medianWordsLastThird)}`,
     ];
 }
@@ -609,14 +610,15 @@ function styleCells(s: Omit<SessionStyle, 'callbacks'>): string[] {
 function styleSection(reports: SessionReport[], multi: boolean): string[] {
     const withReplies = reports.filter((r) => replyThirds(r.result).all.length > 0);
     if (withReplies.length === 0) return [];
-    const head = '| replies | end in ? | most repeated opening | median words, first → last third |';
+    const head = '| replies | end in ? | most repeated opening | most repeated question | median words, first → last third |';
+    const rule = '|---|---|---|---|---|---|';
     const lines = [
         '## Style',
         '',
         '_Counted, not judged, over replies to the meditator (the opener, check-ins and canned lines left out). Replies growing over a sit, under a Brief setting most of all, is the drift to look for._',
         '',
         `| facilitator ${head}`,
-        '|---|---|---|---|---|',
+        rule,
     ];
     const byModel = new Map<string, SessionReport[]>();
     for (const r of withReplies) byModel.set(r.result.facilitatorModel, [...(byModel.get(r.result.facilitatorModel) ?? []), r]);
@@ -629,7 +631,7 @@ function styleSection(reports: SessionReport[], multi: boolean): string[] {
         });
         lines.push(`| ${model} | ${styleCells(style).join(' | ')} |`);
     }
-    lines.push('', `| session ${head}`, '|---|---|---|---|---|');
+    lines.push('', `| session ${head}`, rule);
     for (const r of withReplies) {
         lines.push(`| ${sessionSlug(r, multi)} | ${styleCells(r.style ?? sessionStyle(r.result)).join(' | ')} |`);
     }
@@ -834,9 +836,9 @@ export function buildReportMd(
         }
         const style = r.style ?? sessionStyle(r.result);
         if (style.replies > 0) {
-            const [replies, questions, opening, words] = styleCells(style);
+            const [replies, questions, opening, question, words] = styleCells(style);
             lines.push(
-                `**Style:** ${replies} replies · ${questions} end in a question · most repeated opening ${opening} · median words ${words} (first → last third)`,
+                `**Style:** ${replies} replies · ${questions} end in a question · most repeated opening ${opening} · most repeated question ${question} · median words ${words} (first → last third)`,
                 ''
             );
         }
