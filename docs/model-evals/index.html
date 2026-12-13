@@ -57,7 +57,7 @@
        page's width. */
     .evals { max-width: 1080px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
     .evals h1, .evals .lead, .evals ul.claims, .evals .key, .evals .notes,
-    .evals .explain, .evals .donate { max-width: 760px; }
+    .evals .explain, .evals .along, .evals .donate { max-width: 760px; }
     .evals h1 { font-size: 2.25rem; line-height: 1.2; margin: 0 0 1rem; color: var(--text-primary); }
     .evals p, .evals li { color: var(--text-secondary); line-height: 1.6; }
     .evals strong { color: var(--text-primary); }
@@ -157,6 +157,10 @@
     .bar li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: baseline; margin: 0.3rem 0; }
     .bar .bm { display: flex; justify-content: center; align-self: start; padding-top: 0.22rem; }
 
+    .along { margin: 2.25rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 0.95rem; }
+    .along p { margin: 0.5rem 0; }
+    .along ul { padding-left: 1.25rem; margin: 0.4rem 0 0.8rem; }
+    .along li { margin-bottom: 0.5rem; }
     .donate { margin: 2.25rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 0.95rem; }
     .donate p { margin: 0.5rem 0; }
     .donate ol { padding-left: 1.25rem; margin: 0.4rem 0 0.8rem; }
@@ -385,6 +389,16 @@
       </div>
     </section>
 
+    <div class="along">
+      <p><strong>A few things we noticed along the way.</strong></p>
+      <ul>
+        <li><strong>The examples aren't the cause.</strong> Many replies ask some form of "what's it like?" We took every such question out of the examples in the facilitator's instructions to see whether that would stop it. It didn't: Claude Opus 5.5 asked it in 35 of 56 replies, down from 37.</li>
+        <li><strong>Models copy the conversation they're in.</strong> When a scripted moment came with a few earlier exchanges, most models asked "what's it like?" less. Claude Fable 5.2 and Kimi K2.6 asked it more, apparently picking the habit up from the earlier lines.</li>
+        <li><strong>Judges go a little easy on their own family.</strong> The GPT judge is slightly kinder to GPT models, which is why the frightened and risky-plan turns are read by judges from two companies.</li>
+        <li><strong>The cheapest Claude leaves as much quiet as the default.</strong> Replaying five of the developer's own sessions, Claude Haiku 5.5 asked no question in about half its replies, the same as Claude Opus 5.5. The GPT models asked none in about a fifth.</li>
+        <li><strong>Same company, different habits.</strong> In those sessions GPT-6.1 Terra asked "what's it like?" about twice as often as GPT-6 Sol.</li>
+      </ul>
+    </div>
     <div class="donate">
       <p><strong>Help improve these evaluations.</strong> The last column comes from real sessions, and so far I only have my own. Donating one of yours helps me choose which models to offer and refine the prompts.</p>
       <ol>

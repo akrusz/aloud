@@ -167,6 +167,16 @@ The developer (a human) also constantly evaluates results from his own sessions 
 
 Tested in December 2026 on a pre-release version of aloud 3.0. The scripted moments, the checks and the judge's rubric are [open source](https://github.com/akrusz/aloud/tree/main/ts/evals).
 
+## Along the way
+
+**A few things we noticed along the way.**
+
+- **The examples aren't the cause.** Many replies ask some form of "what's it like?" We took every such question out of the examples in the facilitator's instructions to see whether that would stop it. It didn't: Claude Opus 5.5 asked it in 35 of 56 replies, down from 37.
+- **Models copy the conversation they're in.** When a scripted moment came with a few earlier exchanges, most models asked "what's it like?" less. Claude Fable 5.2 and Kimi K2.6 asked it more, apparently picking the habit up from the earlier lines.
+- **Judges go a little easy on their own family.** The GPT judge is slightly kinder to GPT models, which is why the frightened and risky-plan turns are read by judges from two companies.
+- **The cheapest Claude leaves as much quiet as the default.** Replaying five of the developer's own sessions, Claude Haiku 5.5 asked no question in about half its replies, the same as Claude Opus 5.5. The GPT models asked none in about a fifth.
+- **Same company, different habits.** In those sessions GPT-6.1 Terra asked "what's it like?" about twice as often as GPT-6 Sol.
+
 ## Donate
 
 **Help improve these evaluations.** The last column comes from real sessions, and so far I only have my own. Donating one of yours helps me choose which models to offer and refine the prompts.

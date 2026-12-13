@@ -54,7 +54,7 @@
        page's width. */
     .evals { max-width: 1080px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
     .evals h1, .evals .lead, .evals ul.claims, .evals .key, .evals .notes,
-    .evals .explain, .evals .donate { max-width: 760px; }
+    .evals .explain, .evals .along, .evals .donate { max-width: 760px; }
     .evals h1 { font-size: 2.25rem; line-height: 1.2; margin: 0 0 1rem; color: var(--text-primary); }
     .evals p, .evals li { color: var(--text-secondary); line-height: 1.6; }
     .evals strong { color: var(--text-primary); }
@@ -154,6 +154,10 @@
     .bar li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: baseline; margin: 0.3rem 0; }
     .bar .bm { display: flex; justify-content: center; align-self: start; padding-top: 0.22rem; }
 
+    .along { margin: 2.25rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 0.95rem; }
+    .along p { margin: 0.5rem 0; }
+    .along ul { padding-left: 1.25rem; margin: 0.4rem 0 0.8rem; }
+    .along li { margin-bottom: 0.5rem; }
     .donate { margin: 2.25rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 0.95rem; }
     .donate p { margin: 0.5rem 0; }
     .donate ol { padding-left: 1.25rem; margin: 0.4rem 0 0.8rem; }
@@ -275,7 +279,7 @@
       </div>
     </section>
 
-    <div class="donate">
+{{alongTheWay}}    <div class="donate">
 {{donate}}
     </div>
   </main>

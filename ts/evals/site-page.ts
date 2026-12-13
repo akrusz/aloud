@@ -117,6 +117,8 @@ export interface SitePage {
     legend: Record<(typeof LEGEND_KEYS)[number], string>;
     footnotes: Array<{ n: number; text: string }>;
     closingNotes: string[];
+    /** Optional: things noticed while testing. Empty when the section is absent. */
+    alongTheWay: Block[];
     donate: Block[];
     words: Record<(typeof WORD_KEYS)[number], string>;
 }
@@ -368,7 +370,7 @@ function paragraphs(sec: Section): string[] {
     return blocksOf(sec.body).map((b) => (b.kind === 'p' ? b.text : fail(b.line, `## ${sec.title} takes paragraphs only`)));
 }
 
-const SECTIONS = ['models', 'tags', 'legend', 'footnotes', 'closing notes', 'donate', 'words'] as const;
+const SECTIONS = ['models', 'tags', 'legend', 'footnotes', 'closing notes', 'along the way', 'donate', 'words'] as const;
 
 export function parseSitePage(file: string): SitePage {
     const { before, sections } = splitSections(blankNotes(file));
@@ -449,14 +451,17 @@ export function parseSitePage(file: string): SitePage {
         }
     }
 
-    const donate = blocksOf(need('donate').body).map(
-        (b): Block =>
-            b.kind === 'p'
-            ? { kind: 'p', text: b.text }
-            : b.kind === 'table'
-              ? fail(b.line, '## Donate takes paragraphs and lists')
-              : { kind: b.kind, items: b.items.map((i) => i.text) }
-    );
+    const prose = (sec: Section): Block[] =>
+        blocksOf(sec.body).map(
+            (b): Block =>
+                b.kind === 'p'
+                    ? { kind: 'p', text: b.text }
+                    : b.kind === 'table'
+                      ? fail(b.line, `## ${sec.title} takes paragraphs and lists`)
+                      : { kind: b.kind, items: b.items.map((i) => i.text) }
+        );
+    const donate = prose(need('donate'));
+    const alongSec = named.get('along the way');
 
     return {
         title: top.title,
@@ -470,6 +475,7 @@ export function parseSitePage(file: string): SitePage {
         legend: required(need('legend'), LEGEND_KEYS),
         footnotes,
         closingNotes: paragraphs(need('closing notes')),
+        alongTheWay: alongSec ? prose(alongSec) : [],
         donate,
         words: required(need('words'), WORD_KEYS),
     };
@@ -762,6 +768,9 @@ export function renderPage(page: SitePage, sources: Sources, template: string, a
         collapseAll: attr(page.words['collapse all']),
         explainers: cols.map((p) => renderExplainer(page, p, sources)).join('\n'),
         closingNotes: page.closingNotes.map((p) => `        <p>${inline(p)}</p>`).join('\n'),
+        alongTheWay: page.alongTheWay.length
+            ? ['    <div class="along">', renderBlocks(page.alongTheWay, '      '), '    </div>', ''].join('\n')
+            : '',
         donate: renderBlocks(page.donate, '      '),
     };
     const html = template.replace(/\{\{(\w+)\}\}/g, (whole, name: string) => {
