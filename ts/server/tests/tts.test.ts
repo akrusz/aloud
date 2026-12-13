@@ -6,7 +6,7 @@ import { loadConfig } from '../src/config.js';
 import { buildDeps } from '../src/deps.js';
 import { createApp } from '../src/app.js';
 import { MAX_TTS_CHARS, type AuthResponse } from '../src/contract.js';
-import { azureBilledChars, synthesizeWithGoogle, synthesizeWithAzure } from '../src/providers/tts.js';
+import { azureBilledChars, synthesizeWithGoogle, synthesizeWithAzure, xmlAttrEscape } from '../src/providers/tts.js';
 import { priceTtsChars } from '../src/pricing/meter.js';
 import { previewRate } from '../src/routes/tts.js';
 import { AZURE_LEAD_SILENCE_MP3 } from '../src/providers/mp3-lead-silence.js';
@@ -17,6 +17,14 @@ import { concat, run } from './fake-mp3.js';
 
 // MP3 bytes Google would return, base64-encoded as audioContent.
 const FAKE_MP3 = new Uint8Array([0x49, 0x44, 0x33, 0x04]); // "ID3"
+/** Voice ids built to break out of the SSML attribute: `"`, `<`, `>` and `&`. */
+const CRAFTED_VOICES = [
+    'en-US-AvaNeural">INJECTED</voice><voice name="en-US-AvaNeural',
+    'en-US-AvaNeural"INJECTED',
+    'en-US-Ava<INJECTED>Neural',
+    'en-US-Ava&INJECTED;Neural',
+];
+const HARPER_VOICE_TAG = '<voice name="en-US-Harper:MAI-Voice-2.1-Flash">';
 let googleCalls: Array<{ url: string; body: any }> = [];
 let azureCalls: Array<{ url: string; body: string; key: string | null }> = [];
 let inworldCalls: Array<{ body: any; auth: string | null }> = [];
@@ -256,7 +264,7 @@ describe('POST /cloud/v1/tts/canned', () => {
         const res = await a.request('/cloud/v1/tts/canned', {
             method: 'POST',
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ reason: 'insufficient_credits', voice: 'en-US-Chirp3-HD-Achernar' }),
+            body: JSON.stringify({ reason: 'insufficient_credits', voice: 'Leda' }),
         });
         expect(res.status).toBe(200);
         expect(res.headers.get('content-type')).toBe('audio/mpeg');
@@ -272,7 +280,7 @@ describe('POST /cloud/v1/tts/canned', () => {
             a.request('/cloud/v1/tts/canned', {
                 method: 'POST',
                 headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-                body: JSON.stringify({ reason: 'paused', voice: 'en-US-Chirp3-HD-Achernar' }),
+                body: JSON.stringify({ reason: 'paused', voice: 'Leda' }),
             });
         await call();
         await call();
@@ -292,7 +300,7 @@ describe('POST /cloud/v1/tts/canned', () => {
         const res = await a.request('/cloud/v1/tts/canned', {
             method: 'POST',
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ reason: 'insufficient_credits_plain', voice: 'en-US-Chirp3-HD-Achernar' }),
+            body: JSON.stringify({ reason: 'insufficient_credits_plain', voice: 'Leda' }),
         });
         expect(res.status).toBe(200);
         const said = googleCalls
@@ -303,15 +311,41 @@ describe('POST /cloud/v1/tts/canned', () => {
         expect(said[0]).not.toMatch(/add more|buy|purchase|local/i);
     });
 
-    it('400s on an unknown reason', async () => {
+    it('400s on an unknown reason, an inherited property name included', async () => {
         const a = brokeApp();
         const token = await devToken(a);
-        const res = await a.request('/cloud/v1/tts/canned', {
-            method: 'POST',
-            headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ reason: 'whatever' }),
-        });
-        expect(res.status).toBe(400);
+        for (const reason of ['whatever', 'toString', 'constructor', '__proto__']) {
+            const res = await a.request('/cloud/v1/tts/canned', {
+                method: 'POST',
+                headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+                body: JSON.stringify({ reason }),
+            });
+            expect(res.status, reason).toBe(400);
+        }
+        expect(googleCalls).toHaveLength(0);
+    });
+
+    it('speaks the default from one cached clip for a crafted or uncurated voice, and a curated one as itself', async () => {
+        const config = loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', AZURE_SPEECH_KEY: 'az-key', ALOUD_FREE_SIGNUP_CREDITS: '0' });
+        const a = createApp(buildDeps(config));
+        const token = await devToken(a);
+        const canned = (voice: string) =>
+            a.request('/cloud/v1/tts/canned', {
+                method: 'POST',
+                headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+                body: JSON.stringify({ reason: 'paused', voice }),
+            });
+        for (const voice of [...CRAFTED_VOICES, 'en-US-AvaNeural', 'en-US-Andrew:DragonHDLatestNeural']) {
+            expect((await canned(voice)).status, voice).toBe(200);
+        }
+        // "Apologies..." opens on a vowel, so Harper says it without a lead: one call.
+        expect(azureCalls).toHaveLength(1);
+        expect(azureCalls[0]!.body).toContain(HARPER_VOICE_TAG);
+        expect(azureCalls[0]!.body).not.toContain('INJECTED');
+
+        expect((await canned('Davis')).status).toBe(200);
+        expect(azureCalls).toHaveLength(2);
+        expect(azureCalls[1]!.body).toContain('<voice name="en-US-DavisMultilingualNeural">');
     });
 
     it('requires auth', async () => {
@@ -553,6 +587,31 @@ describe('POST /cloud/v1/tts — Azure voices', () => {
         expect(call.body).not.toMatch(/<prosody rate="[^"]*%/);
     });
 
+    it('speaks the default for a crafted voice id, billed on the text alone', async () => {
+        const a = azureApp();
+        const token = await devToken(a);
+        const text = 'And rest.'; // opens on a vowel: Harper says it without a lead, in one call
+        for (const voice of CRAFTED_VOICES) {
+            const res = await a.request('/cloud/v1/tts', {
+                method: 'POST',
+                headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+                body: JSON.stringify({ text, voice }),
+            });
+            expect(res.status, voice).toBe(200);
+            const expected = priceTtsChars(azureBilledChars(text, 1, 'softvoice'), {
+                provider: 'azure',
+                voiceId: 'en-US-Harper:MAI-Voice-2.1-Flash',
+            }).credits;
+            expect(Number(res.headers.get('X-Credits-Charged'))).toBeCloseTo(expected, 10);
+        }
+        expect(azureCalls).toHaveLength(CRAFTED_VOICES.length);
+        for (const { body } of azureCalls) {
+            expect(body).toContain(HARPER_VOICE_TAG);
+            expect(body).not.toContain('INJECTED');
+            expect(body.match(/<voice /g)).toHaveLength(1);
+        }
+    });
+
     it('bills Azure BILLED chars: markup + double-counted CJK, at the Neural rate', async () => {
         const a = azureApp();
         const token = await devToken(a);
@@ -683,6 +742,29 @@ describe('synthesizeWithGoogle', () => {
         );
         expect(bodies[1]).toBe(
             '{"input":{"text":"hi"},"voice":{"languageCode":"en-US","name":"en-US-Standard-E"},"audioConfig":{"audioEncoding":"MP3","speakingRate":0.875,"pitch":-12}}'
+        );
+    });
+});
+
+describe('xmlAttrEscape', () => {
+    it('escapes every character that can end an attribute value or open markup', () => {
+        expect(xmlAttrEscape(`a"b'c<d>e&f`)).toBe('a&quot;b&apos;c&lt;d&gt;e&amp;f');
+        expect(xmlAttrEscape('en-US-Harper:MAI-Voice-2.1-Flash')).toBe('en-US-Harper:MAI-Voice-2.1-Flash');
+    });
+
+    it('keeps synthesizeWithAzure to one voice element whatever voice and style it is handed', async () => {
+        const bodies: string[] = [];
+        const capture = (async (_url: string, init?: RequestInit) => {
+            bodies.push(String(init?.body));
+            return new Response(FAKE_MP3, { status: 200 });
+        }) as unknown as typeof fetch;
+        await synthesizeWithAzure('hi', 'en"-US-Ava">X</voice><voice name="y', 1, 'k', 'eastus', 'soft"><audio src="z"/>', capture);
+        expect(bodies[0]).toBe(
+            '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" ' +
+                'xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="en&quot;-US">' +
+                '<voice name="en&quot;-US-Ava&quot;&gt;X&lt;/voice&gt;&lt;voice name=&quot;y">' +
+                '<mstts:express-as style="soft&quot;&gt;&lt;audio src=&quot;z&quot;/&gt;">hi</mstts:express-as>' +
+                '</voice></speak>'
         );
     });
 });

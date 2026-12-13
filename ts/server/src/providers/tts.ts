@@ -161,11 +161,16 @@ export async function synthesizeWithInworld(
     return Uint8Array.from(Buffer.from(body.audioContent, 'base64'));
 }
 
-/** For element text only, never an attribute value: quotes and apostrophes
- *  are legal there as they are, and Azure bills an escape at its expanded
- *  length (a contraction's &apos; is six characters). */
+/** For element text only, never an attribute value (xmlAttrEscape): quotes
+ *  and apostrophes are legal there as they are, and Azure bills an escape at
+ *  its expanded length (a contraction's &apos; is six characters). */
 function xmlEscape(s: string): string {
     return s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
+}
+
+/** For an attribute value, quotes included. */
+export function xmlAttrEscape(s: string): string {
+    return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
 }
 
 /**
@@ -195,7 +200,7 @@ export function azureSsmlBody(text: string, rate: number, style?: string): { inn
     // A curated voice may carry an mstts speaking style (softvoice, empathetic);
     // express-as silently no-ops on a voice without it. The tags bill like any
     // other markup, hence wrapping BEFORE the count.
-    const inner = style ? `<mstts:express-as style="${style}">${paced}</mstts:express-as>` : paced;
+    const inner = style ? `<mstts:express-as style="${xmlAttrEscape(style)}">${paced}</mstts:express-as>` : paced;
     // CJK ideographs, kana, and hangul bill double; count them once more on top
     // of the raw length. BMP ranges cover the zh/ja/ko text we'd actually send.
     const cjk = inner.match(/[\u3000-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uAC00-\uD7AF\uFF00-\uFFEF]/g)?.length ?? 0;
@@ -227,8 +232,8 @@ export async function synthesizeWithAzure(
     const { inner } = azureSsmlBody(text, rate, style);
     const ssml =
         `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" ` +
-        `xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${languageOf(voice)}">` +
-        `<voice name="${voice}">${inner}</voice></speak>`;
+        `xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${xmlAttrEscape(languageOf(voice))}">` +
+        `<voice name="${xmlAttrEscape(voice)}">${inner}</voice></speak>`;
     const res = await fetchUpstream('Azure TTS', fetchImpl, `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
         method: 'POST',
         headers: {

@@ -32,6 +32,48 @@ describe('voice catalog', () => {
         expect(d.default).toBe(true);
     });
 
+    it('passes a real raw id of every shape through unchanged, to the provider that speaks it', () => {
+        const raw: Array<[string, TtsProvider]> = [
+            ['en-US-Chirp3-HD-Charon', 'google'],
+            ['en-US-Neural2-C', 'google'],
+            ['en-US-Standard-B', 'google'],
+            ['en-US-Studio-O', 'google'],
+            ['en-US-SaraNeural', 'azure'],
+            ['zh-CN-XiaochenNeural', 'azure'],
+            ['en-US-AvaMultilingualNeural', 'azure'],
+            ['en-US-Andrew_DragonHDLatestNeural', 'azure'],
+            ['zh-CN-Yunfan:DragonHDLatestNeural', 'azure'],
+            ['en-US-Harper:MAI-Voice-2-Flash', 'azure'],
+            ['en-AU-Isla:MAI-Voice-2.1-Flash', 'azure'],
+        ];
+        for (const [voiceId, provider] of raw) expect(resolveVoice(voiceId), voiceId).toEqual({ provider, voiceId });
+        for (const v of CURATED_VOICES.filter((c) => c.provider !== 'inworld')) {
+            expect(resolveVoice(v.providerVoiceId), v.name).toEqual({ provider: v.provider, voiceId: v.providerVoiceId });
+        }
+    });
+
+    it('resolves anything not shaped like a real provider id to the default', () => {
+        const fallback = resolveVoice(undefined);
+        for (const voice of [
+            'en-US-AvaNeural">INJECTED</voice><voice name="en-US-AvaNeural',
+            'en-US-Ava"Neural',
+            "en-US-Ava'Neural",
+            'en-US-Ava<Neural',
+            'en-US-AvaNeural>',
+            'en-US-Ava&amp;Neural',
+            'en-US-Ava Neural',
+            'en-US-AvaNeural\n',
+            'en-us-AvaNeural',
+            'Luna:inworld-tts-2',
+            `en-US-${'A'.repeat(60)}Neural`,
+        ]) {
+            expect(resolveVoice(voice), voice).toEqual(fallback);
+        }
+        // A JSON body can carry any type, and a one-item array stringifies to a valid id.
+        expect(resolveVoice(['en-US-AvaNeural'] as unknown as string)).toEqual(fallback);
+        expect(resolveVoice(42 as unknown as string)).toEqual(fallback);
+    });
+
     it('resolves a removed curated short name to the default, not the raw passthrough', () => {
         // Mira was removed 2026-09-01; a stored pick must keep speaking rather
         // than erroring as a bogus Google id on every turn.

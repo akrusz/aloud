@@ -302,6 +302,26 @@ function resolvedFrom(v: CuratedVoice): ResolvedVoice {
     };
 }
 
+/** The curated voice a client-supplied name means: its name now or one it had
+ *  before (`formerly`). */
+export function curatedVoice(voice: string | undefined): CuratedVoice | undefined {
+    return voice ? CURATED_VOICES.find((v) => v.name === voice || v.formerly?.includes(voice)) : undefined;
+}
+
+/** A raw Google or Azure voice id as the providers write them: a locale, then
+ *  hyphen-joined name parts (en-US-Chirp3-HD-Leda, en-US-Neural2-F,
+ *  zh-CN-XiaochenNeural, en-US-Andrew_DragonHDLatestNeural), then for an Azure
+ *  voice on a named model a colon and the model
+ *  (en-US-Harper:MAI-Voice-2.1-Flash, zh-CN-Yunfan:DragonHDLatestNeural).
+ *  The id goes into Azure's SSML as an attribute value, so widen this only to
+ *  another real id shape, never to quotes, angle brackets or `&`. */
+const RAW_VOICE_ID = /^[a-z]{2}-[A-Z]{2}(?:-[A-Za-z0-9_]+)+(?::[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/;
+const RAW_VOICE_ID_MAX_CHARS = 64;
+
+function isRawVoiceId(voice: unknown): voice is string {
+    return typeof voice === 'string' && voice.length <= RAW_VOICE_ID_MAX_CHARS && RAW_VOICE_ID.test(voice);
+}
+
 /**
  * Resolve a client-supplied voice to (provider, voiceId). Accepts a curated
  * short name ("Leda", "Harper") or one it had before (`formerly`), a raw
@@ -315,13 +335,13 @@ export function resolveVoice(
     available?: ReadonlySet<TtsProvider>
 ): ResolvedVoice {
     if (!voice) return resolvedFrom(defaultVoice(available));
-    const curated = CURATED_VOICES.find((v) => v.name === voice || v.formerly?.includes(voice));
+    const curated = curatedVoice(voice);
     if (curated) return resolvedFrom(curated);
-    // A short name that is no longer curated (a removed voice, e.g. Mira,
-    // 2026-09-01) falls back to the default rather than the passthrough below:
-    // real Google/Azure ids always carry locale hyphens, so a bare word could
-    // only error upstream on every turn of that user's session.
-    if (!voice.includes('-')) return resolveVoice(undefined, available);
+    // Anything else not shaped like a real provider id falls back to the
+    // default rather than the passthrough below: a short name that is no
+    // longer curated (a removed voice, e.g. Mira, 2026-09-01) could only error
+    // upstream on every turn of that user's session.
+    if (!isRawVoiceId(voice)) return resolveVoice(undefined, available);
     // Raw passthrough accepts Google and Azure ids, which encode their own tier
     // (Inworld voices must come through the curated short names). Azure
     // ShortNames end in "Neural" (en-US-SaraNeural, zh-CN-XiaochenNeural,
