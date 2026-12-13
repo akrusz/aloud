@@ -13,11 +13,7 @@ describe('voice catalog', () => {
         expect(resolveVoice('Luna')).toEqual({ provider: 'inworld', voiceId: 'Luna:inworld-tts-2' });
     });
 
-    it('passes a raw Google id through as Google and falls back to the default', () => {
-        expect(resolveVoice('en-US-Chirp3-HD-Charon')).toEqual({
-            provider: 'google',
-            voiceId: 'en-US-Chirp3-HD-Charon',
-        });
+    it('resolves no voice to the default, the curated voice whole', () => {
         const d = defaultVoice();
         // The default path carries the curated voice's style/paceBias (Harper's
         // softvoice would otherwise silently drop on no-voice requests).
@@ -32,27 +28,30 @@ describe('voice catalog', () => {
         expect(d.default).toBe(true);
     });
 
-    it('passes a real raw id of every shape through unchanged, to the provider that speaks it', () => {
-        const raw: Array<[string, TtsProvider]> = [
-            ['en-US-Chirp3-HD-Charon', 'google'],
-            ['en-US-Neural2-C', 'google'],
-            ['en-US-Standard-B', 'google'],
-            ['en-US-Studio-O', 'google'],
-            ['en-US-SaraNeural', 'azure'],
-            ['zh-CN-XiaochenNeural', 'azure'],
-            ['en-US-AvaMultilingualNeural', 'azure'],
-            ['en-US-Andrew_DragonHDLatestNeural', 'azure'],
-            ['zh-CN-Yunfan:DragonHDLatestNeural', 'azure'],
-            ['en-US-Harper:MAI-Voice-2-Flash', 'azure'],
-            ['en-AU-Isla:MAI-Voice-2.1-Flash', 'azure'],
-        ];
-        for (const [voiceId, provider] of raw) expect(resolveVoice(voiceId), voiceId).toEqual({ provider, voiceId });
-        for (const v of CURATED_VOICES.filter((c) => c.provider !== 'inworld')) {
-            expect(resolveVoice(v.providerVoiceId), v.name).toEqual({ provider: v.provider, voiceId: v.providerVoiceId });
+    it("resolves a provider's own voice id of every shape to the default, a curated voice's included", () => {
+        const fallback = resolveVoice(undefined);
+        for (const voice of [
+            'en-US-Chirp3-HD-Charon',
+            'en-US-Neural2-C',
+            'en-US-Standard-B',
+            'en-US-Studio-O',
+            'en-US-SaraNeural',
+            'zh-CN-XiaochenNeural',
+            'en-US-AvaMultilingualNeural',
+            'en-US-Andrew_DragonHDLatestNeural',
+            'en-US-Harper:MAI-Voice-2.1',
+            'en-AU-Isla:MAI-Voice-2.1-Flash',
+            ...CURATED_VOICES.map((v) => v.providerVoiceId),
+        ]) {
+            expect(resolveVoice(voice), voice).toEqual(fallback);
         }
+        // With Google alone the default is Leda, whatever provider the id names.
+        const google = new Set<TtsProvider>(['google']);
+        expect(resolveVoice('en-US-SaraNeural', google)).toEqual(resolveVoice('Leda'));
+        expect(resolveVoice('en-US-Chirp3-HD-Charon', google)).toEqual(resolveVoice('Leda'));
     });
 
-    it('resolves anything not shaped like a real provider id to the default', () => {
+    it('resolves a crafted voice, or any other value, to the default', () => {
         const fallback = resolveVoice(undefined);
         for (const voice of [
             'en-US-AvaNeural">INJECTED</voice><voice name="en-US-AvaNeural',
@@ -69,14 +68,14 @@ describe('voice catalog', () => {
         ]) {
             expect(resolveVoice(voice), voice).toEqual(fallback);
         }
-        // A JSON body can carry any type, and a one-item array stringifies to a valid id.
-        expect(resolveVoice(['en-US-AvaNeural'] as unknown as string)).toEqual(fallback);
+        // A JSON body can carry any type, and a one-item array stringifies to the name it holds.
+        expect(resolveVoice(['Leda'] as unknown as string)).toEqual(fallback);
+        expect(resolveVoice(['Yunfan'] as unknown as string)).toEqual(fallback);
         expect(resolveVoice(42 as unknown as string)).toEqual(fallback);
     });
 
-    it('resolves a removed curated short name to the default, not the raw passthrough', () => {
-        // Mira was removed 2026-09-01; a stored pick must keep speaking rather
-        // than erroring as a bogus Google id on every turn.
+    it('resolves a removed curated short name to the default', () => {
+        // Mira was removed 2026-09-01; a stored pick must keep speaking.
         expect(resolveVoice('Mira').voiceId).toBe(defaultVoice().providerVoiceId);
     });
 

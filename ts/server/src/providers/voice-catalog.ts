@@ -278,15 +278,15 @@ export const PREVIEW_PHRASE_ZH = '欢迎来到 aloud。我是你的引导者。'
 export interface ResolvedVoice {
     provider: TtsProvider;
     voiceId: string;
-    /** Azure express-as style carried by a curated voice (never on passthrough). */
+    /** Azure express-as style (CuratedVoice.style). */
     style?: string;
-    /** Per-voice pace normalization (CuratedVoice.paceBias); never on passthrough. */
+    /** Per-voice pace normalization (CuratedVoice.paceBias). */
     paceBias?: number;
-    /** Google pitch in semitones (CuratedVoice.pitch); never on passthrough. */
+    /** Google pitch in semitones (CuratedVoice.pitch). */
     pitch?: number;
-    /** Per-voice level trim (CuratedVoice.gainDb); never on passthrough. */
+    /** Per-voice level trim (CuratedVoice.gainDb). */
     gainDb?: number;
-    /** Spoken lead to cut off again (CuratedVoice.lead); never on passthrough. */
+    /** Spoken lead to cut off again (CuratedVoice.lead). */
     lead?: string;
 }
 
@@ -302,51 +302,17 @@ function resolvedFrom(v: CuratedVoice): ResolvedVoice {
     };
 }
 
-/** The curated voice a client-supplied name means: its name now or one it had
- *  before (`formerly`). */
-export function curatedVoice(voice: string | undefined): CuratedVoice | undefined {
-    return voice ? CURATED_VOICES.find((v) => v.name === voice || v.formerly?.includes(voice)) : undefined;
-}
-
-/** A raw Google or Azure voice id as the providers write them: a locale, then
- *  hyphen-joined name parts (en-US-Chirp3-HD-Leda, en-US-Neural2-F,
- *  zh-CN-XiaochenNeural, en-US-Andrew_DragonHDLatestNeural), then for an Azure
- *  voice on a named model a colon and the model
- *  (en-US-Harper:MAI-Voice-2.1-Flash, zh-CN-Yunfan:DragonHDLatestNeural).
- *  The id goes into Azure's SSML as an attribute value, so widen this only to
- *  another real id shape, never to quotes, angle brackets or `&`. */
-const RAW_VOICE_ID = /^[a-z]{2}-[A-Z]{2}(?:-[A-Za-z0-9_]+)+(?::[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/;
-const RAW_VOICE_ID_MAX_CHARS = 64;
-
-function isRawVoiceId(voice: unknown): voice is string {
-    return typeof voice === 'string' && voice.length <= RAW_VOICE_ID_MAX_CHARS && RAW_VOICE_ID.test(voice);
-}
-
 /**
- * Resolve a client-supplied voice to (provider, voiceId). Accepts a curated
- * short name ("Leda", "Harper") or one it had before (`formerly`), a raw
- * Google or Azure voice id (power-user passthrough), or empty → the default
- * (steered by `available` to a provider with a key - see defaultVoice). The
- * meter bills per char at the RESOLVED
- * provider's rate, so an unrecognized value can't be a billing problem.
+ * Resolve a client-supplied voice to (provider, voiceId): a curated name
+ * ("Leda", "Harper") or one it had before (`formerly`). Anything else, a
+ * provider's own voice id too, and no voice at all get the default, steered
+ * by `available` to a provider with a key (defaultVoice). Curated names only:
+ * /tts/canned keeps a free clip for every voice this resolves to.
  */
 export function resolveVoice(
     voice: string | undefined,
     available?: ReadonlySet<TtsProvider>
 ): ResolvedVoice {
-    if (!voice) return resolvedFrom(defaultVoice(available));
-    const curated = curatedVoice(voice);
-    if (curated) return resolvedFrom(curated);
-    // Anything else not shaped like a real provider id falls back to the
-    // default rather than the passthrough below: a short name that is no
-    // longer curated (a removed voice, e.g. Mira, 2026-09-01) could only error
-    // upstream on every turn of that user's session.
-    if (!isRawVoiceId(voice)) return resolveVoice(undefined, available);
-    // Raw passthrough accepts Google and Azure ids, which encode their own tier
-    // (Inworld voices must come through the curated short names). Azure
-    // ShortNames end in "Neural" (en-US-SaraNeural, zh-CN-XiaochenNeural,
-    // en-US-Andrew_DragonHDLatestNeural) or name an MAI-Voice model; Google's
-    // tiers never do (Neural2 ids continue "Neural2-F").
-    if (/Neural$/.test(voice) || voice.includes('MAI-Voice')) return { provider: 'azure', voiceId: voice };
-    return { provider: 'google', voiceId: voice };
+    const curated = voice ? CURATED_VOICES.find((v) => v.name === voice || v.formerly?.includes(voice)) : undefined;
+    return resolvedFrom(curated ?? defaultVoice(available));
 }

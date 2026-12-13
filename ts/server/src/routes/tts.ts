@@ -35,7 +35,6 @@ import { trimLead, type LeadExpect } from '../providers/mp3-lead-trim.js';
 import { sentenceMarkTimes } from '../providers/mp3-marks.js';
 import {
     CURATED_VOICES,
-    curatedVoice,
     resolveVoice,
     type CuratedVoice,
     type ResolvedVoice,
@@ -333,10 +332,7 @@ export function ttsRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         const reason = body.reason as CannedReason;
         const message = Object.hasOwn(CANNED_MESSAGES, reason) ? CANNED_MESSAGES[reason] : undefined;
         if (!message) return errorJson(c, 'bad_request', 'unknown canned reason');
-        // Curated voices only, anything else the default: the clip is free and
-        // kept for the life of the process, so a raw provider id here would buy
-        // one free synthesis and one cache entry per voice the provider has.
-        const resolved = resolveVoice(curatedVoice(body.voice)?.name, availableProviders(deps));
+        const resolved = resolveVoice(body.voice, availableProviders(deps));
         const synth = synthFor(deps.config, resolved);
         if (!synth) return errorJson(c, 'provider_error', 'TTS is not configured on this server');
         const cacheKey = `${reason}:${resolved.provider}:${resolved.voiceId}`;

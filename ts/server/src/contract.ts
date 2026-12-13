@@ -164,8 +164,8 @@ export const MAX_TTS_CHARS = 2000;
 
 export interface SpeakRequest {
     text: string;
-    /** Provider voice id (e.g. a Google Cloud TTS voice name). Defaults
-     *  server-side when omitted. */
+    /** A curated voice's name (CloudVoice.name) or one it had before; anything
+     *  else, or none, speaks the server's default voice. */
     voice?: string;
     /** Speaking rate multiplier (1.0 = normal). */
     rate?: number;

@@ -24,6 +24,19 @@ const CRAFTED_VOICES = [
     'en-US-Ava<INJECTED>Neural',
     'en-US-Ava&INJECTED;Neural',
 ];
+/** Providers' own voice ids, one of each shape, two of them a curated voice's
+ *  (Dahai's, Luna's) and none the default's: each speaks the default. */
+const RAW_VOICE_IDS = [
+    'en-US-Chirp3-HD-Achernar',
+    'en-US-Neural2-C',
+    'en-US-Standard-B',
+    'en-US-Studio-O',
+    'en-US-AvaNeural',
+    'en-US-Andrew_DragonHDLatestNeural',
+    'en-US-Harper:MAI-Voice-2.1',
+    'zh-CN-Yunfan:DragonHDLatestNeural',
+    'Luna:inworld-tts-2',
+];
 const HARPER_VOICE_TAG = '<voice name="en-US-Harper:MAI-Voice-2.1-Flash">';
 let googleCalls: Array<{ url: string; body: any }> = [];
 let azureCalls: Array<{ url: string; body: string; key: string | null }> = [];
@@ -77,7 +90,7 @@ describe('POST /cloud/v1/tts', () => {
         const res = await a.request('/cloud/v1/tts', {
             method: 'POST',
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ text: 'Breathe in.', voice: 'en-US-Chirp3-HD-Achernar', rate: 0.9 }),
+            body: JSON.stringify({ text: 'Breathe in.', voice: 'Phoenix', rate: 0.9 }),
         });
         expect(res.status).toBe(200);
         expect(res.headers.get('content-type')).toBe('audio/mpeg');
@@ -95,7 +108,7 @@ describe('POST /cloud/v1/tts', () => {
             voice: { name: string; languageCode: string };
             audioConfig: { speakingRate: number };
         };
-        expect(sent.voice.name).toBe('en-US-Chirp3-HD-Achernar');
+        expect(sent.voice.name).toBe('en-US-Chirp3-HD-Pulcherrima');
         expect(sent.voice.languageCode).toBe('en-US');
         expect(sent.audioConfig.speakingRate).toBe(0.9);
     });
@@ -325,8 +338,14 @@ describe('POST /cloud/v1/tts/canned', () => {
         expect(googleCalls).toHaveLength(0);
     });
 
-    it('speaks the default from one cached clip for a crafted or uncurated voice, and a curated one as itself', async () => {
-        const config = loadConfig({ ALOUD_ENABLE_DEV_AUTH: '1', AZURE_SPEECH_KEY: 'az-key', ALOUD_FREE_SIGNUP_CREDITS: '0' });
+    it("speaks the default from one cached clip for a provider's own or a crafted voice id, and a curated name as itself", async () => {
+        const config = loadConfig({
+            ALOUD_ENABLE_DEV_AUTH: '1',
+            GOOGLE_TTS_API_KEY: 'tts-key',
+            AZURE_SPEECH_KEY: 'az-key',
+            INWORLD_API_KEY: 'iw-key',
+            ALOUD_FREE_SIGNUP_CREDITS: '0',
+        });
         const a = createApp(buildDeps(config));
         const token = await devToken(a);
         const canned = (voice: string) =>
@@ -335,17 +354,23 @@ describe('POST /cloud/v1/tts/canned', () => {
                 headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
                 body: JSON.stringify({ reason: 'paused', voice }),
             });
-        for (const voice of [...CRAFTED_VOICES, 'en-US-AvaNeural', 'en-US-Andrew:DragonHDLatestNeural']) {
+        for (const voice of [...CRAFTED_VOICES, ...RAW_VOICE_IDS]) {
             expect((await canned(voice)).status, voice).toBe(200);
         }
         // "Apologies..." opens on a vowel, so Harper says it without a lead: one call.
         expect(azureCalls).toHaveLength(1);
         expect(azureCalls[0]!.body).toContain(HARPER_VOICE_TAG);
         expect(azureCalls[0]!.body).not.toContain('INJECTED');
+        expect(googleCalls).toHaveLength(0);
+        expect(inworldCalls).toHaveLength(0);
 
         expect((await canned('Davis')).status).toBe(200);
         expect(azureCalls).toHaveLength(2);
         expect(azureCalls[1]!.body).toContain('<voice name="en-US-DavisMultilingualNeural">');
+        // A name the voice had before.
+        expect((await canned('Yunfan')).status).toBe(200);
+        expect(azureCalls).toHaveLength(3);
+        expect(azureCalls[2]!.body).toContain('<voice name="zh-CN-Yunfan:DragonHDLatestNeural">');
     });
 
     it('requires auth', async () => {
@@ -556,13 +581,13 @@ describe('POST /cloud/v1/tts — Azure voices', () => {
         return createApp(buildDeps(config));
     }
 
-    it('routes a raw Azure ShortName to Azure with an SSML body', async () => {
+    it('routes a curated Azure voice to Azure with an SSML body', async () => {
         const a = azureApp({ AZURE_SPEECH_REGION: 'westus2' });
         const token = await devToken(a);
         const res = await a.request('/cloud/v1/tts', {
             method: 'POST',
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ text: 'Breathe in.', voice: 'zh-CN-XiaochenNeural', rate: 0.9 }),
+            body: JSON.stringify({ text: 'Breathe in.', voice: 'Xiaoyue', rate: 0.9 }),
         });
         expect(res.status).toBe(200);
         expect(res.headers.get('content-type')).toBe('audio/mpeg');
@@ -578,7 +603,7 @@ describe('POST /cloud/v1/tts — Azure voices', () => {
         expect(call.url).toBe('https://westus2.tts.speech.microsoft.com/cognitiveservices/v1');
         expect(call.key).toBe('az-key');
         // SSML wrapper carries the voice, its locale, and the prosody rate.
-        expect(call.body).toContain('<voice name="zh-CN-XiaochenNeural">');
+        expect(call.body).toContain('<voice name="zh-CN-XiaoqiuNeural">');
         expect(call.body).toContain('xml:lang="zh-CN"');
         // MULTIPLIER form, never a percentage: Azure reads rate="90%" as +90%
         // (near-double speed), unlike Google's percent-of-normal - shipping
@@ -587,29 +612,43 @@ describe('POST /cloud/v1/tts — Azure voices', () => {
         expect(call.body).not.toMatch(/<prosody rate="[^"]*%/);
     });
 
-    it('speaks the default for a crafted voice id, billed on the text alone', async () => {
-        const a = azureApp();
+    it("speaks the default for a provider's own or a crafted voice id, billed as the default", async () => {
+        // Every provider configured, so an id could only reach Google or
+        // Inworld by being spoken as itself.
+        const a = azureApp({ GOOGLE_TTS_API_KEY: 'tts-key', INWORLD_API_KEY: 'iw-key' });
         const token = await devToken(a);
         const text = 'And rest.'; // opens on a vowel: Harper says it without a lead, in one call
-        for (const voice of CRAFTED_VOICES) {
-            const res = await a.request('/cloud/v1/tts', {
+        const speak = (voice: string) =>
+            a.request('/cloud/v1/tts', {
                 method: 'POST',
                 headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
                 body: JSON.stringify({ text, voice }),
             });
+        const voices = [...CRAFTED_VOICES, ...RAW_VOICE_IDS];
+        const harper = priceTtsChars(azureBilledChars(text, 1, 'softvoice'), {
+            provider: 'azure',
+            voiceId: 'en-US-Harper:MAI-Voice-2.1-Flash',
+        }).credits;
+        for (const voice of voices) {
+            const res = await speak(voice);
             expect(res.status, voice).toBe(200);
-            const expected = priceTtsChars(azureBilledChars(text, 1, 'softvoice'), {
-                provider: 'azure',
-                voiceId: 'en-US-Harper:MAI-Voice-2.1-Flash',
-            }).credits;
-            expect(Number(res.headers.get('X-Credits-Charged'))).toBeCloseTo(expected, 10);
+            expect(Number(res.headers.get('X-Credits-Charged')), voice).toBeCloseTo(harper, 10);
         }
-        expect(azureCalls).toHaveLength(CRAFTED_VOICES.length);
+        expect(googleCalls).toHaveLength(0);
+        expect(inworldCalls).toHaveLength(0);
+        expect(azureCalls).toHaveLength(voices.length);
         for (const { body } of azureCalls) {
             expect(body).toContain(HARPER_VOICE_TAG);
             expect(body).not.toContain('INJECTED');
             expect(body.match(/<voice /g)).toHaveLength(1);
         }
+
+        // A name the voice had before is that voice, at its own rate.
+        const yunfan = await speak('Yunfan');
+        expect(yunfan.status).toBe(200);
+        expect(azureCalls.at(-1)!.body).toContain('<voice name="zh-CN-Yunfan:DragonHDLatestNeural">');
+        const dahai = priceTtsChars(azureBilledChars(text, 1), { provider: 'azure', voiceId: 'zh-CN-Yunfan:DragonHDLatestNeural' }).credits;
+        expect(Number(yunfan.headers.get('X-Credits-Charged'))).toBeCloseTo(dahai, 10);
     });
 
     it('bills Azure BILLED chars: markup + double-counted CJK, at the Neural rate', async () => {
@@ -619,13 +658,13 @@ describe('POST /cloud/v1/tts — Azure voices', () => {
         const res = await a.request('/cloud/v1/tts', {
             method: 'POST',
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ text, voice: 'zh-CN-XiaochenNeural', rate: 1 }),
+            body: JSON.stringify({ text, voice: 'Xiaoyue', rate: 1 }),
         });
         expect(res.status).toBe(200);
         const charged = Number(res.headers.get('X-Credits-Charged'));
         const expected = priceTtsChars(azureBilledChars(text, 1), {
             provider: 'azure',
-            voiceId: 'zh-CN-XiaochenNeural',
+            voiceId: 'zh-CN-XiaoqiuNeural',
         }).credits;
         expect(charged).toBeCloseTo(expected, 10);
         // The double-count is real: billed chars are exactly 2x the raw length here.
@@ -701,7 +740,7 @@ describe('POST /cloud/v1/tts — Azure voices', () => {
         const res = await a.request('/cloud/v1/tts', {
             method: 'POST',
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-            body: JSON.stringify({ text: 'hi', voice: 'en-US-SaraNeural' }),
+            body: JSON.stringify({ text: 'hi', voice: 'Davis' }),
         });
         expect(res.status).toBe(502);
         expect(azureCalls).toHaveLength(0);

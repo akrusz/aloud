@@ -255,7 +255,7 @@ describe('priceTtsChars', () => {
         expect(azure('en-US-Serena:DragonHDLatestNeural')).toBeCloseTo(N * (22 / 1_000_000), 9);
         expect(azure('en-US-Harper:MAI-Voice-2.1-Flash')).toBeCloseTo(N * (15 / 1_000_000), 9);
         expect(azure('en-US-Harper:MAI-Voice-2-Flash')).toBeCloseTo(N * (15 / 1_000_000), 9);
-        // The raw-id passthrough serves the dearer non-Flash model too.
+        // The audition prices the dearer non-Flash model too.
         expect(azure('en-US-Harper:MAI-Voice-2.1')).toBeCloseTo(N * (22 / 1_000_000), 9);
     });
 

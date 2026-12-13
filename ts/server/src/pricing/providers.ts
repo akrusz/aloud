@@ -599,8 +599,8 @@ export function googleTtsRateFor(voiceId: string | undefined): number {
  *  voice names its model after the colon (en-US-Harper:MAI-Voice-2.1-Flash).
  *  MAI is $22/1M and its Flash models $15/1M, for 2 and 2.1 alike (pricing
  *  page "MAI-Voice" row; Microsoft's launch posts for the Flash rate, which
- *  the page lists only as "Neural HD Flash"; checked 2026-10-07). The raw-id
- *  passthrough (voice-catalog resolveVoice) serves either, so both are priced. */
+ *  the page lists only as "Neural HD Flash"; checked 2026-10-07). The audition
+ *  (scripts/audition/sources.ts) prices either, so both are here. */
 const AZURE_TTS_USD_PER_CHAR = { neural: 16 / M, dragonHd: 22 / M, mai: 22 / M, maiFlash: 15 / M } as const;
 
 export function azureTtsRateFor(voiceId: string | undefined): number {
