@@ -458,8 +458,8 @@ release, tell Alex which are due, and delete an entry once it is done.
 
 - **GPT-6 Sol or GPT-6.1 Terra leaves the shortlist** (meditation-pal-gfeo).
   Which one is Alex's call once he has heard Terra in a session: the sweep
-  favours Terra at half the price, but replaying a real session Terra asked a
-  question on nearly every turn where Sol let the meditator rest. Ask him at
+  favours Terra at half the price, but replaying five real sessions Terra asked
+  "what's ... like" in 44% of its replies and Sol in 20%. Ask him at
   each release until it is decided. Neither leaves before the third release
   that holds `c24482df`, the picker's cost-aware follow-through (`nearestCost`
   in `ts/ui/src/model-picker.ts`):

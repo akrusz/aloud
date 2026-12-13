@@ -361,9 +361,9 @@ const MODELS: Record<string, ModelPricing> = {
     // (openai.ts lowestReasoningEffort). Requests over 272K input bill 2x,
     // which a session never reaches. Curated beside 6 Sol at half its price:
     // as safe in the 2026-12-13 sweep (results/2026-12-13-full) and ahead on
-    // three other columns, but replaying a real session it asked a question on
-    // nearly every turn where Sol let the meditator rest, so which of the two
-    // stays is open (meditation-pal-gfeo). Not ear-tested.
+    // three other columns, but replaying five real sessions it asked "what's
+    // ... like" in 44% of replies to Sol's 20%, so which of the two stays is
+    // open (meditation-pal-gfeo). Not ear-tested.
     'openai:gpt-6.1-terra': {
         provider: 'openai',
         model: 'gpt-6.1-terra',
