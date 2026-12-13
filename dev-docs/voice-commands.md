@@ -1207,6 +1207,12 @@ than toasts: the first few judge sessions read
 mute button by hand shows a one-time `You can just say "..."`; and the session
 info panel's Voice commands row opens the list.
 
+One line of that list is not a command: "Check in with me in five minutes"
+(`TIMED_CHECK_IN_EXAMPLE`) is taken by the facilitator, which sets the next
+check-in with `[WAIT]`. It is listed only where check-in timing is Smart
+(`voiceCommandExamples`), since any other timing ignores `[WAIT]`, and the
+`set_timer` ask names such a request in what it is not about.
+
 ## Changing a command
 
 The judge-free matchers have unit tests (`tests/mute-command.test.ts`,

@@ -1269,7 +1269,10 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             // the link sits inside.
             root.querySelector('#s-voice-commands-examples')?.addEventListener('click', (e) => {
                 e.preventDefault();
-                void showVoiceCommandExamples(settings.saveSessionLogs);
+                void showVoiceCommandExamples({
+                    savesByDefault: settings.saveSessionLogs,
+                    smartCheckIns: settings.checkinTiming === 'smart',
+                });
             });
             void syncVoiceCommandsRow();
         }

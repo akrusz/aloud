@@ -75,18 +75,34 @@ export const VOICE_HINT_TEXT: Record<VoiceHintId, string> = {
     enable: 'Voice commands can do this. Turn them on under ⓘ',
 };
 
+const AFTER_THE_TIMER_LINES = '"Five more minutes" / "cancel the timer"';
+
 /** The list behind the info panel's row: things to say, one per line. */
 export const VOICE_COMMAND_EXAMPLES: readonly string[] = [
     '"Talk slower" / "talk faster"',
     '"Respond sooner" / "wait longer"',
     '"Say that again"',
     '"Set a timer for ten minutes"',
-    '"Five more minutes" / "cancel the timer"',
+    AFTER_THE_TIMER_LINES,
     '"How much time is left?" / "hide the clock"',
     '"Mute the mic" / "mute the speaker"',
     '"Show the orb" / "hide the orb"',
     '"Embers off" / "dark mode"',
 ];
+
+/**
+ * Not a command: the facilitator takes it and sets the next check-in with
+ * [WAIT]. Listed only where check-in timing is Smart, since every other
+ * timing ignores [WAIT] and the facilitator would agree to it and not do it.
+ */
+export const TIMED_CHECK_IN_EXAMPLE = '"Check in with me in five minutes"';
+
+/** The whole list, in the order shown. */
+export function voiceCommandExamples(opts: { savesByDefault: boolean; smartCheckIns: boolean }): string[] {
+    const lines = [...VOICE_COMMAND_EXAMPLES];
+    if (opts.smartCheckIns) lines.splice(lines.indexOf(AFTER_THE_TIMER_LINES) + 1, 0, TIMED_CHECK_IN_EXAMPLE);
+    return [...lines, endExampleFor(opts.savesByDefault)];
+}
 
 /** The list's last line offers whichever override isn't already the default. */
 export const END_EXAMPLE_WHEN_SAVING = '"End the session" / "end without saving"';

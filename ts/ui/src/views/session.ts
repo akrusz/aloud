@@ -749,7 +749,11 @@ export async function mountSessionView(
             rows.push({
                 label: t('Voice commands'),
                 value: t('See what you can say'),
-                onClick: () => void showVoiceCommandExamples(appSettings.saveSessionLogs),
+                onClick: () =>
+                    void showVoiceCommandExamples({
+                        savesByDefault: appSettings.saveSessionLogs,
+                        smartCheckIns: checkinTiming === 'smart',
+                    }),
             });
         } else if (judgeAccess === 'off' || judgeAccess === 'signed-out') {
             // Not "Off": the two that need no judge always work.

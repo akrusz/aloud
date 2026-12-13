@@ -15,7 +15,7 @@ import { getCloudToken, isGoogleSignInConfigured } from './cloud-auth.js';
 import { isDevBypass } from './app-mode.js';
 import { alertDialog } from './dialog.js';
 import { t } from './i18n.js';
-import { VOICE_COMMAND_EXAMPLES, VOICE_COMMANDS_NOTE, endExampleFor } from './voice-command-hints.js';
+import { VOICE_COMMANDS_NOTE, voiceCommandExamples } from './voice-command-hints.js';
 
 export type VoiceCommandsAccess = 'hosted' | 'own-key' | 'opted-in' | 'off' | 'signed-out';
 
@@ -65,10 +65,10 @@ export const VOICE_COMMANDS_OWN_KEY = 'On with your TypeSafe key. Nothing goes t
 export const TYPESAFE_KEY_HINT = 'Optional. Runs voice commands on your own key instead of aloud cloud.';
 
 /** The "what can I say?" list: the info panel's row and the Settings label. */
-export function showVoiceCommandExamples(savesByDefault: boolean): Promise<void> {
+export function showVoiceCommandExamples(opts: { savesByDefault: boolean; smartCheckIns: boolean }): Promise<void> {
     return alertDialog(
         `<strong>${t('Voice commands')}</strong><ul class="voice-command-list">` +
-            [...VOICE_COMMAND_EXAMPLES, endExampleFor(savesByDefault)].map((line) => `<li>${t(line)}</li>`).join('') +
+            voiceCommandExamples(opts).map((line) => `<li>${t(line)}</li>`).join('') +
             `</ul><p class="voice-command-note">${t(VOICE_COMMANDS_NOTE)}</p>`,
         undefined,
         { html: true }

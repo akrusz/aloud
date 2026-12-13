@@ -783,6 +783,7 @@ export const ZH: Record<string, string> = {
     "\"Respond sooner\" / \"wait longer\"": "“回应快一点” / “多等一会儿”",
     "\"Say that again\"": "“再说一遍”",
     "\"Set a timer for ten minutes\"": "“计时十分钟”",
+    "\"Check in with me in five minutes\"": "“五分钟后问候我一下”",
     "\"Five more minutes\" / \"cancel the timer\"": "“再加五分钟” / “取消计时”",
     "\"How much time is left?\" / \"hide the clock\"": "“还剩多少时间?” / “隐藏时钟”",
     "\"Mute the mic\" / \"mute the speaker\"": "“关掉麦克风” / “关掉语音”",

@@ -7,6 +7,8 @@ import {
     LISTENING_WITH_INVITE,
     VOICE_HINT_TEXT,
     VOICE_COMMAND_EXAMPLES,
+    TIMED_CHECK_IN_EXAMPLE,
+    voiceCommandExamples,
     VOICE_COMMANDS_NOTE,
     END_EXAMPLE_WHEN_SAVING,
     END_EXAMPLE_WHEN_NOT_SAVING,
@@ -51,6 +53,7 @@ describe('hint copy', () => {
         for (const text of [
             ...Object.values(VOICE_HINT_TEXT),
             ...VOICE_COMMAND_EXAMPLES,
+            TIMED_CHECK_IN_EXAMPLE,
             LISTENING_WITH_INVITE,
             VOICE_COMMANDS_NOTE,
             END_EXAMPLE_WHEN_SAVING,
@@ -60,5 +63,16 @@ describe('hint copy', () => {
         ]) {
             expect(ZH[text], text).toBeTruthy();
         }
+    });
+});
+
+describe('voiceCommandExamples', () => {
+    it('offers a timed check-in only where check-in timing is Smart', () => {
+        const smart = voiceCommandExamples({ savesByDefault: true, smartCheckIns: true });
+        const fixed = voiceCommandExamples({ savesByDefault: true, smartCheckIns: false });
+        expect(smart).toContain(TIMED_CHECK_IN_EXAMPLE);
+        expect(fixed).not.toContain(TIMED_CHECK_IN_EXAMPLE);
+        expect(fixed).toEqual([...VOICE_COMMAND_EXAMPLES, END_EXAMPLE_WHEN_SAVING]);
+        expect(smart.at(-1)).toBe(END_EXAMPLE_WHEN_SAVING);
     });
 });
