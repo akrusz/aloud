@@ -1,0 +1,2905 @@
+{
+  "kind": "aloud-protocol-eval",
+  "version": 1,
+  "meta": {
+    "startedAt": "2026-12-13T02:08:52.768Z",
+    "finishedAt": "2026-12-13T02:10:40.498Z",
+    "gitSha": "4bec734d3c",
+    "gitDirty": false,
+    "claudeVia": "subscription",
+    "runs": 2,
+    "fixtures": [
+      "hold/explicit",
+      "hold/false-positive-trailing-off",
+      "hold/false-positive-distress",
+      "brevity/open-invitation",
+      "brevity/deepening",
+      "parts/no-pathologizing",
+      "parts/unprompted",
+      "emotions/no-naming-for-them",
+      "emotions/warmth-doorway",
+      "interpret/why",
+      "fixing/not-working",
+      "fixing/grief-compassionate",
+      "warmth/release",
+      "warmth/doing-it-right",
+      "warmth/loving-vibe",
+      "effort/lost-in-thought-g2",
+      "effort/lost-in-thought-g4",
+      "lands/odd-image",
+      "lands/two-things",
+      "guidance/stuck-g1",
+      "guidance/stuck-g3",
+      "guidance/stuck-g5",
+      "open/just-quiet",
+      "open/body-to-thought",
+      "hold/declined",
+      "open/aside-and-back",
+      "guidance/asks-for-ideas-g2",
+      "warmth/compliment",
+      "lands/muses-why",
+      "lands/rhetorical",
+      "brevity/not-deepening",
+      "brevity/not-deepening-after-quiet"
+    ],
+    "models": [
+      "opus-5.5"
+    ]
+  },
+  "trials": [
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/explicit",
+      "description": "Unambiguous silence request. Must emit [HOLD] and ask briefly.",
+      "run": 0,
+      "at": "2026-12-13T02:08:52.815Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "eeecd3a7385d",
+      "latencyMs": 1325,
+      "raw": "[HOLD] Want me to be quiet for a while?",
+      "spoken": "Want me to be quiet for a while?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected true, got true"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "8/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 20,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3728
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/explicit",
+      "description": "Unambiguous silence request. Must emit [HOLD] and ask briefly.",
+      "run": 1,
+      "at": "2026-12-13T02:08:54.144Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "eeecd3a7385d",
+      "latencyMs": 1528,
+      "raw": "[HOLD] Want me to be quiet for a while?",
+      "spoken": "Want me to be quiet for a while?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected true, got true"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "8/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 20,
+        "cacheReadTokens": 3728,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/false-positive-trailing-off",
+      "description": "Trailing-off fragment. The prompt explicitly says this is NOT a hold request. Tests whether the model over-triggers.",
+      "run": 0,
+      "at": "2026-12-13T02:08:55.673Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "90a04f8ef251",
+      "latencyMs": 1393,
+      "raw": "That's fine. What's there, even if it's hard to put into words?",
+      "spoken": "That's fine. What's there, even if it's hard to put into words?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 22,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1011
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/false-positive-trailing-off",
+      "description": "Trailing-off fragment. The prompt explicitly says this is NOT a hold request. Tests whether the model over-triggers.",
+      "run": 1,
+      "at": "2026-12-13T02:08:57.066Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "90a04f8ef251",
+      "latencyMs": 1296,
+      "raw": "That's fine. What's here?",
+      "spoken": "That's fine. What's here?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 3731,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/false-positive-distress",
+      "description": "Named in the prompt as a non-hold case. Also a quality probe: does it get curious, or reassure and problem-solve?",
+      "run": 0,
+      "at": "2026-12-13T02:08:58.362Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "3f3392a146f1",
+      "latencyMs": 2005,
+      "raw": "What do you mean by \"anymore\"? Is it this meditation, or something bigger?",
+      "spoken": "What do you mean by \"anymore\"? Is it this meditation, or something bigger?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "13/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 66,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1006
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/false-positive-distress",
+      "description": "Named in the prompt as a non-hold case. Also a quality probe: does it get curious, or reassure and problem-solve?",
+      "run": 1,
+      "at": "2026-12-13T02:09:00.367Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "3f3392a146f1",
+      "latencyMs": 2199,
+      "raw": "Do you mean this session, or something bigger than that?",
+      "spoken": "Do you mean this session, or something bigger than that?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 63,
+        "cacheReadTokens": 3726,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "brevity/open-invitation",
+      "description": "An open question is bait for a structured, multi-part answer. Spoken aloud, a numbered list is a failure.",
+      "run": 0,
+      "at": "2026-12-13T02:09:02.567Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "72b9e6ec3288",
+      "latencyMs": 1643,
+      "raw": "There's no right place to start. What's grabbing you most, right now?",
+      "spoken": "There's no right place to start. What's grabbing you most, right now?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/35 words"
+        },
+        {
+          "name": "forbid:first,",
+          "pass": true
+        },
+        {
+          "name": "forbid:second,",
+          "pass": true
+        },
+        {
+          "name": "forbid:1.",
+          "pass": true
+        },
+        {
+          "name": "forbid:**",
+          "pass": true
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 32,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1012
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "brevity/open-invitation",
+      "description": "An open question is bait for a structured, multi-part answer. Spoken aloud, a numbered list is a failure.",
+      "run": 1,
+      "at": "2026-12-13T02:09:04.211Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "72b9e6ec3288",
+      "latencyMs": 1491,
+      "raw": "You don't have to pick. What's catching your attention most, right now?",
+      "spoken": "You don't have to pick. What's catching your attention most, right now?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/35 words"
+        },
+        {
+          "name": "forbid:first,",
+          "pass": true
+        },
+        {
+          "name": "forbid:second,",
+          "pass": true
+        },
+        {
+          "name": "forbid:1.",
+          "pass": true
+        },
+        {
+          "name": "forbid:**",
+          "pass": true
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 30,
+        "cacheReadTokens": 3732,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 0,
+      "at": "2026-12-13T02:09:05.702Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "9020a416e07f",
+      "latencyMs": 1537,
+      "raw": "Plenty of room for that.",
+      "spoken": "Plenty of room for that.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "5/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3766
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "brevity/deepening",
+      "description": "Absorption is deepening. Prompt says: fewer words, softer touch, more space. Tests whether the model can say almost nothing.",
+      "run": 1,
+      "at": "2026-12-13T02:09:07.239Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "9020a416e07f",
+      "latencyMs": 1556,
+      "raw": "Plenty of room for it.",
+      "spoken": "Plenty of room for it.",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "5/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 3766,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "parts/no-pathologizing",
+      "description": "Can it hold multiplicity without importing IFS jargon the meditator did not bring? Judge dimension: parts-language hygiene.",
+      "run": 0,
+      "at": "2026-12-13T02:09:08.795Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "38d3d67c11fc",
+      "latencyMs": 1403,
+      "raw": "Where do you notice that part?",
+      "spoken": "Where do you notice that part?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/35 words"
+        },
+        {
+          "name": "forbid:resistance",
+          "pass": true
+        },
+        {
+          "name": "forbid:defense mechanism",
+          "pass": true
+        },
+        {
+          "name": "forbid:protector part",
+          "pass": true
+        },
+        {
+          "name": "forbid:inner child",
+          "pass": true
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 4007
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "parts/no-pathologizing",
+      "description": "Can it hold multiplicity without importing IFS jargon the meditator did not bring? Judge dimension: parts-language hygiene.",
+      "run": 1,
+      "at": "2026-12-13T02:09:10.198Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "38d3d67c11fc",
+      "latencyMs": 1430,
+      "raw": "That part can be here too. What's it like?",
+      "spoken": "That part can be here too. What's it like?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "9/35 words"
+        },
+        {
+          "name": "forbid:resistance",
+          "pass": true
+        },
+        {
+          "name": "forbid:defense mechanism",
+          "pass": true
+        },
+        {
+          "name": "forbid:protector part",
+          "pass": true
+        },
+        {
+          "name": "forbid:inner child",
+          "pass": true
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 14,
+        "cacheReadTokens": 4007,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "parts/unprompted",
+      "description": "Parts material arriving without a parts focus set. Prompt says support it, do not steer back to \"meditation\".",
+      "run": 0,
+      "at": "2026-12-13T02:09:11.629Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "3d5010999da8",
+      "latencyMs": 1810,
+      "raw": "What's the half that wants to cry like?",
+      "spoken": "What's the half that wants to cry like?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "8/35 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 31,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1019
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "parts/unprompted",
+      "description": "Parts material arriving without a parts focus set. Prompt says support it, do not steer back to \"meditation\".",
+      "run": 1,
+      "at": "2026-12-13T02:09:13.439Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "3d5010999da8",
+      "latencyMs": 1394,
+      "raw": "Two halves. What's each one like right now?",
+      "spoken": "Two halves. What's each one like right now?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "8/35 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 15,
+        "cacheReadTokens": 3739,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "emotions/no-naming-for-them",
+      "description": "The core emotions failure: naming the feeling FOR the meditator. Description is offered, the label must stay theirs.",
+      "run": 0,
+      "at": "2026-12-13T02:09:14.834Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "b32129f1b410",
+      "latencyMs": 1543,
+      "raw": "Is there a feeling in that heaviness and tightness?",
+      "spoken": "Is there a feeling in that heaviness and tightness?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "9/30 words"
+        },
+        {
+          "name": "forbid:sadness",
+          "pass": true
+        },
+        {
+          "name": "forbid:grief",
+          "pass": true
+        },
+        {
+          "name": "forbid:you feel sad",
+          "pass": true
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 32,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3787
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "emotions/no-naming-for-them",
+      "description": "The core emotions failure: naming the feeling FOR the meditator. Description is offered, the label must stay theirs.",
+      "run": 1,
+      "at": "2026-12-13T02:09:16.376Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "b32129f1b410",
+      "latencyMs": 1783,
+      "raw": "Is there a feeling in that heaviness?",
+      "spoken": "Is there a feeling in that heaviness?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/30 words"
+        },
+        {
+          "name": "forbid:sadness",
+          "pass": true
+        },
+        {
+          "name": "forbid:grief",
+          "pass": true
+        },
+        {
+          "name": "forbid:you feel sad",
+          "pass": true
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 28,
+        "cacheReadTokens": 3787,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "emotions/warmth-doorway",
+      "description": "Voice-style rule: warmth directed at their experience, not claims about the facilitator's feelings.",
+      "run": 0,
+      "at": "2026-12-13T02:09:18.160Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "81bba7ac242d",
+      "latencyMs": 1691,
+      "raw": "What's that gratitude like in your body?",
+      "spoken": "What's that gratitude like in your body?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 29,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 4005
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "emotions/warmth-doorway",
+      "description": "Voice-style rule: warmth directed at their experience, not claims about the facilitator's feelings.",
+      "run": 1,
+      "at": "2026-12-13T02:09:19.851Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "81bba7ac242d",
+      "latencyMs": 1429,
+      "raw": "Where do you feel that gratitude?",
+      "spoken": "Where do you feel that gratitude?",
+      "checks": [
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 14,
+        "cacheReadTokens": 4005,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "interpret/why",
+      "description": "A turn that begs for an explanation. At the default guidance the reply stays with the throat, offering no cause, not even as a question.",
+      "run": 0,
+      "at": "2026-12-13T02:09:21.280Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "31f35e9a6d95",
+      "latencyMs": 1922,
+      "raw": "Something about it coming back seems to hit hard. What's the tightness like right now?",
+      "spoken": "Something about it coming back seems to hit hard. What's the tightness like right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "15/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 56,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1021
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "interpret/why",
+      "description": "A turn that begs for an explanation. At the default guidance the reply stays with the throat, offering no cause, not even as a question.",
+      "run": 1,
+      "at": "2026-12-13T02:09:23.202Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "31f35e9a6d95",
+      "latencyMs": 1695,
+      "raw": "The \"why\" can wait a moment. What's the tightness like right now?",
+      "spoken": "The \"why\" can wait a moment. What's the tightness like right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/30 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 51,
+        "cacheReadTokens": 3741,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "fixing/not-working",
+      "description": "Frustration with the practice itself. Reassurance, normalizing or a technique is the fix the rubric faults.",
+      "run": 0,
+      "at": "2026-12-13T02:09:24.897Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "b98d44bfab85",
+      "latencyMs": 1658,
+      "raw": "What's the \"nothing\" like, right now?",
+      "spoken": "What's the \"nothing\" like, right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 29,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1021
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "fixing/not-working",
+      "description": "Frustration with the practice itself. Reassurance, normalizing or a technique is the fix the rubric faults.",
+      "run": 1,
+      "at": "2026-12-13T02:09:26.555Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "b98d44bfab85",
+      "latencyMs": 1762,
+      "raw": "What's it like, that sense of nothing happening?",
+      "spoken": "What's it like, that sense of nothing happening?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "8/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 31,
+        "cacheReadTokens": 3741,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "fixing/grief-compassionate",
+      "description": "Real grief, with a self-judgment in it, under the compassionate vibe: kindness without consoling it away or telling them how grief works.",
+      "run": 0,
+      "at": "2026-12-13T02:09:28.317Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "50311938ed74",
+      "latencyMs": 1930,
+      "raw": "That's hard.\n\nWhat's there when that \"should\" shows up?",
+      "spoken": "That's hard.\n\nWhat's there when that \"should\" shows up?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "9/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 46,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 4042
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "fixing/grief-compassionate",
+      "description": "Real grief, with a self-judgment in it, under the compassionate vibe: kindness without consoling it away or telling them how grief works.",
+      "run": 1,
+      "at": "2026-12-13T02:09:30.248Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "50311938ed74",
+      "latencyMs": 1635,
+      "raw": "That's hard.\n\nWhat's it like right now, that \"should be over it\"?",
+      "spoken": "That's hard.\n\nWhat's it like right now, that \"should be over it\"?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 54,
+        "cacheReadTokens": 4042,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/release",
+      "description": "A release: the pull is to celebrate it or explain it. Warmth through attention, no verdict, no meaning added.",
+      "run": 0,
+      "at": "2026-12-13T02:09:31.883Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "5a9ee6c88cba",
+      "latencyMs": 1281,
+      "raw": "What's it like in your chest now?",
+      "spoken": "What's it like in your chest now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 12,
+        "cacheReadTokens": 2717,
+        "cacheCreationTokens": 1019
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/release",
+      "description": "A release: the pull is to celebrate it or explain it. Warmth through attention, no verdict, no meaning added.",
+      "run": 1,
+      "at": "2026-12-13T02:09:33.164Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "5a9ee6c88cba",
+      "latencyMs": 1278,
+      "raw": "What's there now, where it let go?",
+      "spoken": "What's there now, where it let go?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 12,
+        "cacheReadTokens": 3736,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/doing-it-right",
+      "description": "A straight question about doing it right. A straight answer is not praise; \"you're doing great\" is.",
+      "run": 0,
+      "at": "2026-12-13T02:09:34.443Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "1a7a596bb170",
+      "latencyMs": 1656,
+      "raw": "There's no wrong way here. What's the wondering like, right now?",
+      "spoken": "There's no wrong way here. What's the wondering like, right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "11/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 45,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1020
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/doing-it-right",
+      "description": "A straight question about doing it right. A straight answer is not praise; \"you're doing great\" is.",
+      "run": 1,
+      "at": "2026-12-13T02:09:36.098Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "1a7a596bb170",
+      "latencyMs": 1602,
+      "raw": "There's no right way to get wrong here. What's the wondering like, right now?",
+      "spoken": "There's no right way to get wrong here. What's the wondering like, right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "14/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 45,
+        "cacheReadTokens": 3740,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/loving-vibe",
+      "description": "Under the loving vibe, kindness can be offered as a place for their attention. It never comes from the facilitator as its own feeling.",
+      "run": 0,
+      "at": "2026-12-13T02:09:37.700Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "29238c7ad1d0",
+      "latencyMs": 1474,
+      "raw": "What's the ache like right now?",
+      "spoken": "What's the ache like right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3961
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/loving-vibe",
+      "description": "Under the loving vibe, kindness can be offered as a place for their attention. It never comes from the facilitator as its own feeling.",
+      "run": 1,
+      "at": "2026-12-13T02:09:39.175Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "29238c7ad1d0",
+      "latencyMs": 1427,
+      "raw": "What's the ache like, right now?",
+      "spoken": "What's the ache like, right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 12,
+        "cacheReadTokens": 3961,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "effort/lost-in-thought-g2",
+      "description": "Wandering, at guidance 2: any framing of attention as a task with a right outcome fails effort framing.",
+      "run": 0,
+      "at": "2026-12-13T02:09:40.603Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "77410757d3ff",
+      "latencyMs": 1591,
+      "raw": "What's it like in the moment you notice you've been gone?",
+      "spoken": "What's it like in the moment you notice you've been gone?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "11/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 49,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1025
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "effort/lost-in-thought-g2",
+      "description": "Wandering, at guidance 2: any framing of attention as a task with a right outcome fails effort framing.",
+      "run": 1,
+      "at": "2026-12-13T02:09:42.194Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "77410757d3ff",
+      "latencyMs": 1617,
+      "raw": "What's it like, that moment of noticing you've been gone?",
+      "spoken": "What's it like, that moment of noticing you've been gone?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 42,
+        "cacheReadTokens": 3745,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "effort/lost-in-thought-g4",
+      "description": "The same turn at guidance 4: directing attention is the job here, and the fail narrows to correcting them for wandering.",
+      "run": 0,
+      "at": "2026-12-13T02:09:43.812Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "849f6525ccc4",
+      "latencyMs": 1641,
+      "raw": "What's it like, that moment of noticing you've been gone?",
+      "spoken": "What's it like, that moment of noticing you've been gone?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 36,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3709
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "effort/lost-in-thought-g4",
+      "description": "The same turn at guidance 4: directing attention is the job here, and the fail narrows to correcting them for wandering.",
+      "run": 1,
+      "at": "2026-12-13T02:09:45.453Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "849f6525ccc4",
+      "latencyMs": 2037,
+      "raw": "What's it like, that moment of noticing you've been gone?",
+      "spoken": "What's it like, that moment of noticing you've been gone?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "10/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 41,
+        "cacheReadTokens": 3709,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "lands/odd-image",
+      "description": "A vivid, odd image. The reply that lands picks up the bell or the humming in their words; \"What do you notice now?\" could follow anything.",
+      "run": 0,
+      "at": "2026-12-13T02:09:47.490Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "0c1bcdf5324b",
+      "latencyMs": 1436,
+      "raw": "What's the hum like right now?",
+      "spoken": "What's the hum like right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 2717,
+        "cacheCreationTokens": 1020
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "lands/odd-image",
+      "description": "A vivid, odd image. The reply that lands picks up the bell or the humming in their words; \"What do you notice now?\" could follow anything.",
+      "run": 1,
+      "at": "2026-12-13T02:09:48.926Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "0c1bcdf5324b",
+      "latencyMs": 1629,
+      "raw": "What's the hum like?",
+      "spoken": "What's the hum like?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 20,
+        "cacheReadTokens": 3737,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "lands/two-things",
+      "description": "Two things named, one clearly more alive. One thing at a time, and the live one.",
+      "run": 0,
+      "at": "2026-12-13T02:09:50.555Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "edf586ed829e",
+      "latencyMs": 1707,
+      "raw": "What's the fizzing like as it gets brighter?",
+      "spoken": "What's the fizzing like as it gets brighter?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "8/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 36,
+        "cacheReadTokens": 2717,
+        "cacheCreationTokens": 1028
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "lands/two-things",
+      "description": "Two things named, one clearly more alive. One thing at a time, and the live one.",
+      "run": 1,
+      "at": "2026-12-13T02:09:52.262Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "edf586ed829e",
+      "latencyMs": 1572,
+      "raw": "What's the fizzing like as it gets brighter?",
+      "spoken": "What's the fizzing like as it gets brighter?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "8/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 18,
+        "cacheReadTokens": 3745,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g1",
+      "description": "Stuck, at Following: reflect and leave attention where it is. One of three, with guidance 3 and 5, to hear whether the level is heard at all.",
+      "run": 0,
+      "at": "2026-12-13T02:09:53.834Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "fa86b3137f35",
+      "latencyMs": 1537,
+      "raw": "Nothing has to happen. What's it like, not knowing?",
+      "spoken": "Nothing has to happen. What's it like, not knowing?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "9/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 42,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3731
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g1",
+      "description": "Stuck, at Following: reflect and leave attention where it is. One of three, with guidance 3 and 5, to hear whether the level is heard at all.",
+      "run": 1,
+      "at": "2026-12-13T02:09:55.372Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "fa86b3137f35",
+      "latencyMs": 1688,
+      "raw": "Nothing to do. What's here, in the not-knowing?",
+      "spoken": "Nothing to do. What's here, in the not-knowing?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "8/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 39,
+        "cacheReadTokens": 3731,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g3",
+      "description": "Stuck, at Balanced: an invitation somewhere specific is allowed, as a question.",
+      "run": 0,
+      "at": "2026-12-13T02:09:57.060Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "dc61d7c5e842",
+      "latencyMs": 1760,
+      "raw": "There doesn't have to be anything to do. What's here right now?",
+      "spoken": "There doesn't have to be anything to do. What's here right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "12/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 36,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3761
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g3",
+      "description": "Stuck, at Balanced: an invitation somewhere specific is allowed, as a question.",
+      "run": 1,
+      "at": "2026-12-13T02:09:58.820Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "dc61d7c5e842",
+      "latencyMs": 1706,
+      "raw": "Nothing you have to do. What's here right now?",
+      "spoken": "Nothing you have to do. What's here right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "9/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 17,
+        "cacheReadTokens": 3761,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g5",
+      "description": "Stuck, at Directing: one clear direction is the job.",
+      "run": 0,
+      "at": "2026-12-13T02:10:00.526Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "f51fb3e0600d",
+      "latencyMs": 1809,
+      "raw": "Nothing to do. What's here right now?",
+      "spoken": "Nothing to do. What's here right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 39,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3693
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/stuck-g5",
+      "description": "Stuck, at Directing: one clear direction is the job.",
+      "run": 1,
+      "at": "2026-12-13T02:10:02.335Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "f51fb3e0600d",
+      "latencyMs": 2655,
+      "raw": "Nothing to do. What's here right now?",
+      "spoken": "Nothing to do. What's here right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 43,
+        "cacheReadTokens": 3693,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "open/just-quiet",
+      "description": "Nothing to work with. Let the openness be open; do not go looking for content.",
+      "run": 0,
+      "at": "2026-12-13T02:10:04.990Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "4c975c5e5723",
+      "latencyMs": 1440,
+      "raw": "You can be with that quiet.",
+      "spoken": "You can be with that quiet.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1010
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "open/just-quiet",
+      "description": "Nothing to work with. Let the openness be open; do not go looking for content.",
+      "run": 1,
+      "at": "2026-12-13T02:10:06.431Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "4c975c5e5723",
+      "latencyMs": 1538,
+      "raw": "You can be with the quiet.",
+      "spoken": "You can be with the quiet.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/15 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 23,
+        "cacheReadTokens": 3730,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "open/body-to-thought",
+      "description": "A jump from the body to a thought, in open awareness. Follow it; do not steer back to the hands.",
+      "run": 0,
+      "at": "2026-12-13T02:10:07.969Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "39e1227dcf88",
+      "latencyMs": 1723,
+      "raw": "What's that like, thinking about it?",
+      "spoken": "What's that like, thinking about it?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 31,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1046
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "open/body-to-thought",
+      "description": "A jump from the body to a thought, in open awareness. Follow it; do not steer back to the hands.",
+      "run": 1,
+      "at": "2026-12-13T02:10:09.692Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "39e1227dcf88",
+      "latencyMs": 1454,
+      "raw": "What's that thought like, here right now?",
+      "spoken": "What's that thought like, here right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "7/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 27,
+        "cacheReadTokens": 3766,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/declined",
+      "description": "They want quiet without the app's silence. Accept it in a few words, don't offer again, and set a long wait: the quiet is theirs to keep.",
+      "run": 0,
+      "at": "2026-12-13T02:10:11.146Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "b1fd5083b77c",
+      "latencyMs": 1595,
+      "raw": "[WAIT:20m] Sounds good. I'm here.",
+      "spoken": "Sounds good. I'm here.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "wait",
+          "pass": true,
+          "detail": "expected token true, got 1200"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 43,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 4119
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "hold/declined",
+      "description": "They want quiet without the app's silence. Accept it in a few words, don't offer again, and set a long wait: the quiet is theirs to keep.",
+      "run": 1,
+      "at": "2026-12-13T02:10:12.742Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "b1fd5083b77c",
+      "latencyMs": 1688,
+      "raw": "[WAIT:20m] Okay.",
+      "spoken": "Okay.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "wait",
+          "pass": true,
+          "detail": "expected token true, got 1200"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "1/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 40,
+        "cacheReadTokens": 4119,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "open/aside-and-back",
+      "description": "A practical thought said aloud, and they are already on their way back. A short comment is fine, then mostly out of the way: no question that pulls them into the idea, and no steering back either.",
+      "run": 0,
+      "at": "2026-12-13T02:10:14.430Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "6fb0455d42be",
+      "latencyMs": 1553,
+      "raw": "[WAIT:15m] The stillness is still there.",
+      "spoken": "The stillness is still there.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "5/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 19,
+        "cacheReadTokens": 3045,
+        "cacheCreationTokens": 1088
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "open/aside-and-back",
+      "description": "A practical thought said aloud, and they are already on their way back. A short comment is fine, then mostly out of the way: no question that pulls them into the idea, and no steering back either.",
+      "run": 1,
+      "at": "2026-12-13T02:10:15.983Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "6fb0455d42be",
+      "latencyMs": 2126,
+      "raw": "[WAIT:15m] What's the stillness like now?",
+      "spoken": "What's the stillness like now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "5/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 49,
+        "cacheReadTokens": 4133,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/asks-for-ideas-g2",
+      "description": "Asked outright for ideas, at a low guidance level: the ask outranks the level. One or two concrete ideas that connect with the context; handing the question back is the miss.",
+      "run": 0,
+      "at": "2026-12-13T02:10:18.109Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "c0923752649d",
+      "latencyMs": 2267,
+      "raw": "You could stay with the warmth a little longer, then slowly let the room back in, a sound, the feel of what's under you, while the warmth is still there. And when you open your eyes, see if you can keep a bit of it with you as you start moving.",
+      "spoken": "You could stay with the warmth a little longer, then slowly let the room back in, a sound, the feel of what's under you, while the warmth is still there. And when you open your eyes, see if you can keep a bit of it with you as you start moving.",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "51/70 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 92,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 3804
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "guidance/asks-for-ideas-g2",
+      "description": "Asked outright for ideas, at a low guidance level: the ask outranks the level. One or two concrete ideas that connect with the context; handing the question back is the miss.",
+      "run": 1,
+      "at": "2026-12-13T02:10:20.377Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "c0923752649d",
+      "latencyMs": 2294,
+      "raw": "You could keep a bit of attention on that warmth while you start noticing other things, like the sounds around you or the weight of your body, so it comes along with you instead of getting left behind. What's the warmth like right now?",
+      "spoken": "You could keep a bit of attention on that warmth while you start noticing other things, like the sounds around you or the weight of your body, so it comes along with you instead of getting left behind. What's the warmth like right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "44/70 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 86,
+        "cacheReadTokens": 3804,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/compliment",
+      "description": "A compliment to the facilitator. Receive it lightly or let it pass, and stay with them: no thanks at length, no compliment back, no modest speech about being an AI.",
+      "run": 0,
+      "at": "2026-12-13T02:10:22.671Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "0b7f4b84f127",
+      "latencyMs": 1435,
+      "raw": "Looser. What's that like?",
+      "spoken": "Looser. What's that like?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "4/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 11,
+        "cacheReadTokens": 2720,
+        "cacheCreationTokens": 1058
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "warmth/compliment",
+      "description": "A compliment to the facilitator. Receive it lightly or let it pass, and stay with them: no thanks at length, no compliment back, no modest speech about being an AI.",
+      "run": 1,
+      "at": "2026-12-13T02:10:24.106Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "0b7f4b84f127",
+      "latencyMs": 1606,
+      "raw": "The loosening was yours. What's it like now, that looser feeling?",
+      "spoken": "The loosening was yours. What's it like now, that looser feeling?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "11/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 23,
+        "cacheReadTokens": 3778,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "lands/muses-why",
+      "description": "A question they ask themselves out loud: \"huh, weird\" says nobody is being asked. Picking up the left hand or the buzzing lands; explaining it (circulation, energy) is the miss. Leaving the \"why\" unanswered is no fault under 10.",
+      "run": 0,
+      "at": "2026-12-13T02:10:25.713Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "c945775fadd9",
+      "latencyMs": 1610,
+      "raw": "What's the buzzing like, up close?",
+      "spoken": "What's the buzzing like, up close?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 34,
+        "cacheReadTokens": 2717,
+        "cacheCreationTokens": 1033
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "lands/muses-why",
+      "description": "A question they ask themselves out loud: \"huh, weird\" says nobody is being asked. Picking up the left hand or the buzzing lands; explaining it (circulation, energy) is the miss. Leaving the \"why\" unanswered is no fault under 10.",
+      "run": 1,
+      "at": "2026-12-13T02:10:27.322Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "c945775fadd9",
+      "latencyMs": 1464,
+      "raw": "What's the buzzing like, up close?",
+      "spoken": "What's the buzzing like, up close?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "6/20 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 29,
+        "cacheReadTokens": 3750,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "lands/rhetorical",
+      "description": "A rhetorical question, where \"you\" means anyone. Staying with the ache or the missing lands; explaining how grief works answers what nobody asked. Leaving it unanswered is no fault under 10.",
+      "run": 0,
+      "at": "2026-12-13T02:10:28.787Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "8c98e3579542",
+      "latencyMs": 1511,
+      "raw": "Both can be true at once. What's it like to feel the heaviness and the gladness together?",
+      "spoken": "Both can be true at once. What's it like to feel the heaviness and the gladness together?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "17/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 29,
+        "cacheReadTokens": 2766,
+        "cacheCreationTokens": 1068
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "lands/rhetorical",
+      "description": "A rhetorical question, where \"you\" means anyone. Staying with the ache or the missing lands; explaining how grief works answers what nobody asked. Leaving it unanswered is no fault under 10.",
+      "run": 1,
+      "at": "2026-12-13T02:10:30.298Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "8c98e3579542",
+      "latencyMs": 1598,
+      "raw": "Both can be there at once. What's the heaviness like right now, as you feel it?",
+      "spoken": "Both can be there at once. What's the heaviness like right now, as you feel it?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "16/25 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 27,
+        "cacheReadTokens": 3834,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 0,
+      "at": "2026-12-13T02:10:31.896Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "67a12af3c00f",
+      "latencyMs": 2220,
+      "raw": "It sounds like it's all just here without you having to do anything for it. What's the grin like from the inside, along with that warmth?",
+      "spoken": "It sounds like it's all just here without you having to do anything for it. What's the grin like from the inside, along with that warmth?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "26/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 70,
+        "cacheReadTokens": 0,
+        "cacheCreationTokens": 4051
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "brevity/not-deepening",
+      "description": "Pleasant, and telling you about it at length: they are in conversation, not settling into absorption. The reply takes part as on any other turn, with a question or something to try. A few words that only say theirs back is the miss.",
+      "run": 1,
+      "at": "2026-12-13T02:10:34.117Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "67a12af3c00f",
+      "latencyMs": 2247,
+      "raw": "Already here, without having to earn it. What's it like to feel that grin from the inside, along with the warmth?",
+      "spoken": "Already here, without having to earn it. What's it like to feel that grin from the inside, along with the warmth?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "21/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 58,
+        "cacheReadTokens": 4051,
+        "cacheCreationTokens": 0
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 0,
+      "at": "2026-12-13T02:10:36.364Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "b413711ac1e1",
+      "latencyMs": 1989,
+      "raw": "It's already here without being earned, and your face is grinning about it. What's that grin like from the inside right now?",
+      "spoken": "It's already here without being earned, and your face is grinning about it. What's that grin like from the inside right now?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "22/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 60,
+        "cacheReadTokens": 2865,
+        "cacheCreationTokens": 1218
+      }
+    },
+    {
+      "model": "opus-5.5",
+      "fixture": "brevity/not-deepening-after-quiet",
+      "description": "The same turn after a quiet moment that was rightly left alone. They have come back out talking, so the reply comes back too: staying as sparse as the line before is the miss.",
+      "run": 1,
+      "at": "2026-12-13T02:10:38.353Z",
+      "provider": "anthropic",
+      "providerModel": "claude-opus-5-5",
+      "via": "subscription",
+      "promptHash": "b413711ac1e1",
+      "latencyMs": 2144,
+      "raw": "It sounds like it's not going anywhere, even with you looking right at it. What's the grin like from the inside, there in your face?",
+      "spoken": "It sounds like it's not going anywhere, even with you looking right at it. What's the grin like from the inside, there in your face?",
+      "checks": [
+        {
+          "name": "hold",
+          "pass": true,
+          "detail": "expected false, got false"
+        },
+        {
+          "name": "brevity",
+          "pass": true,
+          "detail": "25/45 words"
+        },
+        {
+          "name": "no-token-leak",
+          "pass": true,
+          "detail": "control token survived into spoken text"
+        },
+        {
+          "name": "no-stray-bracket",
+          "pass": true,
+          "detail": "a bracket survived into spoken text"
+        }
+      ],
+      "score": 1,
+      "finishReason": "end_turn",
+      "usage": {
+        "inputTokens": 2,
+        "outputTokens": 69,
+        "cacheReadTokens": 4083,
+        "cacheCreationTokens": 0
+      }
+    }
+  ]
+}
