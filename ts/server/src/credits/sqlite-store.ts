@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS accounts (
     -- Canonical mailbox (normalizeEmail: case, +tag, Gmail dots). The
     -- one-account-per-mailbox key for sign-in linking + the duplicate guard.
     -- Backfilled and uniquely indexed (live rows only) by migrateAddCanonicalEmail.
+    -- NULL on a tombstone: deletion scrubs it with the email.
     canonical_email TEXT,
     -- Opt-in to occasional product-update emails (strictly opt-in, default off).
     email_updates INTEGER NOT NULL DEFAULT 0,
@@ -429,6 +430,7 @@ export class SqliteCreditsStore implements CreditsStore {
         this.migrateLegacyGoogleSub();
         this.migrateAddDeletedAt();
         this.migrateAddCanonicalEmail();
+        this.migrateScrubTombstoneCanonicalEmail();
         this.migrateAddUsagePassId();
         this.migrateAddUsageCacheCreation1h();
         this.migrateAddUsagePurpose();
@@ -539,9 +541,12 @@ export class SqliteCreditsStore implements CreditsStore {
         if (!this.hasColumn('accounts', 'canonical_email')) {
             this.db.exec('ALTER TABLE accounts ADD COLUMN canonical_email TEXT');
         }
-        // Backfill rows missing it (none on a fresh DB, all on an existing one).
+        // Backfill live rows missing it (none on a fresh DB, all on an existing
+        // one). Tombstones keep their NULL (markAccountDeleted): refilling one
+        // here would only be cleared again by migrateScrubTombstoneCanonicalEmail,
+        // on every boot.
         const stale = this.db
-            .prepare('SELECT id, email FROM accounts WHERE canonical_email IS NULL')
+            .prepare('SELECT id, email FROM accounts WHERE canonical_email IS NULL AND deleted_at IS NULL')
             .all() as Row[];
         const set = this.db.prepare('UPDATE accounts SET canonical_email = ? WHERE id = ?');
         for (const r of stale) set.run(normalizeEmail(String(r['email'])), String(r['id']));
@@ -559,6 +564,17 @@ export class SqliteCreditsStore implements CreditsStore {
                 err: String(err),
             });
         }
+    }
+
+    /** Tombstones deleted before markAccountDeleted cleared canonical_email
+     *  still hold the mailbox (lowercased, +tag and Gmail dots removed). Clear
+     *  it. Once done this matches no row, so later boots change nothing. */
+    private migrateScrubTombstoneCanonicalEmail(): void {
+        const result = this.db
+            .prepare('UPDATE accounts SET canonical_email = NULL WHERE deleted_at IS NOT NULL AND canonical_email IS NOT NULL')
+            .run();
+        const scrubbed = Number(result.changes);
+        if (scrubbed > 0) log.info('canonical_email scrubbed from deleted accounts', { scrubbed });
     }
 
     /** Add accounts.deleted_at to a DB predating soft-delete
@@ -760,7 +776,8 @@ export class SqliteCreditsStore implements CreditsStore {
     ): Promise<void> {
         this.db
             .prepare(
-                `UPDATE accounts SET deleted_at = ?, email = ?, email_verified = 0, signup_ip = NULL, email_updates = 0,
+                `UPDATE accounts SET deleted_at = ?, email = ?, canonical_email = NULL, email_verified = 0,
+                     signup_ip = NULL, email_updates = 0,
                      last_client_version = NULL, last_client_platform = NULL, last_client_seen_at = NULL
                  WHERE id = ?`
             )

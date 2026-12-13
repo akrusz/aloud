@@ -442,6 +442,90 @@ describe('SqliteCreditsStore — canonical-email unique index (duplicate-account
     });
 });
 
+describe('SqliteCreditsStore: a deleted account keeps no form of its address', () => {
+    let dir: string;
+    let path: string;
+
+    beforeEach(() => {
+        dir = mkdtempSync(join(tmpdir(), 'aloud-tombstone-'));
+        path = join(dir, 'db.sqlite');
+    });
+    afterEach(() => {
+        rmSync(dir, { recursive: true, force: true });
+    });
+
+    /** Every column of every account, as the file holds them. */
+    function accountRows(): Array<Record<string, unknown>> {
+        const raw = new DatabaseSync(path);
+        try {
+            return raw.prepare('SELECT * FROM accounts ORDER BY id').all() as Array<Record<string, unknown>>;
+        } finally {
+            raw.close();
+        }
+    }
+    /** Open and close the store, as a deploy's boot does. True when that
+     *  committed nothing (data_version moves on another connection's commit). */
+    function bootWritesNothing(): boolean {
+        const watcher = new DatabaseSync(path);
+        const version = () => (watcher.prepare('PRAGMA data_version').get() as { data_version: number }).data_version;
+        try {
+            const before = version();
+            new SqliteCreditsStore(path).close();
+            return version() === before;
+        } finally {
+            watcher.close();
+        }
+    }
+    const ADDRESS = /john|doe|gmail/i;
+
+    it('scrubs the canonical mailbox on delete, and a restart does not refill it', async () => {
+        const store = new SqliteCreditsStore(path);
+        await store.createAccount({ ...ACCOUNT, id: 'gone', email: 'John.Doe+tag@gmail.com', emailUpdates: true });
+        await store.markAccountDeleted('gone', 200, 'deleted+gone@deleted.invalid');
+        store.close();
+        const [row] = accountRows();
+        expect(row!['canonical_email']).toBeNull();
+        expect(JSON.stringify(row)).not.toMatch(ADDRESS);
+
+        expect(bootWritesNothing()).toBe(true);
+        expect(accountRows()).toEqual([row]);
+    });
+
+    it('scrubs a tombstone deleted before that at boot, leaves live accounts alone, and changes nothing on the next boot', async () => {
+        const first = new SqliteCreditsStore(path);
+        await first.createAccount({ ...ACCOUNT, id: 'live', email: 'Jane.Roe@gmail.com' });
+        await first.createAccount({ ...ACCOUNT, id: 'old', email: 'John.Doe+tag@gmail.com' });
+        first.close();
+        // What deletion wrote before it cleared canonical_email.
+        const raw = new DatabaseSync(path);
+        raw.exec(`UPDATE accounts SET deleted_at = 200, email = 'deleted+old@deleted.invalid', email_verified = 0,
+                  signup_ip = NULL, email_updates = 0 WHERE id = 'old'`);
+        raw.close();
+        const [liveBefore, oldBefore] = accountRows();
+        expect(oldBefore!['canonical_email']).toBe('johndoe@gmail.com');
+
+        expect(bootWritesNothing()).toBe(false);
+        const afterBoot = accountRows();
+        expect(afterBoot[0]).toEqual(liveBefore);
+        expect(afterBoot[1]!['canonical_email']).toBeNull();
+        expect(JSON.stringify(afterBoot[1])).not.toMatch(ADDRESS);
+
+        expect(bootWritesNothing()).toBe(true);
+        expect(accountRows()).toEqual(afterBoot);
+
+        // The live mailbox is still found and still unique; the deleted one is free.
+        const store = new SqliteCreditsStore(path);
+        expect((await store.findLiveAccountByEmail('janeroe@gmail.com'))?.id).toBe('live');
+        await expect(store.createAccount({ ...ACCOUNT, id: 'dup', email: 'jane.roe+x@gmail.com' })).rejects.toThrow(
+            /unique|constraint/i
+        );
+        expect(await store.findLiveAccountByEmail('john.doe@gmail.com')).toBeUndefined();
+        await store.createAccount({ ...ACCOUNT, id: 'back', email: 'johndoe@gmail.com' });
+        expect((await store.findLiveAccountByEmail('John.Doe+tag@gmail.com'))?.id).toBe('back');
+        store.close();
+    });
+});
+
 describe('SqliteCreditsStore column migrations', () => {
     it('opens a DB whose accounts and usage_events predate every column added since', async () => {
         const dir = mkdtempSync(join(tmpdir(), 'aloud-columns-'));
