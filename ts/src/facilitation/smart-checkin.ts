@@ -135,8 +135,10 @@ export function buildSmartCheckinEvent(
         passed += checkinIndex > 1 || !offerPass ? '.' : ', so nothing has been said since your last reply.';
     }
     const ask = ASKS[opts.suggestion ?? 'none'];
+    // About time, not about having asked for quiet: someone who asks for four
+    // quiet minutes and then a check-in has asked for both (dev-docs/pacing.md).
     const pass = offerPass
-        ? ` If they asked for silence or for space, reply with exactly ${PASS_PREFIX} instead.`
+        ? ` If the quiet they asked for is not over yet, reply with exactly ${PASS_PREFIX} instead.`
         : '';
     const waitHint = opts.withWaitHint
         ? ` ${offerPass ? 'Either way you' : 'You'} may prefix [WAIT:Nm] to set when the next check-in may happen.`

@@ -79,15 +79,15 @@ describe('buildSmartCheckinEvent', () => {
         expect(buildSmartCheckinEvent(300, 1, { suggestion: 'offered', withWaitHint: true })).toBe(
             '[Check-in: the meditator has been quiet for about 5 minutes. They have not spoken; this message is ' +
                 'automatic. Reply with one short sentence: presence, or if it would help more (they may not know ' +
-                'what to do), a suggestion or one thing to notice. If they asked for silence or for space, reply ' +
-                'with exactly [PASS] instead. Either way you may prefix [WAIT:Nm] to set when the next check-in ' +
+                'what to do), a suggestion or one thing to notice. If the quiet they asked for is not over yet, ' +
+                'reply with exactly [PASS] instead. Either way you may prefix [WAIT:Nm] to set when the next check-in ' +
                 'may happen.]'
         );
         for (const suggestion of ['none', 'offered', 'expected'] as const) {
             const withPass = buildSmartCheckinEvent(300, 1, { suggestion });
             const without = buildSmartCheckinEvent(300, 1, { suggestion, offerPass: false });
             expect(withPass).toBe(
-                without.replace(/\]$/, ' If they asked for silence or for space, reply with exactly [PASS] instead.]')
+                without.replace(/\]$/, ' If the quiet they asked for is not over yet, reply with exactly [PASS] instead.]')
             );
         }
     });

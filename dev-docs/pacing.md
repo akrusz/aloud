@@ -70,7 +70,8 @@ pass with a long `[WAIT]` every time (measured on the default model,
 The event also says when the model passed at the last one (`passedSecAgo`).
 
 Speaking is the default at every check-in: the ask has no "if", and the pass
-sentence says what the pass is for ("If they asked for silence or for space").
+sentence says what the pass is for ("If the quiet they asked for is not over
+yet").
 The earlier wording offered a choice ("If a brief word would support their
 practice... If staying quiet serves them better") and kept the silence-they-
 asked-for bar for a second pass only, in a sentence of its own. On a real
@@ -81,6 +82,18 @@ minutes before the first line. With this wording all four spoke at the first
 check-in in every run, at guidance 1, 2 and 3, and all four passed when the
 meditator had said they wanted to sit quietly for a few minutes (10 runs a
 cell on the OpenAI models, 5 on Claude over the subscription, 2026-12-10).
+
+The pass sentence is about time on purpose. It first read "If they asked for
+silence or for space", and a meditator who says "give me four minutes, then
+check in with me" has asked for both: at that check-in GPT-6.1 Terra passed 4
+times in 10, and checked at five minutes after ten were asked for it spoke 5
+times in 5. With the time-based sentence it was right in all 15. Opus, Sonnet
+and Haiku answered the same under either sentence; Haiku still passes when the
+request is vague about its length and speaks into ten minutes asked for, under
+both (5 to 10 runs a cell on the API, 2026-12-12; `meditation-pal-qkuy`). Run
+such a comparison on the key: over the subscription the three Claudes gave
+different answers, and Opus wrote its reasoning in front of the pass, which
+`parseSmartCheckinReply` now drops.
 
 The pass stays because the wait set at reply time only goes so far. Told "I'm
 going to just follow my breath for ten minutes", all four set `[WAIT:10m]`;
