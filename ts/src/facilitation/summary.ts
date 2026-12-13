@@ -99,19 +99,22 @@ type SummaryEntry = { role: 'user' | 'assistant' | 'system'; content: string; ki
 /**
  * The spoken turns, one per line under their speaker. Of the control entries
  * only resume scaffolding stays, as it was sent: a continued session's recap
- * is the only record the log keeps of the earlier part.
+ * is the only record the log keeps of the earlier part. The app's own spoken
+ * lines (a command's answer) are left out: the note took a session length from
+ * the app's time answer.
  */
 function renderTranscript(entries: ReadonlyArray<SummaryEntry>, language: SessionLanguage): string {
     const speakers = SPEAKERS[language];
     const oneLine = (text: string): string => text.trim().replace(/\s*\n\s*/g, ' ');
     const lines: string[] = [];
-    for (const e of entries) {
+    for (const [i, e] of entries.entries()) {
         if (e.kind === 'context') {
             lines.push(oneLine(e.content));
         } else if (isControlExchange(e)) {
             continue;
         } else if (e.role === 'assistant') {
             if (e.name && e.name !== NOTING_FACILITATOR_NAME) continue;
+            if (entries[i + 1]?.kind === 'command') continue;
             const text = oneLine(scrubControlTokens(e.content));
             if (text) lines.push(`${speakers.facilitator}: ${text}`);
         } else {

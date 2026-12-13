@@ -93,6 +93,23 @@ describe('generateSessionSummary', () => {
             expect(zh.system).toBe(en.system);
         });
 
+        it("leaves out the app's own spoken lines, which sit as facilitator entries before a command note", async () => {
+            const log: Array<Pick<Exchange, 'role' | 'content' | 'kind'>> = [
+                { role: 'user', content: 'i keep noticing tension in my chest' },
+                { role: 'assistant', content: 'stay with it' },
+                { role: 'user', content: 'What time is it?' },
+                { role: 'assistant', content: "We've been going about 72 minutes." },
+                { role: 'system', content: 'Command note (from the app, not the meditator).', kind: 'command' },
+                { role: 'user', content: 'it softened a little' },
+                { role: 'assistant', content: 'let it soften' },
+            ];
+            const { content } = await request(log);
+            expect(content).not.toContain('72 minutes');
+            expect(content).toContain('Meditator: What time is it?');
+            expect(content).toContain('Facilitator: stay with it');
+            expect(content).toContain('Facilitator: let it soften');
+        });
+
         it('leaves out control entries and strips turn signals from the facilitator', async () => {
             const log: Array<Pick<Exchange, 'role' | 'content' | 'kind'>> = [
                 { role: 'user', content: 'Generate a brief, natural opening for this meditation session.', kind: 'opener' },
