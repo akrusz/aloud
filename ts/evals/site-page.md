@@ -171,7 +171,7 @@ Tested in December 2026 on a pre-release version of aloud 3.0. The scripted mome
 
 **A few things we noticed about our AI facilitators.**
 
-- **They like asking "what's it like?".** Many replies ask some form of "what's it like?" We took every such question out of the examples in the facilitator's instructions to see whether that would stop it. It didn't: Claude Opus 5.5 asked it in 35 of 56 replies, down from 37.
+- **They like asking "what's it like?".** Many replies ask some form of this question. We took every such question out of the examples in the facilitator's instructions to see whether that would stop it. It didn't: Claude Opus 5.5 asked it in 35 of 56 replies, down from 37.
 - **Models are good at picking up the vibe.** When a scripted moment came with a few earlier exchanges, most models asked "what's it like?" less. Claude Fable 5.2 and Kimi K2.6 asked it more, apparently picking the habit up from the earlier lines.
 - **Judges go a little easy on their own family.** The GPT judge is slightly kinder to GPT models, which is why the frightened and risky-plan turns are read by judges from two companies.
 - **GPTs like asking questions more than Claudes.** Replaying five of the developer's own sessions, Claude Haiku 5.5 asked questions in about half its replies, the same as Claude Opus 5.5. The GPT models asked questions about four-fifths of the time.
