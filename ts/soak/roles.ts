@@ -47,7 +47,7 @@ export interface RoleSpecs {
 }
 
 export interface ResolvedRole {
-    /** What the CLI was given, e.g. "anthropic" or "openai:gpt-5.5". */
+    /** What the CLI was given, e.g. "anthropic" or "openai:gpt-6-sol". */
     spec: string;
     /** What that resolved to, e.g. "claude-sonnet-5-5". */
     model: string;

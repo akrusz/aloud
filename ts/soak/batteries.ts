@@ -48,7 +48,7 @@ export const DEFAULT_ROLES: RoleSpecs = {
     facilitators: ['anthropic'],
     user: 'anthropic:claude-haiku-5-5',
     utility: 'anthropic:claude-haiku-5-5',
-    judge: 'openai:gpt-5.5',
+    judge: 'openai:gpt-6-sol',
 };
 
 export const BATTERIES: readonly Battery[] = [

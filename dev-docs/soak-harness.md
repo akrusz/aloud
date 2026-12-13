@@ -77,9 +77,9 @@ BlackHole already loaded and it stays loaded. See
 moved a scenario a full point. That is what `JUDGE_DELTA_MIN` (1.5, in
 `soak/baseline.ts`) is calibrated against, not a guess. Two things move it: the
 session (a different transcript each run) and the judge (re-reading the same
-one). `--judge-repeats=3` measures the second: `gpt-5.5` scored one unchanged
-transcript 8/8/8 and another 8/8/7 (2026-11-22), and once gave a timer score
-to a sit with no timer. So most of that point is the session: use
+one). `--judge-repeats=3` measures the second: `gpt-5.5`, the judge then,
+scored one unchanged transcript 8/8/8 and another 8/8/7 (2026-11-22), and once
+gave a timer score to a sit with no timer. So most of that point is the session: use
 `--sessions=2`+ before believing any score movement. **Check failures are the
 trustworthy signal.**
 
