@@ -72,24 +72,28 @@ export function judgeRoutes(deps: Deps, now: () => number = Date.now): Hono<{ Va
         const apiKey = deps.config.typesafeApiKey;
         if (!apiKey) return errorJson(c, 'provider_error', 'judge is not configured on this server');
         if (!deps.judgeGuard.allow(account.id)) return tooManyRequests(c);
-        // The daily caps are the cost ceiling on accounts that pay nothing: one
-        // per account, and one across all of them, because an email signup is
-        // free to repeat and a per-account cap alone bounds nothing. An account
-        // with credits is never cut off by either (the per-minute guard still
-        // bounds it), and isn't billed: a credit funds ~1,000 calls, so there
-        // is nothing per-call to charge. The balance is only read once a cap
-        // is spent. Both are asked every time so both keep counting.
-        const underAccountCap = deps.judgeDailyCap.allow(account.id);
-        const underGlobalCap = deps.judgeGlobalCap.allow(ALL_ACCOUNTS);
-        if (!(underAccountCap && underGlobalCap) && (await deps.ledger.balance(account.id)) <= 0) {
-            return errorJson(c, 'quota_exceeded', 'daily judge limit reached');
-        }
 
         const body = (await c.req.json().catch(() => ({}))) as Partial<JudgeRequest>;
         const text = typeof body.text === 'string' ? body.text.trim() : '';
         if (!isJudgeId(body.classifier) || !text || text.length > MAX_UTTERANCE_CHARS) {
             return errorJson(c, 'bad_request', 'classifier and text required');
         }
+
+        // The daily caps are the cost ceiling on accounts that pay nothing: one
+        // per account, and one across all of them, because an email signup is
+        // free to repeat and a per-account cap alone bounds nothing. An account
+        // with credits is never cut off by either (the per-minute guard still
+        // bounds it), and isn't billed: a credit funds ~1,000 calls, so there
+        // is nothing per-call to charge. The balance is only read once a cap
+        // is spent. Both are checked before either counts, so a refused call
+        // spends neither; one that goes ahead counts on both, even when it
+        // then fails upstream.
+        const underCaps = deps.judgeDailyCap.fits(account.id) && deps.judgeGlobalCap.fits(ALL_ACCOUNTS);
+        if (!underCaps && (await deps.ledger.balance(account.id)) <= 0) {
+            return errorJson(c, 'quota_exceeded', 'daily judge limit reached');
+        }
+        deps.judgeDailyCap.allow(account.id);
+        deps.judgeGlobalCap.allow(ALL_ACCOUNTS);
 
         // judgeState clamps it; this only keeps non-strings and an oversized
         // array from getting that far.

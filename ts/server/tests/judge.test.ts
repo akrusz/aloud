@@ -59,6 +59,25 @@ function post(a: ReturnType<typeof createApp>, token: string | null, body: unkno
     });
 }
 
+/** Email signups start with no credits, so both daily caps bind them. */
+function capsApp(caps: { account?: number; global?: number } = {}, env: Record<string, string> = {}) {
+    const config = loadConfig({ OPENAI_API_KEY: 'sk-test', TYPESAFE_API_KEY: 'ts-test', ...env });
+    const deps = buildDeps(config, { store: new MemoryCreditsStore() });
+    if (caps.account != null) deps.judgeDailyCap = new DailyCap(caps.account);
+    if (caps.global != null) deps.judgeGlobalCap = new DailyCap(caps.global);
+    const a = createApp(deps);
+    const signup = async (email: string) => {
+        const res = await a.request('/cloud/v1/auth/email/signup', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ email, password: 'hunter2hunter2' }),
+        });
+        return (await res.json()) as AuthResponse;
+    };
+    const valid = (who: AuthResponse) => post(a, who.token, { classifier: 'resume', text: 'hi' });
+    return { a, deps, signup, valid };
+}
+
 describe('POST /cloud/v1/judge', () => {
     it('asks the named classifier as a noul over the utterance and returns P(yes)', async () => {
         const { a } = app();
@@ -255,6 +274,70 @@ describe('POST /cloud/v1/judge', () => {
         // An account with credits is never cut off by either cap.
         await deps.ledger.grant(three.account.id, 5, 'test:topup');
         expect((await post(a, three.token, { classifier: 'resume', text: 'hi' })).status).toBe(200);
+    });
+
+    it('counts a call that goes ahead once on each cap', async () => {
+        const { deps, signup, valid } = capsApp({ account: 2, global: 2 });
+        const one = await signup('one@example.com');
+        const two = await signup('two@example.com');
+        const three = await signup('three@example.com');
+        expect((await valid(one)).status).toBe(200);
+        expect(deps.judgeDailyCap.fits(one.account.id, 1)).toBe(true);
+        expect(deps.judgeDailyCap.fits(one.account.id, 2)).toBe(false);
+        // The pool of two had one left.
+        expect((await valid(two)).status).toBe(200);
+        expect((await valid(three)).status).toBe(429);
+    });
+
+    it('counts a call that fails upstream like one that is answered', async () => {
+        const { deps, signup, valid } = capsApp({ account: 1 });
+        const one = await signup('one@example.com');
+        reply = () => new Response('overloaded', { status: 529 });
+        expect((await valid(one)).status).toBe(502);
+        expect(deps.judgeDailyCap.fits(one.account.id)).toBe(false);
+    });
+
+    it('spends neither cap on a malformed call', async () => {
+        const { a, deps, signup, valid } = capsApp({ account: 1, global: 1 });
+        const one = await signup('one@example.com');
+        const two = await signup('two@example.com');
+        for (const body of [
+            { classifier: 'anything', text: 'hi' },
+            { classifier: 'resume', text: '   ' },
+            { classifier: 'resume', text: 'x'.repeat(2001) },
+            {},
+        ]) {
+            expect((await post(a, one.token, body)).status).toBe(400);
+        }
+        expect(deps.judgeDailyCap.fits(one.account.id)).toBe(true);
+        // The pool's one call is still there for another account.
+        expect((await valid(two)).status).toBe(200);
+        expect(calls).toHaveLength(1);
+    });
+
+    it("spends nothing from the pool on a call refused by the account's cap, nor from the account on one the pool refuses", async () => {
+        const { deps, signup, valid } = capsApp({ account: 1, global: 2 });
+        const one = await signup('one@example.com');
+        const two = await signup('two@example.com');
+        const three = await signup('three@example.com');
+        expect((await valid(one)).status).toBe(200);
+        expect((await valid(one)).status).toBe(429);
+        expect((await valid(two)).status).toBe(200);
+        expect((await valid(three)).status).toBe(429);
+        expect(deps.judgeDailyCap.fits(three.account.id)).toBe(true);
+    });
+
+    it("lets a fresh account's first call through after another sent a day's worth of malformed ones", async () => {
+        // If ten bogus calls used up a pool of ten, one free account could switch
+        // the judge off for every account with no credits, at no provider cost.
+        const { a, signup } = capsApp({}, { ALOUD_JUDGE_CALLS_PER_DAY: '10' });
+        const one = await signup('one@example.com');
+        for (let i = 0; i < 10; i++) {
+            expect((await post(a, one.token, { classifier: 'bogus', text: 'hi' })).status).toBe(400);
+        }
+        expect(calls).toHaveLength(0);
+        const two = await signup('two@example.com');
+        expect((await post(a, two.token, { classifier: 'command', text: 'Slow down.' })).status).toBe(200);
     });
 
     it('records one content-free judge_error a minute, with a count of the rest', async () => {
