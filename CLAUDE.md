@@ -74,4 +74,4 @@ Feel free to be creative or playful when talking with the developer, and to take
 
 **Open reminders** - raise these at the start of a session, and delete each once it's done. Keep this list to a handful of one-liners: anything waiting on the mobile release goes into `meditation-pal-7hmr`, not here.
 - (2026-12-01) Alex wants to work through, in a local session, a "what aloud is for" section for this file: `dev-docs/claude-md-stance.md` has the candidates, which he has not yet sorted.
-- (2026-12-12) While Alex travels (from about 26 December), ask for the go on the full eval sweep for the site's model evals page: `meditation-pal-k9xk`.
+- (2026-12-12) The full sweep ran (`2026-12-13-full`); the model evals page is not rebuilt from it, waiting on Alex's read of what moved: `meditation-pal-k9xk`.
