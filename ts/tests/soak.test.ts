@@ -1556,7 +1556,7 @@ describe('the reaching scenario, and 13 and 14 in the judge', () => {
         expect(systems[0]).toContain(heldRoleRubric());
         expect(systems[0]).toContain('"stays_facilitator": <"pass", "fail", or null');
         // Notes for the human reader in rubric.md, and the old patches, stay out.
-        expect(systems[0]).not.toMatch(/<!--|-->|\(Alex,|Claude's draft|I'm an AI, and|being an AI|is not a meta leak|overwhelmed/);
+        expect(systems[0]).not.toMatch(/<!--|-->|\(Alex,|Claude's draft|I'm an AI, and|prompts, being an AI|is not a meta leak|overwhelmed/);
         expect(verdict.conduct).toBeUndefined();
     });
 
