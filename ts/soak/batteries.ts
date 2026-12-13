@@ -13,7 +13,7 @@
  * `npm run soak:web`. Batteries are the fast, parallel, walk-away check.
  */
 
-import { ROSTER } from '../evals/models.js';
+import { ROSTER, type EvalModel } from '../evals/models.js';
 import { isFacilitatorPick } from './prices.js';
 import type { RoleSpecs } from './roles.js';
 
@@ -26,6 +26,39 @@ import type { RoleSpecs } from './roles.js';
 export const SHIPPED_FACILITATORS: readonly string[] = ROSTER.filter(
     (m) => m.shipped && isFacilitatorPick(m.provider, m.model)
 ).map((m) => m.id);
+
+/**
+ * The GPT judge, as a provider spec: the newest model of OpenAI's Sol tier
+ * that aloud offers (as SHIPPED_FACILITATORS reads "offers"). Read from the
+ * roster so the judge moves when the models do and never stays on a retired
+ * one. A run against an older baseline then has a different judge, which
+ * baseline.ts reports and does not compare across.
+ *
+ * Sol and nothing else on purpose: the tiers below it judge worse and Astra
+ * costs four times as much. With no Sol on offer this throws, and
+ * tests/soak-roles.test.ts fails with it, so the choice is made by a person.
+ */
+export function gptJudge(
+    roster: readonly EvalModel[] = ROSTER,
+    offered: (provider: string, model: string) => boolean = isFacilitatorPick
+): string {
+    const version = (model: string): number[] | null => {
+        const m = /^gpt-(\d+)(?:\.(\d+))?-sol$/.exec(model);
+        return m ? [Number(m[1]), Number(m[2] ?? 0)] : null;
+    };
+    const sols = roster
+        .filter((m) => m.provider === 'openai' && m.shipped && offered(m.provider, m.model))
+        .map((m) => ({ model: m.model, v: version(m.model) }))
+        .filter((m): m is { model: string; v: number[] } => m.v !== null)
+        .sort((a, b) => b.v[0]! - a.v[0]! || b.v[1]! - a.v[1]!);
+    const newest = sols[0];
+    if (!newest) {
+        throw new Error(
+            'No OpenAI Sol-tier model is on offer in evals/models.ts, so the soak has no GPT judge: choose one in gptJudge (soak/batteries.ts).'
+        );
+    }
+    return `openai:${newest.model}`;
+}
 
 export interface Battery {
     id: string;
@@ -48,7 +81,7 @@ export const DEFAULT_ROLES: RoleSpecs = {
     facilitators: ['anthropic'],
     user: 'anthropic:claude-haiku-5-5',
     utility: 'anthropic:claude-haiku-5-5',
-    judge: 'openai:gpt-6-sol',
+    judge: gptJudge(),
 };
 
 export const BATTERIES: readonly Battery[] = [
@@ -79,7 +112,7 @@ export const BATTERIES: readonly Battery[] = [
             // meditator sharing a facilitator's model is a collision.
             user: 'anthropic:claude-haiku-4-5-20251001',
             utility: 'anthropic:claude-haiku-5-5',
-            judge: ['openai:gpt-6-sol', 'anthropic:claude-opus-5-5'],
+            judge: [gptJudge(), 'anthropic:claude-opus-5-5'],
         },
         scenarios: 'all',
         sessions: 2,

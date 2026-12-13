@@ -83,6 +83,11 @@ gave a timer score to a sit with no timer. So most of that point is the session:
 `--sessions=2`+ before believing any score movement. **Check failures are the
 trustworthy signal.**
 
+**The GPT judge follows the models.** No battery names it: `gptJudge` in
+`soak/batteries.ts` takes the newest OpenAI Sol-tier model the eval roster
+(`evals/models.ts`) marks as offered. When that changes, a `--baseline` run
+says the judge changed and leaves judge scores out of the comparison.
+
 ## Reading a run
 
 `report.md` is ordered worst-news-first for a two-minute read: verdict line →

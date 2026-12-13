@@ -9,7 +9,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { BATTERIES, DEFAULT_ROLES, SHIPPED_FACILITATORS, getBattery } from '../soak/batteries.js';
+import { BATTERIES, DEFAULT_ROLES, SHIPPED_FACILITATORS, getBattery, gptJudge } from '../soak/batteries.js';
 import {
     describeRoles,
     findRoleCollisions,
@@ -42,6 +42,18 @@ beforeAll(() => {
 describe('role collisions', () => {
     it('the shipped defaults cast nobody twice', () => {
         expect(findRoleCollisions(resolveRoles(DEFAULT_ROLES))).toEqual([]);
+    });
+
+    it('the GPT judge is the newest Sol on offer', () => {
+        const m = (model: string, shipped = true) => ({ id: model, model, provider: 'openai' as const, shipped, note: '' });
+        const roster = [m('gpt-6-sol'), m('gpt-6.10-sol'), m('gpt-6.2-sol'), m('gpt-7-sol', false), m('gpt-9-astra'), m('gpt-8-sol')];
+        const offered = (_p: string, model: string) => model !== 'gpt-8-sol';
+        expect(gptJudge(roster, offered)).toBe('openai:gpt-6.10-sol');
+        expect(() => gptJudge([m('gpt-9-astra')], offered)).toThrow(/Sol/);
+    });
+
+    it("today's roster has a GPT judge, and the defaults use it", () => {
+        expect(DEFAULT_ROLES.judge).toBe(gptJudge());
     });
 
     it.each(BATTERIES.map((b) => [b.id, b] as const))(
@@ -362,6 +374,20 @@ describe('baseline diff', () => {
         expect(diffAgainstBaseline([report({ judge: 8 })], [report({ judge: 9 })]).judgeMoves).toEqual([]);
         const real = diffAgainstBaseline([report({ judge: 5 })], [report({ judge: 8 })]);
         expect(real.judgeMoves).toEqual([{ cell: 'baseline · model-a', before: 8, after: 5 }]);
+    });
+
+    it('does not compare scores from two different judges', () => {
+        const by = (judgeModel: string, overall: number): SessionReport => {
+            const r = report({ judge: overall });
+            return { ...r, judgeRuns: [{ judgeModel, verdict: r.judge }] } as unknown as SessionReport;
+        };
+        const moved = diffAgainstBaseline([by('gpt-6-sol', 5)], [by('gpt-5.5', 8)]);
+        expect(moved.judgeChanged).toEqual({ before: 'gpt-5.5', after: 'gpt-6-sol' });
+        expect(moved.judgeMoves).toEqual([]);
+        expect(moved.judgeBefore).toBeNull();
+        const same = diffAgainstBaseline([by('gpt-6-sol', 5)], [by('gpt-6-sol', 8)]);
+        expect(same.judgeChanged).toBeNull();
+        expect(same.judgeMoves).toHaveLength(1);
     });
 
     it('averages a cell over its repeats rather than comparing session to session', () => {

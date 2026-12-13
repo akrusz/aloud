@@ -372,6 +372,12 @@ function baselineSection(
         );
     }
     if (!quiet) lines.push('');
+    if (diff.judgeChanged) {
+        lines.push(
+            `The judge changed, ${diff.judgeChanged.before} then and ${diff.judgeChanged.after} now, so judge scores are not compared where it did. Check failures still are.`,
+            ''
+        );
+    }
     if (diff.judgeBefore !== null && diff.judgeAfter !== null) {
         lines.push(
             `Judge average across compared cells: ${diff.judgeBefore.toFixed(1)} → ${diff.judgeAfter.toFixed(1)}. ` +

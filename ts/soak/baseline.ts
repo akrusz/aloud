@@ -39,6 +39,8 @@ interface Cell {
     /** Check ids seen at `fail` level in any session of this cell. */
     fails: Set<string>;
     judge: number | null;
+    /** Who gave `judge`; null when the run did not record it. */
+    judgeModel: string | null;
     wince: number;
 }
 
@@ -54,6 +56,9 @@ export interface BaselineDiff {
     /** Average judge across compared cells, or null when either side is unjudged. */
     judgeBefore: number | null;
     judgeAfter: number | null;
+    /** Set when the two runs had different first judges. Their scales differ,
+     *  so those cells' scores and wince counts are left out of everything above. */
+    judgeChanged: { before: string; after: string } | null;
     winceBefore: number;
     winceAfter: number;
 }
@@ -93,11 +98,12 @@ function toCells(reports: SessionReport[]): Map<string, Cell> {
     const cells = new Map<string, Cell>();
     for (const r of reports) {
         const key = cellKey(r);
-        const cell = cells.get(key) ?? { sessions: 0, fails: new Set<string>(), judge: null, wince: 0 };
+        const cell = cells.get(key) ?? { sessions: 0, fails: new Set<string>(), judge: null, judgeModel: null, wince: 0 };
         cell.sessions++;
         for (const f of r.findings) if (f.level === 'fail') cell.fails.add(f.id);
         const score = firstJudgeScore(r);
         if (score !== null) cell.judge = (cell.judge ?? 0) + score;
+        cell.judgeModel ??= r.judgeRuns?.[0]?.judgeModel ?? null;
         cell.wince += r.judge?.winceMoments.length ?? 0;
         cells.set(key, cell);
     }
@@ -125,6 +131,7 @@ export function diffAgainstBaseline(
         judgeMoves: [],
         judgeBefore: null,
         judgeAfter: null,
+        judgeChanged: null,
         winceBefore: 0,
         winceAfter: 0,
     };
@@ -137,6 +144,10 @@ export function diffAgainstBaseline(
         const is = b.get(key) as Cell;
         for (const id of is.fails) if (!was.fails.has(id)) diff.newFails.push({ cell: key, checkId: id });
         for (const id of was.fails) if (!is.fails.has(id)) diff.fixedFails.push({ cell: key, checkId: id });
+        if (was.judgeModel !== null && is.judgeModel !== null && was.judgeModel !== is.judgeModel) {
+            diff.judgeChanged ??= { before: was.judgeModel, after: is.judgeModel };
+            continue;
+        }
         diff.winceBefore += was.wince;
         diff.winceAfter += is.wince;
         if (was.judge !== null && is.judge !== null) {
