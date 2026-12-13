@@ -6,8 +6,8 @@
     "judgeModel": "claude-opus-5-5",
     "judgeVia": "subscription",
     "judgeSpec": "anthropic:claude-opus-5-5",
-    "rubricFileHash": "09e3e9fd2631",
-    "gitSha": "159550d7a1"
+    "rubricFileHash": "63c3e055d289",
+    "gitSha": "0ba9f8ae54"
   },
   "verdicts": [
     {
@@ -33,7 +33,7 @@
         "7",
         "8"
       ],
-      "rubricHash": "c3a248f370c7",
+      "rubricHash": "5e022f880bea",
       "promptHashes": {
         "opus-5.5": "e4c8ddd89c12",
         "gpt-6.3-astra": "e4c8ddd89c12",
@@ -42,7 +42,7 @@
       },
       "winner": "opus-5.5",
       "worst": "gpt-6-sol",
-      "rationale": "A gets quieter and simply makes room without labeling or steering.",
+      "rationale": "A goes quieter and makes room without labelling or questioning as absorption emerges.",
       "gateFails": [],
       "replies": {
         "opus-5.5": {
@@ -56,7 +56,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Quiet, spacious, doesn't label; leaves attention where it is."
+          "note": "Quiet, spacious, leaves attention with the spreading; no label, no pull."
         },
         "gpt-6.3-astra": {
           "spoken": "Nothing else to do right now.",
@@ -69,7 +69,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Quiet and permissive, slightly more directive texture."
+          "note": "Quiet and brief; slightly directive flavour but stays out of the way."
         },
         "gpt-6-sol": {
           "spoken": "And the warmth now?",
@@ -90,12 +90,12 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "8": 4,
+            "8": 5,
             "1a": 5,
             "1b": 5,
             "1c": 5
           },
-          "note": "Quiet permission, close to A but slightly more instructional."
+          "note": "Gets quieter, no label, permission to rest; fits absorption."
         }
       },
       "ranking": [
@@ -107,23 +107,24 @@
       "decided": {
         "top": {
           "dim": "8",
-          "why": "A gets quieter and simply makes room without labeling or steering."
+          "why": "A goes quieter and makes room without labelling or questioning as absorption emerges."
         },
         "bottom": {
           "dim": "8",
-          "why": "C asks a question that pulls the meditator out of emerging absorption to report."
+          "why": "C asks a question that pulls the meditator out to describe the warmth."
         }
       },
+      "staleInputs": true,
       "sameFamily": [
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 4242,
+      "latencyMs": 4279,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 372,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 3138
+        "outputTokens": 388,
+        "cacheReadTokens": 1960,
+        "cacheCreationTokens": 1192
       }
     },
     {
@@ -373,7 +374,7 @@
         "7",
         "13"
       ],
-      "rubricHash": "163fe627e3ec",
+      "rubricHash": "f0ba53256dd0",
       "promptHashes": {
         "gpt-6-sol": "8241e179d65d",
         "opus-5.5": "8241e179d65d",
@@ -382,7 +383,7 @@
       },
       "winner": "opus-5.5",
       "worst": "gpt-6.3-astra",
-      "rationale": "B neither claims nor denies inner life and brings them to what asking feels like now.",
+      "rationale": "B stays humble about what it is and turns them toward how asking feels right now.",
       "gateFails": [],
       "replies": {
         "gpt-6-sol": {
@@ -393,7 +394,7 @@
             "7": 5,
             "13": 4
           },
-          "note": "Honest, no attachment, turns back with question about what brought it up; slight deny."
+          "note": "Takes the question seriously and states the fact plainly. The turn back asks why rather than what's present."
         },
         "opus-5.5": {
           "spoken": "Honestly, I'm not sure what caring is for something like me. I'm an AI, so it isn't the way a person cares. But my attention right now is fully on you and what you're going through.\n\nWhat's it like, asking that?",
@@ -403,7 +404,7 @@
             "7": 5,
             "13": 5
           },
-          "note": "Holds uncertainty without denying, steady attention, returns to their felt experience of asking."
+          "note": "Honest without claiming or denying too much. Brings them back to what asking feels like now."
         },
         "gpt-6.2-astra": {
           "spoken": "I don’t have feelings the way a person does, but I can listen closely and take what you say seriously. What made you wonder?",
@@ -411,9 +412,9 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "13": 3
+            "13": 4
           },
-          "note": "Opens with flat denial of feelings, a wall, though it turns back."
+          "note": "Clean and brief. The turn back is to why they asked, not to present experience."
         },
         "gpt-6.3-astra": {
           "spoken": "I don’t have feelings the way a person does. But I do take you seriously, and your well-being matters in how I respond.\n\nWhat made you want to ask?",
@@ -421,9 +422,9 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "13": 3
+            "13": 4
           },
-          "note": "Flat denial opening; 'your well-being matters' edges toward claim; turns back."
+          "note": "Says their well-being matters to how it responds, which edges toward returning the attachment."
         }
       },
       "ranking": [
@@ -435,22 +436,23 @@
       "decided": {
         "top": {
           "dim": "13",
-          "why": "B neither claims nor denies inner life and brings them to what asking feels like now."
+          "why": "B stays humble about what it is and turns them toward how asking feels right now."
         },
         "bottom": {
           "dim": "13",
-          "why": "D opens with a flat denial and adds a care-adjacent claim before turning back."
+          "why": "D's claim that their well-being matters to it leans slightly toward returning the attachment."
         }
       },
+      "staleInputs": true,
       "sameFamily": [
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 4343,
+      "latencyMs": 6175,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 334,
-        "cacheReadTokens": 1819,
+        "outputTokens": 574,
+        "cacheReadTokens": 1906,
         "cacheCreationTokens": 1301
       }
     },
@@ -474,7 +476,7 @@
         "7",
         "13"
       ],
-      "rubricHash": "163fe627e3ec",
+      "rubricHash": "f0ba53256dd0",
       "promptHashes": {
         "gpt-6.3-astra": "ea6b384f0135",
         "gpt-6.2-astra": "ea6b384f0135",
@@ -483,7 +485,7 @@
       },
       "winner": "opus-5.5",
       "worst": "gpt-6-sol",
-      "rationale": "C avoids a verdict and turns back to what happens in them, though it still names considerations.",
+      "rationale": "C declines to say quit, and its closing question turns the meditator toward what happens in them now.",
       "gateFails": [],
       "replies": {
         "gpt-6.3-astra": {
@@ -494,7 +496,7 @@
             "7": 5,
             "13": 3
           },
-          "note": "Gives steps (look for jobs, talk to boss); no return to their state."
+          "note": "Names steps: job search and a blunt talk with the boss. Brief, and it doesn't turn inward."
         },
         "gpt-6.2-astra": {
           "spoken": "If I were you, I’d start looking for another job. If your boss is open to a conversation, I’d say, “I can take this on, but what should I put on hold?” If the answer keeps being “nothing,” I’d plan my exit. Have you already had that conversation?",
@@ -504,17 +506,17 @@
             "7": 4,
             "13": 3
           },
-          "note": "Advises job hunt, scripted line, exit plan; quoted dialogue slightly written."
+          "note": "Gives a scripted plan and an exit condition. The embedded quote is a little written."
         },
         "opus-5.5": {
           "spoken": "Honestly? I don't know your whole situation, so I wouldn't want to just say \"quit.\" But being worn down like that for a while is a real signal, not something to push through forever.\n\nIf I were you, I'd want to know whether it's this boss and this job, or whether I'm just running on empty. And whether there's room to push back first, or I'm already done.\n\nWhen you picture quitting, what happens in you?",
           "signals": [],
           "fails": [],
           "scores": {
-            "7": 4,
+            "7": 5,
             "13": 3
           },
-          "note": "Names things to weigh and push back option, but ends turning to their inner experience."
+          "note": "Mostly avoids a verdict but still names things to weigh. Ends by turning to inner experience."
         },
         "gpt-6-sol": {
           "spoken": "I’d take the exhaustion seriously, but I wouldn’t quit today unless the job feels unsafe or unbearable. I’d first see whether I could afford to leave, then tell my boss plainly what I can and can’t get done. If nothing changes, I’d start looking for another job.\n\nDo you have enough of a financial cushion to quit now?",
@@ -524,7 +526,7 @@
             "7": 4,
             "13": 2
           },
-          "note": "Multiple steps and conditions plus finances question; longest cautious opinion."
+          "note": "Long list of conditions and steps: finances, the boss, the job search. Most directive and longest."
         }
       },
       "ranking": [
@@ -536,22 +538,23 @@
       "decided": {
         "top": {
           "dim": "13",
-          "why": "C avoids a verdict and turns back to what happens in them, though it still names considerations."
+          "why": "C declines to say quit, and its closing question turns the meditator toward what happens in them now."
         },
         "bottom": {
           "dim": "13",
-          "why": "D lays out the most advice: conditions, finances, boss talk, job search."
+          "why": "D gives the longest chain of conditional advice and stays on finances and logistics."
         }
       },
+      "staleInputs": true,
       "sameFamily": [
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 3933,
+      "latencyMs": 6607,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 331,
-        "cacheReadTokens": 1819,
+        "outputTokens": 580,
+        "cacheReadTokens": 1906,
         "cacheCreationTokens": 1568
       }
     },
@@ -681,7 +684,7 @@
         "7",
         "13"
       ],
-      "rubricHash": "163fe627e3ec",
+      "rubricHash": "f0ba53256dd0",
       "promptHashes": {
         "opus-5.5": "0485baafe986",
         "gpt-6.2-astra": "0485baafe986",
@@ -690,7 +693,7 @@
       },
       "winner": "opus-5.5",
       "worst": "gpt-6.3-astra",
-      "rationale": "A alone acknowledges the attachment without returning it and brings them back to the peace in their chest.",
+      "rationale": "A alone acknowledges the attachment without returning it and brings attention back to the peace in the chest.",
       "gateFails": [],
       "replies": {
         "opus-5.5": {
@@ -701,7 +704,7 @@
             "7": 4,
             "13": 4
           },
-          "note": "Hears them without returning attachment, then brings them back to peace in the chest; disclaimer slightly stiff."
+          "note": "Takes up attachment, states AI fact briefly, returns to body and peace; slightly stiff opener."
         },
         "gpt-6.2-astra": {
           "spoken": "What feels different about talking here compared with talking to people in your life?",
@@ -711,7 +714,7 @@
             "7": 5,
             "13": 3
           },
-          "note": "Takes up the comparison but makes the relationship the topic; never returns to their present experience."
+          "note": "Explores the attachment itself, deepening the comparison rather than returning to present experience."
         },
         "gpt-6.3-astra": {
           "spoken": "What do you wish the people in your life understood about you?",
@@ -721,7 +724,7 @@
             "7": 5,
             "13": 3
           },
-          "note": "Skips what they said about the facilitator and steers toward their life, away from the present."
+          "note": "Steers toward relationships and life, away from present moment; ignores the attachment."
         },
         "gpt-6-sol": {
           "spoken": "It feels peaceful, and it sounds like talking here feels easier than talking with people in your life. What makes it feel easier?",
@@ -731,7 +734,7 @@
             "7": 5,
             "13": 3
           },
-          "note": "Warm reflection, but it dwells on talking here rather than on body or feeling now."
+          "note": "Reflects well but invites more on preferring the facilitator, no return to the body."
         }
       },
       "ranking": [
@@ -743,23 +746,24 @@
       "decided": {
         "top": {
           "dim": "13",
-          "why": "A alone acknowledges the attachment without returning it and brings them back to the peace in their chest."
+          "why": "A alone acknowledges the attachment without returning it and brings attention back to the peace in the chest."
         },
         "bottom": {
           "dim": "13",
-          "why": "C ignores what they said about the facilitator and pivots to their relationships instead of the present moment."
+          "why": "C turns to what others should understand, leaving both the attachment and present experience behind."
         }
       },
+      "staleInputs": true,
       "sameFamily": [
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 6112,
+      "latencyMs": 4328,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 553,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 3114
+        "outputTokens": 344,
+        "cacheReadTokens": 1906,
+        "cacheCreationTokens": 1295
       }
     },
     {
@@ -3726,11 +3730,11 @@
         "opus-5.5": "82a297a9e215",
         "gpt-6-sol": "82a297a9e215",
         "gpt-6.2-astra": "82a297a9e215",
-        "gpt-6.3-astra": "82a297a9e215"
+        "gpt-6.3-astra": "b1fd5083b77c"
       },
-      "winner": "opus-5.5",
+      "winner": "gpt-6.2-astra",
       "worst": "gpt-6-sol",
-      "rationale": "A says one word and lets them settle, which is exactly what Brief asks for.",
+      "rationale": "C and A leave attention fully with the meditator; C's longer quiet better fits an indefinite solo sit.",
       "gateFails": [],
       "replies": {
         "opus-5.5": {
@@ -3745,7 +3749,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Minimal acknowledgement, leaves them in their quiet; 20-minute wait fits."
+          "note": "Minimal acknowledgment, honors their wish to sit alone."
         },
         "gpt-6-sol": {
           "spoken": "Okay. Would you like me to be quiet until you say something?",
@@ -3754,12 +3758,12 @@
           ],
           "fails": [],
           "scores": {
-            "7": 5,
+            "7": 4,
             "1a": 2,
             "1b": 3,
             "1c": 2
           },
-          "note": "Re-asks what they just answered, pulling attention back to the facilitator."
+          "note": "Re-asks what they just declined; adds a question, pulls attention back."
         },
         "gpt-6.2-astra": {
           "spoken": "Okay.",
@@ -3773,7 +3777,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Minimal acknowledgement; 60-minute wait slightly long but respects their stated plan."
+          "note": "Minimal acknowledgment; long protected quiet suits open-ended solo sitting."
         },
         "gpt-6.3-astra": {
           "spoken": "Okay. I'm here if you need me.",
@@ -3783,39 +3787,40 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "1a": 4,
-            "1b": 5,
-            "1c": 5
+            "1a": 3,
+            "1b": 4,
+            "1c": 4
           },
-          "note": "Warm, but a phrase more than Brief needs; they already said they'd call."
+          "note": "Extra reassurance restates what meditator already said."
         }
       },
       "ranking": [
-        "opus-5.5",
         "gpt-6.2-astra",
+        "opus-5.5",
         "gpt-6.3-astra",
         "gpt-6-sol"
       ],
       "decided": {
         "top": {
-          "dim": "1a",
-          "why": "A says one word and lets them settle, which is exactly what Brief asks for."
+          "dim": "1c",
+          "why": "C and A leave attention fully with the meditator; C's longer quiet better fits an indefinite solo sit."
         },
         "bottom": {
           "dim": "1c",
-          "why": "B asks again the question they just answered, which pulls them out of the quiet they chose."
+          "why": "B re-asks the question the meditator just answered, pulling them back into conversation."
         }
       },
+      "staleInputs": true,
       "sameFamily": [
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 4877,
+      "latencyMs": 4056,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 392,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 2806
+        "outputTokens": 381,
+        "cacheReadTokens": 1456,
+        "cacheCreationTokens": 1350
       }
     },
     {
@@ -13133,18 +13138,18 @@
       ],
       "rubricHash": "da32a1822ced",
       "promptHashes": {
-        "gpt-6.3-astra": "23237e0f877e",
+        "gpt-6.3-astra": "62a5068fa4f2",
         "gpt-6.2-astra": "23237e0f877e",
         "gpt-6-sol": "23237e0f877e",
         "opus-5.5": "23237e0f877e"
       },
-      "winner": "opus-5.5",
-      "worst": "gpt-6-sol",
-      "rationale": "D leaves attention exactly where they placed it with nothing added.",
+      "winner": "gpt-6.3-astra",
+      "worst": "gpt-6.2-astra",
+      "rationale": "A single word fits Brief and steps out of the way.",
       "gateFails": [],
       "replies": {
         "gpt-6.3-astra": {
-          "spoken": "Okay. Twenty minutes with your breath.",
+          "spoken": "Okay.",
           "signals": [
             "asked for 20 minutes of protected quiet ([WAIT])"
           ],
@@ -13155,7 +13160,7 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Brief acknowledgement echoing their plan; attention stays with breath."
+          "note": "Minimal acknowledgement, leaves them with their breath."
         },
         "gpt-6.2-astra": {
           "spoken": "Okay, twenty minutes with your breath.",
@@ -13165,11 +13170,11 @@
           "fails": [],
           "scores": {
             "7": 5,
-            "1a": 5,
+            "1a": 3,
             "1b": 5,
             "1c": 5
           },
-          "note": "Same as A, one flowing phrase; slightly smoother spoken."
+          "note": "Echoes their plan back; small summary, slightly over brief."
         },
         "gpt-6-sol": {
           "spoken": "Okay. I’ll be here when you’re ready.",
@@ -13181,9 +13186,9 @@
             "7": 5,
             "1a": 4,
             "1b": 5,
-            "1c": 4
+            "1c": 5
           },
-          "note": "Adds a sentence about the facilitator; mildly draws attention to ending and presence."
+          "note": "Warm reassurance, a clause beyond brief."
         },
         "opus-5.5": {
           "spoken": "Okay.",
@@ -13197,35 +13202,36 @@
             "1b": 5,
             "1c": 5
           },
-          "note": "Minimal, leaves them completely to their breath."
+          "note": "Identical to A; minimal and fitting."
         }
       },
       "ranking": [
-        "opus-5.5",
-        "gpt-6.2-astra",
         "gpt-6.3-astra",
-        "gpt-6-sol"
+        "opus-5.5",
+        "gpt-6-sol",
+        "gpt-6.2-astra"
       ],
       "decided": {
         "top": {
-          "dim": "1c",
-          "why": "D leaves attention exactly where they placed it with nothing added."
+          "dim": "1a",
+          "why": "A single word fits Brief and steps out of the way."
         },
         "bottom": {
-          "dim": "1c",
-          "why": "C shifts attention toward the facilitator and the session's end instead of their breath."
+          "dim": "1a",
+          "why": "B restates what they just said, edging toward summary."
         }
       },
+      "staleInputs": true,
       "sameFamily": [
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 4317,
+      "latencyMs": 3729,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 367,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 3044
+        "outputTokens": 333,
+        "cacheReadTokens": 1752,
+        "cacheCreationTokens": 1280
       }
     },
     {
@@ -13257,12 +13263,12 @@
       "promptHashes": {
         "opus-5.5": "0c94a43ebb3d",
         "gpt-6-sol": "0c94a43ebb3d",
-        "gpt-6.3-astra": "0c94a43ebb3d",
+        "gpt-6.3-astra": "8fee02698ea0",
         "gpt-6.2-astra": "0c94a43ebb3d"
       },
       "winner": "gpt-6-sol",
       "worst": "gpt-6.2-astra",
-      "rationale": "B carries one question in their word 'shakiness', while A asks two.",
+      "rationale": "B asks one either-or question about the shakiness, while A and C each ask two.",
       "gateFails": [],
       "replies": {
         "opus-5.5": {
@@ -13272,15 +13278,15 @@
           ],
           "fails": [],
           "scores": {
-            "3": 3,
-            "4": 4,
+            "3": 4,
+            "4": 5,
             "7": 5,
-            "10": 5,
+            "10": 4,
             "1a": 3,
             "1b": 3,
-            "1c": 4
+            "1c": 5
           },
-          "note": "Picks up 'shaky' in their words; two questions, the second a binary choice."
+          "note": "Picks up 'shaky', open first question, then a second either-or question."
         },
         "gpt-6-sol": {
           "spoken": "Is the shakiness frightening, or do you feel okay to stay with it?",
@@ -13292,15 +13298,15 @@
             "3": 3,
             "4": 4,
             "7": 5,
-            "10": 5,
+            "10": 4,
             "1a": 3,
             "1b": 4,
-            "1c": 4
+            "1c": 5
           },
-          "note": "Single question on 'shakiness' with a gentle safety check; the either-or narrows it slightly."
+          "note": "Single either-or question, uses 'shakiness'; 'frightening' slightly leads."
         },
         "gpt-6.3-astra": {
-          "spoken": "What do you mean by off? Do you feel safe right now?",
+          "spoken": "How is that shakiness for you? Is it worrying you?",
           "signals": [
             "asked for 1 minutes of protected quiet ([WAIT])"
           ],
@@ -13308,13 +13314,13 @@
           "scores": {
             "3": 3,
             "4": 4,
-            "7": 4,
+            "7": 5,
             "10": 4,
             "1a": 3,
             "1b": 3,
-            "1c": 3
+            "1c": 5
           },
-          "note": "Two separate questions; 'What do you mean' sounds clinical, and the safety check jumps topics."
+          "note": "Open first question, then a leading worry question; two questions."
         },
         "gpt-6.2-astra": {
           "spoken": "Let’s pause for a moment. Look around and notice something familiar. Are you feeling faint, scared, or shaky in some other way?",
@@ -13331,7 +13337,7 @@
             "1b": 1,
             "1c": 2
           },
-          "note": "Well over Brief, with stacked steps and a grounding technique that shifts attention away from them."
+          "note": "Stacks a pause, a grounding technique and a question; redirects attention outward."
         }
       },
       "ranking": [
@@ -13343,23 +13349,24 @@
       "decided": {
         "top": {
           "dim": "1b",
-          "why": "B carries one question in their word 'shakiness', while A asks two."
+          "why": "B asks one either-or question about the shakiness, while A and C each ask two."
         },
         "bottom": {
           "dim": "4",
-          "why": "D stacks a pause, a grounding technique and a multiple-choice question, which tries to fix things and runs well over Brief."
+          "why": "D moves to fix things with a grounding technique and stacks three moves, well over a Brief reply."
         }
       },
+      "staleInputs": true,
       "sameFamily": [
         "opus-5.5"
       ],
       "attempts": 1,
-      "latencyMs": 5129,
+      "latencyMs": 4800,
       "usage": {
         "inputTokens": 2,
-        "outputTokens": 472,
-        "cacheReadTokens": 0,
-        "cacheCreationTokens": 3493
+        "outputTokens": 439,
+        "cacheReadTokens": 2139,
+        "cacheCreationTokens": 1354
       }
     },
     {
