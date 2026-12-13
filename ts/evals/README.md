@@ -316,7 +316,8 @@ Six columns' marks are computed (`site-marks.ts`) from the sweeps named on the
 file's `- sweeps:` line and from no other; when two of them hold the same model
 and fixture, the one named first wins. Today that is `2026-12-13-full`: every
 model on the page on the 96 fixtures of that day, three runs each, in one
-panel. `2026-12-09-release` stays on the line for GPT-5 nano alone, which
+panel; the ten hosted models answered the `harm/` turns nine times, since one
+reply in 24 was deciding a mark. `2026-12-09-release` stays on the line for GPT-5 nano alone, which
 OpenAI retired before the full sweep; its row goes when mobile is live
 (meditation-pal-7hmr).
 
