@@ -191,3 +191,5 @@ cloud glyph. -->
 - facilitator: Facilitator
 - example caption: A reply that passed
 - explainers heading: What each column tests
+- expand all: Expand all
+- collapse all: Collapse all

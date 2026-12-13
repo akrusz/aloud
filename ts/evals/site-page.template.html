@@ -128,9 +128,12 @@
 
     /* ===== what each column tests ===== */
     .explain { margin: 2.75rem 0 0; }
-    .explain h2 { font-size: 1.4rem; line-height: 1.25; margin: 0 0 0.9rem; color: var(--text-primary); }
+    .xh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin: 0 0 0.9rem; }
+    .explain h2 { font-size: 1.4rem; line-height: 1.25; margin: 0; color: var(--text-primary); }
+    .xall { padding: 0.2rem 0.8rem; border: 1.5px solid var(--accent); border-radius: 999px; background: none; color: var(--accent-text); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .xall:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
     .x { border-bottom: 1px solid var(--border); scroll-margin-top: 1.5rem; }
-    .explain h2 + .x { border-top: 1px solid var(--border); }
+    .xh + .x { border-top: 1px solid var(--border); }
     .x > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 1rem; padding: 0.85rem 0.25rem; font-weight: 600; color: var(--text-primary); }
     .x > summary::-webkit-details-marker { display: none; }
     .x > summary:hover .xt { color: var(--accent-text); }
@@ -261,7 +264,11 @@
     </div>
 
     <section class="explain" aria-labelledby="explain-h">
-      <h2 id="explain-h">{{explainersHeading}}</h2>
+      <div class="xh">
+        <h2 id="explain-h">{{explainersHeading}}</h2>
+        <!-- Shown by the script below, since it does nothing without it. -->
+        <button type="button" class="xall" data-expand="{{expandAll}}" data-collapse="{{collapseAll}}" hidden></button>
+      </div>
 {{explainers}}
       <div class="notes">
 {{closingNotes}}
@@ -308,6 +315,23 @@
       function fromHash() { var el = openTarget(location.hash); if (el) el.scrollIntoView(); }
       window.addEventListener('hashchange', fromHash);
       fromHash();
+
+      /* One button opens every explainer, or closes them once all are open. */
+      var all = document.querySelector('.xall');
+      var xs = Array.prototype.slice.call(document.querySelectorAll('details.x'));
+      function allOpen() { return xs.every(function (d) { return d.open; }); }
+      function label() { all.textContent = all.getAttribute(allOpen() ? 'data-collapse' : 'data-expand'); }
+      if (all && xs.length) {
+        all.addEventListener('click', function () {
+          var open = !allOpen();
+          xs.forEach(function (d) { d.open = open; });
+          label();
+        });
+        /* toggle does not bubble, so it is caught on the way down. */
+        document.addEventListener('toggle', label, true);
+        label();
+        all.hidden = false;
+      }
     })();
   </script>
 </body>

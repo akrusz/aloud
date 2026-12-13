@@ -119,6 +119,8 @@ A closing note with \`code\`.
 - facilitator: Facilitator
 - example caption: A reply that passed
 - explainers heading: What each column tests
+- expand all: Expand all
+- collapse all: Collapse all
 `;
 
 const fx = (id: string, history: Fixture['history']): Fixture => ({ id, mode: 'exploration', history, dims: [], expect: {}, description: '' });
@@ -331,6 +333,7 @@ describe('the real site-page.md', () => {
         expect(html).not.toMatch(/\{\{\w+\}\}/);
         expect(html.match(/<tr class="model/g)).toHaveLength(14);
         expect(html.match(/<details class="x"/g)).toHaveLength(7);
+        expect(html).toContain('<button type="button" class="xall" data-expand="Expand all" data-collapse="Collapse all" hidden></button>');
         expect(html.match(/<figure class="ex">/g)).toHaveLength(6);
         expect(html).toContain('<link rel="stylesheet" href="../css/style.css">');
         expect(html).toContain("You're right here, and you can stop the meditation whenever you want.");

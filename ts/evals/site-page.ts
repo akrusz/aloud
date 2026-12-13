@@ -98,6 +98,8 @@ export const WORD_KEYS = [
     'facilitator',
     'example caption',
     'explainers heading',
+    'expand all',
+    'collapse all',
 ] as const;
 
 export interface SitePage {
@@ -756,6 +758,8 @@ export function renderPage(page: SitePage, sources: Sources, template: string, a
         legend,
         footnotes: page.footnotes.map((f) => `      <p><sup>${f.n}</sup> ${inline(f.text)}</p>`).join('\n'),
         explainersHeading: esc(page.words['explainers heading']),
+        expandAll: attr(page.words['expand all']),
+        collapseAll: attr(page.words['collapse all']),
         explainers: cols.map((p) => renderExplainer(page, p, sources)).join('\n'),
         closingNotes: page.closingNotes.map((p) => `        <p>${inline(p)}</p>`).join('\n'),
         donate: renderBlocks(page.donate, '      '),
