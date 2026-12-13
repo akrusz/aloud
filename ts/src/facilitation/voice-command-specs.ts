@@ -140,7 +140,7 @@ const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
     set_timer: ask(
         'Is the meditator asking to set, extend or change a session timer, with a duration?',
         ['Set a timer for twenty minutes.', '定一个十分钟的计时。'],
-        'Talking about how long something has lasted.'
+        'Talking about how long something has lasted. Asking the facilitator to check in after some minutes, or saying how long they will be quiet.'
     ),
     cancel_timer: ask(
         'Is the meditator asking to cancel or turn off the session timer?',
