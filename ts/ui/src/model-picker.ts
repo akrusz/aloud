@@ -80,8 +80,14 @@ export const SLOW_MODEL_MARKERS: readonly string[] = ['mythos'];
 /** Off the hosted dropdown's shortlist in this language. In Chinese the
  *  shortlist is rebuilt from the zh flags (the GPT family reads native there;
  *  the Claudes don't). English keeps the plain expanded flag. */
-function offShortlist(m: ModelOption, zh: boolean): boolean {
+export function offShortlist(m: ModelOption, zh: boolean): boolean {
     return zh ? !m.zhCurated && (m.zhExpanded === true || m.expanded === true) : m.expanded === true;
+}
+
+/** The hosted model this language pre-selects: the zh default in Chinese
+ *  when it is on that shortlist, else the flagged default. */
+export function defaultModelFor(models: readonly ModelOption[], zh: boolean): ModelOption | undefined {
+    return (zh ? models.find((m) => m.zhDefault && !offShortlist(m, zh)) : undefined) ?? models.find((m) => m.isDefault);
 }
 
 /** Whether a model id from a key's own list names a hosted catalog entry
@@ -252,10 +258,11 @@ async function setShowAllModels(value: boolean): Promise<void> {
 /**
  * Shortlist follow-through (aloud cloud): a saved pick that has left the
  * curated list, or the catalog altogether, moves to the newer version of its
- * own line (lineSuccessor) and otherwise to the default. So dropping a model
- * from the shortlist moves the people on it with it, onto its successor when
- * the shortlist has one - no per-model migration. Two exceptions, both for a
- * model still in the catalog (a delisted one has nowhere to stay):
+ * own line (lineSuccessor). Failing that, a pick still in the catalog moves to
+ * the model nearest its cost (nearestCost) and a delisted one to the default.
+ * So dropping a model from the shortlist moves the people on it with it - no
+ * per-model migration. Two exceptions, both for a model still in the catalog
+ * (a delisted one has nowhere to stay):
  *  - picks made while ALREADY off the shortlist (via "Show all") are
  *    deliberate and stay. Recorded here, in their own key rather than
  *    AppSettings, because the Settings view saves its whole in-memory settings
@@ -303,9 +310,9 @@ export async function forgetModelPickerState(): Promise<void> {
  *  - 'stay': that model is flagged noAutoUpgrade, so the line's older picks
  *    are left on what they chose.
  *  - null: nothing newer of its line is shortlisted, or the id has no line.
- *    The caller's default applies.
+ *    The caller's fallback applies.
  * Only ever upward: a pick newer than the shortlist's (its model was pulled)
- * takes the default path, not the older version.
+ * takes the fallback path, not the older version.
  */
 export function lineSuccessor(pick: string, shortlist: readonly ModelOption[]): ModelOption | 'stay' | null {
     const from = modelLine(pick);
@@ -320,12 +327,55 @@ export function lineSuccessor(pick: string, shortlist: readonly ModelOption[]): 
     return newest.model.noAutoUpgrade ? 'stay' : newest.model;
 }
 
+/** A model's family for follow-through: its value with the model name taken
+ *  off. That is the provider (`openai`, `anthropic`), and on OpenRouter the
+ *  vendor as well (`openrouter/moonshotai`), since one host carries many
+ *  families there. */
+function modelFamily(value: string): string {
+    const at = value.lastIndexOf('/');
+    return at < 0 ? value : value.slice(0, at);
+}
+
+/**
+ * Where a demoted pick goes when its line has nothing newer shortlisted: the
+ * one nearest its cost among the shortlisted models of its family and the
+ * language's default, the cheaper on a tie (GPT-6 Sol to 6.1 Terra, not to
+ * Opus). Cost is the catalog's typical-session credits/hr (/me/models
+ * creditsPerHour), which counts prompt caching, where most of a session's
+ * cost lies. Undefined when the pick or every candidate has no rate.
+ */
+function nearestCost(
+    pick: ModelOption,
+    shortlist: readonly ModelOption[],
+    languageDefault: ModelOption | undefined
+): ModelOption | undefined {
+    const cost = pick.creditsPerHour;
+    if (typeof cost !== 'number') return undefined;
+    const family = modelFamily(pick.value);
+    const candidates = shortlist.filter((m) => modelFamily(m.value) === family);
+    if (languageDefault && !candidates.includes(languageDefault)) candidates.push(languageDefault);
+    // Rates come at 2dp: the gap is compared in hundredths so that float
+    // error cannot break a tie.
+    const gap = (rate: number): number => Math.round(Math.abs(rate - cost) * 100);
+    let best: { model: ModelOption; rate: number } | undefined;
+    for (const model of candidates) {
+        const rate = model.creditsPerHour;
+        if (typeof rate !== 'number') continue;
+        if (!best || gap(rate) < gap(best.rate) || (gap(rate) === gap(best.rate) && rate < best.rate)) {
+            best = { model, rate };
+        }
+    }
+    return best?.model;
+}
+
 /**
  * A saved pick after shortlist follow-through (see DELIBERATE_PICKS_KEY): the
  * pick itself while it is shortlisted or kept, its line's successor once it
  * has left the shortlist or the catalog (the shortlisted one, or for a pick
- * gone from the catalog any listed one), and '' when the default should take
- * over.
+ * gone from the catalog any listed one), else for a pick still in the catalog
+ * the model nearest its cost, and '' when the default should take over.
+ * A pick that lands off the shortlist is added to `deliberate`, or the next
+ * load would move it again; the caller saves the set.
  */
 export function followShortlist(
     pick: string,
@@ -333,19 +383,23 @@ export function followShortlist(
     opts: {
         offShortlist: (m: ModelOption) => boolean;
         keepOffShortlist: boolean;
-        deliberate: ReadonlySet<string>;
+        deliberate: Set<string>;
+        /** The model this language pre-selects (zhDefault in Chinese). */
+        languageDefault?: ModelOption | undefined;
     }
 ): string {
     if (!pick) return '';
     const current = models.find((m) => m.value === pick);
     if (current && (!opts.offShortlist(current) || opts.keepOffShortlist || opts.deliberate.has(pick))) return pick;
-    const next =
-        lineSuccessor(pick, models.filter((m) => !opts.offShortlist(m))) ??
-        // A pick gone from the catalog whose line lives on only off the
-        // shortlist (6.2 Astra to 6.3) was made there, so it follows there.
-        (current ? null : lineSuccessor(pick, models));
+    const shortlist = models.filter((m) => !opts.offShortlist(m));
+    let next = lineSuccessor(pick, shortlist);
+    if (next === null && current) next = nearestCost(current, shortlist, opts.languageDefault) ?? null;
+    // A pick gone from the catalog whose line lives on only off the
+    // shortlist (6.2 Astra to 6.3) was made there, so it follows there.
+    if (next === null && !current) next = lineSuccessor(pick, models);
     // 'stay' needs somewhere to stay: a delisted pick has only the default.
     if (next === 'stay') return current ? pick : '';
+    if (next && opts.offShortlist(next)) opts.deliberate.add(next.value);
     return next?.value ?? '';
 }
 
@@ -533,12 +587,14 @@ export function mountModelPicker(
             for (const m of models) {
                 if (!expandedHere(m) && deliberatePicks.delete(m.value)) pruned = true;
             }
-            if (pruned) saveDeliberatePicks();
+            const kept = deliberatePicks.size;
             currentValue = followShortlist(currentValue, models, {
                 offShortlist: expandedHere,
                 keepOffShortlist,
                 deliberate: deliberatePicks,
+                languageDefault: defaultModelFor(models, zh),
             });
+            if (pruned || deliberatePicks.size !== kept) saveDeliberatePicks();
         }
         const visible =
             provider === 'aloud' && !showAll

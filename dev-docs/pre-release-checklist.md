@@ -271,7 +271,9 @@ check each of these still reflects reality:
 - **Added or demoted a hosted model** (`pricing/providers.ts` `MODELS`) → the
   housekeeping list in that file's header. A curated model of the same line
   as a demoted or delisted one takes over its saved picks (`lineSuccessor` in
-  `ui/src/model-picker.ts`), so decide `noAutoUpgrade`; any site or store copy
+  `ui/src/model-picker.ts`), so decide `noAutoUpgrade`; with none of its line,
+  a demoted model's picks go to the nearest in cost of its family's shortlisted
+  models and the default (`nearestCost`); any site or store copy
   naming models; the privacy policy's model table when a family, a background
   model or who hosts one changes; `evals/models.ts`.
 - **Edited any user-facing English string** → see `zh.ts` in Part A. The

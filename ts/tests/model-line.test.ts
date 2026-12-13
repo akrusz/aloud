@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { compareVersions, modelLine } from '../src/llm/model-line.js';
-import { followShortlist, lineSuccessor, ownKeyDefault, type ModelOption } from '../ui/src/model-picker.js';
+import {
+    defaultModelFor,
+    followShortlist,
+    lineSuccessor,
+    offShortlist,
+    ownKeyDefault,
+    type ModelOption,
+} from '../ui/src/model-picker.js';
 
 describe('modelLine', () => {
     it.each([
@@ -132,6 +139,101 @@ describe('followShortlist', () => {
         const declining = catalog({ noAutoUpgrade: true });
         expect(follow('anthropic/claude-opus-4-5', declining)).toBe('anthropic/claude-opus-4-5');
         expect(follow('anthropic/claude-opus-4-8', declining)).toBe('');
+    });
+});
+
+describe('followShortlist by cost', () => {
+    const option = (value: string, extra: Partial<ModelOption> = {}): ModelOption => ({ value, label: value, ...extra });
+    // The hosted catalog with the typical-session credits/hr /me/models sent
+    // on 2026-12-12, GPT-6 Sol's flags as given.
+    const catalog = (sol: Partial<ModelOption> = {}): ModelOption[] => [
+        option('anthropic/claude-opus-5-5', { isDefault: true, creditsPerHour: 4 }),
+        option('anthropic/claude-fable-5-2', { creditsPerHour: 7.45 }),
+        option('anthropic/claude-sonnet-5-5', { zhExpanded: true, creditsPerHour: 1.57 }),
+        option('anthropic/claude-haiku-5-5', { zhExpanded: true, creditsPerHour: 0.09 }),
+        option('openai/gpt-6.1-terra', { zhDefault: true, creditsPerHour: 0.78 }),
+        option('openai/gpt-6.3-astra', { expanded: true, creditsPerHour: 6.26 }),
+        option('openai/gpt-6-luna', { expanded: true, creditsPerHour: 0.09 }),
+        option('openai/gpt-6-sol', { creditsPerHour: 1.84, ...sol }),
+        option('openrouter/moonshotai/kimi-k2', { expanded: true, creditsPerHour: 1.15 }),
+    ];
+    const demoted = catalog({ expanded: true });
+    // One app load: the deliberate set carries over between loads, as the
+    // picker's saved one does.
+    const load = (
+        pick: string,
+        models: ModelOption[],
+        zh = false,
+        deliberate = new Set<string>(),
+        keepOffShortlist = false
+    ): string =>
+        followShortlist(pick, models, {
+            offShortlist: (m) => offShortlist(m, zh),
+            keepOffShortlist,
+            deliberate,
+            languageDefault: defaultModelFor(models, zh),
+        });
+
+    it('leaves GPT-6 Sol alone while it is shortlisted, in either language', () => {
+        expect(load('openai/gpt-6-sol', catalog())).toBe('openai/gpt-6-sol');
+        expect(load('openai/gpt-6-sol', catalog(), true)).toBe('openai/gpt-6-sol');
+    });
+
+    it('moves GPT-6 Sol to 6.1 Terra, not the default, when it leaves', () => {
+        expect(load('openai/gpt-6-sol', demoted)).toBe('openai/gpt-6.1-terra');
+        expect(load('openai/gpt-6-sol', demoted, true)).toBe('openai/gpt-6.1-terra');
+    });
+
+    it('moves a cheap pick to the nearest of its pricier family, the cheaper on a tie', () => {
+        const haikuGone = demoted.map((m) => (m.value === 'anthropic/claude-haiku-5-5' ? { ...m, expanded: true } : m));
+        expect(load('anthropic/claude-haiku-5-5', haikuGone)).toBe('anthropic/claude-sonnet-5-5');
+        // 1.84 sits 1.06 from both, which floats read as unequal.
+        const tied = [
+            option('openai/gpt-6-sol', { expanded: true, creditsPerHour: 1.84 }),
+            option('openai/gpt-6.1-terra', { creditsPerHour: 0.78 }),
+            option('openai/gpt-7-terra', { creditsPerHour: 2.9 }),
+            option('anthropic/claude-opus-5-5', { isDefault: true, creditsPerHour: 4 }),
+        ];
+        expect(load('openai/gpt-6-sol', tied)).toBe('openai/gpt-6.1-terra');
+    });
+
+    it('takes the default when it is nearer than the family, or the family has nothing listed', () => {
+        // In Chinese, Sonnet's family on the shortlist is Opus and Fable; the
+        // zh default (Terra) is nearer its cost.
+        expect(load('anthropic/claude-sonnet-5-5', demoted, true)).toBe('openai/gpt-6.1-terra');
+        // A Kimi pick from before it went behind "Show all": no other
+        // moonshotai model is listed.
+        expect(load('openrouter/moonshotai/kimi-k2', demoted)).toBe('anthropic/claude-opus-5-5');
+        expect(load('openrouter/moonshotai/kimi-k2', demoted, true)).toBe('openai/gpt-6.1-terra');
+    });
+
+    it('keeps a pick made through "Show all", or under the keep setting', () => {
+        expect(load('openai/gpt-6-sol', demoted, false, new Set(['openai/gpt-6-sol']))).toBe('openai/gpt-6-sol');
+        expect(load('openai/gpt-6-sol', demoted, true, new Set(), true)).toBe('openai/gpt-6-sol');
+    });
+
+    it('moves a pick gone from the catalog as before: its line, else the default', () => {
+        expect(load('openai/gpt-5.6-sol', catalog())).toBe('openai/gpt-6-sol');
+        expect(load('openai/gpt-5.6-sol', demoted)).toBe('openai/gpt-6-sol');
+        expect(load('openai/gpt-5.5', demoted)).toBe('');
+    });
+
+    it('leaves a moved pick where it landed on the next load', () => {
+        // Delisted picks whose line lives on only behind "Show all".
+        const delisted: Array<[string, string]> = [
+            ['openai/gpt-5.6-sol', 'openai/gpt-6-sol'],
+            ['openai/gpt-6.2-astra', 'openai/gpt-6.3-astra'],
+        ];
+        for (const [pick, to] of delisted) {
+            const deliberate = new Set<string>();
+            expect(load(pick, demoted, false, deliberate)).toBe(to);
+            expect(load(to, demoted, false, deliberate)).toBe(to);
+        }
+        for (const zh of [false, true]) {
+            const deliberate = new Set<string>();
+            const landed = load('openai/gpt-6-sol', demoted, zh, deliberate);
+            expect(load(landed, demoted, zh, deliberate)).toBe(landed);
+        }
     });
 });
 

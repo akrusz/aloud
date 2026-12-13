@@ -56,7 +56,7 @@ export interface AppSettings {
      *  see a short curated list; toggled inline in the picker itself. */
     showAllModels: boolean;
     /** Keep an aloud cloud model pick after it leaves the curated shortlist,
-     *  instead of moving to the default (model-picker.ts). */
+     *  instead of moving it on (model-picker.ts followShortlist). */
     keepModelOffShortlist: boolean;
 
     // Look and feel
