@@ -359,14 +359,14 @@ const MODELS: Record<string, ModelPricing> = {
     // 0.05x input like the Astras, and the reported 1.25x write fee (seen on
     // the wire in results/2026-12-11-terra-6.1). Takes effort 'none'
     // (openai.ts lowestReasoningEffort). Requests over 272K input bill 2x,
-    // which a session never reaches. Curated to replace 6 Sol (see there), at
-    // half its price: as safe in the 2026-12-13 sweep (results/2026-12-13-full)
-    // and ahead on three other columns. Not ear-tested.
-    // zh default: its 中文 was read by a native speaker on 2026-12-11.
+    // which a session never reaches. Curated beside 6 Sol at half its price:
+    // as safe in the 2026-12-13 sweep (results/2026-12-13-full) and ahead on
+    // three other columns, but replaying a real session it asked a question on
+    // nearly every turn where Sol let the meditator rest, so which of the two
+    // stays is open (meditation-pal-gfeo). Not ear-tested.
     'openai:gpt-6.1-terra': {
         provider: 'openai',
         model: 'gpt-6.1-terra',
-        zhDefault: true, // zh pre-select: GPT reads native, the Claudes accented
         input: 1 / M,
         output: 5 / M,
         cacheRead: 0.05 / M,
@@ -438,14 +438,15 @@ const MODELS: Record<string, ModelPricing> = {
     // Sol's $5/$30. Same caching contract as the 5.6 family: 0.1x reads, a
     // reported 1.25x write fee, no 1h tier. Reasoning defaults to `medium` but
     // takes 'none' (openai.ts lowestReasoningEffort). Requests over 272K input
-    // bill 2x, which a session never reaches. 6.1 Terra replaces it at half
-    // the price, but it STAYS SHORTLISTED (both languages) until the builds
-    // with cost-aware follow-through (ui model-picker.ts nearestCost) are what
-    // people run: older builds send a demoted Sol pick to the default, Opus
-    // in English. Then set `expanded: true`, and its picks move to Terra.
+    // bill 2x, which a session never reaches. Whether 6.1 Terra replaces it
+    // is open (meditation-pal-gfeo). If it does, Sol STAYS SHORTLISTED (both
+    // languages) until the builds with cost-aware follow-through (ui
+    // model-picker.ts nearestCost) are what people run: older builds send a
+    // demoted Sol pick to the default, Opus in English.
     'openai:gpt-6-sol': {
         provider: 'openai',
         model: 'gpt-6-sol',
+        zhDefault: true, // zh pre-select: GPT reads native, the Claudes accented
         input: 2 / M,
         output: 10 / M,
         cacheRead: 0.2 / M,
