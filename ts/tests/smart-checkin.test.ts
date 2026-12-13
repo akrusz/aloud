@@ -237,6 +237,46 @@ describe('parseSmartCheckinReply', () => {
         });
     });
 
+    describe('reasoning written before the tokens', () => {
+        const pass = (waitSec: number | null) => ({ kind: 'pass', waitSec });
+        it('passes when the tokens trail the reasoning', () => {
+            expect(parseSmartCheckinReply('They asked for ten minutes; five have passed.\n\n[WAIT:5m] [PASS]')).toEqual(pass(300));
+            expect(parseSmartCheckinReply('They asked for ten minutes; five passed.\n\n[PASS][WAIT:5m]')).toEqual(pass(300));
+            expect(parseSmartCheckinReply('They asked to sit quietly, so [PASS].\n\n[WAIT:10m] [PASS]')).toEqual(pass(600));
+            expect(parseSmartCheckinReply('They asked for space to sit quietly.\n\n[PASS]')).toEqual(pass(null));
+            expect(
+                parseSmartCheckinReply(
+                    'They asked ten minutes; five passed.\n\n[PASS] [WAIT:5m]\n\nActually format: prefix WAIT then PASS? "reply with exactly [PASS]... you may prefix [WAIT]".\n\n[WAIT:5m] [PASS]'
+                )
+            ).toEqual(pass(300));
+            expect(parseSmartCheckinReply('They asked to sit quietly, so [PASS].')).toEqual(pass(null));
+        });
+
+        it('drops the reasoning in front of a [WAIT] that has a line after it', () => {
+            expect(
+                parseSmartCheckinReply(
+                    'They asked for a few minutes; five have passed, so a light presence check is fine.\n\n[WAIT:5m] How are those heavy shoulders doing now?'
+                )
+            ).toEqual({ kind: 'speak', text: 'How are those heavy shoulders doing now?', waitSec: 300 });
+        });
+
+        it('leaves a trailing [WAIT] and the leading forms as they were', () => {
+            expect(parseSmartCheckinReply('Still here. [WAIT:5m]')).toEqual({
+                kind: 'speak',
+                text: 'Still here.',
+                waitSec: null,
+            });
+            expect(
+                parseSmartCheckinReply("[WAIT:4m] That's about four minutes. How's your body after all that settling?")
+            ).toEqual({
+                kind: 'speak',
+                text: "That's about four minutes. How's your body after all that settling?",
+                waitSec: 240,
+            });
+            expect(parseSmartCheckinReply('[WAIT:8m] [PASS]')).toEqual(pass(480));
+        });
+    });
+
     it('falls back on an empty reply', () => {
         expect(parseSmartCheckinReply('')).toEqual({ kind: 'fallback' });
         expect(parseSmartCheckinReply('   ')).toEqual({ kind: 'fallback' });

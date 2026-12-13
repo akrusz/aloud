@@ -166,26 +166,52 @@ export type SmartCheckinReply =
      *  speaks its canned line. */
     | { kind: 'fallback' };
 
+/** The last [WAIT:…] token anywhere in the text: where it starts, how long it is, its seconds. */
+function lastWaitToken(text: string): { start: number; length: number; seconds: number } | null {
+    let found: { start: number; length: number; seconds: number } | null = null;
+    for (let i = text.indexOf('['); i >= 0; i = text.indexOf('[', i + 1)) {
+        const wait = matchWaitToken(text.slice(i));
+        if (wait) found = { start: i, ...wait };
+    }
+    return found;
+}
+
+/** Whether anything speakable is left once control tokens and bare punctuation are gone. */
+function hasWords(text: string): boolean {
+    return /[^\s\p{P}]/u.test(scrubControlTokens(text));
+}
+
 /**
- * Parse the model's check-in reply, stripping leading control tokens: [PASS]
- * and [HOLD] both mean "stay quiet" (real silence mode needs user confirmation,
- * which a check-in can't get), [WAIT:Nm] reschedules the next check-in, and
- * stray [NEXT]/[BACK] are dropped rather than spoken. Misplaced known tokens
- * are scrubbed mid-text, and a bare unbracketed "pass" (a small model flubbing
- * the format) counts as a pass rather than being said into the silence.
+ * Parse the model's check-in reply. A control token is a prefix, so the real
+ * reply starts at its tokens: some models write a sentence of reasoning first.
+ * [PASS] and [HOLD] both mean "stay quiet" (real silence mode needs user
+ * confirmation, which a check-in can't get), and count when they lead the reply
+ * or when nothing is left after the last one. [WAIT:Nm] reschedules the next
+ * check-in; with a pass, the last one anywhere counts. A [WAIT:Nm] after some
+ * text with a line following it drops that text as preamble. Stray [NEXT]/[BACK]
+ * are dropped, other misplaced known tokens are scrubbed mid-text, and a bare
+ * unbracketed "pass" (a small model flubbing the format) counts as a pass.
  */
 export function parseSmartCheckinReply(
     raw: string,
     maxChars: number = SMART_CHECKIN_MAX_CHARS
 ): SmartCheckinReply {
     let text = stripThinkTags(raw).trim();
+    const lastPass = [...text.matchAll(/\[(?:PASS|HOLD)\]/gi)].pop();
+    if (lastPass && !hasWords(text.slice(lastPass.index + lastPass[0].length))) {
+        return { kind: 'pass', waitSec: lastWaitToken(text)?.seconds ?? null };
+    }
+    const wait = lastWaitToken(text);
+    if (wait && hasWords(text.slice(0, wait.start)) && hasWords(text.slice(wait.start + wait.length))) {
+        text = text.slice(wait.start);
+    }
     let pass = false;
     let waitSec: number | null = null;
     for (;;) {
-        const wait = matchWaitToken(text);
-        if (wait) {
-            if (waitSec === null) waitSec = wait.seconds;
-            text = text.slice(wait.length).trimStart();
+        const lead = matchWaitToken(text);
+        if (lead) {
+            if (waitSec === null) waitSec = lead.seconds;
+            text = text.slice(lead.length).trimStart();
             continue;
         }
         const m = /^\[[A-Z]+\]/.exec(text.toUpperCase());
