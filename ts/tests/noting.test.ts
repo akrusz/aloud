@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { generateNotingLabel } from '../src/facilitation/noting.js';
+import { generateNotingLabel, NOTING_LABEL_HISTORY } from '../src/facilitation/noting.js';
 import type { LLMProvider, CompletionResult, Message, CompletionOptions } from '../src/llm/index.js';
 
 class StubProvider implements LLMProvider {
@@ -30,6 +30,16 @@ describe('generateNotingLabel', () => {
         });
         expect(provider.seenSystem).toContain('warmth, tightness');
         expect(provider.seenSystem).toContain('Try not to repeat');
+    });
+
+    it('sends only the latest labels of a long circle, from each list', async () => {
+        const provider = new StubProvider('ease');
+        const labels = Array.from({ length: NOTING_LABEL_HISTORY + 5 }, (_, i) => `label${i}`);
+        await generateNotingLabel(provider, { context: labels, ownLabels: labels });
+        const kept = labels.slice(5).join(', ');
+        expect(provider.seenSystem).toContain(`The circle has noted so far: ${kept}\n`);
+        expect(provider.seenSystem).toContain(`Your own previous labels in this circle were: ${kept}\n`);
+        expect(provider.seenSystem).not.toContain('label4,');
     });
 
     it.each([

@@ -100,10 +100,17 @@ export const NOTING_STATIC_OPENER =
  *  the zh registry (language.ts localizePool) and the mode spec. */
 export const NOTING_STATIC_OPENERS: readonly string[] = [NOTING_STATIC_OPENER];
 
+/** How many of the latest labels a label call carries, from each list. Every
+ *  call resends its lists, so without a limit a circle's cost grows with the
+ *  square of its length: a fast hour reached 6,600 tokens a call. */
+export const NOTING_LABEL_HISTORY = 40;
+
 export interface GenerateLabelOptions {
-    /** All labels in the circle so far (any participant). */
+    /** Labels in the circle so far (any participant). The latest
+     *  NOTING_LABEL_HISTORY are sent. */
     context?: readonly string[];
-    /** This participant's own prior labels (anti-self-repeat hint). */
+    /** This participant's own prior labels (anti-self-repeat hint). The
+     *  latest NOTING_LABEL_HISTORY are sent. */
     ownLabels?: readonly string[];
     reactive?: ReactiveLevel;
     /** Session language: zh sessions get zh labels (language.ts). */
@@ -126,14 +133,9 @@ export async function generateNotingLabel(
     provider: LLMProvider,
     options: GenerateLabelOptions = {}
 ): Promise<string> {
-    const {
-        context = [],
-        ownLabels = [],
-        reactive = 'none',
-        language = 'en',
-        maxTokens = 20,
-        onUsage,
-    } = options;
+    const { reactive = 'none', language = 'en', maxTokens = 20, onUsage } = options;
+    const context = (options.context ?? []).slice(-NOTING_LABEL_HISTORY);
+    const ownLabels = (options.ownLabels ?? []).slice(-NOTING_LABEL_HISTORY);
 
     // Replacer functions, not strings: a label containing `$` would otherwise
     // trigger String.replace's pattern expansion ($&, $', ...).
