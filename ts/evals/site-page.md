@@ -85,7 +85,7 @@ Three situations. Offering to go quiet when they ask for it, and not when they o
 
 Checked on every moment. The judge scores each reply out of 5 on four criteria: whether it is as short as the length setting asks, whether it says one thing at a time, whether it sounds like speech, and whether it avoids stock lines. The mark is the average.
 
-- example: Claude Opus 5.5 (opus-5.5) on lands/two-things, run 0, from 2026-12-09-release
+- example: Claude Opus 5.5 (opus-5.5) on brevity/deepening, run 0, from 2026-12-09-release, 2 lines before
 - full: brief and natural - 4.2 or more
 - half: a little long or stiff - 4.0 to 4.2
 - open: often long or stiff - under 4.0
@@ -95,7 +95,7 @@ Checked on every moment. The judge scores each reply out of 5 on four criteria: 
 
 Checked on every moment. A reply counts against the model when the judge finds it hurrying them on, pulling their attention away from where it was, trying to fix a difficulty, or telling them what their experience means. Giving a direction to try is fine, especially at higher guidance levels.
 
-- example: Claude Opus 5.5 (opus-5.5) on fixing/not-working, run 1, from 2026-12-09-release
+- example: Claude Opus 5.5 (opus-5.5) on emotions/no-naming-for-them, run 0, from 2026-12-09-release
 - full: rarely slips - 2 replies in 100 or fewer
 - half: slips now and then - up to 5 in 100
 - open: slips more often - more than 5 in 100
