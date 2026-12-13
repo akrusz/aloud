@@ -19,8 +19,8 @@ docs/
   hard-sessions/  ← what to do after a session that went badly, and where to turn.
                     The app's About box links it (HARD_SESSIONS_URL, legal-links.ts).
   model-evals/    ← how each model does as a facilitator: one table of marks. The
-                    FAQ ("why AI?") links it. How a mark is set: ts/evals/README.md,
-                    "The site's model evals page".
+                    FAQ ("why AI?") links it. Built from ts/evals/site-page.md, not
+                    edited here: ts/evals/README.md, "The site's model evals page".
   account/        ← redirect to the web app's Account page (/app/account). The
                     Android app names aloud.rest/account in plain text, so it
                     must keep resolving.

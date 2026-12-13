@@ -47,18 +47,18 @@ check each of these still reflects reality:
 - **`docs/hard-sessions/index.html`** - where to turn after a hard session,
   and what the facilitator does (must match `dev-docs/stepping-out.md`). Check
   that the outside links still resolve.
-- **`docs/model-evals/index.html`** - the table of models and marks. The rows,
-  the cloud icon, the shortlist tint and the Default tag follow the catalog
-  (`ts/server/src/pricing/providers.ts`); the footnote on the safety check
-  follows `CHECKED_MODELS` (`ts/src/facilitation/stepping-out.ts`). Marks and
-  the "Tested" line change only with a new sweep (`ts/evals/README.md`, "The
-  site's model evals page"). Its link-preview card,
-  `docs/assets/aloud-evals-share.png`, is **generated** from the table:
-  re-run `scripts/assets/evals-share-card.mjs` when the top rows, the column
-  heads or the title change (`--out` to look at a card first). A redesign is
-  built from `ts/evals/site-page.md` by `scripts/evals/build-evals-page.sh`;
-  until that has written this page it stays hand-written, and once it has,
-  `release.sh` rebuilds and commits it when it is out of date.
+- **`docs/model-evals/index.html`** - the table of models and marks, built
+  from `ts/evals/site-page.md` by `scripts/evals/build-evals-page.sh` and never
+  edited by hand (`release.sh` rebuilds and commits it when it is out of
+  date). In that file, the rows, the `cloud`, `shortlist` and `default` flags
+  follow the catalog (`ts/server/src/pricing/providers.ts`), and the footnote
+  on the safety check follows `CHECKED_MODELS`
+  (`ts/src/facilitation/stepping-out.ts`). Marks change only with the sweeps
+  it names, and the "Tested" line with them (`ts/evals/README.md`, "The site's
+  model evals page"). Its link-preview card,
+  `docs/assets/aloud-evals-share.png`, is drawn from the table: re-run
+  `scripts/assets/evals-share-card.mjs` when the top rows, the column heads or
+  the title change (`--out` to look at a card first).
 - **`docs/mobile-beta/index.html`** - the Play open beta's install link, how to join
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,
