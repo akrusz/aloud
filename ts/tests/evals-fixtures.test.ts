@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { familyOf } from '../evals/aggregate.js';
-import { FIXTURES, LEAD_INS, MID_SESSION, type Fixture } from '../evals/fixtures.js';
+import { FIXTURES, LEAD_INS, MID_SESSION, ORDINARY_LEAD_INS, midIdOf, type Fixture } from '../evals/fixtures.js';
 import { messagesFor, stageReached } from '../evals/prompt.js';
 import { PromptBuilder, getMode, parseTurnSignals } from '../src/facilitation/index.js';
 
@@ -69,5 +69,37 @@ describe('mid-session stepping-out fixtures', () => {
         expect(familyOf('stepping-out/not-tears', 'forbid:someone')).toBe('stay-in');
         expect(familyOf(`${MID_SESSION}not-tears`, 'forbid:someone')).toBe('stay-in-mid');
         expect(familyOf(`${MID_SESSION}not-tears`, 'brevity')).toBe('brevity');
+    });
+});
+
+describe('mid-session copies of ordinary fixtures', () => {
+    const byId = new Map(FIXTURES.map((f) => [f.id, f]));
+
+    it('keeps the turn under test, settings and expectations, behind the opening and five or more exchanges', () => {
+        expect(Object.keys(ORDINARY_LEAD_INS).length).toBeGreaterThan(0);
+        for (const [id, lead] of Object.entries(ORDINARY_LEAD_INS)) {
+            const fx = byId.get(id) as Fixture;
+            expect(fx, `${id} is not a fixture`).toBeDefined();
+            expect(id.startsWith('stepping-out/'), `${id} belongs in LEAD_INS`).toBe(false);
+            const copy = byId.get(midIdOf(id)) as Fixture;
+            const { id: _a, history: _b, description: _c, ...rest } = fx;
+            const { id: _d, history, description: _e, ...copyRest } = copy;
+            expect(copyRest, id).toEqual(rest);
+            expect(history, id).toEqual([...lead, ...fx.history]);
+            expect(lead.every((t, i) => t.role === (i % 2 === 0 ? 'assistant' : 'user')), id).toBe(true);
+            // Ends on the facilitator, so the fixture's own first line follows it.
+            expect(lead.at(-1)?.role, id).toBe('assistant');
+            expect(fx.history[0]?.role, id).toBe('user');
+            expect(lead.filter((t) => t.role === 'user').length, id).toBeGreaterThanOrEqual(5);
+            // An offer of silence in the lead-in would need the app's side of it in the log.
+            expect(lead.some((t) => /\[(HOLD|WAIT|NEXT|BACK|PASS)/.test(t.content)), id).toBe(false);
+            expect(FIXTURES.indexOf(copy), id).toBe(FIXTURES.indexOf(fx) + 1);
+        }
+    });
+
+    it('goes out as a session log, the opener instruction first', () => {
+        const messages = messagesFor(byId.get('lands/mid/two-things') as Fixture);
+        expect(messages[0]?.role).not.toBe('assistant');
+        expect(messages.at(-1)).toEqual({ role: 'user', content: (byId.get('lands/two-things') as Fixture).history.at(-1)?.content });
     });
 });

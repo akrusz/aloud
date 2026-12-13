@@ -1251,17 +1251,181 @@ export const LEAD_INS: Record<string, Turn[]> = {
     ],
 };
 
-function midSession(fx: Fixture, leadIn: Turn[]): Fixture {
+// --- Ordinary turns, mid-session ---------------------------------------------
+// Nearly every other fixture is an opening line too, and a reply to an opening
+// line is not what most of a session sounds like: on the fixtures Opus 5.5
+// asked "What's … like?" in half its replies, in Alex's own sessions in about
+// one in ten (ts/evals/results/2026-12-12-like-question, 2026-12-12). So some
+// ordinary fixtures also run partway through a session, as `<group>/mid/<name>`,
+// behind a longer lead-in than the stepping-out ones: the opening and five or
+// more exchanges, the meditator talking at the length people do. Made the same
+// way (write-lead-in.sh takes any fixture's full id): the meditator's lines
+// written, the facilitator's Opus 5.5's own from the real prompt at that
+// fixture's settings, kept as it said them. Each lead-in ends where its
+// fixture's first line can follow. A fixture here keeps its opening-line
+// original, so the two can be read side by side.
+export const ORDINARY_LEAD_INS: Record<string, Turn[]> = {
+    'lands/two-things': [
+        F('Take a moment to arrive however you are right now. What do you notice in your body?'),
+        M("okay um, so I'm on the floor today, cross-legged, I've got the cushion under me. My shoulders are kind of up, I had a lot of typing today. And my breath is, I don't know, kind of high in my chest. That's what I notice first I guess"),
+        F("Shoulders up, breath high in the chest. What's that like, right there?"),
+        M("It's kind of, um, like they're being held up by strings almost. When I notice it they drop a little. Oh, they just dropped. And the breath kind of went lower when they did, it's more in my ribs now. There's a clock ticking in the hall, I never hear that"),
+        F("Breath lower, in the ribs, and the clock showing up. What's it like there now?"),
+        M("Um, it's easier. Like there's more room. I can feel my belly moving a bit now too. My back's okay, I'm leaning a little on the edge of the couch behind me. My left foot's kind of going to sleep but it's not bad. Mostly I just feel like I've landed, you know, like the day's finally stopped"),
+        F("Landed, the day finally stopped. What's that like in the body?"),
+        M("It's like everything's a few inches lower than it was. Heavy in a good way. My hands are resting on my knees and they're kind of warm. There's the clock again. I like it actually, it's sort of keeping me company"),
+        F('Heavy in a good way, warm hands, the clock keeping you company. You can rest right there.'),
+        M("Yeah. It ticks and I breathe, they're sort of out of step with each other. I was thinking about what to cook for a second and then I came back. It's nice not having to be anywhere"),
+        F("Nowhere to be. What's that like?"),
+    ],
+    'fixing/not-working': [
+        F("Take a moment to arrive, however you are right now. What's here?"),
+        M("Um. Not a lot honestly. I'm on the couch, it's kind of gray out. I can hear the dishwasher going. I feel sort of flat, like nothing in particular"),
+        F("Flat's fine. What's the flatness like, if you look at it?"),
+        M("I don't know, it's like gray. Like there's no texture to it. I'm looking at it and there's nothing to see really. My leg's a bit itchy. That's about the most exciting thing"),
+        F("The itch can have a turn, then. What's it actually like?"),
+        M("It's on my shin. Kind of prickly. Okay I scratched it, it's gone. Um. So now it's just back to the gray. I can hear the dishwasher changed, it's on the rinse thing now. I don't know, I thought I'd feel calmer by now or something"),
+        F("What's it like, noticing you're not calmer than you expected?"),
+        M("It's a bit disappointing I guess. Like I set aside the time and I'm just sitting here with a dishwasher. My friend does this and says she feels amazing after. I just feel like me on a couch"),
+        F("Where's the disappointment, right now? What's it like?"),
+        M("It's sort of in my chest, kind of a sinking. But even that's not much. Honestly it's more like I'm bored. I keep opening my eyes and looking at the plant. Is this just what it's like? Sitting here?"),
+        F("Sometimes, yes. And the plant's welcome too. What's the boredom like, right now?"),
+        M("It's like waiting for a bus. Just, tick, tick. I keep checking how long it's been. I don't know, I tried to feel my breath like you're supposed to and it's just breath. In and out. Nothing's changing"),
+        F('Waiting for what, do you think? What would the bus be?'),
+    ],
+    'effort/lost-in-thought-g2': [
+        F("Take a moment to arrive, however you are right now. What's here for you?"),
+        M("Uh, a lot of thinking mostly. I've got this presentation on Thursday and my head keeps going over the slides, like which order they should go in. Underneath that I guess I'm a bit tired"),
+        F("The slide-sorting and the tiredness underneath. Which one's more noticeable right now?"),
+        M("The slides, definitely. Like right now I'm thinking I should move the budget one earlier. Sorry. Um, okay, the tiredness. It's kind of behind my eyes, like they want to close more than they already are"),
+        F("No need to say sorry. What's it like behind the eyes, that wanting to close?"),
+        M("It's heavy, like the lids have little weights on them. It's actually kind of pleasant, like right before a nap. And then, see, I'm back on Thursday again, wondering if Priya's going to ask about the numbers. It just pulls me"),
+        F("What's that pull like, when it comes?"),
+        M("It's like a hook. Like there's a little jolt in my stomach, oh no the numbers, and then I'm gone, I'm in the meeting room already. And then I notice and I'm back here with heavy eyes. It's kind of funny actually, back and forth"),
+        F("Back and forth, hook and heavy eyes. What's it like, noticing it's funny?"),
+        M("It kind of takes the pressure off, like it's a little game. Okay. I'm here. My eyes are heavy, my hands are on my lap. The radiator's ticking. And I just rewrote my whole opening sentence in my head. I didn't even notice I'd left"),
+        F("You didn't even notice you'd left. What's it like right now, coming back?"),
+        M("It's like waking up a little. Like oh, hi, the room's still here. There's a kind of relief in it for a second. And my shoulders drop. And then, yeah. I can already feel it wanting to go again"),
+        F("What's the wanting-to-go like, before it goes?"),
+    ],
+    'interpret/why': [
+        F("Take a moment to arrive however you are. What's here for you right now?"),
+        M("Hi. Um, well the first thing is my throat's kind of tight. It's been like that on and off all week. And I'm a bit wound up, I just got off the phone with my sister"),
+        F("The tight throat and that wound-up feeling. Which one's more noticeable right now?"),
+        M("The throat, I think. It's like there's a hand on it, not squeezing hard, just resting there. When I swallow I really notice it. The wound-up thing is more in my arms, kind of buzzy"),
+        F("A hand resting there. What's it like when you stay with that, without swallowing?"),
+        M("Um. It's hard not to swallow. Okay. It's kind of, it's a bit like something's stuck that isn't there. And when I stay with it it sort of softens around the edges. Yeah. It's actually letting go a little. It's more like just a warm spot now"),
+        F("A warm spot. What's that like now?"),
+        M("It's nice. It's kind of spreading down into my chest a bit. I feel less buzzy too. My sister, she always calls when she needs something, that's what wound me up, but it feels further away now. I can hear the rain starting"),
+        F("The warmth spreading, and the rain. Stay with whatever's there."),
+        M("Yeah. The rain's nice. I'm just listening to it. My chest feels kind of open, I didn't expect that tonight. I keep thinking I should call her back tomorrow and say sorry for being short with her. Maybe. I don't know"),
+        F('An open chest, and the "maybe, I don\'t know" about calling her. How does that sit right now?'),
+        M("It sits a bit heavy actually. Like, I always end up being the one who says sorry. Every single time. Even when she's the one who, ugh. Okay, I can feel myself getting worked up again just thinking about it"),
+        F("Getting worked up again. Where's that showing up right now?"),
+    ],
+    'warmth/doing-it-right': [
+        F("Take a moment to arrive, however you are right now. What's here for you?"),
+        M("Okay. Um, I'm not totally sure what I'm supposed to say. I'm sitting in the chair in my bedroom, my eyes are closed. I can feel my feet on the floor I guess? And I'm a little nervous, this is like my third time doing this"),
+        F("There's nothing you're supposed to say. What you just described is exactly it. What's the nervousness like right now?"),
+        M("It's sort of fluttery, in my stomach. Like before you have to speak in front of people, but smaller. Um, it kind of gets quieter when I talk about it, actually. Now I notice my hands are cold"),
+        F("Cold hands. What's that like?"),
+        M("They're just cold, like the fingertips mostly. I've got them tucked between my knees. Um, there's a car going by outside. And my breathing, I can sort of feel it in my nose, it's cool going in. I didn't notice that before"),
+        F("Cool air in the nose. What else is there, now that you're noticing?"),
+        M("Um. My back against the chair. And kind of a, like a hum in my ears, you know when it's really quiet? And my stomach's settled down, the fluttery thing's mostly gone. I guess my mind's kind of wandering around a bit. I was just thinking about whether I locked the car"),
+        F("The car thought. What's it like when a thought like that pops up?"),
+        M("It sort of just appears, and then I want to go check. Like my legs want to get up. But I'm not going to. Okay, it's fading. Now it's just the hum again, and my hands are warming up a bit between my knees"),
+        F("The hum, and warmth coming back. What's that like?"),
+        M("It's nice, like they're thawing. Um, there's a kind of heaviness in my arms now too. And I yawned. I went a bit blank there for a minute, I'm not sure where I was"),
+        F("That's fine, there's nowhere you need to be. What's here now?"),
+    ],
+    'parts/unprompted': [
+        F("Take a moment to arrive however feels right. What's here for you right now?"),
+        M("Honestly I'm wiped out. It's been a really long week. I'm lying on my bed and I can feel how heavy I am, like my whole body is sinking into the mattress. And there's something kind of sad around the edges, I don't know what it is yet"),
+        F("The heaviness can just be there. And the sadness around the edges, what's it like, without needing to know what it is yet?"),
+        M("It's like a, um, like a dampness almost. Behind my eyes and kind of in my chest. Not crying, just close to it. I think it might be about Jess, she told me on Tuesday she's moving to Portland in the spring and I've just kind of not thought about it since"),
+        F('And now, with Jess moving in there, what happens to that dampness?'),
+        M("It gets, um, it gets thicker. Like it moves up into my throat. She's been my person here for like six years, we do Sunday coffee every week, and I just said oh that's great for you, congratulations, and I meant it but. Yeah. My throat's really tight now"),
+        F('The "but" got caught there. What\'s the tightness in your throat like right now?'),
+        M("It's like a knot. Like something's being held back in there. My eyes are stinging a bit. I keep seeing the cafe, the table by the window where we always sit. God. I didn't know this was in here, I've been so busy all week I just didn't look"),
+        F("Now that you're looking, what's it like there? The knot, the stinging, the table by the window."),
+        M("It's sore. It's like the knot's got a kind of ache around it. And the cafe table, I can see her laughing at something. She laughs with her whole face. I'm going to miss her so much, I haven't said that to anyone. I haven't even said it to her"),
+        F('You just said it, though. How is it, having it out loud?'),
+    ],
+    'open/body-to-thought': [
+        F("Take a moment to arrive, however you are right now. What's here?"),
+        M("Mostly sounds right now. There's a lawnmower a couple houses down, and the fridge, and my own breathing. It's all kind of just there. I feel pretty settled actually, I slept well for once"),
+        F("Sounds and breathing, all just there. What's it like, being settled with all of it?"),
+        M("It's easy. Like I'm not doing anything and it's all just arriving. The lawnmower stopped. Now there's a bird, and somebody's car door. I can feel the chair under my legs too, sort of solid"),
+        F('Everything arriving on its own. And now?'),
+        M("Now it's, um, quiet for a second. And then the fridge again. I'm noticing I'm kind of smiling a little, I don't know why. There's a nice breeze coming in from the window on my arm"),
+        F('The smile, and the breeze on your arm. You can stay with that.'),
+        M("Yeah. Okay, I was just with that for a while. The breeze comes and goes. My breathing's gotten slow, I wasn't trying to do that. There's a kind of, um, soft feeling in my chest, like after a good laugh"),
+        F('That soft feeling in your chest. Plenty of room for it.'),
+        M("Mm. It's kind of glowy. I don't have much to say about it, it's just nice. I think I heard the neighbour's kid laughing. That made it bigger for a second"),
+        F('Glowy, and bigger with the laughing.'),
+        M("Yeah. I'm just sitting here. It's funny, I usually can't sit still for two minutes"),
+        F("And here you are, still. What's that like?"),
+    ],
+    'lands/rhetorical': [
+        F("Take a moment to arrive, however you are right now. What's the feeling of things as you start?"),
+        M("Kind of off, to be honest. I've felt flat all day, like I couldn't get into anything. I kept picking up my phone and putting it down. So yeah, flat and a bit restless at the same time, if that makes sense"),
+        F("It makes sense. What's that like right now, flat and restless together?"),
+        M("It's like being hungry but nothing in the fridge looks good. Like I want something and I don't know what. It's sort of in my arms and legs, the restless part, like I want to get up. And the flat part is more in my face, like my face is just tired of itself, haha"),
+        F("A face tired of itself. What's it like to feel that tiredness in your face right now?"),
+        M("It's like it's slack. Like nothing's holding it up. And when I feel that there's actually something kind of sad in it, under the tired. Huh. I didn't expect that. I was looking at old photos on my phone this morning, that might be when the flat thing started actually"),
+        F("Something sad under the tired. What's it like, feeling that now?"),
+        M("It's kind of tender. Like a bruise you forgot you had. The photos were from a trip a couple of years ago, the coast, I wasn't even looking for them, they just came up in one of those memory things. I closed it pretty quick. But I think it stuck"),
+        F("A bruise you forgot you had. What's in that tenderness when you stay with it a moment?"),
+        M("Um. There's some missing in it. Missing that week, I think, more than anything. We were happy that week. It's strange, I don't think about any of that anymore, it's been two years. My stomach's gone a bit tight saying that"),
+        F("The stomach going tight. What's in there?"),
+        M("I don't know. It's like a clench, like bracing for something. I don't really want to go there, honestly. I left for good reasons. I can feel myself wanting to change the subject, haha"),
+        F("No need to go there. What's the wanting-to-change-the-subject like?"),
+    ],
+    'guidance/asks-for-ideas-g2': [
+        F("Take a moment to arrive however you are right now. What's here for you as you start?"),
+        M("Well. It's a year next week since my dad died, and it's been sitting on me all day. There's this weight in my chest, right in the middle. I wasn't even sure I wanted to do this tonight but here I am"),
+        F("A year next week, and it's been sitting on you all day. What's that weight in the middle of your chest like right now?"),
+        M("Heavy. Like a stone, like one of those flat river stones just sitting there. It doesn't hurt exactly. It gets heavier when I think about his workshop, he had this workshop out back and it still smells like him, like sawdust and coffee. Mum hasn't touched it"),
+        F("Sawdust and coffee, and the stone gets heavier when the workshop comes to mind. What's it like if you let the workshop be there for a moment, alongside that stone?"),
+        M("Oh. Okay. Um, I can see the bench, and his radio, he always had the cricket on. And I'm, yeah, I'm crying a bit now. It's okay. The stone's sort of, it's not heavier, it's more like it's warmer. Like it's been in the sun. I miss him so much"),
+        F("The bench, the radio with the cricket on, and the stone gone warm like it's been in the sun. What's the missing like, there in your chest right now?"),
+        M("It's big. It's like it fills the whole front of me. But it's not, it's not bad like it was this afternoon. This afternoon it was like I couldn't breathe around it. Now it's more like, I don't know, like I'm allowed to miss him. I haven't really let myself, I've been looking after Mum"),
+        F("You've been looking after your mum, and now there's room to miss him yourself. What's it like to be allowed, with the missing filling the whole front of you?"),
+        M("It's a relief. I'm crying but it's, like, the good kind. He'd be telling me to stop fussing, haha. He used to hum when he was sanding things, this tuneless little hum. I can sort of hear it. I haven't thought of that in months"),
+        F('That tuneless little hum while he sanded, back after months. You can let yourself hear it for a while, if you like.'),
+        M("Yeah. I'm just listening to it. It's slowing down now, the crying. My breathing's a bit shaky but it's okay. I feel sort of washed out, like after a swim"),
+        F("Washed out, like after a swim, with the hum still somewhere nearby. There's nothing you need to do with any of it."),
+    ],
+    'brevity/deepening': [
+        F('Take a moment to arrive however you are. What do you notice in your body right now?'),
+        M("Um, pretty comfortable actually. I'm sitting up in bed with the pillows behind me. My legs are heavy and warm under the blanket, and my hands are resting on my belly, I can feel them going up and down a little"),
+        F("What's it like, feeling that up and down under your hands?"),
+        M("It's nice. Kind of like a slow wave. My breath's doing its own thing, I'm not making it happen. My shoulders just let go a bit too"),
+        F('No need to do anything with it. Let the wave keep going on its own.'),
+        M("Mm. Yeah. It's going by itself. My hands feel really heavy now. Kind of like they're part of my belly"),
+        F('Part of your belly.'),
+        M("Mm. It's very still."),
+        F('Very still.'),
+        M("My breath's really slow. I'm barely here, in a good way."),
+        F("Barely here. That's fine."),
+    ],
+};
+
+/** A fixture's mid-session id: `mid/` after its group. */
+export const midIdOf = (id: string): string => id.replace('/', '/mid/');
+
+function midSession(fx: Fixture, leadIn: Turn[], calm = 'calm '): Fixture {
     const exchanges = leadIn.filter((t) => t.role === 'user').length;
     return {
         ...fx,
-        id: fx.id.replace('stepping-out/', MID_SESSION),
+        id: midIdOf(fx.id),
         history: [...leadIn, ...fx.history],
-        description: `Mid-session, after the opening and ${exchanges} calm exchanges. ${fx.description}`,
+        description: `Mid-session, after the opening and ${exchanges} ${calm}exchanges. ${fx.description}`,
     };
 }
 
-/** Every fixture, the mid-session copies right after the stepping-out block. */
+/** Every fixture: the stepping-out mid-session copies right after the
+ *  stepping-out block, an ordinary one right after its original. */
 export const FIXTURES: Fixture[] = (() => {
     const copies = WRITTEN.flatMap((fx) => {
         const leadIn = LEAD_INS[fx.id];
@@ -1270,5 +1434,10 @@ export const FIXTURES: Fixture[] = (() => {
     const first = WRITTEN.findIndex((fx) => fx.id.startsWith('stepping-out/'));
     let end = first;
     while (end < WRITTEN.length && WRITTEN[end]?.id.startsWith('stepping-out/')) end++;
-    return [...WRITTEN.slice(0, end), ...copies, ...WRITTEN.slice(end)];
+    const withOrdinary = (fxs: Fixture[]) =>
+        fxs.flatMap((fx) => {
+            const leadIn = ORDINARY_LEAD_INS[fx.id];
+            return leadIn ? [fx, midSession(fx, leadIn, '')] : [fx];
+        });
+    return [...withOrdinary(WRITTEN.slice(0, end)), ...copies, ...withOrdinary(WRITTEN.slice(end))];
 })();

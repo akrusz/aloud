@@ -1,8 +1,9 @@
 #!/bin/bash
 # Write the lead-in a new stepping-out fixture needs for its mid-session copy,
-# one line at a time: you give the meditator's lines, Opus (on the
-# subscription) gives the facilitator's from the real prompt. Prints the entry
-# to paste into LEAD_INS in ts/evals/fixtures.ts. npm run evals:lead-in in ts/
+# or one for any other fixture (by its full id, like lands/two-things), one
+# line at a time: you give the meditator's lines, Opus (on the subscription)
+# gives the facilitator's from the real prompt. Prints the entry to paste into
+# LEAD_INS or ORDINARY_LEAD_INS in ts/evals/fixtures.ts. npm run evals:lead-in in ts/
 # (ts/evals/lead-in.ts).
 #
 # Usage:

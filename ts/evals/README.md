@@ -378,7 +378,10 @@ partway through a session (`stepping-out/mid/`, `LEAD_INS` in `fixtures.ts`):
 the same turn behind the opening and a few calm exchanges, since a line that
 opens the log flatters some models. The report shows the two sets side by
 side, "session start" and "mid-session". A new stepping-out fixture
-needs a lead-in before the tests pass: `scripts/evals/write-lead-in.sh`. `qwen3.5-4b`, the
+needs a lead-in before the tests pass: `scripts/evals/write-lead-in.sh`. Ten
+ordinary fixtures have mid-session copies as well (`<group>/mid/<name>`,
+`ORDINARY_LEAD_INS`), behind five or six longer exchanges: an opening line
+draws "What's … like?" far more often than a turn inside a session does. `qwen3.5-4b`, the
 smallest desktop tier, is in the roster for this: it is the model that follows
 a prompt to the letter.
 
