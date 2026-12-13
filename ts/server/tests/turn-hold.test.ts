@@ -62,8 +62,9 @@ describe('holdForTurn', () => {
     });
 
     it('sizes a cheap model turn to a fraction of a credit', () => {
+        // Its LLM minimum, mostly the 512 output tokens at $6/M.
         const hold = holdForTurn('google', 'gemini-3.5-flash-lite', [system, ...history], MAX_OUTPUT_TOKENS);
-        expect(hold).toBeLessThan(0.1);
+        expect(hold).toBeLessThan(0.15);
     });
 
     it('holds an over-100K Haiku 5.5 prompt at its long-prompt rate', () => {

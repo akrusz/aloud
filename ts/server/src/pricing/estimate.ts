@@ -154,8 +154,9 @@ function creditsPerHour(creditsPerSession: number): number {
 export interface LegEstimate {
     creditsPerSession: number;
     creditsPerHour: number;
-    /** Underlying provider cost per hour (credits debit at cost). For
-     *  transparency / denomination tuning. */
+    /** Underlying provider cost per hour. For transparency / denomination
+     *  tuning. For a model it is not creditsPerHour x USD_PER_CREDIT: the
+     *  credits include the LLM minimum (meter.ts llmFloorUsd), this does not. */
     costUsdPerHour: number;
 }
 
@@ -190,7 +191,9 @@ export interface VoiceEstimate {
 export const THINKING_TOKENS_PER_CALL = 55;
 
 /** LLM-only credits for the typical session (zero STT/TTS, those are separate
- *  legs the UI composes). */
+ *  legs the UI composes), the LLM minimum included (meter.ts priceSession).
+ *  The background calls of a session share its running total (FloorTally) but
+ *  stay out of these badges: UTILITY_CREDITS_PER_HOUR carries them, at cost. */
 export function estimateModels(): ModelEstimate[] {
     const llmOnly: SessionUsage = { ...TYPICAL_SESSION, sttSeconds: 0, ttsChars: 0 };
     const thinking = THINKING_TOKENS_PER_CALL * TYPICAL_SESSION.llmCalls;
@@ -229,7 +232,9 @@ export function estimateModels(): ModelEstimate[] {
  *  $0.125/M + 80 x $0.50/M = $0.0004, 0.008 cr a recap, 0.05 cr/hr. About
  *  0.11 in all (0.13 on the last 14 days); 0.15 leaves headroom. Not
  *  per-badge: the same flat leg whichever facilitation model is picked
- *  (nrj6). */
+ *  (nrj6). At cost: these calls share the session's LLM minimum (FloorTally),
+ *  so beside a model that runs under it they bill their floor instead, about
+ *  twice this, and beside a dearer one its surplus mostly covers them. */
 export const UTILITY_CREDITS_PER_HOUR = 0.15;
 
 /** The share of a Parakeet session's audio that goes to gpt-transcribe

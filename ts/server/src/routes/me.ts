@@ -94,7 +94,10 @@ export function meRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
             estimateModels().map((e) => [`${e.provider}:${e.model}`, e.creditsPerHour])
         );
         return c.json({
-            // Credits debit at provider COST; margin is added at purchase.
+            // Credits debit at provider COST, an account's LLM calls at least
+            // the minimum (meter.ts llmFloorUsd); margin is added at purchase.
+            // So a client can't derive a model's credits from its token rates
+            // and this alone: use creditsPerHour.
             usdPerCredit: USD_PER_CREDIT,
             packMarkup: PACK_MARKUP,
             // The hosted STT leg is included here: it has no catalog of its own (the

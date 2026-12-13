@@ -7,10 +7,11 @@ import {
     estimateStt,
     estimateVoices,
 } from '../src/pricing/estimate.js';
-import { priceSession, priceSttSeconds } from '../src/pricing/meter.js';
+import { llmFloorUsd, priceSession, priceSttSeconds, usdToCredits } from '../src/pricing/meter.js';
 import { resolveSttConfig } from '../src/config.js';
 import { allowedModels } from '../src/pricing/providers.js';
 import { CURATED_VOICES, defaultVoice } from '../src/providers/voice-catalog.js';
+import { thinkingPolicy } from '@aloud/core/llm';
 
 describe('estimateModels', () => {
     const models = estimateModels();
@@ -41,13 +42,45 @@ describe('estimateModels', () => {
             expect(m.cacheHitRate).toBeGreaterThan(0);
             expect(m.cacheHitRate).toBeLessThan(1);
             const shown = models.find((e) => e.provider === m.provider && e.model === m.model)!.creditsPerSession;
-            const allHit = priceSession(m.provider, m.model, llmOnly).credits;
+            // Compared at cost, and the LLM minimum on top: it counts a miss
+            // and a hit alike.
+            const allHit = priceSession(m.provider, m.model, llmOnly).providerCostUsd;
             const noneHit = priceSession(m.provider, m.model, {
                 ...llmOnly,
                 llmTokensIn: llmOnly.llmTokensIn + llmOnly.llmCacheRead,
                 llmCacheRead: 0,
-            }).credits;
-            expect(shown).toBeCloseTo(allHit + (noneHit - allHit) * (1 - m.cacheHitRate!), 2);
+            }).providerCostUsd;
+            const costUsd = allHit + (noneHit - allHit) * (1 - m.cacheHitRate!);
+            const floorUsd = llmFloorUsd({
+                tokensIn: llmOnly.llmTokensIn + llmOnly.llmCacheRead + llmOnly.llmCacheCreation,
+                tokensOut: llmOnly.llmTokensOut,
+            });
+            expect(shown).toBeCloseTo(usdToCredits(Math.max(costUsd, floorUsd)), 2);
+        }
+    });
+
+    it('prices every badge through the billing function, LLM minimum included', () => {
+        const llmOnly = { ...TYPICAL_SESSION, sttSeconds: 0, ttsChars: 0 };
+        for (const m of allowedModels().filter((p) => p.cacheHitRate === undefined)) {
+            const e = models.find((x) => x.provider === m.provider && x.model === m.model)!;
+            if (m.provider === 'anthropic' && thinkingPolicy(m.model) === 'always-on') continue;
+            expect(e.creditsPerSession, m.model).toBe(priceSession(m.provider, m.model, llmOnly).credits);
+        }
+    });
+
+    it('raises the cheap models to a little under 1 credit an hour and leaves the rest at cost', () => {
+        const est = (model: string) => models.find((m) => m.model === model)!;
+        // The minimum on the typical session: 0.935 credits an hour.
+        for (const model of ['gpt-6-luna', 'claude-haiku-5-5', 'gpt-6.1-terra', 'gemini-3.5-flash-lite']) {
+            expect(est(model).creditsPerHour, model).toBe(0.94);
+        }
+        // Their provider cost stays real, well under what the badge charges.
+        expect(est('claude-haiku-5-5').costUsdPerHour).toBe(0.005);
+        expect(est('gpt-6.1-terra').costUsdPerHour).toBe(0.039);
+        for (const model of ['claude-opus-5-5', 'claude-sonnet-5-5', 'gpt-6-sol', 'moonshotai/kimi-k2']) {
+            const e = est(model);
+            expect(e.creditsPerHour, model).toBeGreaterThan(1);
+            expect(e.creditsPerHour, model).toBeCloseTo((e.costUsdPerHour / 0.05), 1);
         }
     });
 

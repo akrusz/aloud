@@ -7,7 +7,8 @@
  *   2. validate provider+model against the allowlist (no billing arbitrary models)
  *   3. place a pre-auth hold (meditation-pal-8sj)
  *   4. forward to the provider, reusing core's usage parsing
- *   5. settle the hold to the ACTUAL metered cost, releasing the remainder
+ *   5. settle the hold to the ACTUAL metered cost, held to the account's
+ *      running LLM minimum (FloorTally), releasing the remainder
  *
  * Streaming (SSE) and non-streaming both return creditsCharged +
  * creditsRemaining so the client's cost meter (meditation-pal-14s) updates
@@ -33,11 +34,14 @@ import { requireAuth } from '../auth/middleware.js';
 import { isMeteredBlocked, FREE_LIMIT_MESSAGE, BILLING_PAUSED_FINISH } from '../admin/runtime-config.js';
 import { isModelAllowed, allowedModels, pricingFor } from '../pricing/providers.js';
 import {
+    estimatePingCredits,
     estimateTurnCredits,
     holdAgainstBalance,
     holdTarget,
+    llmFloorUsdFor,
     priceLlmTurn,
     turnMaxTokens,
+    usdToCredits,
     MAX_UNCOVERED_CREDITS,
     USD_PER_CREDIT,
 } from '../pricing/meter.js';
@@ -201,6 +205,7 @@ export function llmRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
 
         // Opaque per-session grouping id, when the client sends one (usage.ts).
         const sessionId = sessionIdOf(body.sessionId);
+        // Reporting only: billing never reads the client's tag.
         const purpose = body.purpose === 'utility' || body.purpose === 'facilitation' ? body.purpose : null;
         const incident = serverIncidents(deps.store, { accountId: account.id, provider, model, sessionId });
 
@@ -262,10 +267,11 @@ export function llmRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         const fwd = { provider, model, maxTokens, ...(body.system ? { system: body.system } : {}) };
 
         /** Bill a finished turn: settle the hold to the ACTUAL metered cost
-         *  (releasing the remainder), record usage, flag a blank reply, and
-         *  build the result. Usage records the metered credits even when a pass
-         *  covers the turn, so per-retreat spend and the daily-cap sum stay
-         *  honest; the response charges a covered turn nothing. */
+         *  against the account's LLM minimum (releasing the remainder), record
+         *  usage, flag a blank reply, and build the result. Usage records the
+         *  credits at cost even when a pass covers the turn, so per-retreat
+         *  spend and the daily-cap sum stay honest; the response charges a
+         *  covered turn nothing. */
         let settled = false;
         const settle = async (
             text: string,
@@ -275,9 +281,25 @@ export function llmRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
             const finishReason = source.finishReason ?? null;
             const attempts = billedAttempts(provider, model, source);
             const costs = attempts.map((a) => priceLlmTurn(provider, a.model, a.usage));
-            const credits = costs.reduce((sum, c) => sum + c.credits, 0);
+            // Every attempt, a declined one too, bills against the account's
+            // running minimum (FloorTally), a pass-covered turn excepted. Before
+            // the first await: two turns settling at once must not both spend
+            // one surplus.
+            const attemptCredits = attempts.map((a, i) =>
+                pass
+                    ? costs[i]!.credits
+                    : usdToCredits(
+                          deps.floorTally.bill(
+                              account.id,
+                              costs[i]!.providerCostUsd,
+                              llmFloorUsdFor(provider, a.model, a.usage)
+                          )
+                      )
+            );
+            const credits = attemptCredits.reduce((sum, c) => sum + c, 0);
             // Usage records what was debited (settle clamps at the balance), the
-            // same as chargeUpfront; providerCostUsd keeps the full real cost.
+            // same as chargeUpfront; providerCostUsd keeps the full real cost,
+            // under the minimum too.
             const debited = holdId
                 ? await deps.ledger.settleHold(account.id, holdId, credits, `llm:${provider}:${model}`)
                 : credits;
@@ -300,7 +322,7 @@ export function llmRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
                     cacheCreation: a.usage.cacheCreation ?? 0,
                     cacheCreation1h: a.usage.cacheCreation1h ?? 0,
                     providerCostUsd: costs[i]!.providerCostUsd,
-                    credits: credits > 0 ? debited * (costs[i]!.credits / credits) : debited,
+                    credits: credits > 0 ? debited * (attemptCredits[i]! / credits) : debited,
                     passId: pass?.id ?? null,
                 });
             }
@@ -387,7 +409,10 @@ export function llmRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
      * session's prompt-cache entry alive (core keep-alive.ts). Checked like a
      * turn; billed at the provider's cost like STT/TTS (upfront-charge.ts),
      * since a ping can cost at most its prompt as a cache write, and that is
-     * what the balance gate is sized on. Usage rows carry purpose
+     * what the balance gate is sized on. Outside the LLM minimum's tally
+     * (FloorTally): a ping is silence, and silence is not charged one. The
+     * client sends no max_tokens here; AnthropicProvider.keepAlive sends 0
+     * and the reply's text is never returned. Usage rows carry purpose
      * 'keepalive', which the cost report counts as neither a turn nor a cold
      * call.
      */
@@ -411,7 +436,7 @@ export function llmRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         if (isMeteredBlocked(deps, account.email)) return c.json(notKept(await deps.ledger.balance(account.id)));
 
         const promptTexts = [body.system ?? '', ...messages.map((m) => m.content)];
-        const worstCase = estimateTurnCredits(provider, model, promptTexts, 0);
+        const worstCase = estimatePingCredits(provider, model, promptTexts);
         const gate = await gateUpfront(deps, account.id, {
             credits: worstCase,
             providerCostUsd: worstCase * USD_PER_CREDIT,

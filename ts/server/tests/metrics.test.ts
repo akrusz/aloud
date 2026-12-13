@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildMetrics, buildDailyRevenue } from '../src/admin/metrics.js';
 import type { Account, LedgerEntry } from '../src/credits/store.js';
+import type { UsageEvent } from '../src/credits/usage.js';
 import { USD_PER_CREDIT } from '../src/pricing/meter.js';
 import { centsForCredits } from '../src/billing/stripe.js';
 
@@ -10,6 +11,28 @@ function entry(accountId: string, kind: LedgerEntry['kind'], amount: number, at:
 }
 function account(id: string, at: number, ip?: string): Account {
     return { id, email: `${id}@x.com`, emailVerified: true, createdAt: at, ...(ip ? { signupIp: ip } : {}) };
+}
+function usage(accountId: string, providerCostUsd: number, credits: number, ts: number, passId: string | null = null): UsageEvent {
+    return {
+        id: `u${seq++}`,
+        accountId,
+        sessionId: null,
+        passId,
+        purpose: 'facilitation',
+        ts,
+        kind: 'llm',
+        provider: 'openai',
+        model: 'gpt-6-luna',
+        tokensIn: 0,
+        tokensOut: 0,
+        cacheRead: 0,
+        cacheCreation: 0,
+        cacheCreation1h: 0,
+        seconds: 0,
+        chars: 0,
+        providerCostUsd,
+        credits,
+    };
 }
 
 describe('buildMetrics', () => {
@@ -26,14 +49,34 @@ describe('buildMetrics', () => {
             entry('payer', 'purchase', 110, inWin),
             entry('payer', 'debit', -30, inWin), // payer spent 30 — NOT free burn
         ];
-        const m = buildMetrics(accounts, entries, now, since);
+        const rows = [usage('free', 8 * USD_PER_CREDIT, 8, inWin), usage('payer', 30 * USD_PER_CREDIT, 30, inWin)];
+        const m = buildMetrics(accounts, entries, rows, now, since);
 
         expect(m.totals.creditsGranted).toBe(40);
         expect(m.totals.creditsPurchased).toBe(110);
         expect(m.totals.creditsDebited).toBe(38);
-        // Provider cost = all debits * cost; free burn = only the non-purchaser's.
+        // Provider cost = every usage row's cost; free burn = only the non-purchaser's.
         expect(m.totals.providerCostUsd).toBeCloseTo(38 * USD_PER_CREDIT, 6);
         expect(m.totals.freeBurnUsd).toBeCloseTo(8 * USD_PER_CREDIT, 6);
+    });
+
+    it('reads provider cost from usage rows, not debits, so the LLM minimum does not inflate it', () => {
+        const accounts = [account('free', inWin)];
+        // Cheap-model replies that cost $0.12 and debited their minimum, 10 credits.
+        const entries = [entry('free', 'signup_grant', 20, inWin), entry('free', 'debit', -10, inWin)];
+        const m = buildMetrics(accounts, entries, [usage('free', 0.12, 10, inWin)], now, since);
+        expect(m.totals.creditsDebited).toBe(10);
+        expect(m.totals.providerCostUsd).toBe(0.12);
+        expect(m.totals.freeBurnUsd).toBe(0.12);
+        expect(m.window.providerCostUsd).toBe(0.12);
+        expect(m.totals.providerCostUsd).toBeLessThan(m.totals.creditsDebited * USD_PER_CREDIT);
+    });
+
+    it('leaves retreat-pass usage out of free burn but in provider cost', () => {
+        const accounts = [account('attendee', inWin)];
+        const m = buildMetrics(accounts, [], [usage('attendee', 0.6, 12, inWin, 'pass1')], now, since);
+        expect(m.totals.providerCostUsd).toBe(0.6);
+        expect(m.totals.freeBurnUsd).toBe(0);
     });
 
     it('counts a gift accept as purchased credits + converter, but not revenue', () => {
@@ -43,7 +86,7 @@ describe('buildMetrics', () => {
             { ...entry('recip', 'purchase', 88, inWin), reason: 'gift_accepted:g1' },
             entry('recip', 'debit', -10, inWin), // funded by the gift → not free burn
         ];
-        const m = buildMetrics(accounts, entries, now, since);
+        const m = buildMetrics(accounts, entries, [], now, since);
         expect(m.totals.creditsPurchased).toBe(198);
         expect(m.totals.estGrossRevenueUsd).toBeCloseTo(centsForCredits(110) / 100, 6);
         expect(m.totals.freeBurnUsd).toBe(0);
@@ -56,7 +99,7 @@ describe('buildMetrics', () => {
             account('c', inWin, '9.9.9.9'), // 3 from one IP -> over threshold
             account('d', inWin, '4.4.4.4'),
         ];
-        const m = buildMetrics(accounts, [], now, since);
+        const m = buildMetrics(accounts, [], [], now, since);
         expect(m.window.signups).toBe(4);
         expect(m.abuse.distinctSignupIps).toBe(2);
         expect(m.abuse.ipsOverThreshold).toBe(1); // 9.9.9.9 has 3 (>= threshold)
@@ -69,9 +112,12 @@ describe('buildMetrics', () => {
             entry('old', 'debit', -10, now - 7200), // before window (2h ago)
             entry('new', 'debit', -5, inWin), // in window
         ];
-        const m = buildMetrics(accounts, entries, now, since);
+        const rows = [usage('old', 0.5, 10, now - 7200), usage('new', 0.25, 5, inWin)];
+        const m = buildMetrics(accounts, entries, rows, now, since);
         expect(m.totals.creditsDebited).toBe(15); // all-time
         expect(m.window.creditsDebited).toBe(5); // windowed
+        expect(m.totals.providerCostUsd).toBe(0.75);
+        expect(m.window.providerCostUsd).toBe(0.25); // windowed by the usage row's ts
         expect(m.window.signups).toBe(1); // only 'new'
     });
 });

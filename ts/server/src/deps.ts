@@ -13,6 +13,7 @@ import { JudgeCounts } from './credits/judge-counts.js';
 import { Forwarder } from './providers/forward.js';
 import { DailyCap, FreeGrantBreaker, RateGuard } from './quota/freetier.js';
 import { InFlightSum } from './quota/in-flight.js';
+import { FloorTally } from './pricing/floor-tally.js';
 import { HttpModelProber, ModelLiveness } from './pricing/liveness.js';
 import { appleSettings, createAppleVerifier, type AppleVerifier } from './billing/apple.js';
 
@@ -74,6 +75,9 @@ export interface Deps {
      *  arriving together can't each be admitted on the same balance
      *  (routes/upfront-charge.ts). */
     upfrontPending: InFlightSum;
+    /** Each account's running LLM total against the minimum (meter.ts
+     *  llmFloorUsd), settled call by call in routes/llm.ts. */
+    floorTally: FloorTally;
     /** Which allowlisted models the providers still serve. Everything reads
      *  live until index.ts's hourly sweep proves otherwise; tests never sweep,
      *  so they see the full allowlist unless they stub this. */
@@ -115,6 +119,7 @@ export function buildDeps(config: Config, options: BuildDepsOptions = {}): Deps 
         grantBreaker: new FreeGrantBreaker(config.freeGrantBudgetPerHour),
         overdraft: new InFlightSum(),
         upfrontPending: new InFlightSum(),
+        floorTally: new FloorTally(),
         liveness: new ModelLiveness(new HttpModelProber(config.providerKeys)),
     };
 }

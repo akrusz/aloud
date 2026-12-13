@@ -254,7 +254,7 @@ describe('sandbox purchases', () => {
         const payer = await account(deps);
         await relay(app, tester, tx(tester, { environment: 'Sandbox' }));
         await relay(app, payer, tx(payer, { productId: 'clouds_88' }));
-        const m = buildMetrics(await deps.store.allAccounts(), await deps.store.allEntries(), 2e9, 0);
+        const m = buildMetrics(await deps.store.allAccounts(), await deps.store.allEntries(), [], 2e9, 0);
         expect(m.totals.creditsPurchased).toBe(88);
         // A store pack books its store price, not the web curve's.
         expect(m.totals.estGrossRevenueUsd).toBe(11.99);

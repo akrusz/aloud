@@ -13,6 +13,7 @@ import { loadRuntimeOverrides, isMeteredBlocked } from '../src/admin/runtime-con
 import { issueSessionToken } from '../src/auth/session.js';
 import { renderAdminPanel } from '../src/admin/panel.js';
 import type { Account } from '../src/credits/store.js';
+import { llmFloorUsd, priceLlmTurn } from '../src/pricing/meter.js';
 
 const TOKEN = 'super-secret-admin-token';
 
@@ -583,6 +584,41 @@ describe('admin routes — retreats', () => {
         expect(gone.status).toBe(200);
         list = (await (await app.request('/cloud/v1/admin/retreats', { headers: authed() })).json()) as unknown[];
         expect(list).toEqual([]);
+    });
+
+    it('suggests a bill that prices each attendee as their own account pays, LLM minimum included', async () => {
+        const { app, store } = makeApp({ token: TOKEN });
+        await seedAccount(store, 'cheap', 'cheap@example.com');
+        await seedAccount(store, 'dear', 'dear@example.com');
+        const pass = (await (
+            await post(app, '/cloud/v1/admin/retreats', { label: 'R', startsAt: 1000, endsAt: 9_999_999_999 })
+        ).json()) as { id: string };
+        for (const email of ['cheap@example.com', 'dear@example.com']) {
+            await post(app, `/cloud/v1/admin/retreats/${pass.id}/members`, { email });
+        }
+        const CHEAP = { tokensIn: 120, tokensOut: 80, cacheRead: 3_500, cacheCreation: 230, cacheCreation1h: 0 };
+        const lunaCost = priceLlmTurn('openai', 'gpt-6-luna', CHEAP).providerCostUsd;
+        const opusCost = priceLlmTurn('anthropic', 'claude-opus-5-5', CHEAP).providerCostUsd;
+        const base = { sessionId: null, passId: pass.id, purpose: null, seconds: 0, chars: 0, credits: 0, ...CHEAP };
+        // Two cheap replies and a voice clip from one attendee, one dear reply from the other.
+        await store.appendUsage({ ...base, id: 'c1', accountId: 'cheap', ts: 1_500, kind: 'llm', provider: 'openai', model: 'gpt-6-luna', providerCostUsd: lunaCost });
+        await store.appendUsage({ ...base, id: 'c2', accountId: 'cheap', ts: 1_560, kind: 'llm', provider: 'openai', model: 'gpt-6-luna', providerCostUsd: lunaCost });
+        await store.appendUsage({ ...base, id: 'c3', accountId: 'cheap', ts: 1_561, kind: 'tts', provider: 'google', model: 'en-US-Chirp3-HD-Leda', providerCostUsd: 0.003 });
+        await store.appendUsage({ ...base, id: 'd1', accountId: 'dear', ts: 1_500, kind: 'llm', provider: 'anthropic', model: 'claude-opus-5-5', providerCostUsd: opusCost });
+
+        const list = (await (await app.request('/cloud/v1/admin/retreats', { headers: authed() })).json()) as Array<{
+            members: Array<{ email: string; spend: { providerCostUsd: number }; billableUsd: number }>;
+            spend: { providerCostUsd: number };
+            billableUsd: number;
+        }>;
+        const byEmail = Object.fromEntries(list[0]!.members.map((m) => [m.email, m]));
+        // Luna runs under the minimum: billed its floor, the voice clip at cost.
+        expect(byEmail['cheap@example.com']!.spend.providerCostUsd).toBeCloseTo(2 * lunaCost + 0.003, 12);
+        expect(byEmail['cheap@example.com']!.billableUsd).toBeCloseTo((2 * llmFloorUsd(CHEAP) + 0.003) * 2.5, 12);
+        // Opus runs over it: at cost. Its surplus is not the other attendee's.
+        expect(byEmail['dear@example.com']!.billableUsd).toBeCloseTo(opusCost * 2.5, 12);
+        expect(list[0]!.billableUsd).toBeCloseTo((2 * llmFloorUsd(CHEAP) + 0.003 + opusCost) * 2.5, 12);
+        expect(list[0]!.spend.providerCostUsd).toBeCloseTo(2 * lunaCost + 0.003 + opusCost, 12);
     });
 
     it('404s the retreat routes when the admin token is unset', async () => {

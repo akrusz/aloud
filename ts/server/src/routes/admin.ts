@@ -23,11 +23,12 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Deps } from '../deps.js';
 import type { LedgerEntry } from '../credits/store.js';
 import { buildMetrics, buildDailyRevenue } from '../admin/metrics.js';
-import { buildUsageReport, buildUsageHistory, buildProviderDailyCosts } from '../credits/usage.js';
+import { buildUsageReport, buildUsageHistory, buildProviderDailyCosts, type UsageEvent } from '../credits/usage.js';
 import { buildIncidentReport } from '../credits/incidents.js';
 import { buildJudgeReport, judgeDay } from '../credits/judge-counts.js';
 import { deleteAccount } from '../auth/identity.js';
 import { PACK_MARKUP } from '../pricing/meter.js';
+import { accountBillUsd } from '../pricing/floor-tally.js';
 import { renderAdminPanel } from '../admin/panel.js';
 import { renderCallsPage } from '../admin/calls-page.js';
 import { buildSessionDetail, buildSessionList } from '../admin/calls.js';
@@ -212,11 +213,12 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
     app.get('/metrics', readable, async (c) => {
         const now = Date.now() / 1000;
         const windowSinceTs = windowStart(c, now, 24);
-        const [accounts, entries] = await Promise.all([
+        const [accounts, entries, usage] = await Promise.all([
             deps.store.allAccounts(),
             deps.store.allEntries(),
+            deps.store.allUsage(),
         ]);
-        const report = buildMetrics(accounts, entries, now, windowSinceTs);
+        const report = buildMetrics(accounts, entries, usage, now, windowSinceTs);
         // Signup IPs are personal data: the read token gets the counts only.
         if (byReadToken(c)) {
             report.abuse.topSignupIps = report.abuse.topSignupIps.map(({ signups }) => ({ ip: 'redacted', signups }));
@@ -526,6 +528,7 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
         // attributed for per-head billing.
         const byPass = new Map<string, Spend>();
         const byAccount = new Map<string, Spend>();
+        const rowsByAccount = new Map<string, UsageEvent[]>();
         for (const u of usage) {
             if (!u.passId) continue;
             const p = byPass.get(u.passId) ?? zero();
@@ -535,10 +538,16 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
             const a = byAccount.get(key) ?? zero();
             add(a, u);
             byAccount.set(key, a);
+            const list = rowsByAccount.get(key);
+            if (list) list.push(u);
+            else rowsByAccount.set(key, [u]);
         }
-        // Suggested bill: provider cost x the same markup credits are sold at,
-        // so a retreat is priced like everything else.
-        const billable = (s: Spend): number => s.providerCostUsd * PACK_MARKUP;
+        // Suggested bill: each attendee's usage priced as their own account
+        // would have paid it, LLM minimum included (accountBillUsd), times the
+        // markup credits are sold at. A pass's bill is its attendees' summed.
+        const billableFor = (key: string): number => accountBillUsd(rowsByAccount.get(key) ?? []) * PACK_MARKUP;
+        const passBillable = (passId: string): number =>
+            [...rowsByAccount.keys()].filter((k) => k.startsWith(`${passId}\0`)).reduce((sum, k) => sum + billableFor(k), 0);
         const rows = await Promise.all(
             passes.map(async (p) => {
                 const [members, invites] = await Promise.all([
@@ -555,13 +564,13 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
                             email: emailById.get(m.accountId) ?? '(unknown)',
                             joinedAt: m.joinedAt,
                             spend: s,
-                            billableUsd: billable(s),
+                            billableUsd: billableFor(`${p.id}\0${m.accountId}`),
                         };
                     }),
                     // Pending email invites not yet claimed by a sign-in.
                     invites: invites.map((i) => i.email),
                     spend: passSpend,
-                    billableUsd: billable(passSpend),
+                    billableUsd: passBillable(p.id),
                 };
             })
         );

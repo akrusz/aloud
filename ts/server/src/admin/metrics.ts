@@ -7,10 +7,14 @@
  * The key number for "am I bleeding on free users" is free-grant burn isolated
  * to NON-CONVERTING accounts. Credits are fungible, so a single debit can't be
  * attributed to a specific grant, but an account that never purchased has spent
- * only free credits, so its debits ARE free burn. Exact, not an estimate.
+ * only free credits, so its spend IS free burn. Exact, not an estimate.
+ *
+ * Provider cost comes from the usage rows, never from debits x USD_PER_CREDIT:
+ * a cheap model's calls debit more than they cost us (meter.ts llmFloorUsd).
  */
 
 import type { Account, LedgerEntry } from '../credits/store.js';
+import type { UsageEvent } from '../credits/usage.js';
 import { USD_PER_CREDIT, PACK_MARKUP } from '../pricing/meter.js';
 import { centsForCredits } from '../billing/stripe.js';
 import { isSandboxPurchaseReason, storePackForReason } from '../billing/store-packs.js';
@@ -27,12 +31,16 @@ export interface MetricsReport {
         creditsPurchased: number;
         creditsDebited: number;
         creditsOutstanding: number;
-        /** Our free-grant spend exposure if every granted credit is spent. */
+        /** Our free-grant spend exposure if every granted credit is spent: an
+         *  upper bound, since a credit spent on the LLM minimum costs us less
+         *  than USD_PER_CREDIT. */
         grantedCostUsd: number;
-        /** What we've actually paid providers (credits debit at cost). */
+        /** What we've actually paid providers: every usage row's cost, the
+         *  free judge and setup-screen calls and retreat passes included. */
         providerCostUsd: number;
-        /** Provider cost spent by accounts that have NEVER purchased: money
-         *  spent on free users who didn't convert. */
+        /** Provider cost of accounts that have NEVER purchased: money spent on
+         *  free users who didn't convert. Retreat-pass usage is left out (the
+         *  retreat pays for it). */
         freeBurnUsd: number;
         /** Rough gross revenue from purchases (Stripe is source of truth). */
         estGrossRevenueUsd: number;
@@ -91,6 +99,7 @@ function debitMagnitude(e: LedgerEntry): number {
 export function buildMetrics(
     accounts: Account[],
     entries: LedgerEntry[],
+    usage: UsageEvent[],
     now: number,
     windowSinceTs: number
 ): MetricsReport {
@@ -105,7 +114,6 @@ export function buildMetrics(
     let grossRevenueCents = 0;
 
     const purchasedAccounts = new Set<string>();
-    const debitsByAccount = new Map<string, number>();
 
     for (const e of entries) {
         creditsOutstanding += e.amount;
@@ -115,16 +123,17 @@ export function buildMetrics(
             grossRevenueCents += purchaseGrossCents(e);
             purchasedAccounts.add(e.accountId);
         } else if (e.kind === 'debit') {
-            const mag = -e.amount;
-            creditsDebited += mag;
-            debitsByAccount.set(e.accountId, (debitsByAccount.get(e.accountId) ?? 0) + mag);
+            creditsDebited += -e.amount;
         }
     }
 
-    // Free burn: debits by accounts that never purchased.
-    let freeBurnCredits = 0;
-    for (const [accountId, debited] of debitsByAccount) {
-        if (!purchasedAccounts.has(accountId)) freeBurnCredits += debited;
+    let providerCostUsd = 0;
+    let freeBurnUsd = 0;
+    let windowCostUsd = 0;
+    for (const u of usage) {
+        providerCostUsd += u.providerCostUsd;
+        if (u.ts >= windowSinceTs) windowCostUsd += u.providerCostUsd;
+        if (!u.passId && !purchasedAccounts.has(u.accountId)) freeBurnUsd += u.providerCostUsd;
     }
 
     const win = { signups: 0, creditsGranted: 0, creditsPurchased: 0, creditsDebited: 0 };
@@ -161,8 +170,8 @@ export function buildMetrics(
             creditsDebited,
             creditsOutstanding,
             grantedCostUsd: round2(creditsGranted * USD_PER_CREDIT),
-            providerCostUsd: round2(creditsDebited * USD_PER_CREDIT),
-            freeBurnUsd: round2(freeBurnCredits * USD_PER_CREDIT),
+            providerCostUsd: round2(providerCostUsd),
+            freeBurnUsd: round2(freeBurnUsd),
             estGrossRevenueUsd: round2(grossRevenueCents / 100),
         },
         window: {
@@ -170,7 +179,7 @@ export function buildMetrics(
             creditsGranted: win.creditsGranted,
             creditsPurchased: win.creditsPurchased,
             creditsDebited: win.creditsDebited,
-            providerCostUsd: round2(win.creditsDebited * USD_PER_CREDIT),
+            providerCostUsd: round2(windowCostUsd),
         },
         abuse: {
             distinctSignupIps: ipCounts.size,

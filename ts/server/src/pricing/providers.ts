@@ -1,6 +1,7 @@
 /**
  * Underlying provider cost tables: what aloud PAYS, in USD. Credits debit at
- * this cost; the margin is added where credits are sold (meter.ts).
+ * this cost (an account's LLM calls at least meter.ts llmFloorUsd); the margin
+ * is added where credits are sold (meter.ts).
  *
  * Token rates are USD per token (list price / 1e6). Input, output, and cache
  * read are priced separately and never summed - output runs ~4-5x input and a
@@ -510,8 +511,8 @@ const MODELS: Record<string, ModelPricing> = {
     },
 };
 
-/** Per-second provider cost of cloud STT, by model, debited AT COST like every
- *  other leg (meter.ts Model B); only /cloud/v1/stt feeds this. Rates verified
+/** Per-second provider cost of cloud STT, by model, debited AT COST (meter.ts
+ *  Model B; no minimum here); only /cloud/v1/stt feeds this. Rates verified
  *  July 2026: gpt-4o-transcribe $0.006/min, gpt-transcribe $0.0045/min. */
 export const STT_USD_PER_SECOND_BY_MODEL: Record<string, number> = {
     'gpt-4o-transcribe': 0.36 / 3600,

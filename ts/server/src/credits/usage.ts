@@ -92,7 +92,9 @@ export interface UsageEvent {
     chars: number; // TTS characters
     /** Provider cost in USD, full precision. */
     providerCostUsd: number;
-    /** Credits actually debited for this call (fractional, at cost). */
+    /** Credits actually debited for this call (fractional). At cost, except
+     *  where the account's LLM minimum applied (pricing/floor-tally.ts), so
+     *  not providerCostUsd / USD_PER_CREDIT on a cheap model's calls. */
     credits: number;
 }
 

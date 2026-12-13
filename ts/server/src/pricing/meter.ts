@@ -7,7 +7,12 @@
  *
  * Money model (Model B: margin lives at PURCHASE, not in the debit):
  *   - 1 credit = USD_PER_CREDIT of PROVIDER COST (what we pay). Debit is at
- *     cost: credits_spent = providerCostUsd / USD_PER_CREDIT. No markup here.
+ *     cost: credits_spent = providerCostUsd / USD_PER_CREDIT. No markup here,
+ *     with one exception: an account's LLM calls bill at least the LLM
+ *     minimum (llmFloorUsd), kept as a running total per account
+ *     (floor-tally.ts FloorTally), so a session on a very cheap model still
+ *     earns a little while one on a dearer model pays its cost. providerCostUsd
+ *     stays what the provider billed; only the credits rise to the minimum.
  *   - Margin is applied when CREDITS ARE SOLD, on a VOLUME CURVE whose single
  *     source of truth is billing/stripe.ts (creditsForCents / centsForCredits):
  *     credits-per-dollar steps up with spend, so markup is highest at the entry
@@ -17,14 +22,15 @@
  *     flat per-pack multiplier.
  *     Markup is visible at checkout; sales tax/VAT is added on top via Stripe Tax.
  *   - Margin out of the debit means the per-session credit counts a user watches
- *     tick down map 1:1 to real compute cost: easy to verify, on-brand for the
- *     published-margin stance.
+ *     tick down map 1:1 to real compute cost (above the LLM minimum): easy to
+ *     verify, on-brand for the published-margin stance.
  *
  * Solvency (the addendum's "must clear positive margin at the 15% IAP floor"):
  * net pack revenue after commission must exceed the provider cost the sold
  * credits fund, i.e. effective pack markup >= 1 / (1 - commission). 15% IAP
  * needs >=1.176x; 18% EU >=1.22x; 30% >=1.43x. assertSolvent() enforces this at
- * boot against every pack and channel.
+ * boot against every pack and channel. A credit funds at most USD_PER_CREDIT of
+ * cost (less where the minimum applied), so the check stays conservative.
  */
 
 import type { LlmUsage, SessionUsage } from '@aloud/core/facilitation';
@@ -56,6 +62,25 @@ export const USD_PER_CREDIT = 0.05;
  *  Comfortably above every channel's commission floor (see assertSolvent).
  *  Published: the one "sensitive" number, and trivially derivable anyway. */
 export const PACK_MARKUP = 2.5;
+
+// The LLM minimum's two rates, USD per token (llmFloorUsd): about 0.94 credits
+// an hour on the typical session (estimate.ts TYPICAL_SESSION), and about 1.2
+// all in on a cheap model, whose background calls bill their minimum too.
+// The prompt rate is as high as leaves Sonnet 5.5 at cost. On replayed
+// sessions with every reply a cache hit and the background calls counted, its
+// cost only just clears its minimum at $0.18/M; at $0.20/M it billed 3% over.
+export const FLOOR_USD_PER_PROMPT_TOKEN = 0.18 / 1_000_000;
+export const FLOOR_USD_PER_OUTPUT_TOKEN = 6 / 1_000_000;
+
+/** The LLM minimum for `usage`, in USD. Every prompt token counts at one rate
+ *  whether the host cached it or not, so a session has the same minimum on
+ *  any model. An account is billed against it as a running total
+ *  (floor-tally.ts FloorTally), never call by call. */
+export function llmFloorUsd(usage: LlmUsage): number {
+    // cacheCreation1h is part of cacheCreation, not a fourth bucket.
+    const prompt = (usage.tokensIn ?? 0) + (usage.cacheRead ?? 0) + (usage.cacheCreation ?? 0);
+    return prompt * FLOOR_USD_PER_PROMPT_TOKEN + (usage.tokensOut ?? 0) * FLOOR_USD_PER_OUTPUT_TOKEN;
+}
 
 /** The rate card a request with a `promptTokens` prompt bills on: the model's
  *  own, or its longPrompt card once the prompt runs past that card's size. */
@@ -92,9 +117,13 @@ export function llmCostUsd(provider: ProviderId, model: string, usage: LlmUsage,
 }
 
 export interface CostBreakdown {
+    /** What the provider bills us, always: the LLM minimum never shows here. */
     providerCostUsd: number;
-    /** Credits to debit, at cost (no markup). FRACTIONAL: the balance is a real
-     *  number, so we debit the exact proportional cost and never round a turn up.
+    /** Credits at cost (no markup). An LLM call debits the account's
+     *  FloorTally figure instead, and priceSession's credits include the
+     *  minimum, so credits x USD_PER_CREDIT is not always provider cost.
+     *  FRACTIONAL: the balance is a real number, so we debit the exact
+     *  proportional cost and never round a turn up.
      *  Rounding each turn up to a whole credit massively over-charges cheap
      *  (e.g. cached) turns - a $0.0001 Gemini turn would bill a full $0.05
      *  credit. The UI rounds for display; the debit stays exact. */
@@ -112,7 +141,14 @@ function toCredits(providerCostUsd: number): CostBreakdown {
     return { providerCostUsd, credits: usdToCredits(providerCostUsd) };
 }
 
-/** Price a single LLM turn (the proxy's hot path). */
+/** The LLM minimum for a call to `model`: zero for a model outside the price
+ *  table, which bills nothing (llmCostUsd), minimum included. */
+export function llmFloorUsdFor(provider: ProviderId, model: string, usage: LlmUsage): number {
+    return pricingFor(provider, model) ? llmFloorUsd(usage) : 0;
+}
+
+/** Price a single LLM turn at cost (the proxy's hot path). The route then
+ *  bills that cost against the account's minimum (FloorTally). */
 export function priceLlmTurn(provider: ProviderId, model: string, usage: LlmUsage): CostBreakdown {
     return toCredits(llmCostUsd(provider, model, usage));
 }
@@ -139,33 +175,31 @@ export function priceTtsChars(
 
 /** Price a whole session's usage (LLM + STT secs + TTS chars), e.g. for final
  *  reconciliation or the live cost meter (meditation-pal-14s). SessionUsage
- *  tallies tokens provider-agnostically, so pass the dominant model used. */
-export function priceSession(
-    provider: ProviderId,
-    model: string,
-    usage: SessionUsage
-): CostBreakdown {
+ *  tallies tokens provider-agnostically, so pass the dominant model used.
+ *  The LLM tokens bill at least llmFloorUsd of their sum, which is what the
+ *  account's running total (FloorTally) comes to over a one-model session. */
+export function priceSession(provider: ProviderId, model: string, usage: SessionUsage): CostBreakdown {
     // One pricing function for LLM tokens (llmCostUsd) so per-turn and
     // per-session paths can't drift. SessionUsage carries no 1h cache-creation
     // split, so the whole creation bucket prices at the 5m rate here, the same
     // treatment as a turn that reports no 1h portion.
-    const llm = llmCostUsd(
-        provider,
-        model,
-        {
-            tokensIn: usage.llmTokensIn,
-            tokensOut: usage.llmTokensOut,
-            cacheRead: usage.llmCacheRead,
-            cacheCreation: usage.llmCacheCreation,
-            cacheCreation1h: 0,
-        },
-        usage.llmCalls
-    );
+    const llmUsage: LlmUsage = {
+        tokensIn: usage.llmTokensIn,
+        tokensOut: usage.llmTokensOut,
+        cacheRead: usage.llmCacheRead,
+        cacheCreation: usage.llmCacheCreation,
+        cacheCreation1h: 0,
+    };
+    const llmUsd = llmCostUsd(provider, model, llmUsage, usage.llmCalls);
+    const billedLlmUsd = Math.max(llmUsd, llmFloorUsdFor(provider, model, llmUsage));
     // SessionUsage doesn't carry the STT model, so the default's rate applies —
     // exact on the default hosted engine, slightly over-stating the cheaper one.
     const stt = usage.sttSeconds * sttUsdPerSecond(DEFAULT_STT_MODEL);
     const tts = usage.ttsChars * TTS_USD_PER_CHAR;
-    return toCredits(llm + stt + tts);
+    return {
+        providerCostUsd: llmUsd + stt + tts,
+        credits: usdToCredits(billedLlmUsd + stt + tts),
+    };
 }
 
 /** Ceiling on the per-turn pre-auth hold (meditation-pal-8sj). The hold itself
@@ -207,21 +241,47 @@ export const TURN_SIDECAR_RESERVE_CREDITS = 0.5;
  *  judged against (MAX_UNCOVERED_CREDITS): a caller chooses whether a prompt
  *  hits the cache, so the worst case is the one to bound. Real turns settle
  *  well below it - most input is a cache read at a fraction of the input rate.
- *  A model outside the price table (can't happen past the allowlist) reads as
- *  the hold cap. */
+ *  It is the larger of that and the LLM minimum on the same token counts,
+ *  cushioned alike: with no surplus to draw on, a cheap model's call bills
+ *  its minimum (FloorTally), and the bill never goes past the larger of the
+ *  two. A model outside the price table (can't happen past the allowlist)
+ *  reads as the hold cap. */
 export function estimateTurnCredits(
     provider: ProviderId,
     model: string,
     promptTexts: readonly string[],
     maxTokens: number
 ): number {
+    const est = estimateCallUsd(provider, model, promptTexts, maxTokens);
+    if (!est) return SESSION_HOLD_CREDITS;
+    return usdToCredits(Math.max(est.costUsd, est.floorUsd)) * HOLD_CUSHION;
+}
+
+/** The most a keep-alive ping could cost, in credits: its prompt at the
+ *  fresh-input rate, cushioned, about a cache write of all of it. A ping
+ *  bills at cost, never the LLM minimum. */
+export function estimatePingCredits(provider: ProviderId, model: string, promptTexts: readonly string[]): number {
+    const est = estimateCallUsd(provider, model, promptTexts, 0);
+    if (!est) return SESSION_HOLD_CREDITS;
+    return usdToCredits(est.costUsd) * HOLD_CUSHION;
+}
+
+function estimateCallUsd(
+    provider: ProviderId,
+    model: string,
+    promptTexts: readonly string[],
+    maxTokens: number
+): { costUsd: number; floorUsd: number } | null {
     const p = pricingFor(provider, model);
-    if (!p) return SESSION_HOLD_CREDITS;
+    if (!p) return null;
     let promptTokens = 0;
     for (const text of promptTexts) promptTokens += estimateTokens(text);
+    const outputTokens = Math.max(0, maxTokens);
     const r = ratesFor(p, promptTokens);
-    const usd = promptTokens * r.input + Math.max(0, maxTokens) * r.output;
-    return usdToCredits(usd) * HOLD_CUSHION;
+    return {
+        costUsd: promptTokens * r.input + outputTokens * r.output,
+        floorUsd: llmFloorUsd({ tokensIn: promptTokens, tokensOut: outputTokens }),
+    };
 }
 
 /** Credits to pre-auth for one turn: its estimate, capped at

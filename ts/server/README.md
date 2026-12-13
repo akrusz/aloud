@@ -80,6 +80,11 @@ Margin lives at **purchase**, not in the debit:
   `cost / USD_PER_CREDIT` via a pre-auth hold that settles to the real cost.
   No markup in the debit - so the credit counts a user watches tick down map
   1:1 to real compute, which is easy to verify.
+- **One exception: a minimum on LLM use.** An account's running LLM total
+  never bills below a low per-token rate (`pricing/meter.ts`
+  `FLOOR_USD_PER_PROMPT_TOKEN`, `FLOOR_USD_PER_OUTPUT_TOKEN`), about 1 credit
+  an hour, so a session on a very cheap model still earns a little. Sonnet 5.5
+  and up are unaffected by this.
 - **Packs carry the markup.** A pack of N credits funds `N × USD_PER_CREDIT` of
   cost and sells on a volume curve (`billing/stripe.ts` `creditsForCents`):
   `PACK_MARKUP` (2.5x) at the $5 entry tier, easing to ~2.1x at $20 and ~1.9x

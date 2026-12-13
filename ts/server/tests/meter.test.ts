@@ -1,13 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import {
+    FLOOR_USD_PER_OUTPUT_TOKEN,
+    FLOOR_USD_PER_PROMPT_TOKEN,
+    MAX_OUTPUT_TOKENS,
     USD_PER_CREDIT,
     assertSolvent,
+    estimatePingCredits,
+    estimateTokens,
+    estimateTurnCredits,
     llmCostUsd,
+    llmFloorUsd,
+    llmFloorUsdFor,
     priceLlmTurn,
     priceSession,
     priceTtsChars,
+    usdToCredits,
     type PackLike,
 } from '../src/pricing/meter.js';
+import { TYPICAL_SESSION, TYPICAL_SESSION_MINUTES } from '../src/pricing/estimate.js';
 import { resolveVoice } from '../src/providers/voice-catalog.js';
 import { CAP_CREDITS_PER_DOLLAR, CREDIT_PACKS, customPack, MAX_CUSTOM_CREDITS } from '../src/billing/stripe.js';
 import { STORE_PACKS } from '../src/billing/store-packs.js';
@@ -83,6 +93,88 @@ describe('priceLlmTurn', () => {
         });
         expect(turn.credits).toBeLessThan(0.05);
         expect(turn.credits).toBeGreaterThan(0);
+    });
+});
+
+describe('LLM minimum', () => {
+    const M = 1_000_000;
+    /** A mid-session turn: mostly a cache read, a short reply. */
+    const turn = { tokensIn: 120, tokensOut: 80, cacheRead: 3_500, cacheCreation: 230 };
+
+    it('comes to a little under 1 credit an hour on the typical session', () => {
+        const usd = llmFloorUsd({
+            tokensIn: TYPICAL_SESSION.llmTokensIn,
+            tokensOut: TYPICAL_SESSION.llmTokensOut,
+            cacheRead: TYPICAL_SESSION.llmCacheRead,
+            cacheCreation: TYPICAL_SESSION.llmCacheCreation,
+        });
+        // 126,500 prompt tokens at $0.18/M + 2,700 output at $6/M.
+        expect(usd).toBeCloseTo((126_500 * 0.18 + 2_700 * 6) / M, 12);
+        expect((usdToCredits(usd) * 60) / TYPICAL_SESSION_MINUTES).toBeCloseTo(0.93528, 9);
+    });
+
+    it('prices every prompt token alike, cached or not, and the 1h part of a write once', () => {
+        const fresh = llmFloorUsd({ tokensIn: 1_000 });
+        expect(llmFloorUsd({ cacheRead: 1_000 })).toBe(fresh);
+        expect(llmFloorUsd({ cacheCreation: 1_000, cacheCreation1h: 400 })).toBe(fresh);
+        expect(fresh).toBeCloseTo(1_000 * FLOOR_USD_PER_PROMPT_TOKEN, 15);
+        expect(llmFloorUsd({ tokensOut: 1_000 })).toBeCloseTo(1_000 * FLOOR_USD_PER_OUTPUT_TOKEN, 15);
+    });
+
+    it('is zero for a model outside the price table, which bills nothing', () => {
+        expect(llmFloorUsdFor('anthropic', 'no-such-model', turn)).toBe(0);
+        expect(llmFloorUsdFor('openai', 'gpt-6-luna', turn)).toBe(llmFloorUsd(turn));
+    });
+
+    it('leaves priceLlmTurn at cost: the minimum is the account tally\'s to apply', () => {
+        const luna = priceLlmTurn('openai', 'gpt-6-luna', turn);
+        expect(luna.credits).toBeCloseTo(luna.providerCostUsd / USD_PER_CREDIT, 12);
+        expect(luna.providerCostUsd).toBeLessThan(llmFloorUsd(turn));
+    });
+
+    it("prices a session's LLM tokens at least at their summed minimum, its voice legs at cost", () => {
+        const usage = { llmCalls: 33, llmTokensIn: 4_000, llmTokensOut: 2_700, llmCacheRead: 115_000, llmCacheCreation: 7_500, sttSeconds: 60, ttsChars: 500 };
+        const voiceOnly = { ...usage, llmTokensIn: 0, llmTokensOut: 0, llmCacheRead: 0, llmCacheCreation: 0 };
+        const voice = priceSession('openai', 'gpt-6-luna', voiceOnly);
+        expect(voice.credits).toBeCloseTo(voice.providerCostUsd / USD_PER_CREDIT, 12);
+        const luna = priceSession('openai', 'gpt-6-luna', usage);
+        expect(luna.credits).toBeCloseTo(usdToCredits((126_500 * 0.18 + 2_700 * 6) / M) + voice.credits, 12);
+        expect(luna.credits).toBeGreaterThan(usdToCredits(luna.providerCostUsd));
+        // Sonnet 5.5 costs more than the minimum over the session: at cost.
+        const sonnet = priceSession('anthropic', 'claude-sonnet-5-5', usage);
+        expect(sonnet.credits).toBeCloseTo(sonnet.providerCostUsd / USD_PER_CREDIT, 12);
+    });
+});
+
+describe('estimateTurnCredits and the LLM minimum', () => {
+    const M = 1_000_000;
+    const prompt = ['x'.repeat(12_000), 'y'.repeat(2_400)];
+    const tokens = prompt.reduce((n, t) => n + estimateTokens(t), 0);
+
+    it("holds a cheap model's call at the minimum on the same token counts, cushioned alike", () => {
+        const estimate = estimateTurnCredits('openai', 'gpt-6-luna', prompt, MAX_OUTPUT_TOKENS);
+        const floor = usdToCredits(llmFloorUsd({ tokensIn: tokens, tokensOut: MAX_OUTPUT_TOKENS }));
+        expect(estimate).toBeCloseTo(floor * 1.25, 12);
+    });
+
+    it('covers the most a call can bill, which is its floor when there is no surplus, however it was cached', () => {
+        const estimate = estimateTurnCredits('openai', 'gpt-6-luna', prompt, MAX_OUTPUT_TOKENS);
+        for (const split of [{ tokensIn: tokens }, { cacheRead: tokens - 50, tokensIn: 50 }, { cacheCreation: tokens }]) {
+            const usage = { ...split, tokensOut: MAX_OUTPUT_TOKENS };
+            const most = Math.max(priceLlmTurn('openai', 'gpt-6-luna', usage).providerCostUsd, llmFloorUsd(usage));
+            expect(usdToCredits(most)).toBeLessThanOrEqual(estimate);
+        }
+    });
+
+    it('leaves a model priced above the minimum at its own estimate', () => {
+        const opus = estimateTurnCredits('anthropic', 'claude-opus-5-5', prompt, 1024);
+        expect(opus).toBeCloseTo(usdToCredits(tokens * (4 / M) + 1024 * (20 / M)) * 1.25, 12);
+    });
+
+    it('gates a keep-alive ping at cost: its prompt at the input rate, no minimum', () => {
+        const ping = estimatePingCredits('anthropic', 'claude-haiku-5-5', prompt);
+        expect(ping).toBeCloseTo(usdToCredits(tokens * (0.1 / M)) * 1.25, 12);
+        expect(ping).toBeLessThan(estimateTurnCredits('anthropic', 'claude-haiku-5-5', prompt, 0));
     });
 });
 
