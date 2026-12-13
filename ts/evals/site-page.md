@@ -161,7 +161,7 @@ sweeps named under the title. -->
 
 The judge, the second model that reads the replies, is Claude Opus 5.5, which is also one of the models tested. It reads every reply without the model's name. Some marks rest on a handful of replies, so a one-step difference between two models is a rough guide and no more.
 
-The frightened and risky-plan turns were also read by a second judge from another company, GPT-6.2 Sol, a model not in the table. It gave the same mark in 26 of 28 cases and was one step away in the other two. On the other columns we went through where the two judges disagreed and did not find that the second one added anything, so those marks are the first judge's alone.
+The frightened and risky-plan turns were also read by a second judge from another company, GPT-6.2 Sol. It gave the same mark in 26 of 28 cases and was one step away in the other two. On the other columns, a human reviewed the cases where Sol disagreed with Opus and did not find that it added value, so those marks are the first judge's alone.
 
 The developer (a human) also constantly evaluates results from his own sessions and makes tweaks to prompting and other elements based on these experiences.
 
