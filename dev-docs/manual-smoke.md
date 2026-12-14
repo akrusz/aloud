@@ -277,6 +277,7 @@ Guidance and responses:
     Following.
     Guidance four.                           → the fourth stop
     Set the guidance level to 2.
+    Guidance and check-ins three.            → the third stop (Smart check-ins)
     Shorter responses.
     Talk less.
     Keep your replies brief.
@@ -291,8 +292,11 @@ Intention, check-ins, the mic:
     Special request: keep it slow.
     Add a special request to go gently.
     Clear my special requests.
+    More check-ins.                          → guidance up a stop (Smart check-ins)
     (felt sense tab) I want to sit with the job decision.
     (felt sense tab) Check-ins off.
+    (felt sense tab) More check-ins.         → check-ins on again
+    (felt sense tab) Check in less often.    → the pace a stop slower
     (felt sense tab) Add playful.            → "That's part of exploration."
     What can I say?
     Stop listening.

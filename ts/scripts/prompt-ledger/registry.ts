@@ -145,7 +145,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     add('session', PROMPTS, 'prompts/COMMAND_ANSWER_NOTE', prompts.COMMAND_ANSWER_NOTE);
     add('session', PROMPTS, 'prompts/COMMAND_ANSWER_AGAIN', prompts.COMMAND_ANSWER_AGAIN);
     // The defaults at guidance 4, 3 and 2: the assemblies below meet the last two.
-    for (const [tier, sec] of [['active', 90], ['moderate', 180], ['long', 300]] as const) {
+    for (const [tier, sec] of [['active', 90], ['moderate', 180], ['long', 360]] as const) {
         add('session', PROMPTS, `prompts/waitBiasFragment/${tier}`, prompts.waitBiasFragment(sec));
     }
     for (const [key, text] of Object.entries(prompts.FOCUS_PROMPTS)) add('session', PROMPTS, `prompts/FOCUS_PROMPTS/${key}`, text);
