@@ -6,7 +6,8 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { SessionSetup } from '../ui/src/settings.js';
-import type { FaceStash, FormSetup } from '../ui/src/setup-cards.js';
+import type { FaceStash, FormSetup, Painted } from '../ui/src/setup-cards.js';
+import { SETUP_PRESETS, setupPresetChanges, type SetupPreset } from '../src/facilitation/index.js';
 
 // state.ts opens the shared store as it loads.
 vi.stubGlobal('localStorage', {
@@ -28,6 +29,7 @@ const {
     stepLength,
     timerLength,
     openingFace,
+    orbHop,
     parseFormSetup,
     selectedTile,
     voiceChipText,
@@ -47,6 +49,68 @@ describe('selectedTile', () => {
         expect(selectedTile(defaultSetup)).toBeNull();
         expect(selectedTile(setupWith({ meditationType: 'noting' }))).toBeNull();
         expect(selectedTile(setupWith({ focuses: ['body_sensations', 'emotions'], qualities: [], directiveness: 3 }))).toBeNull();
+    });
+});
+
+describe('orbHop', () => {
+    /** A preset put on `setup` as a tap puts it (applyPreset): the mode, then
+     *  the focuses, the vibes and the guidance, each setter repainting the
+     *  cards, and a paint at the end. The tile each of those paints reads. */
+    function tapPaints(setup: SessionSetup, preset: SetupPreset): { after: SessionSetup; tiles: (string | null)[] } {
+        const changes = setupPresetChanges(preset);
+        const steps: Partial<SessionSetup>[] = [
+            { meditationType: changes.mode },
+            ...(changes.focuses ? [{ focuses: changes.focuses as SessionSetup['focuses'] }] : []),
+            ...(changes.qualities ? [{ qualities: changes.qualities }] : []),
+            ...(changes.guidance !== undefined ? [{ directiveness: changes.guidance }] : []),
+            {},
+        ];
+        let after = setup;
+        const tiles = steps.map((step) => {
+            after = { ...after, ...step };
+            return selectedTile(after);
+        });
+        return { after, tiles };
+    }
+
+    const exploration = SETUP_PRESETS.filter((p) => p.mode === 'exploration');
+
+    it('takes the orb from the card left to the card picked, for every pair of cards', () => {
+        for (const a of SETUP_PRESETS) {
+            for (const b of SETUP_PRESETS) {
+                if (a === b) continue;
+                // A mode-only card keeps the exploration choices made before
+                // it: a third card's, so they are not already b's.
+                const third = exploration.find((p) => p !== a && p !== b)!;
+                const onA = tapPaints(tapPaints(defaultSetup, third).after, a).after;
+                expect(selectedTile(onA)).toBe(a.id);
+                let painted: Painted = { tile: a.id, shown: true };
+                const hops: { from: string; to: string | null }[] = [];
+                for (const tile of tapPaints(onA, b).tiles) {
+                    const hop = orbHop(painted, tile, true);
+                    if (hop.from !== null) hops.push({ from: hop.from, to: tile });
+                    painted = hop.painted;
+                }
+                // Each hop after the first sets out from where the orb is in
+                // flight (orb-flight.ts flyOrb), so the trip runs a to b.
+                expect(hops[0]?.from, `${a.id} -> ${b.id}`).toBe(a.id);
+                expect(hops.at(-1)?.to, `${a.id} -> ${b.id}`).toBe(b.id);
+                expect(painted.tile).toBe(b.id);
+            }
+        }
+    });
+
+    it('keeps the card the orb is on through a setup that matches none', () => {
+        const kindness: Painted = { tile: 'kindness', shown: true };
+        expect(orbHop(kindness, null, true)).toEqual({ from: null, painted: kindness });
+        expect(orbHop(kindness, 'pleasant', true).from).toBe('kindness');
+    });
+
+    it('does not hop while the cards are hidden, nor as they come or go', () => {
+        expect(orbHop({ tile: 'kindness', shown: false }, 'unwind', true).from).toBeNull();
+        expect(orbHop({ tile: 'kindness', shown: true }, 'unwind', false).from).toBeNull();
+        expect(orbHop(null, 'unwind', true).from).toBeNull();
+        expect(orbHop({ tile: 'unwind', shown: true }, 'unwind', true).from).toBeNull();
     });
 });
 

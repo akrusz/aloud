@@ -290,6 +290,27 @@ export function selectedTile(setup: Readonly<SessionSetup>): string | null {
     return matchSetupPreset(presetState(setup))?.id ?? null;
 }
 
+/** What the cards' last paint left: the card the orb is on, and whether the
+ *  cards showed. */
+export interface Painted {
+    tile: string | null;
+    shown: boolean;
+}
+
+/**
+ * A paint's move of the orb: the card it hops from (null for no hop) to
+ * `tile`, and what the next paint is to take as painted. A tap puts a preset
+ * on the form a field at a time and each setter repaints, so the setups in
+ * between can match no card. With no mark to go to, the orb stays on its
+ * card, and hops from there once the preset is in.
+ */
+export function orbHop(before: Painted | null, tile: string | null, shown: boolean): { from: string | null; painted: Painted } {
+    const stays = before?.shown === true && shown;
+    if (tile === null) return { from: null, painted: { tile: stays ? before!.tile : null, shown } };
+    const from = stays && before!.tile !== null && before!.tile !== tile ? before!.tile : null;
+    return { from, painted: { tile, shown } };
+}
+
 /** The timer in minutes, or null when there is none. */
 export function timerLength(clock: ClockState): number | null {
     return clock.mode === 'timer' ? clock.timerMin : null;
@@ -585,8 +606,7 @@ export function mountSetupCards(
     // By the tile, not by what is checked: a tap or an arrow key has already
     // moved the check when the change reaches paint.
     const markOf = (tile: string | null): HTMLElement | null => radios.find((r) => r.value === tile) ?? null;
-    // The tile the last paint picked, and whether the cards showed then.
-    let painted: { tile: string | null; shown: boolean } | null = null;
+    let painted: Painted | null = null;
 
     function inColumns(): boolean {
         const grid = section.querySelector<HTMLElement>('.setup-cards-grid');
@@ -596,10 +616,10 @@ export function mountSetupCards(
     function paint(): void {
         const setup = hooks.setup();
         const tile = selectedTile(setup);
-        const before = painted;
-        const from = before?.shown && before.tile !== tile && shown() ? spotOf(markOf(before.tile), 'mark') : null;
+        const hop = orbHop(painted, tile, shown());
+        const from = hop.from === null ? null : spotOf(markOf(hop.from), 'mark');
         for (const radio of radios) radio.checked = radio.value === tile;
-        painted = { tile, shown: shown() };
+        painted = hop.painted;
         // Side by side (desktop) a hop would cross the grid at every angle:
         // there the orb fades out of one card and into the next.
         if (from) flyOrb(from, pickedMark(), 'mark', { ms: HOP_MS, fade: inColumns() });
