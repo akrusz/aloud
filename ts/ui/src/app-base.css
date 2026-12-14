@@ -91,6 +91,10 @@ html { font-size: 16px; }
     --sweep-wash-l: 0.29;
     --sweep-wash-c: 0.05;
     --sweep-wash-c-pink: 0.05;
+    /* A setup slider's track, a groove in the colour around it: lighter than
+       the wash (0.29), where it sank out of sight. */
+    --sweep-groove-l: 0.38;
+    --sweep-groove-c: 0.07;
     --tab-idle-text: var(--text-secondary);
     --tab-idle-rail: var(--hairline);
     /* A hairline that still reads when --border is nearly the surface it sits
@@ -197,6 +201,8 @@ html[data-platform="android"] {
     --sweep-wash-l: 0.93;
     --sweep-wash-c: 0.075;
     --sweep-wash-c-pink: 0.055;
+    --sweep-groove-l: 0.86;
+    --sweep-groove-c: 0.10;
     /* Greyer than --text-secondary and --border, whose warm browns sit too
        close to a picked tab's gold. */
     --tab-idle-text: #7d6f69;
@@ -552,14 +558,14 @@ body {
 }
 
 /* Felt sense's check-in and its pace, one card at the sweep's orange (the
-   tab's colour), worn as a form card (.modifier-toggle): dusty at rest, lifted
-   on its wash when ticked. Its label ticks it; the slider is its own. In the
-   row it spans the neighbours' label and button, so its edges line up with
-   theirs; the slider centres in what its label leaves (.slider-control). */
+   tab's colour), worn as a form card (.modifier-toggle): full colour at rest,
+   lifted on its wash when ticked. Its label ticks it; the slider is its own.
+   In the row it spans the neighbours' label and button, so its edges line up
+   with theirs; the slider centres in what its label leaves (.slider-control). */
 .checkin-card {
     --sweep-at: 0.5;
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--edge);
+    border: 1px solid var(--band);
     border-radius: var(--radius-sm);
     background: var(--bg-note);
     transition: border-color var(--transition), background var(--transition), box-shadow var(--transition), transform var(--transition);
@@ -567,12 +573,11 @@ body {
 
 @media (hover: hover) {
     .checkin-card:hover {
-        --edge: var(--band);
+        box-shadow: 0 0 0 1px var(--band);
     }
 }
 
 .checkin-card:has(#checkin-enabled:checked) {
-    --edge: var(--band);
     background: var(--wash);
     box-shadow: 3px 3px 0 var(--band);
     transform: translate(-1px, -1px);
@@ -735,8 +740,7 @@ body {
 .participant-row input[type="text"],
 .participant-row .stepper,
 .participant-row .sound-pick-btn,
-.participant-row .participant-voice-btn,
-.participant-row input[type="range"] {
+.participant-row .participant-voice-btn {
     /* Match the app's other inputs (--bg-input, a soft off-white in light
        theme). --bg-primary is a warmer cream-yellow that reads as an
        unappealing wash behind these fields against the tinted row. The
@@ -1202,6 +1206,27 @@ input[type="range"].slider-stops {
     --slider-segs: 2;
 }
 
+/* A slider inside a sweep card: the track a groove in the card's colour.
+   Every slider elsewhere keeps --border, but for guidance below. The colour
+   (not the background shorthand) so stop dots still draw over it. Also in
+   the @supports fallback further down. */
+.checkin-card,
+.participant-row {
+    --groove: oklch(from var(--band) var(--sweep-groove-l) var(--sweep-groove-c) h);
+}
+
+:is(.checkin-card, .participant-row) input[type="range"] {
+    background-color: var(--groove);
+}
+
+/* Guidance, on the page: a plain track in the fields' paper and hairline.
+   The hairline is an inset ring, not a border, which would narrow the
+   thumb's run and pull the stop numbers off it. */
+.setup-guidance-group input[type="range"] {
+    background-color: var(--bg-input);
+    box-shadow: inset 0 0 0 1px var(--border);
+}
+
 /* Numbers in place of the dots (guidance; felt sense's pace draws its
    waits, .slider-waits), so a stop can be read and said ("guidance three").
    Drawn over the input, so the current one sits on the thumb. The row of
@@ -1425,11 +1450,11 @@ input[type="range"].slider-stops {
 
 /* The sweep on the setup screens' cards: each card's colour (--band) is its
    stop from gold (--sweep-at 0) through orange (0.5) to pink (1), set inline
-   by sweepAt (setup-cards.ts), or here for a card in its mode's colour
-   (.checkin-card). Dusty at rest (--rest), full colour when hovered or
-   picked, and picked on a wash of its hue, which at the gold end comes from
-   the orb's own yellow: from the sweep's deeper gold it washed apricot, too
-   near orange's. Also in the @supports fallback further down. */
+   (sweep.ts sweepAttrs), or here for a card in its mode's colour
+   (.checkin-card). A picked card sits on a wash of its hue, which at the gold
+   end comes from the orb's own yellow: from the sweep's deeper gold it washed
+   apricot, too near orange's. --rest, the dusty band, is Easy Setup's resting
+   colour. Also in the @supports fallback further down. */
 .setup-card,
 .modifier-toggle,
 .participant-row,
@@ -1439,14 +1464,10 @@ input[type="range"].slider-stops {
     --band: color-mix(in oklab, color-mix(in oklab, var(--sweep-gold), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink));
     --rest: oklch(from var(--band) l calc(c * 0.65) h);
     --wash: oklch(from color-mix(in oklab, color-mix(in oklab, var(--orb-yellow), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink)) var(--sweep-wash-l) var(--wash-c, var(--sweep-wash-c)) h);
-    --edge: var(--rest);
 }
 
-/* The pink end: sweepAt puts the last card there, unless it is the only one
-   (gold). */
-.setup-cards-grid > .setup-card:last-child,
-.modifier-toggle:last-child,
-.participant-row:last-child:not(:first-child) {
+/* The card at the pink end, marked by sweepAttrs. */
+[data-sweep-end] {
     --wash-c: var(--sweep-wash-c-pink);
 }
 
@@ -1463,7 +1484,9 @@ input[type="range"].slider-stops {
     align-items: flex-start;
     gap: 0.5rem;
     padding: 0.5rem 0.7rem;
-    border: 1px solid var(--edge);
+    /* Full colour at rest, unlike Easy Setup's dusty cards: with no resting
+       shadow the outline alone carries the run across Focus and Vibe. */
+    border: 1px solid var(--band);
     border-radius: var(--radius-sm);
     /* Same intermediate note surface as the preset cards, for one system. */
     background: var(--bg-note);
@@ -1471,16 +1494,16 @@ input[type="range"].slider-stops {
     transition: all var(--transition);
 }
 
-/* Only with a pointer to hover with: a touch screen leaves :hover on the card
-   last tapped, which in full colour would read as ticked. */
+/* Hovered, the outline a pixel heavier (a ring, so nothing moves). Only with
+   a pointer to hover with: a touch screen leaves :hover on the card last
+   tapped. A ticked card's own shadow outranks it. */
 @media (hover: hover) {
     .modifier-toggle:hover {
-        --edge: var(--band);
+        box-shadow: 0 0 0 1px var(--band);
     }
 }
 
 .modifier-toggle:has(input:checked) {
-    --edge: var(--band);
     background: var(--wash);
     box-shadow: 3px 3px 0 var(--band);
     transform: translate(-1px, -1px);
@@ -1603,7 +1626,10 @@ input[type="range"].slider-stops {
     width: calc(50% - var(--tile-gap) / 2);
 }
 
+/* Dusty at rest, outline and shadow (--rest): in full colour the thick
+   shadows of six cards pulled at the eye. */
 .setup-card {
+    --edge: var(--rest);
     display: flex;
     align-items: flex-start;
     gap: 0.6rem;
@@ -1680,6 +1706,13 @@ input[type="range"].slider-stops {
     .checkin-card {
         --rest: var(--band);
         --wash: color-mix(in oklab, var(--band) 18%, var(--bg-note));
+    }
+
+    /* Into the field colour, not --border: over the tan, the stop labels
+       drawn on the track fell under 4.5:1. */
+    .checkin-card,
+    .participant-row {
+        --groove: color-mix(in oklab, var(--band) 40%, var(--bg-input));
     }
 
     .setup-card-own {

@@ -34,6 +34,7 @@ import { syncTopChips } from './top-chips.js';
 import { defaultSetup, VERBOSITY_LABELS, type MeditationType, type SessionSetup } from './settings.js';
 import type { SetupForm } from './setup-actions.js';
 import { sharedKv } from './state.js';
+import { sweepAt, sweepAttrs } from './sweep.js';
 import { spendTourOffer, tourOfferPending } from './tour/index-guide.js';
 
 export type SetupFace = 'cards' | 'form';
@@ -423,17 +424,14 @@ const CHEVRONS_RIGHT =
     '<svg class="setup-card-go" viewBox="0 0 31 24" width="21" height="16" aria-hidden="true" focusable="false" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M2 2 L12 12 L2 22"></path><path d="M10.5 2 L20.5 12 L10.5 22"></path><path d="M19 2 L29 12 L19 22"></path></svg>';
 
-/** The Easy Setup cards' six stops on the sweep. */
-const SWEEP_SIX = [0, 0.15, 0.325, 0.5, 0.75, 1];
+/** The preset cards' own six stops on the sweep (sweep.ts), gold to orange in
+ *  three steps and on to pink in two. */
+export const PRESET_STOPS: readonly number[] = [0, 0.15, 0.325, 0.5, 0.75, 1];
 
-/**
- * Where card `i` of `count` sits on the orb's sweep, gold to orange to pink,
- * for its colour (--sweep-at in app-base.css: 0 gold, 0.5 orange, 1 pink).
- * Six take the Easy Setup cards' stops, any other count is spread evenly.
- */
-export function sweepAt(i: number, count: number): number {
-    if (count === SWEEP_SIX.length) return SWEEP_SIX[i] ?? 1;
-    return count > 1 ? i / (count - 1) : 0;
+/** Preset card `i` of `count`'s stop: PRESET_STOPS for six, or an even run
+ *  if the cards are ever a different count. */
+export function presetSweepAt(i: number, count: number): number {
+    return count === PRESET_STOPS.length ? PRESET_STOPS[i]! : sweepAt(i, count);
 }
 
 /** The picked tile's mark under `section`: its checked radio. */
@@ -455,7 +453,7 @@ export function orbLeavesCards(): boolean {
 
 function cardHTML(preset: SetupPreset, i: number, all: readonly SetupPreset[]): string {
     return `
-        <label class="setup-card" style="--sweep-at: ${sweepAt(i, all.length)}">
+        <label class="setup-card" ${sweepAttrs(presetSweepAt(i, all.length))}>
             <input type="radio" name="setup-card" value="${escapeHtml(preset.id)}">
             <span class="setup-card-text"><span class="setup-card-name">${escapeHtml(t(preset.name))}</span> <span class="setup-card-line">${escapeHtml(t(preset.line))}</span></span>
         </label>`;

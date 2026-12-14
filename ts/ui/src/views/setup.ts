@@ -169,11 +169,11 @@ import {
     loadFaceStash,
     loadSetupFace,
     mountSetupCards,
-    sweepAt,
     type FormSetup,
     type SetupCardsHandle,
     type SetupFace,
 } from '../setup-cards.js';
+import { sweepAt, sweepAttrs, sweepRun } from '../sweep.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { oweSessionFlight, settleOwedFlight, shownNavOrb, type OrbSpot } from '../orb-flight.js';
 import { speakShown } from '../orb-voice.js';
@@ -2583,7 +2583,7 @@ export async function mountSetupView(
                 const soundLabel = p.type === 'sound' ? t(notingSoundLabel(p.sound)) : t('Crow');
                 const phraseVal = p.type === 'fixed' ? p.phrase : '';
                 const delayVal = p.fixedDelaySec || 4;
-                return `<div class="participant-row" data-index="${i}" style="--sweep-at: ${sweepAt(i, ps.length)}">
+                return `<div class="participant-row" data-index="${i}" ${sweepAttrs(sweepAt(i, ps.length))}>
                     <div class="participant-row-header">
                         <span class="participant-label">${escapeHtml(participantLabel(p, i))}</span>
                         <button type="button" class="participant-remove" title="${escapeHtml(t('Remove'))}" aria-label="${escapeHtml(t('Remove'))}">&times;</button>
@@ -2985,15 +2985,17 @@ function stopText(value: number, min: number, max: number, low: string, high: st
     });
 }
 
-/** The focus / vibe grids: one checkbox card per option, grouped by `name`. */
+/** The focus / vibe grids: one checkbox card per option, grouped by `name`,
+ *  each at its stop on the sweep (`stops`, one per item). */
 function modifierTogglesHTML(
     name: string,
-    items: ReadonlyArray<{ value: string; name: string; description: string }>
+    items: ReadonlyArray<{ value: string; name: string; description: string }>,
+    stops: readonly number[]
 ): string {
     return items
         .map(
             (item, i) => `
-        <label class="modifier-toggle" style="--sweep-at: ${sweepAt(i, items.length)}">
+        <label class="modifier-toggle" ${sweepAttrs(stops[i] ?? 0)}>
             <input type="checkbox" name="${name}" value="${item.value}">
             <div class="modifier-info">
                 <span class="modifier-name">${escapeHtml(t(item.name))}</span>
@@ -3035,8 +3037,10 @@ function renderSetupHTML(
         )
         .join('');
 
-    const focusToggles = modifierTogglesHTML('focus', FOCUSES);
-    const qualityToggles = modifierTogglesHTML('quality', QUALITIES);
+    // One sweep across both grids, gold at the first focus, pink at the last vibe.
+    const [focusStops = [], qualityStops = []] = sweepRun([FOCUSES.length, QUALITIES.length]);
+    const focusToggles = modifierTogglesHTML('focus', FOCUSES, focusStops);
+    const qualityToggles = modifierTogglesHTML('quality', QUALITIES, qualityStops);
 
     const verbosityOptions = VERBOSITY_OPTIONS.map(
         (v) => `<option value="${v.value}">${escapeHtml(t(v.label))}</option>`

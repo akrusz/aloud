@@ -31,6 +31,7 @@ const {
     openingFace,
     orbHop,
     parseFormSetup,
+    presetSweepAt,
     selectedTile,
     voiceChipText,
 } = await import('../ui/src/setup-cards.js');
@@ -49,6 +50,13 @@ describe('selectedTile', () => {
         expect(selectedTile(defaultSetup)).toBeNull();
         expect(selectedTile(setupWith({ meditationType: 'noting' }))).toBeNull();
         expect(selectedTile(setupWith({ focuses: ['body_sensations', 'emotions'], qualities: [], directiveness: 3 }))).toBeNull();
+    });
+});
+
+describe('presetSweepAt', () => {
+    it('gives the six preset cards their own stops, and any other count an even run', () => {
+        expect(SETUP_PRESETS.map((_, i, all) => presetSweepAt(i, all.length))).toEqual([0, 0.15, 0.325, 0.5, 0.75, 1]);
+        expect([0, 1, 2, 3, 4].map((i) => presetSweepAt(i, 5))).toEqual([0, 0.25, 0.5, 0.75, 1]);
     });
 });
 
