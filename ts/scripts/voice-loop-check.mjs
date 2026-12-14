@@ -40,6 +40,11 @@ const browser = await chromium.launch({
     ],
 });
 
+/** The own-key sessions' model: one wantsTroubleCheck names, or the stepping-out
+ *  scenario has no check to see. Only its name matters, since the stand-in
+ *  OpenAI endpoint answers whatever is asked for. */
+const CHECKED_MODEL = 'gemini-3.5-flash-lite';
+
 /** An aloud cloud model outside wantsTroubleCheck (core stepping-out.ts). */
 const HOSTED_MODEL = 'anthropic/claude-sonnet-5-5';
 
@@ -141,9 +146,9 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     };
     merge('preview:setup', { meditationType: 'exploration', intention: '', intentionByMode: {}, focuses: [], qualities: [],
         directiveness: 3, feltSensePace: 3, feltSenseCheckins: true, verbosity: 'low', customInstructions: '',
-        provider: 'openai', model: '${process.env.CHECK_MODEL ?? 'gpt-5-nano'}' });
+        provider: 'openai', model: '${process.env.CHECK_MODEL ?? CHECKED_MODEL}' });
     merge('preview:setup', ${JSON.stringify(setupPatch)});
-    merge('app:settings', Object.assign({ defaultProvider: 'openai', defaultModel: '${process.env.CHECK_MODEL ?? 'gpt-5-nano'}', sttEngine: 'web-speech',
+    merge('app:settings', Object.assign({ defaultProvider: 'openai', defaultModel: '${process.env.CHECK_MODEL ?? CHECKED_MODEL}', sttEngine: 'web-speech',
         ttsEngine: 'browser', defaultVoice: 'browser:Samantha', checkinTiming: 'fixed', silenceCheckinSec: 600,
         silenceModeEnabled: true, sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
         showAllModels: true, enableByok: true, voiceCommandsViaCloud: false }, ${JSON.stringify(settings)}));
@@ -547,8 +552,8 @@ try {
     }
 
     // ---- stepping out: the trouble check beside the reply ------------------------
-    // Only on a model that gets the check (wantsTroubleCheck: the stand-in
-    // default, GPT-5 nano, is one).
+    // Only on a model that gets the check (wantsTroubleCheck: CHECKED_MODEL,
+    // the stand-in default, is one).
     {
         const s = await open({ setupVoice: false });
         await s.setup();
