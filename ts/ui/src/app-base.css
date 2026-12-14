@@ -1206,23 +1206,23 @@ input[type="range"].slider-stops {
     --slider-segs: 2;
 }
 
-/* A slider inside a sweep card: the track a groove in the card's colour.
-   Every slider elsewhere keeps --border, but for guidance below. The colour
-   (not the background shorthand) so stop dots still draw over it. Also in
-   the @supports fallback further down. */
-.checkin-card,
+/* A participant's Responsiveness slider: the track a groove in the card's
+   colour. Every slider elsewhere keeps --border, but for the two below. The
+   colour (not the background shorthand) so stop dots still draw over it.
+   Also in the @supports fallback further down. */
 .participant-row {
     --groove: oklch(from var(--band) var(--sweep-groove-l) var(--sweep-groove-c) h);
 }
 
-:is(.checkin-card, .participant-row) input[type="range"] {
+.participant-row input[type="range"] {
     background-color: var(--groove);
 }
 
-/* Guidance, on the page: a plain track in the fields' paper and hairline.
-   The hairline is an inset ring, not a border, which would narrow the
-   thumb's run and pull the stop numbers off it. */
-.setup-guidance-group input[type="range"] {
+/* Guidance and felt sense's check-in pace: a plain track in the fields'
+   paper and hairline. The hairline is an inset ring, not a border, which
+   would narrow the thumb's run and pull the stop numbers off it. */
+.setup-guidance-group input[type="range"],
+.checkin-card input[type="range"] {
     background-color: var(--bg-input);
     box-shadow: inset 0 0 0 1px var(--border);
 }
@@ -1480,13 +1480,14 @@ input[type="range"].slider-stops {
 }
 
 .modifier-toggle {
+    /* Full colour at rest, unlike Easy Setup's dusty cards: with no resting
+       shadow the outline alone carries the run across Focus and Vibe. */
+    --edge: var(--band);
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
     padding: 0.5rem 0.7rem;
-    /* Full colour at rest, unlike Easy Setup's dusty cards: with no resting
-       shadow the outline alone carries the run across Focus and Vibe. */
-    border: 1px solid var(--band);
+    border: 1px solid var(--edge);
     border-radius: var(--radius-sm);
     /* Same intermediate note surface as the preset cards, for one system. */
     background: var(--bg-note);
@@ -1499,7 +1500,7 @@ input[type="range"].slider-stops {
    tapped. A ticked card's own shadow outranks it. */
 @media (hover: hover) {
     .modifier-toggle:hover {
-        box-shadow: 0 0 0 1px var(--band);
+        box-shadow: 0 0 0 1px var(--edge);
     }
 }
 
@@ -1507,6 +1508,44 @@ input[type="range"].slider-stops {
     background: var(--wash);
     box-shadow: 3px 3px 0 var(--band);
     transform: translate(-1px, -1px);
+}
+
+/* The "All of the above" egg (sweep-eggs.ts rankRun): colour by rank among
+   the ticked, the stops written inline as they drift. An unticked card has
+   no rank, so it rests on the plain card border; any card can be at the pink
+   end, so none washes softer. */
+.rank-run .modifier-toggle {
+    --wash-c: initial;
+}
+
+.rank-run .modifier-toggle:not(:has(input:checked)) {
+    --edge: var(--card-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rank-run .modifier-toggle {
+        transition: none;
+    }
+}
+
+/* A hop down a run of sweep cards (sweep-eggs.ts sweepWave): up and back on
+   the translate property, so a ticked card's lift (transform) holds, its
+   shadow reaching down as it rises so it stays on the ground. */
+.sweep-hop {
+    animation: sweepHop 340ms ease-in-out var(--hop-delay, 0ms);
+}
+
+@keyframes sweepHop {
+    50% {
+        translate: 0 -5px;
+        box-shadow: 3px 8px 0 var(--band);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sweep-hop {
+        animation: none;
+    }
 }
 
 .modifier-toggle input[type="checkbox"] {
@@ -1708,9 +1747,6 @@ input[type="range"].slider-stops {
         --wash: color-mix(in oklab, var(--band) 18%, var(--bg-note));
     }
 
-    /* Into the field colour, not --border: over the tan, the stop labels
-       drawn on the track fell under 4.5:1. */
-    .checkin-card,
     .participant-row {
         --groove: color-mix(in oklab, var(--band) 40%, var(--bg-input));
     }
