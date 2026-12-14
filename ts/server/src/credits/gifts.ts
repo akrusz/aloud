@@ -26,7 +26,7 @@ import type { Account, Gift } from './store.js';
 import { EMAIL_RE } from '../auth/email-key.js';
 
 /** Unaccepted gifts bounce back to the buyer (as 'returned') after this long. */
-export const GIFT_EXPIRY_SECONDS = 30 * 24 * 3600; // 30 days
+export const GIFT_EXPIRY_SECONDS = 60 * 24 * 3600; // 60 days, as the gift dialog tells the buyer (ui buy-credits-modal.ts)
 
 function norm(email: string): string {
     return email.trim().toLowerCase();
@@ -154,7 +154,7 @@ export async function regiftReturned(
         // Not a new payment; synthesize a unique ref so the idempotency key holds.
         stripeSessionId: `regift:${gift.id}`,
         status: 'pending',
-        createdAt: now, // reset the 30-day clock for the new recipient
+        createdAt: now, // the new recipient gets the whole window
     };
     await deps.store.createGift(fresh);
     return { ok: true, credits: gift.credits };
