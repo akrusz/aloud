@@ -732,12 +732,21 @@ if [ "$IOS" = true ] && [ -n "$IOS_CURRENT" ] && [ "$IOS_CURRENT" != "$VERSION" 
     case "$KEEP" in k|K) IOS_KEEP=true ;; esac
 fi
 
+. scripts/lib/whats-new.sh
 ANDROID_LINE="Android: skipped - scripts/release/android-aab.sh --no-bump"
 if [ "$ANDROID" = true ]; then
     # --no-bump: the version bump above already took this release's versionCode.
     if scripts/release/android-aab.sh --no-bump --no-notes; then
         ANDROID_LINE="Android: still to do - upload the .aab to the Play Console
     ts/android/app/build/outputs/bundle/release/app-release.aab"
+        # Now as well as at the end, so the Play upload can go ahead while
+        # the iOS archive and upload run.
+        if [ "$IOS" = true ]; then
+            echo ""
+            echo "  $ANDROID_LINE"
+            print_whats_new android
+            echo ""
+        fi
     else
         ANDROID_LINE="Android build FAILED - rerun: scripts/release/android-aab.sh --no-bump"
     fi
@@ -768,7 +777,6 @@ echo "  $IOS_LINE"
 echo "  $ANDROID_LINE"
 if [ "$ANDROID" = true ] || [ "$IOS" = true ]; then
     # Last, so it's on screen for Play's "What's new" and TestFlight's What to Test.
-    . scripts/lib/whats-new.sh
     STORES=()
     [ "$IOS" = true ] && STORES+=(ios)
     [ "$ANDROID" = true ] && STORES+=(android)
