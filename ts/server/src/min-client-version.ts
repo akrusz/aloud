@@ -14,7 +14,7 @@
 import type { ClientPlatform, MinVersionPlatform } from './contract.js';
 
 export const MIN_CLIENT_VERSION: Readonly<Record<MinVersionPlatform, string>> = {
-    desktop: '2.25.0',
+    desktop: '2.26.1',
     android: '2.25.0',
     ios: '2.25.0',
 };
