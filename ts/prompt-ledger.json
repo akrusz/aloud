@@ -1,5 +1,5 @@
 {
-  "stampedAt": "6d0e92adeb6b941ace1b4cd066a79d00d5ff19a5",
+  "stampedAt": "5ee6f39378244a164a7ed5164edcbf6429583ef8",
   "stampedOn": "2026-12-13",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
@@ -99,10 +99,10 @@
       "status": "baseline"
     },
     "prompts/waitBiasFragment/long": {
-      "hash": "e5306a89a31b80ce",
+      "hash": "6ec64d431fd0ae1e",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "baseline"
+      "status": "verified"
     },
     "prompts/FOCUS_PROMPTS/body_sensations": {
       "hash": "3d30a8363c19a2e6",
@@ -291,7 +291,7 @@
       "status": "baseline"
     },
     "felt-sense/buildSystemPrompt": {
-      "hash": "1b7e5b4749d5ac70",
+      "hash": "5abf593c678db5dd",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "verified"
