@@ -294,7 +294,7 @@ export const GUIDANCE_LEVEL_LABELS: Readonly<Record<number, string>> = {
 };
 
 /** Display names for the felt-sense check-in pace (feltSensePace). Same wait
- *  mapping as the guidance levels (12m -> 30s), framed as presence during
+ *  mapping as the guidance levels (12m -> 45s), framed as presence during
  *  silence rather than directiveness. */
 export const CHECKIN_PACE_LABELS: Readonly<Record<number, string>> = {
     1: 'Very patient',

@@ -56,7 +56,7 @@ export interface PacingConfig {
 
 /** Clamp bounds for a model-set check-in interval ([WAIT:Nm] smart timing). The
  *  floor stops a confused model turning check-ins into chatter (and admits the
- *  30s high-guidance default, defaultWaitSeconds); the ceiling stops one
+ *  45s high-guidance default, defaultWaitSeconds); the ceiling stops one
  *  silencing check-ins entirely. */
 export const CHECKIN_INTERVAL_MIN_SEC = 30;
 export const CHECKIN_INTERVAL_MAX_SEC = 3600;

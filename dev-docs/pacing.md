@@ -34,10 +34,20 @@ LLM prefixes `[WAIT:Nm]`
 (parsed with the other turn signals) to set how long the next silence stays
 protected, clamped and held by `PacingController.setCheckinInterval`. The
 default wait is biased by the guidance slider (`waitBiasFragment` /
-`defaultWaitSeconds`: 12m / 5m / 3m / 90s / 30s across guidance levels 1 to 5),
+`defaultWaitSeconds`: 12m / 6m / 3m / 90s / 45s across guidance levels 1 to 5),
 so high guidance means short waits. The default only seeds
 the model's `[WAIT]`s: the model scales its own off it and usually sets a
 longer one when it passes.
+
+The setup form says so at the slider (`guidanceLabel` and `checkinCaption` in
+`ui/src/checkin-caption.ts`, painted by `paintGuidance` in
+`ui/src/views/setup.ts`): on smart timing it is labelled "Guidance &
+Check-Ins" and a hint in a small card beside it gives the stop's default
+wait ("Checks in after ~3 min"); otherwise it is "Guidance Level" and the hint gives the fixed
+interval or says check-ins are off. The guidance group takes half its row, the
+slider a third of the row and the hint the rest, out of flow so it adds no
+height (`.guidance-body` in `ui/src/app-base.css`); a window too narrow for
+that puts the hint under the slider.
 
 Two guards (`views/session.ts`):
 
@@ -98,7 +108,7 @@ different answers, and Opus wrote its reasoning in front of the pass, which
 The pass stays because the wait set at reply time only goes so far. Told "I'm
 going to just follow my breath for ten minutes", all four set `[WAIT:10m]`;
 told "Let me stay with this one for a while", they set 4 to 6 minutes at
-guidance 3 and the 5 minute default at guidance 2 (Luna no wait at all in 4 of
+guidance 3 and guidance 2's default, then 5 minutes (Luna no wait at all in 4 of
 10). At the check-in after that turn GPT-6 Sol passed every time and Opus 3
 times in 5, reading it as a wish for space, and Luna spoke every time
 (2026-12-11, same run sizes).
@@ -112,7 +122,10 @@ the setup panel (`SessionSetup.feltSenseCheckins`, default on). `views/session.t
 derives timing from those (`smart` / `none`), ignoring the app-level
 `checkinTiming`. The pace
 (`SessionSetup.feltSensePace`, 1 to 5 like the guidance level) also stands in
-for directiveness in those modes, since the guidance slider is hidden.
+for directiveness in those modes, since the guidance slider is hidden. Its
+slider's stops are drawn as their waits, 12m to 45s, in place of numbers and
+end labels (`paceStopLabels` in `ui/src/checkin-caption.ts`, `.slider-waits`
+in `ui/src/app-base.css`), and its value text says the wait.
 
 ## Session timer
 

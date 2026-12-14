@@ -51,7 +51,8 @@ vi.mock('../ui/src/is-desktop.js', async (importOriginal) => {
 } as Storage;
 
 /** What each level was called and what it drove, indexed by the old slider
- *  position (0 to 4), written out rather than read from the code under test. */
+ *  position (0 to 4), written out rather than read from the code under test.
+ *  `waitSec` is the level's wait today: levels 2 and 5 waited 5m and 30s then. */
 const OLD = [
     {
         name: 'Following',
@@ -63,7 +64,7 @@ const OLD = [
     {
         name: 'Somewhat following',
         firstLine: 'Curious but mostly following. You might ask about specific areas',
-        waitSec: 300,
+        waitSec: 360,
         tier: 'offered',
         opener: "Keep it warm and concise. Don't direct their attention too specifically.",
     },
@@ -84,7 +85,7 @@ const OLD = [
     {
         name: 'Directing',
         firstLine: 'Actively direct the meditation. Guide attention to specific areas or experiences.',
-        waitSec: 30,
+        waitSec: 45,
         tier: 'expected',
         opener: 'You can suggest where to begin or what to notice.',
     },
@@ -169,7 +170,7 @@ describe.each([
         const setup = await m.loadSetup();
         expect(m.GUIDANCE_LEVEL_LABELS[setup.directiveness]).toBe('Balanced');
         expect(m.CHECKIN_PACE_LABELS[setup.feltSensePace]).toBe('Patient');
-        expect(defaultWaitSeconds(setup.feltSensePace)).toBe(300);
+        expect(defaultWaitSeconds(setup.feltSensePace)).toBe(360);
     });
 
     it('the next save writes the new fields only, and an old pick at the default stays a pick', async () => {

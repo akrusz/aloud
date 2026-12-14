@@ -295,7 +295,12 @@ check each of these still reflects reality:
   that quotes the value. The smart check-in waits (`defaultWaitSeconds`) are
   also quoted to users, as minutes of silence at the low and high ends: the
   guidance info panel (`info-guidance` in `ui/src/views/setup.ts`) and its zh
-  twin.
+  twin. The hint beside that slider (`checkinCaption` in
+  `ui/src/checkin-caption.ts`) and the waits drawn on felt sense's pace slider
+  (`paceStopLabels`) read them themselves; a new check-in timing, or a change
+  to which timing the slider sets, goes into `checkinCaption` and
+  `guidanceLabel`. A wait that needs more room than "12m" outgrows the pace
+  slider's pill thumb (`.slider-waits` in `ui/src/app-base.css`).
 - **Changed where ☁ are sold** (`purchaseChannel()` in
   `ui/src/purchase-channel.ts`, a new payment method, store billing) → every
   string that tells someone to buy, shown or spoken, on a build that can't

@@ -572,7 +572,7 @@ export async function mountSessionView(
     const pacing = new PacingController({ config: pacingConfig });
     pacing.startSession();
     // Smart timing: until the model's first [WAIT], the slider sets the wait
-    // (12m/5m/3m/90s/30s across the stops) - guidance level, or in
+    // (12m/6m/3m/90s/45s across the stops) - guidance level, or in
     // checkinPaceSlider modes the check-in pace (already folded into
     // `directiveness` above). A first session brings its own, shorter one.
     if (checkinTiming === 'smart') {

@@ -120,14 +120,14 @@ describe('PromptBuilder.buildSystemPrompt', () => {
         );
     });
 
-    it('biases the [WAIT] default by guidance level (12m/5m/3m/90s/30s)', () => {
+    it('biases the [WAIT] default by guidance level (12m/6m/3m/90s/45s)', () => {
         const at = (directiveness: number) =>
             new PromptBuilder({ config: { waitSignal: true, directiveness } }).buildSystemPrompt();
         // "around": WAIT_SIGNAL_FRAGMENT cites some of these tokens as examples.
-        expect(at(5)).toContain('around [WAIT:30s]');
+        expect(at(5)).toContain('around [WAIT:45s]');
         expect(at(4)).toContain('around [WAIT:90s]');
         expect(at(3)).toContain('around [WAIT:3m]');
-        expect(at(2)).toContain('around [WAIT:5m]');
+        expect(at(2)).toContain('around [WAIT:6m]');
         expect(at(1)).toContain('around [WAIT:12m]');
         // The two low levels keep the protected-silence wording, Balanced the
         // moderate one.
@@ -136,7 +136,7 @@ describe('PromptBuilder.buildSystemPrompt', () => {
         // Off entirely when the signal is off, regardless of guidance.
         expect(
             new PromptBuilder({ config: { directiveness: 5 } }).buildSystemPrompt()
-        ).not.toContain('[WAIT:30s]');
+        ).not.toContain('[WAIT:45s]');
     });
 
     // A first sit checks in sooner than its guidance level would, and the

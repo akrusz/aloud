@@ -416,8 +416,8 @@ describe('PromptBuilder with a mode', () => {
                 mode: FELT_SENSE_MODE,
                 config: { waitSignal: true, directiveness },
             }).buildSystemPrompt();
-        expect(at(2)).toContain('around [WAIT:5m]');
-        expect(at(5)).toContain('[WAIT:30s]');
+        expect(at(2)).toContain('around [WAIT:6m]');
+        expect(at(5)).toContain('[WAIT:45s]');
         expect(at(5)).not.toContain('Actively direct the meditation');
     });
 

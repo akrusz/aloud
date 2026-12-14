@@ -784,7 +784,7 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
         const checkinEvents = (r: SessionRunResult) => r.events.filter((e) => e.kind === 'checkin');
 
         it.each([
-            ['smart timing (a 5 minute wait)', {}],
+            ['smart timing (a 6 minute wait)', {}],
             ['fixed timing', { checkinTiming: 'fixed', silenceCheckinSec: 600 }],
             ['check-ins off', { checkinTiming: 'none' }],
         ] as const)('comes after about half a minute of quiet, under %s', async (_name, scenario) => {
@@ -800,10 +800,10 @@ describe('a trouble check that failed (stepping-out.md, "Latency")', () => {
             const smart = await quiet({}, [], stays).result;
             const [troubleReply, next] = checkinEvents(smart);
             expect(troubleReply!.detail).toBe('trouble-reply');
-            // The next one at the 5 minute wait, counted from the end of the
+            // The next one at the 6 minute wait, counted from the end of the
             // spoken step-out (about 19 seconds of speech).
-            expect(next!.at - troubleReply!.at).toBeGreaterThanOrEqual(300);
-            expect(next!.at - troubleReply!.at).toBeLessThan(330);
+            expect(next!.at - troubleReply!.at).toBeGreaterThanOrEqual(360);
+            expect(next!.at - troubleReply!.at).toBeLessThan(390);
             const off = await quiet({ checkinTiming: 'none' }, [], stays).result;
             expect(checkinEvents(off).map((e) => e.detail)).toEqual(['trouble-reply']);
         });

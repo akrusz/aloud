@@ -517,12 +517,16 @@ body {
     pointer-events: none;
 }
 
-/* Slider + its end labels, grouped so a toggle can disable the control without
-   greying its own label. */
+/* A slider and what is drawn with it, grouped so a toggle can disable the
+   control without greying its own label. In a row it takes the height left
+   under its label and centres the slider there, level with the buttons
+   beside it (felt sense's Voice and Session Clock). */
 .slider-control {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    flex: 1;
+    justify-content: center;
 }
 
 .checkin-pace-label {
@@ -1147,14 +1151,14 @@ input[type="range"].slider-stops {
     --slider-segs: 2;
 }
 
-/* Numbers in place of the dots (guidance, check-in pace), so a stop can be
-   read and said ("guidance three"). Drawn over the input, so the current one
-   sits on the thumb. The row of zero-width spans runs between the thumb's
-   centre at either end, as the dots do, and space-between puts each on its
-   stop. --slider-thumb here has to match the thumb's width too (the phone
+/* Numbers in place of the dots (guidance; felt sense's pace draws its
+   waits, .slider-waits), so a stop can be read and said ("guidance three").
+   Drawn over the input, so the current one sits on the thumb. The row of
+   zero-width spans runs between the thumb's centre at either end, as the dots
+   do, and space-between puts each on its stop. --slider-thumb here has to match the thumb's width too (the phone
    layout block). */
 .slider-numbered {
-    --slider-thumb: 26px;
+    --slider-thumb: 28px;
     position: relative;
     display: flex;
     /* The input's own margin, out here so the numbers' box is the input's. */
@@ -1175,14 +1179,28 @@ input[type="range"].slider-stops {
 .slider-numbered > input[type="range"]::-webkit-slider-thumb {
     box-sizing: border-box;
     width: var(--slider-thumb);
-    height: var(--slider-thumb);
+    height: var(--slider-thumb-h, var(--slider-thumb));
     background: var(--accent-fill);
 }
 .slider-numbered > input[type="range"]::-moz-range-thumb {
     box-sizing: border-box;
     width: var(--slider-thumb);
-    height: var(--slider-thumb);
+    height: var(--slider-thumb-h, var(--slider-thumb));
     background: var(--accent-fill);
+}
+
+/* Felt sense's pace: each stop drawn as its wait ("12m"), so the thumb is a
+   pill wide enough to hold one, as tall as the guidance slider's round one
+   (paceStopLabels in checkin-caption.ts). */
+.slider-waits {
+    --slider-thumb: 50px;
+    --slider-thumb-h: 28px;
+}
+.slider-waits > input[type="range"]::-webkit-slider-thumb {
+    border-radius: 999px;
+}
+.slider-waits > input[type="range"]::-moz-range-thumb {
+    border-radius: 999px;
 }
 
 .slider-numbers {
@@ -1193,10 +1211,12 @@ input[type="range"].slider-stops {
     align-items: center;
     pointer-events: none;
     /* px like the track it sits in, which text scale does not grow. */
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
+    /* A wait in 中文 ("12分") would otherwise break in its zero-width span. */
+    white-space: nowrap;
 }
 
 .slider-numbers > span {
@@ -2521,10 +2541,93 @@ html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) inp
     margin: 0;
 }
 
+/* Half the row, not a third: the slider keeps a third of the row, as wide as
+   the row of thirds under it, and the check-in hint takes the rest, beside it
+   (.guidance-body). */
+.setup-extras-row > .setup-guidance-group {
+    flex-basis: calc((100% - 1rem) / 2);
+}
+
 /* The slider sits lower in its box than a select does, so nudge the pair back
    into line without moving the neighbouring instructions box. */
 .setup-guidance-group .range-labels {
     margin-bottom: -0.25rem;
+}
+
+/* The slider and its end labels in a column a third of the row wide (the
+   group is half of it: (2 x half - gap) / 3), the check-in hint in the rest.
+   The hint is out of flow, so however it wraps the group keeps its height
+   (paintGuidance in views/setup.ts). */
+.setup-guidance-group {
+    position: relative;
+    container: guidance / inline-size;
+}
+.guidance-body {
+    display: grid;
+    grid-template-columns: calc((200% - 1rem) / 3) 1fr;
+    grid-template-areas: 'slider hint' 'ends hint';
+    /* The group's own gap between the slider and its labels, as before. */
+    gap: inherit;
+    column-gap: 1rem;
+}
+.guidance-body > .slider-numbered {
+    grid-area: slider;
+}
+.guidance-body > .range-labels {
+    grid-area: ends;
+}
+/* A card on the Special requests box's surface, level with that box and as
+   tall as it is folded (its summary: a 1.6 line and 0.75rem above and below,
+   in a 1px border), so it sits beside the label and the slider and stops
+   short of the end labels. Placed against the group, past the slider's
+   column and the gap. */
+.checkin-hint {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: calc((200% + 2rem) / 3);
+    height: calc(3.1rem + 2px);
+    grid-area: hint;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.5rem;
+    background: var(--bg-note);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    /* The card's height is fixed: at this size the longest line ("Checks in
+       every 150 sec") still takes two lines, with a few px to spare. */
+    font-size: 0.9rem;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--text-secondary);
+    text-wrap: balance;
+    /* Chinese breaks at its spaces ("安静约 12 / 分钟后问候"), not inside 分钟. */
+    word-break: keep-all;
+}
+/* The "?" note is open across the group, under the label: the card drops
+   beside the slider and its labels, clear of the note. */
+.setup-guidance-group .info-panel:not(.hidden) + .guidance-body {
+    position: relative;
+}
+.setup-guidance-group .info-panel:not(.hidden) + .guidance-body > .checkin-hint {
+    inset: -0.5rem 0;
+    height: auto;
+}
+/* Too narrow for the hint beside the slider: plain text under the end
+   labels. */
+@container guidance (max-width: 21.5rem) {
+    .guidance-body {
+        grid-template-columns: 1fr;
+        grid-template-areas: 'slider' 'ends' 'hint';
+    }
+    .setup-guidance-group .guidance-body > .checkin-hint {
+        position: static;
+        height: auto;
+        padding: 0;
+        background: none;
+        border: 0;
+    }
 }
 
 @media (max-width: 640px) {
@@ -7237,10 +7340,14 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         --slider-thumb: 24px;
     }
     .slider-numbered {
-        --slider-thumb: 28px;
+        --slider-thumb: 30px;
+    }
+    .slider-numbered.slider-waits {
+        --slider-thumb: 52px;
+        --slider-thumb-h: 30px;
     }
     .slider-numbers {
-        font-size: 15px;
+        font-size: 17px;
     }
 
     /* Fields at body size on phone. This is 15px here, under the 16px that

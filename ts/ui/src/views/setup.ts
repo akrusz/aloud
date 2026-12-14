@@ -107,6 +107,7 @@ import {
     type SetupOutcome,
 } from '../../../src/facilitation/index.js';
 import { applySetupActions, type SetupForm } from '../setup-actions.js';
+import { checkinCaption, guidanceLabel, paceStopLabels, paceValueText } from '../checkin-caption.js';
 import { createSetupJudge } from '../setup-judge.js';
 import { startMicMeter } from '../mic-meter.js';
 import { WhisperPcmSttEngine } from '../adapters/whisper-pcm-stt.js';
@@ -536,12 +537,26 @@ export async function mountSetupView(
         cards?.paint();
     }
 
+    /** The slider, and its label and caption, which say what it does to
+     *  check-ins under the app's check-in timing (checkin-caption.ts). */
     function paintGuidance(): void {
         const slider = root.querySelector<HTMLInputElement>('#directiveness');
         if (!slider) return;
         slider.value = String(setup.directiveness);
         sayStop(slider, t('Following'), t('Directing'));
         markStop(slider);
+        const label = guidanceLabel(appSettings.checkinTiming);
+        slider.setAttribute('aria-label', label);
+        const labelText = root.querySelector('#directiveness-label');
+        if (labelText) labelText.textContent = label;
+        const caption = root.querySelector('#guidance-caption');
+        if (caption) {
+            caption.textContent = checkinCaption(
+                Number(slider.value),
+                appSettings.checkinTiming,
+                appSettings.silenceCheckinSec
+            );
+        }
     }
 
     function setGuidance(level: number): void {
@@ -658,12 +673,13 @@ export async function mountSetupView(
     }
 
     // Felt-sense check-in pace: same stops as the guidance slider, its own
-    // stored value, timing only (SessionSetup.feltSensePace).
+    // stored value, timing only (SessionSetup.feltSensePace). Its stops are
+    // drawn as their waits, so its value text says the wait too.
     function paintPace(): void {
         const slider = root.querySelector<HTMLInputElement>('#checkin-pace');
         if (!slider) return;
         slider.value = String(setup.feltSensePace);
-        sayStop(slider, t('Patient'), t('Attentive'));
+        slider.setAttribute('aria-valuetext', paceValueText(Number(slider.value)));
         markStop(slider);
     }
 
@@ -2942,8 +2958,13 @@ function sayStop(slider: HTMLInputElement, low: string, high: string): void {
 /** The numbers drawn over a stepped slider's stops, which can be said
  *  ("guidance three"). Screen readers have the slider's own value text. */
 function stopNumbersHTML(count: number): string {
-    const numbers = Array.from({ length: count }, (_, i) => `<span>${i + 1}</span>`).join('');
-    return `<div class="slider-numbers" aria-hidden="true">${numbers}</div>`;
+    return stopLabelsHTML(Array.from({ length: count }, (_, i) => String(i + 1)));
+}
+
+/** Labels drawn over a stepped slider's stops, one each: its numbers, or felt
+ *  sense's waits (.slider-waits in app-base.css). */
+function stopLabelsHTML(labels: readonly string[]): string {
+    return `<div class="slider-numbers" aria-hidden="true">${labels.map((l) => `<span>${escapeHtml(l)}</span>`).join('')}</div>`;
 }
 
 /** Light the number the thumb sits on. */
@@ -3092,19 +3113,23 @@ function renderSetupHTML(
                     </div>
                 </details>
                 <div class="form-group setup-guidance-group">
-                    <label for="directiveness">${t('Guidance Level')} <button type="button" class="info-btn" data-info="guidance" aria-label="${t('About guidance level')}">?</button></label>
+                    <label for="directiveness"><span id="directiveness-label"></span> <button type="button" class="info-btn" data-info="guidance" aria-label="${t('About guidance level')}">?</button></label>
                     <div class="info-panel hidden" id="info-guidance">
                         <p>${t('How actively the facilitator leads. Low end biases towards reflection or open questions; higher end toward direction and suggestions.')}</p>
                         <p>${t('If <a href="#" data-nav="settings" data-nav-anchor="settings-checkins"><strong>check-ins</strong></a> in Settings are set to Smart, this also affects how frequently the facilitator speaks during silence. ~12 minutes on low, <1 min on high.')}</p>
                     </div>
-                    <!-- Named here: the label's own name takes in its "?" button. -->
-                    <div class="slider-numbered">
-                        <input type="range" id="directiveness" class="slider-stops" min="1" max="${GUIDANCE_STOPS}" step="1" value="3" aria-label="${escapeHtml(t('Guidance Level'))}">
-                        ${stopNumbersHTML(GUIDANCE_STOPS)}
-                    </div>
-                    <div class="range-labels">
-                        <span>${t('Following')}</span>
-                        <span>${t('Directing')}</span>
+                    <div class="guidance-body">
+                        <!-- Named in paintGuidance, as is the label: the label's
+                             own name takes in its "?" button. -->
+                        <div class="slider-numbered">
+                            <input type="range" id="directiveness" class="slider-stops" min="1" max="${GUIDANCE_STOPS}" step="1" value="3" aria-describedby="guidance-caption">
+                            ${stopNumbersHTML(GUIDANCE_STOPS)}
+                        </div>
+                        <div class="range-labels">
+                            <span>${t('Following')}</span>
+                            <span>${t('Directing')}</span>
+                        </div>
+                        <p class="checkin-hint" id="guidance-caption"></p>
                     </div>
                 </div>
             </div>
@@ -3169,13 +3194,9 @@ function renderSetupHTML(
                     <label class="checkin-pace-label" for="checkin-enabled">
                         <input type="checkbox" id="checkin-enabled" checked>${t("Check in if I'm quiet")}</label>
                     <div class="slider-control" id="checkin-pace-control">
-                        <div class="slider-numbered">
+                        <div class="slider-numbered slider-waits">
                             <input type="range" id="checkin-pace" class="slider-stops" min="1" max="${GUIDANCE_STOPS}" step="1" value="2" aria-label="${escapeHtml(t('Check-in pace'))}">
-                            ${stopNumbersHTML(GUIDANCE_STOPS)}
-                        </div>
-                        <div class="range-labels">
-                            <span>${t('Patient')}</span>
-                            <span>${t('Attentive')}</span>
+                            ${stopLabelsHTML(paceStopLabels(GUIDANCE_STOPS))}
                         </div>
                     </div>
                 </div>

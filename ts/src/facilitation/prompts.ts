@@ -177,17 +177,17 @@ A reply that is complete can simply end. The wait you set protects the silence, 
 
 /**
  * Default smart check-in wait per guidance level: levels 1 to 5 map to
- * 12m/5m/3m/90s/30s. Feeds the [WAIT] bias fragment and seeds the pacing
+ * 12m/6m/3m/90s/45s. Feeds the [WAIT] bias fragment and seeds the pacing
  * interval before the model's first [WAIT].
  *
  * The first check-in comes at this number unless the meditator asked for
  * silence or space, the one case the model may pass on (smart-checkin.ts).
  * The model also scales its own waits off it: a pass usually carries a longer
- * one (measured 2026-10-11: a 5m default gave 8-10m after a first pass and
- * 15-20m after a second).
+ * one (measured 2026-10-11, when level 2 was 5m: that default gave 8-10m after
+ * a first pass and 15-20m after a second).
  */
 export function defaultWaitSeconds(directiveness: number): number {
-    const byKey: Record<number, number> = { 1: 720, 2: 300, 3: 180, 4: 90, 5: 30 };
+    const byKey: Record<number, number> = { 1: 720, 2: 360, 3: 180, 4: 90, 5: 45 };
     return byKey[nearestDirectivenessKey(directiveness)] ?? 180;
 }
 
