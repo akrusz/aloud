@@ -773,12 +773,12 @@ if [ "$IOS" = true ]; then
 fi
 
 echo ""
-echo "  $IOS_LINE"
 echo "  $ANDROID_LINE"
+echo "  $IOS_LINE"
 if [ "$ANDROID" = true ] || [ "$IOS" = true ]; then
     # Last, so it's on screen for Play's "What's new" and TestFlight's What to Test.
     STORES=()
-    [ "$IOS" = true ] && STORES+=(ios)
     [ "$ANDROID" = true ] && STORES+=(android)
+    [ "$IOS" = true ] && STORES+=(ios)
     print_whats_new "${STORES[@]}"
 fi
