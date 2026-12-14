@@ -1,6 +1,6 @@
 {
-  "stampedAt": "57b82c071d777b2a8806da74598e53b22db88e32",
-  "stampedOn": "2026-12-12",
+  "stampedAt": "6d0e92adeb6b941ace1b4cd066a79d00d5ff19a5",
+  "stampedOn": "2026-12-13",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -291,10 +291,10 @@
       "status": "baseline"
     },
     "felt-sense/buildSystemPrompt": {
-      "hash": "5abf593c678db5dd",
+      "hash": "1b7e5b4749d5ac70",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "baseline"
+      "status": "verified"
     },
     "prompts/FIRST_SESSION_INTRO/en": {
       "hash": "330e37cf2c05c15f",
@@ -321,7 +321,7 @@
       "status": "verified"
     },
     "smart-checkin/buildSmartCheckinEvent": {
-      "hash": "0174471530284640",
+      "hash": "7b1eb640162aba62",
       "reach": "session",
       "file": "ts/src/facilitation/smart-checkin.ts",
       "status": "verified"
@@ -501,10 +501,10 @@
       "status": "baseline"
     },
     "jev/command": {
-      "hash": "13d7f6140b0738ed",
+      "hash": "6449c66263cdd4e2",
       "reach": "support",
       "file": "ts/src/facilitation/voice-command-specs.ts",
-      "status": "baseline"
+      "status": "verified"
     },
     "jev/end-confirm": {
       "hash": "658f7542fc899c52",
@@ -633,7 +633,7 @@
       "status": "draft"
     },
     "rubric/13": {
-      "hash": "b9604bd17ef71e83",
+      "hash": "45b430327988897b",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
@@ -645,7 +645,7 @@
       "status": "draft"
     },
     "rubric/15": {
-      "hash": "05b9ef90491835f5",
+      "hash": "fbbd607f3c4ccffb",
       "reach": "dev",
       "file": "ts/evals/rubric.md",
       "status": "draft"
