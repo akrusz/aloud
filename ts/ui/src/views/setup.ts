@@ -751,7 +751,11 @@ export async function mountSetupView(
         setIntention: (text) => setIntention(setup.meditationType, text),
         specialRequests: () => setup.customInstructions,
         setSpecialRequests,
+        checkinsFollowGuidance: () => appSettings.checkinTiming === 'smart',
+        checkins: () => setup.feltSenseCheckins,
         setCheckins,
+        pace: () => setup.feltSensePace,
+        setPace,
         cardsFace: (id) => (id === 'cards' ? cards?.showCards() : cards?.select(id)) ?? false,
         cardsShowing: () => cards?.face() === 'cards',
     };

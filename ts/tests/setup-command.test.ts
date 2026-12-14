@@ -300,6 +300,32 @@ describe('parseSetupCommand: guidance and responses', () => {
         ]);
     });
 
+    it('reads the slider by its label on smart timing, "Guidance & Check-Ins"', () => {
+        expectAll([
+            ['guidance and check-ins three', [{ kind: 'guidance', to: 3 }]],
+            ['set guidance and check-ins to four', [{ kind: 'guidance', to: 4 }]],
+            ['Guidance & Check-Ins five.', [{ kind: 'guidance', to: 5 }]],
+            ['guidance check-ins two', [{ kind: 'guidance', to: 2 }]],
+            ['guidance and check in one', [{ kind: 'guidance', to: 1 }]],
+            ['guidance and check ends three', [{ kind: 'guidance', to: 3 }]],
+            ['guidance and check inns three', [{ kind: 'guidance', to: 3 }]],
+            ['set the guidance and check-ins to balanced', [{ kind: 'guidance', to: 3 }]],
+            ['medium guidance and check-ins', [{ kind: 'guidance', to: 3 }]],
+            ['more guidance and check-ins', [{ kind: 'guidance', to: 'up' }]],
+            ['less guidance and check-ins please', [{ kind: 'guidance', to: 'down' }]],
+            ['turn the guidance and check-ins up', [{ kind: 'guidance', to: 'up' }]],
+            ['guidance and check-ins', null],
+        ]);
+    });
+
+    it('keeps the check-ins a request of their own when a polarity follows them', () => {
+        expectAll([
+            ['More guidance and check-ins off', [{ kind: 'guidance', to: 'up' }, { kind: 'checkins', on: false }]],
+            ['more guidance and check in on me', [{ kind: 'guidance', to: 'up' }, { kind: 'checkins', on: true }]],
+            ['less guidance and no check-ins', [{ kind: 'guidance', to: 'down' }, { kind: 'checkins', on: false }]],
+        ]);
+    });
+
     it('takes no number but a stop, and none without guidance', () => {
         expectAll([
             ['guidance 0', null],
@@ -370,6 +396,44 @@ describe('parseSetupCommand: intention, check-ins, the mic', () => {
             ['check in if I am quiet', null],
             ["check in on me if I'm quiet", [{ kind: 'checkins', on: true }]],
             ["don't check in on me when I'm quiet", [{ kind: 'checkins', on: false }]],
+        ]);
+    });
+
+    it('takes more or fewer check-ins', () => {
+        const more: SetupAction[] = [{ kind: 'checkin-pace', to: 'up' }];
+        const fewer: SetupAction[] = [{ kind: 'checkin-pace', to: 'down' }];
+        expectAll([
+            ['more check-ins', more],
+            ['fewer check-ins', fewer],
+            ['less check-ins', fewer],
+            ['check in more', more],
+            ['check in less often', fewer],
+            ['more frequent check-ins', more],
+            ['check-ins more frequently', more],
+            ['turn up the check-ins', more],
+            // The step outranks the "on".
+            ['check in on me more often', more],
+            ["check in on me less if I'm quiet", fewer],
+            // As "no, less guidance": the "no" is said of what came before.
+            ['no, more check-ins', more],
+            ['talk less and check in more', [{ kind: 'verbosity', to: 'down' }, ...more]],
+        ]);
+    });
+
+    it('leaves the check-in toggle and "fewer words" as they were', () => {
+        expectAll([
+            ['no more check-ins', null],
+            ["don't check in more", null],
+            ['just checking in', null],
+            ['check in often', null],
+            ['more often', null],
+            ['shorter check-ins', null],
+            ['check-ins off', [{ kind: 'checkins', on: false }]],
+            ['no check-ins', [{ kind: 'checkins', on: false }]],
+            ['check in on me', [{ kind: 'checkins', on: true }]],
+            ['more guidance', [{ kind: 'guidance', to: 'up' }]],
+            ['fewer words', [{ kind: 'verbosity', to: 'down' }]],
+            ['fewer responses please', [{ kind: 'verbosity', to: 'down' }]],
         ]);
     });
 
@@ -864,6 +928,34 @@ describe('parseSetupCommand: zh', () => {
             ['引导1', [{ kind: 'guidance', to: 1 }]],
             ['引导六', null],
             ['三', null],
+        ]);
+    });
+
+    it('reads the slider by its label on smart timing, 引导与问候', () => {
+        expectAll([
+            ['引导与问候三', [{ kind: 'guidance', to: 3 }]],
+            ['把引导和问候调到四吧', [{ kind: 'guidance', to: 4 }]],
+            ['引導與問候三', [{ kind: 'guidance', to: 3 }]],
+            ['引导与问候多一点', [{ kind: 'guidance', to: 'up' }]],
+            ['少一点引导与问候', [{ kind: 'guidance', to: 'down' }]],
+            ['多一点引导和问候', [{ kind: 'guidance', to: 'up' }]],
+            // 问候我 is the toggle's, as "check in on me".
+            ['多一点引导和问候我', [{ kind: 'guidance', to: 'up' }, { kind: 'checkins', on: true }]],
+        ]);
+    });
+
+    it('takes more or fewer check-ins, and the toggle as before', () => {
+        expectAll([
+            ['多一点问候', [{ kind: 'checkin-pace', to: 'up' }]],
+            ['少一点问候', [{ kind: 'checkin-pace', to: 'down' }]],
+            ['问候多一点', [{ kind: 'checkin-pace', to: 'up' }]],
+            ['多问候我一点', [{ kind: 'checkin-pace', to: 'up' }]],
+            ['问号少一点', [{ kind: 'checkin-pace', to: 'down' }]],
+            ['少問候', [{ kind: 'checkin-pace', to: 'down' }]],
+            ['问候我', [{ kind: 'checkins', on: true }]],
+            ['安静时轻声问候我', [{ kind: 'checkins', on: true }]],
+            ['不要问候我', [{ kind: 'checkins', on: false }]],
+            ['不要问候', [{ kind: 'checkins', on: false }]],
         ]);
     });
 

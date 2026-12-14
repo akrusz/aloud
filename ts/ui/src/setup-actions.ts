@@ -50,7 +50,15 @@ export interface SetupForm {
     /** Exploration's special requests field, as it stands (typed or said). */
     specialRequests(): string;
     setSpecialRequests(text: string): void;
+    /** The app's check-in timing is smart, so the guidance level also sets how
+     *  soon Exploration checks in (prompts.ts defaultWaitSeconds). */
+    checkinsFollowGuidance(): boolean;
+    /** Felt sense's check-in toggle. */
+    checkins(): boolean;
     setCheckins(on: boolean): void;
+    /** Felt sense's check-in pace, 1 to GUIDANCE_STOPS (higher checks in sooner). */
+    pace(): number;
+    setPace(level: number): void;
     /** The preset cards' face (setup-cards.ts), as a tap works it: a tile by
      *  id (a preset's, or 'own', which opens the form), or 'cards' for the
      *  cards again, from the form. False where it can't: no cards on this
@@ -76,6 +84,17 @@ function withRequest(field: string, request: string): string {
     return kept ? `${kept}\n${request.trim()}` : request.trim();
 }
 
+/** A five-stop slider (guidance, felt sense's pace) one stop along, or at a stop. */
+function slid(from: number, to: 'up' | 'down' | number): number {
+    const level = to === 'up' ? from + 1 : to === 'down' ? from - 1 : to;
+    return Math.max(1, Math.min(GUIDANCE_STOPS, Math.round(level)));
+}
+
+function moveGuidance(form: SetupForm, to: 'up' | 'down' | number): SetupOutcome {
+    form.setGuidance(slid(form.guidance(), to));
+    return { kind: 'guidance', level: form.guidance() };
+}
+
 /** What only the form's own setup holds (setup-cards.ts FormSetup): asked for
  *  on the cards, the form opens to take it. */
 const FORM_ONLY: ReadonlySet<SetupAction['kind']> = new Set<SetupAction['kind']>([
@@ -86,6 +105,7 @@ const FORM_ONLY: ReadonlySet<SetupAction['kind']> = new Set<SetupAction['kind']>
     'guidance',
     'verbosity',
     'checkins',
+    'checkin-pace',
     'intention',
     'intention-ask',
     'special-request',
@@ -128,12 +148,8 @@ export function applySetupAction(form: SetupForm, action: SetupAction): SetupOut
             if (action.group === 'focus') form.setFocuses([]);
             else form.setQualities([]);
             return { kind: 'cleared', group: action.group };
-        case 'guidance': {
-            const from = form.guidance();
-            const to = action.to === 'up' ? from + 1 : action.to === 'down' ? from - 1 : action.to;
-            form.setGuidance(Math.max(1, Math.min(GUIDANCE_STOPS, Math.round(to))));
-            return { kind: 'guidance', level: form.guidance() };
-        }
+        case 'guidance':
+            return moveGuidance(form, action.to);
         case 'verbosity': {
             const at = VERBOSITY_ORDER.indexOf(form.verbosity());
             const to =
@@ -167,6 +183,18 @@ export function applySetupAction(form: SetupForm, action: SetupAction): SetupOut
         case 'checkins':
             form.setCheckins(action.on);
             return { kind: 'checkins', on: action.on };
+        case 'checkin-pace':
+            // Exploration has no pace of its own: on smart timing the guidance
+            // level is it, and on any other timing nothing here moves it.
+            if (here === 'exploration') {
+                return form.checkinsFollowGuidance() ? moveGuidance(form, action.to) : { kind: 'unavailable' };
+            }
+            if (form.checkins()) {
+                form.setPace(slid(form.pace(), action.to));
+                return { kind: 'checkin-pace', level: form.pace() };
+            }
+            if (action.to === 'up') form.setCheckins(true);
+            return { kind: 'checkins', on: action.to === 'up' };
         case 'stop-listening':
             return { kind: 'stop-listening' };
         case 'help':
@@ -185,5 +213,12 @@ export function applySetupAction(form: SetupForm, action: SetupAction): SetupOut
  */
 export function applySetupActions(form: SetupForm, actions: readonly SetupAction[]): SetupOutcome[] {
     const modesFirst = [...actions.filter((a) => a.kind === 'mode'), ...actions.filter((a) => a.kind !== 'mode')];
-    return modesFirst.map((action) => applySetupAction(form, action));
+    const guidanceNamed = modesFirst.some((a) => a.kind === 'guidance');
+    return modesFirst.flatMap((action) => {
+        // "More guidance and more check-ins" is one step of Exploration's one
+        // slider on smart timing, and the guidance says where it goes.
+        const sameSlider =
+            action.kind === 'checkin-pace' && guidanceNamed && form.mode() === 'exploration' && form.checkinsFollowGuidance();
+        return sameSlider ? [] : [applySetupAction(form, action)];
+    });
 }

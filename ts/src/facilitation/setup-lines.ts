@@ -226,6 +226,8 @@ export type SetupOutcome =
     /** The picker is to be opened; nothing is said, it is on screen. */
     | { kind: 'voice-picker' }
     | { kind: 'checkins'; on: boolean }
+    /** Felt sense's check-in pace after the move, 1 to 5. */
+    | { kind: 'checkin-pace'; level: number }
     | { kind: 'stop-listening' }
     /** `cards`: asked while the preset cards show. */
     | { kind: 'help'; cards?: boolean }
@@ -255,6 +257,7 @@ export function setupActionModes(action: SetupAction): readonly BeginMode[] | nu
             return ['felt_sense'];
         case 'intention':
         case 'intention-ask':
+        case 'checkin-pace':
             return ['exploration', 'felt_sense'];
         default:
             return null;
@@ -324,6 +327,8 @@ function lineFor(outcome: Exclude<SetupOutcome, { kind: 'voice-picker' }>, langu
             return fixed(outcome.mode === 'wall' ? 'clock-wall' : 'clock-elapsed');
         case 'checkins':
             return fixed(outcome.on ? 'checkins-on' : 'checkins-off');
+        case 'checkin-pace':
+            return fixed('all-set');
         case 'stop-listening':
             return fixed('mic-off');
         case 'help':

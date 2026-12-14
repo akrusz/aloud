@@ -72,6 +72,7 @@ describe('setupOutcomeLines', () => {
             { kind: 'clock-mode', mode: 'wall' },
             { kind: 'clock-mode', mode: 'elapsed' },
             { kind: 'checkins', on: true },
+            { kind: 'checkin-pace', level: 4 },
             { kind: 'stop-listening' },
             { kind: 'help' },
             { kind: 'help', cards: true },

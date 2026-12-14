@@ -69,6 +69,9 @@ export type SetupAction =
      *  the parser's own words it is a SetupPick (setup-pick.ts). */
     | { kind: 'voice-picker' }
     | { kind: 'checkins'; on: boolean }
+    /** More or fewer check-ins (`up`: more). setup-actions.ts decides which
+     *  slider that is. */
+    | { kind: 'checkin-pace'; to: 'up' | 'down' }
     | { kind: 'stop-listening' }
     | { kind: 'help' }
     /** A tile on the preset cards' face, as a tap picks it: a preset's id,
@@ -193,7 +196,6 @@ const PHRASES: Record<string, Entry> = {
     direction: named({ t: 'lead', toward: 'up' }),
 
     shorter: named({ t: 'length-word', to: 'down' }),
-    fewer: named({ t: 'length-word', to: 'down' }),
     longer: named({ t: 'length-word', to: 'up' }),
     brief: named({ t: 'length-word', to: 'low' }),
     short: named({ t: 'length-word', to: 'low' }),
@@ -330,8 +332,10 @@ const SETTERS = new Set(['set', 'change', 'switch', 'make']);
 const ONLY = new Set(['only']);
 const STEPS: Record<string, 'up' | 'down'> = {
     more: 'up', up: 'up', higher: 'up', increase: 'up', raise: 'up',
-    less: 'down', down: 'down', lower: 'down', decrease: 'down', reduce: 'down',
+    less: 'down', fewer: 'down', down: 'down', lower: 'down', decrease: 'down', reduce: 'down',
 };
+/** How often, said of check-ins only: "check in less often". */
+const HOW_OFTEN = new Set(['often', 'frequent', 'frequently']);
 
 /** The words people wrap around a request. Exact only. */
 const FILLER = new Set([
@@ -452,7 +456,7 @@ const EXACT_WORDS = new Set<string>([
     ...Object.keys(PHRASES).flatMap((p) => p.split(' ')),
     ...Object.keys(HEARD_AS).flatMap((p) => p.split(' ')),
     ...NEGATIONS, ...ADDITIONS, ...SETTERS, ...ONLY, ...Object.keys(STEPS), ...FILLER,
-    ...Object.keys(LEVELS), ...HIDES, ...SHOWS,
+    ...Object.keys(LEVELS), ...HIDES, ...SHOWS, ...HOW_OFTEN,
     ...LENGTH_UNITS, ...NUMBER_WORDS, ...JOINERS,
     // Never a setting, whatever they sound like: begin-command.ts owns these.
     'begin', 'start',
@@ -658,11 +662,39 @@ function guidanceStops(words: string[]): string[] {
     return out;
 }
 
+/** "Check-ins" as said after "guidance" in the slider's label. */
+const LABEL_CHECKINS: ReadonlyArray<readonly string[]> = [
+    ['check', 'ins'], ['check', 'in'], ['check', 'ends'], ['check', 'inns'], ['checkins'], ['checkin'],
+];
+
+/**
+ * "Guidance and check-ins three": Exploration's slider by the label it has on
+ * smart check-in timing (checkin-caption.ts `guidanceLabel`; the "&" in it
+ * tokenizes to nothing), read as plain "guidance". Not with a polarity word
+ * after it: "more guidance and check-ins off" is two requests.
+ */
+function guidanceByLabel(words: string[]): string[] {
+    const out: string[] = [];
+    for (let at = 0; at < words.length; at++) {
+        out.push(words[at]!);
+        if (words[at] !== 'guidance') continue;
+        const from = words[at + 1] === 'and' ? at + 2 : at + 1;
+        const said = LABEL_CHECKINS.find((form) => form.every((word, k) => words[from + k] === word));
+        if (!said) continue;
+        const end = from + said.length;
+        let partEnd = end;
+        while (partEnd < words.length && !JOINERS.has(words[partEnd]!)) partEnd++;
+        if (words.slice(end, partEnd).some((w) => NEGATIONS.has(w) || ADDITIONS.has(w))) continue;
+        at = end - 1;
+    }
+    return out;
+}
+
 function respell(words: string[]): string[] {
     // "On check parts" is Whisper's "uncheck parts"; "on check-ins" is not.
     let said = ` ${words.join(' ')} `.replace(/^ on check (?!in |ins |ends |inns )/, ' uncheck ');
     for (const [heard, meant] of RESPELLED) said = said.split(` ${heard} `).join(` ${meant} `);
-    return numberAsWord(guidanceStops(said.trim().split(' ').filter(Boolean)));
+    return numberAsWord(guidanceStops(guidanceByLabel(said.trim().split(' ').filter(Boolean))));
 }
 
 /** One part of a request (between "and"s). Null when it isn't one. */
@@ -681,6 +713,7 @@ function readClause(items: Item[], carried: Polarity | null): Clause | null {
     let show = false;
     const levels: Level[] = [];
     const stops: number[] = [];
+    const checkin = items.some((item) => 'entry' in item && item.entry.meaning.t === 'checkin');
 
     for (const [i, item] of items.entries()) {
         if ('entry' in item) {
@@ -716,7 +749,7 @@ function readClause(items: Item[], carried: Polarity | null): Clause | null {
             if (next && 'entry' in next && (next.entry.meaning.t === 'focus' || next.entry.meaning.t === 'quality')) {
                 only = true;
             }
-        } else if (!FILLER.has(word)) return null;
+        } else if (!FILLER.has(word) && !(checkin && HOW_OFTEN.has(word))) return null;
     }
 
     const has = (of: Target): boolean => meanings.some((m) => m.t === 'target' && m.of === of);
@@ -806,10 +839,17 @@ function readClause(items: Item[], carried: Polarity | null): Clause | null {
     } else if (has('clock') && negated) actions.push({ kind: 'clock', show: false, timerOff: true });
     else if (has('clock') && added) actions.push({ kind: 'clock', show: true });
 
-    // Only with a direction said: "just checking in" is not a request.
-    if (meanings.some((m) => m.t === 'checkin')) {
-        if (own === null && carried === null) return null;
-        actions.push({ kind: 'checkins', on: polarity === 'on' });
+    // Only with a direction said: "just checking in" is not a request. A step
+    // is how often, over an "on" ("check in on me more"); with a negation it
+    // is not ("no more check-ins").
+    if (checkin) {
+        if (step && !stepUsed && !negated) {
+            actions.push({ kind: 'checkin-pace', to: step });
+            stepUsed = true;
+        } else {
+            if (own === null && carried === null) return null;
+            actions.push({ kind: 'checkins', on: polarity === 'on' });
+        }
     }
 
     // "More playful" is playful; "less playful" is not. There is no more or
@@ -1016,6 +1056,8 @@ const ZH_VALUES: ReadonlyArray<[RegExp, (on: boolean) => SetupAction | null]> = 
 const ZH_STEPS: ReadonlyArray<[RegExp, SetupAction]> = [
     [/^(?:多(?:一点|一些|点|些)?引导|引导多(?:一点|一些|点|些)|多引导我?(?:一点|一些)?)$/, { kind: 'guidance', to: 'up' }],
     [/^(?:少(?:一点|一些|点|些)?引导|引导少(?:一点|一些|点|些)|少引导我?(?:一点|一些)?)$/, { kind: 'guidance', to: 'down' }],
+    [/^(?:多(?:一点|一些|点|些)?问[候号]|问[候号]多(?:一点|一些|点|些)|多问[候号]我?(?:一点|一些)?)$/, { kind: 'checkin-pace', to: 'up' }],
+    [/^(?:少(?:一点|一些|点|些)?问[候号]|问[候号]少(?:一点|一些|点|些)|少问[候号]我?(?:一点|一些)?)$/, { kind: 'checkin-pace', to: 'down' }],
     [/^(?:说少(?:一点|一些|点|些)|少说(?:一点|一些|点|些)?|回应短(?:一点|一些|点|些)|短(?:一点|一些|点|些))$/, { kind: 'verbosity', to: 'down' }],
     [/^(?:说多(?:一点|一些|点|些)|多说(?:一点|一些|点|些)?|回应长(?:一点|一些|点|些)|长(?:一点|一些|点|些))$/, { kind: 'verbosity', to: 'up' }],
     [/^(?:回应)?简短(?:一点|一些)?$/, { kind: 'verbosity', to: 'low' }],
@@ -1038,6 +1080,9 @@ const ZH_STEPS: ReadonlyArray<[RegExp, SetupAction]> = [
     [/^(?:显示)?(?:已用时间|冥想时间|用时)$/, { kind: 'clock-mode', mode: 'elapsed' }],
 ];
 
+/** The slider's label on smart timing, read as 引导 (as `guidanceByLabel`).
+ *  Not before 我: 多一点引导和问候我 is two requests. */
+const ZH_GUIDANCE_LABEL_RE = /引导[与和]问[候号](?!我)/gu;
 /** 引导三, 引导调到三, 引导3: a guidance stop by the number under it. */
 const ZH_GUIDANCE_STOP_RE = /^引导(?:级别|程度)?(?:调到|调成|调为|设为|设成|改成|改为|到|为|是)?([1-5一二两三四五])(?:级|档)?$/u;
 const ZH_STOP_NUMBERS: Record<string, number> = {
@@ -1070,7 +1115,7 @@ function parseZh(utterance: string): SetupAction[] | null {
         }
     }
 
-    const said = flat.replace(/[。！？．.…!?~]+/gu, '');
+    const said = flat.replace(/[。！？．.…!?~]+/gu, '').replace(ZH_GUIDANCE_LABEL_RE, '引导');
     if (!said || said.length > 40) return null;
     // A focus or a vibe by its name alone flips it, as in English.
     const alone = said.replace(/^[，,、；;:：]+|[，,、；;:：]+$/gu, '').replace(ZH_POLITE_RE, '');

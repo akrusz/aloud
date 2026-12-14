@@ -210,7 +210,10 @@ into a list of `SetupAction`s:
   the number drawn on the stop ("guidance three", "set the guidance level to
   4", 引导三; `guidanceStops`). After "guidance" a recognizer's "for" and "to"
   are the number ("Guidance for.", 2026-11-17); a number without "guidance" is
-  not a request;
+  not a request. On smart check-in timing the slider's label, "Guidance &
+  Check-Ins" (引导与问候), is read as "guidance" ("guidance and check-ins
+  three"; `guidanceByLabel`), unless an on or off follows it: "more guidance
+  and check-ins off" is two requests;
 - response length ("shorter responses", "keep your replies brief", "set
   response length to medium");
 - the intention ("my intention is to rest", "clear my intention"), kept in the
@@ -235,7 +238,15 @@ into a list of `SetupAction`s:
   colon or comma ("special request keep it slow") is not read: a sentence can
   open on those words. Folded shut over text, the field's row shows a dot and
   as much of the text as fits (`paintRequestsPreview` in `views/setup.ts`);
-- check-ins on or off (felt sense);
+- check-ins on or off (felt sense), and more or fewer of them ("more
+  check-ins", "check in less often", 多一点问候; `checkin-pace`). Under
+  Exploration that steps the guidance on smart timing, where the guidance
+  sets how soon it checks in, and on any other timing nothing changes; under
+  felt sense it steps the pace slider, or for "more" turns check-ins on if
+  they are off (`applySetupAction` in `setup-actions.ts`). The pace step is
+  answered "Okay, all set." Said beside a guidance request under Exploration
+  on smart timing ("more guidance and more check-ins") it is the same slider,
+  so the guidance request alone moves it (`applySetupActions`);
 - "stop listening" / "mute" (puts the mic to sleep until tapped), and "what
   can I say?".
 

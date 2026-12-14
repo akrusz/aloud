@@ -4,8 +4,9 @@ import { parseSetupCard, parseSetupCommand, setupOutcomeLines } from '../src/fac
 import { applySetupAction, applySetupActions, type SetupForm } from '../ui/src/setup-actions.js';
 
 /** A setup form with no screen behind it. Its cards take every tile, and
- *  none while locked; 'own' turns them to the form. */
-function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean }> = {}) {
+ *  none while locked; 'own' turns them to the form. `smart`: the app's
+ *  check-in timing, which ties Exploration's check-ins to the guidance. */
+function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean; smart: boolean }> = {}) {
     const state = {
         tiles: [] as string[],
         mode: start.mode ?? ('exploration' as BeginMode),
@@ -19,6 +20,7 @@ function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean 
         intention: '',
         requests: '',
         checkins: true,
+        pace: 3,
         cards: start.cards ?? false,
     };
     const f: SetupForm = {
@@ -46,7 +48,11 @@ function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean 
         setIntention: (text) => void (state.intention = text),
         specialRequests: () => state.requests,
         setSpecialRequests: (text) => void (state.requests = text),
+        checkinsFollowGuidance: () => start.smart ?? true,
+        checkins: () => state.checkins,
         setCheckins: (on) => void (state.checkins = on),
+        pace: () => state.pace,
+        setPace: (level) => void (state.pace = level),
         cardsFace: (id) => {
             if (start.locked) return false;
             state.tiles.push(id);
@@ -121,6 +127,35 @@ describe('applySetupAction', () => {
         expect(applySetupAction(f, { kind: 'guidance', to: 1 })).toEqual({ kind: 'guidance', level: 1 });
         expect(applySetupAction(f, { kind: 'guidance', to: 'down' })).toEqual({ kind: 'guidance', level: 1 });
         expect(state.guidance).toBe(1);
+    });
+
+    it('moves the guidance for more or fewer check-ins under Exploration, on smart timing only', () => {
+        const { f, state } = form();
+        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'up' })).toEqual({ kind: 'guidance', level: 4 });
+        applySetupAction(f, { kind: 'checkin-pace', to: 'up' });
+        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'up' })).toEqual({ kind: 'guidance', level: 5 });
+        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'down' })).toEqual({ kind: 'guidance', level: 4 });
+        expect(state).toMatchObject({ guidance: 4, pace: 3, checkins: true });
+
+        const fixed = form({ smart: false });
+        expect(applySetupAction(fixed.f, { kind: 'checkin-pace', to: 'up' })).toEqual({ kind: 'unavailable' });
+        expect(fixed.state.guidance).toBe(3);
+    });
+
+    it("moves felt sense's own pace, and turns check-ins on for more but never for fewer", () => {
+        const { f, state } = form({ mode: 'felt_sense' });
+        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'down' })).toEqual({ kind: 'checkin-pace', level: 2 });
+        applySetupAction(f, { kind: 'checkin-pace', to: 'down' });
+        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'down' })).toEqual({ kind: 'checkin-pace', level: 1 });
+        expect(state).toMatchObject({ pace: 1, guidance: 3 });
+
+        state.checkins = false;
+        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'down' })).toEqual({ kind: 'checkins', on: false });
+        expect(state).toMatchObject({ pace: 1, checkins: false });
+        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'up' })).toEqual({ kind: 'checkins', on: true });
+        expect(state).toMatchObject({ pace: 1, checkins: true });
+
+        expect(applySetupAction(form({ mode: 'noting' }).f, { kind: 'checkin-pace', to: 'up' })).toEqual({ kind: 'elsewhere', mode: null });
     });
 
     it('steps how much is said', () => {
@@ -299,6 +334,37 @@ describe('a request, start to finish', () => {
         applySetupAction(f, { kind: 'length', minutes: 20 });
         applySetupAction(f, { kind: 'clock', show: false });
         expect(state).toMatchObject({ tiles: [], cards: true, timer: 20, clockShown: false });
+    });
+
+    it('answers more or fewer check-ins with the lines there are', () => {
+        expect(said('more check-ins', form().f)).toEqual(['Guidance set to somewhat directing.']);
+        expect(said('guidance and check-ins two', form().f)).toEqual(['Guidance set to somewhat following.']);
+        expect(said('more check-ins', form({ smart: false }).f)).toEqual(["That can't change right now."]);
+        expect(said('check in on me more often', form({ mode: 'felt_sense' }).f)).toEqual(['Okay, all set.']);
+        const off = form({ mode: 'felt_sense' });
+        off.state.checkins = false;
+        expect(said('fewer check-ins', off.f)).toEqual(['Check-ins are off.']);
+        expect(said('more check-ins', off.f)).toEqual(['Check-ins are on.']);
+        expect(said('more check-ins', form({ mode: 'noting' }).f)).toEqual(["This mode doesn't use that."]);
+    });
+
+    it('moves Exploration one stop when guidance and check-ins are both asked for', () => {
+        const both = form();
+        expect(said('more guidance and more check-ins', both.f)).toEqual(['Guidance set to somewhat directing.']);
+        expect(both.state.guidance).toBe(4);
+        expect(said('more guidance and more check-ins', form({ smart: false }).f)).toEqual([
+            'Guidance set to somewhat directing.',
+            "That can't change right now.",
+        ]);
+        const felt = form({ mode: 'felt_sense' });
+        said('more guidance and more check-ins', felt.f);
+        expect(felt.state).toMatchObject({ guidance: 3, pace: 4 });
+    });
+
+    it('on the cards, opens the form for more or fewer check-ins', () => {
+        const { f, state } = form({ cards: true });
+        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'up' })).toEqual({ kind: 'guidance', level: 4 });
+        expect(state).toMatchObject({ tiles: ['own'], cards: false });
     });
 
     it('says an odd length exactly, for a voice that can', () => {
