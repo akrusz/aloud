@@ -551,6 +551,33 @@ body {
     cursor: pointer;
 }
 
+/* Felt sense's check-in and its pace, one card at the sweep's orange (the
+   tab's colour), worn as a form card (.modifier-toggle): dusty at rest, lifted
+   on its wash when ticked. Its label ticks it; the slider is its own. In the
+   row it spans the neighbours' label and button, so its edges line up with
+   theirs; the slider centres in what its label leaves (.slider-control). */
+.checkin-card {
+    --sweep-at: 0.5;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-sm);
+    background: var(--bg-note);
+    transition: border-color var(--transition), background var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+@media (hover: hover) {
+    .checkin-card:hover {
+        --edge: var(--band);
+    }
+}
+
+.checkin-card:has(#checkin-enabled:checked) {
+    --edge: var(--band);
+    background: var(--wash);
+    box-shadow: 3px 3px 0 var(--band);
+    transform: translate(-1px, -1px);
+}
+
 .saved-key-hint {
     font-size: 0.875rem;
     color: var(--accent-text);
@@ -694,10 +721,13 @@ body {
 
 /* ---- Noting participant rows ---- */
 
+/* Each one in its own stop of the sweep (sweepAt by its place in the circle),
+   and in the chosen look at all times: a participant is always chosen. */
 .participant-row {
-    background: var(--accent-dim);
-    border: 1px solid var(--accent-glow);
+    background: var(--wash);
+    border: 1px solid var(--band);
     border-radius: var(--radius-sm);
+    box-shadow: 3px 3px 0 var(--band);
     padding: 0.75rem;
     margin-bottom: 0.75rem;
 }
@@ -887,10 +917,16 @@ body {
     position: relative;
 }
 
+/* The form cards' paper tick box (.modifier-toggle), bordered in Noting's
+   gold and in the check-in card's own colour. */
 .noting-option input[type="checkbox"]:checked,
 .checkin-pace-label input[type="checkbox"]:checked {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--bg-surface);
+    border-color: var(--band);
+}
+
+.noting-option {
+    --band: var(--sweep-gold);
 }
 
 .noting-option input[type="checkbox"]:checked::after,
@@ -901,7 +937,7 @@ body {
     top: 0px;
     width: 5px;
     height: 9px;
-    border: solid #fff;
+    border: solid var(--text-primary);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
 }
@@ -1389,12 +1425,15 @@ input[type="range"].slider-stops {
 
 /* The sweep on the setup screens' cards: each card's colour (--band) is its
    stop from gold (--sweep-at 0) through orange (0.5) to pink (1), set inline
-   by sweepAt (setup-cards.ts). Dusty at rest (--rest), full colour when
-   hovered or picked, and picked on a wash of its hue, which at the gold end
-   comes from the orb's own yellow: from the sweep's deeper gold it washed
-   apricot, too near orange's. */
+   by sweepAt (setup-cards.ts), or here for a card in its mode's colour
+   (.checkin-card). Dusty at rest (--rest), full colour when hovered or
+   picked, and picked on a wash of its hue, which at the gold end comes from
+   the orb's own yellow: from the sweep's deeper gold it washed apricot, too
+   near orange's. Also in the @supports fallback further down. */
 .setup-card,
-.modifier-toggle {
+.modifier-toggle,
+.participant-row,
+.checkin-card {
     --to-orange: calc(min(var(--sweep-at, 0) * 2, 1) * 100%);
     --to-pink: calc(max(var(--sweep-at, 0) * 2 - 1, 0) * 100%);
     --band: color-mix(in oklab, color-mix(in oklab, var(--sweep-gold), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink));
@@ -1403,9 +1442,11 @@ input[type="range"].slider-stops {
     --edge: var(--rest);
 }
 
-/* The pink end: sweepAt puts the last card there. */
+/* The pink end: sweepAt puts the last card there, unless it is the only one
+   (gold). */
 .setup-cards-grid > .setup-card:last-child,
-.modifier-toggle:last-child {
+.modifier-toggle:last-child,
+.participant-row:last-child:not(:first-child) {
     --wash-c: var(--sweep-wash-c-pink);
 }
 
@@ -1634,7 +1675,9 @@ input[type="range"].slider-stops {
     }
 
     .setup-card,
-    .modifier-toggle {
+    .modifier-toggle,
+    .participant-row,
+    .checkin-card {
         --rest: var(--band);
         --wash: color-mix(in oklab, var(--band) 18%, var(--bg-note));
     }

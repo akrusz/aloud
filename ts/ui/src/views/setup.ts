@@ -2583,7 +2583,7 @@ export async function mountSetupView(
                 const soundLabel = p.type === 'sound' ? t(notingSoundLabel(p.sound)) : t('Crow');
                 const phraseVal = p.type === 'fixed' ? p.phrase : '';
                 const delayVal = p.fixedDelaySec || 4;
-                return `<div class="participant-row" data-index="${i}">
+                return `<div class="participant-row" data-index="${i}" style="--sweep-at: ${sweepAt(i, ps.length)}">
                     <div class="participant-row-header">
                         <span class="participant-label">${escapeHtml(participantLabel(p, i))}</span>
                         <button type="button" class="participant-remove" title="${escapeHtml(t('Remove'))}" aria-label="${escapeHtml(t('Remove'))}">&times;</button>
@@ -3189,7 +3189,7 @@ function renderSetupHTML(
             </div>
 
             <div class="form-row form-row-thirds" id="felt-sense-voice-row">
-                <div class="form-group">
+                <div class="form-group checkin-card">
                     <label class="checkin-pace-label" for="checkin-enabled">
                         <input type="checkbox" id="checkin-enabled" checked>${t("Check in if I'm quiet")}</label>
                     <div class="slider-control" id="checkin-pace-control">
