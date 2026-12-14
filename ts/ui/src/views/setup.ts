@@ -551,11 +551,9 @@ export async function mountSetupView(
         if (labelText) labelText.textContent = label;
         const caption = root.querySelector('#guidance-caption');
         if (caption) {
-            caption.textContent = checkinCaption(
-                Number(slider.value),
-                appSettings.checkinTiming,
-                appSettings.silenceCheckinSec
-            );
+            const hint = checkinCaption(Number(slider.value), appSettings.checkinTiming);
+            caption.textContent = hint ?? '';
+            caption.classList.toggle('hidden', hint === null);
         }
     }
 
@@ -3116,7 +3114,7 @@ function renderSetupHTML(
                     <label for="directiveness"><span id="directiveness-label"></span> <button type="button" class="info-btn" data-info="guidance" aria-label="${t('About guidance level')}">?</button></label>
                     <div class="info-panel hidden" id="info-guidance">
                         <p>${t('How actively the facilitator leads. Low end biases towards reflection or open questions; higher end toward direction and suggestions.')}</p>
-                        <p>${t('If <a href="#" data-nav="settings" data-nav-anchor="settings-checkins"><strong>check-ins</strong></a> in Settings are set to Smart, this also affects how frequently the facilitator speaks during silence. ~12 minutes on low, <1 min on high.')}</p>
+                        <p>${t('If <a href="#" data-nav="settings" data-nav-anchor="settings-checkins"><strong>check-ins</strong></a> in Settings are set to Smart, this also affects how frequently the facilitator speaks during silence.')}</p>
                     </div>
                     <div class="guidance-body">
                         <!-- Named in paintGuidance, as is the label: the label's

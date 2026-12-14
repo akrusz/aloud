@@ -3,8 +3,8 @@
  * label and the hint beside it (paintGuidance in views/setup.ts), and the
  * waits drawn on felt sense's pace slider in place of its stop numbers
  * (paintPace). On smart timing either slider sets how long a quiet stretch
- * runs before a check-in (defaultWaitSeconds); on a fixed interval the
- * guidance slider has no say.
+ * runs before a check-in (defaultWaitSeconds); on a fixed interval, or with
+ * check-ins off, the guidance slider has no say and shows no hint.
  */
 
 import { defaultWaitSeconds } from '../../src/facilitation/prompts.js';
@@ -15,15 +15,10 @@ export function guidanceLabel(timing: CheckinTiming): string {
     return timing === 'smart' ? t('Guidance & Check-Ins') : t('Guidance Level');
 }
 
-/** The hint at guidance `level`. `everySec` is the fixed interval
- *  (AppSettings.silenceCheckinSec), read on that timing only. */
-export function checkinCaption(level: number, timing: CheckinTiming, everySec: number): string {
-    if (timing === 'none') return t('Check-ins off');
-    if (timing === 'simple') {
-        return wholeMinutes(everySec)
-            ? t('Checks in every {n} min', { n: everySec / 60 })
-            : t('Checks in every {n} sec', { n: everySec });
-    }
+/** The hint at guidance `level`, or null where the slider doesn't time
+ *  check-ins. */
+export function checkinCaption(level: number, timing: CheckinTiming): string | null {
+    if (timing !== 'smart') return null;
     const sec = defaultWaitSeconds(level);
     return wholeMinutes(sec)
         ? t('Checks in after ~{n} min', { n: sec / 60 })

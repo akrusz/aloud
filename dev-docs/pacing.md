@@ -43,8 +43,8 @@ The setup form says so at the slider (`guidanceLabel` and `checkinCaption` in
 `ui/src/checkin-caption.ts`, painted by `paintGuidance` in
 `ui/src/views/setup.ts`): on smart timing it is labelled "Guidance &
 Check-Ins" and a hint in a small card beside it gives the stop's default
-wait ("Checks in after ~3 min"); otherwise it is "Guidance Level" and the hint gives the fixed
-interval or says check-ins are off. The guidance group takes half its row, the
+wait ("Checks in after ~3 min"); otherwise it is "Guidance Level" with no
+hint, since the slider does not time check-ins there. The guidance group takes half its row, the
 slider a third of the row and the hint the rest, out of flow so it adds no
 height (`.guidance-body` in `ui/src/app-base.css`); a window too narrow for
 that puts the hint under the slider.

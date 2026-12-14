@@ -14,7 +14,7 @@ describe('guidance slider label', () => {
 
 describe('guidance check-in hint', () => {
     it('on smart timing, gives each stop its default wait', () => {
-        expect([1, 2, 3, 4, 5].map((level) => checkinCaption(level, 'smart', 300))).toEqual([
+        expect([1, 2, 3, 4, 5].map((level) => checkinCaption(level, 'smart'))).toEqual([
             'Checks in after ~12 min',
             'Checks in after ~6 min',
             'Checks in after ~3 min',
@@ -23,14 +23,9 @@ describe('guidance check-in hint', () => {
         ]);
     });
 
-    it('on a fixed interval, gives the interval whatever the stop', () => {
-        expect(checkinCaption(1, 'simple', 120)).toBe('Checks in every 2 min');
-        expect(checkinCaption(5, 'simple', 120)).toBe('Checks in every 2 min');
-        expect(checkinCaption(3, 'simple', 90)).toBe('Checks in every 90 sec');
-    });
-
-    it('says when check-ins are off', () => {
-        expect(checkinCaption(3, 'none', 300)).toBe('Check-ins off');
+    it('has nothing to say where the slider does not time check-ins', () => {
+        expect(checkinCaption(3, 'simple')).toBeNull();
+        expect(checkinCaption(3, 'none')).toBeNull();
     });
 });
 
@@ -45,11 +40,8 @@ describe('in 中文', () => {
     it('has every line', () => {
         setUiLang('zh');
         expect(guidanceLabel('smart')).toBe('引导与问候');
-        expect(checkinCaption(1, 'smart', 300)).toBe('安静约 12 分钟后问候');
-        expect(checkinCaption(5, 'smart', 300)).toBe('安静约 45 秒后问候');
-        expect(checkinCaption(3, 'simple', 120)).toBe('每安静 2 分钟问候一次');
-        expect(checkinCaption(3, 'simple', 90)).toBe('每安静 90 秒问候一次');
-        expect(checkinCaption(3, 'none', 300)).toBe('问候已关闭');
+        expect(checkinCaption(1, 'smart')).toBe('安静约 12 分钟后问候');
+        expect(checkinCaption(5, 'smart')).toBe('安静约 45 秒后问候');
         expect(paceStopLabels(5)).toEqual(['12分', '6分', '3分', '90秒', '45秒']);
         expect(paceValueText(2)).toBe('约 6 分钟');
     });
