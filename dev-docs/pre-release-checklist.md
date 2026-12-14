@@ -57,9 +57,11 @@ check each of these still reflects reality:
   (`ts/src/facilitation/stepping-out.ts`). Marks change only with the sweeps
   it names, and the "Tested" line with them (`ts/evals/README.md`, "The site's
   model evals page"). Its link-preview card,
-  `docs/assets/aloud-evals-share.png`, is drawn from the table: re-run
-  `scripts/assets/evals-share-card.mjs` when the top rows, the column heads or
-  the title change (`--out` to look at a card first).
+  `docs/assets/aloud-evals-share.png`, is drawn from the table, and
+  `release.sh` redraws it at every release, after rebuilding the page, and
+  commits it if it changed (`share_cards_step` in
+  `scripts/lib/share-cards.sh`); `scripts/assets/evals-share-card.mjs --out`
+  is for looking at it before then.
 - **`docs/mobile-beta/index.html`** - the Play open beta's install link, how to join
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,
@@ -78,7 +80,10 @@ check each of these still reflects reality:
   tagline if the positioning/tagline changed. The PNGs are **generated**:
   `scripts/assets/generate-share-cards.sh` re-renders the share card, the Play
   feature graphic, both video cards and the video thumbnail from their SVGs
-  (needs Knewave installed). A changed thumbnail is set on YouTube by hand.
+  (needs Knewave installed). `release.sh` redraws the share card alone at
+  every release and commits it if it changed (`share_cards_step` in
+  `scripts/lib/share-cards.sh`); the others only by hand. A changed
+  thumbnail is set on YouTube by hand.
 - **`README.md`** - product description, modes, provider list, platform notes,
   tips, install instructions, screenshot reference. The **download links are
   expected to name the last published release**, not the one being cut:

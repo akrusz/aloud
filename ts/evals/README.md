@@ -358,7 +358,9 @@ The page says which models are shortlisted, on aloud cloud, and run with the
 trouble check (the flags and footnotes in `site-page.md`), so a catalog or
 `CHECKED_MODELS` change means an edit there (`dev-docs/pre-release-checklist.md`
 Part A). Its link-preview card is drawn from the page's table by
-`scripts/assets/evals-share-card.mjs`.
+`scripts/assets/evals-share-card.mjs`, which `release.sh` runs at every
+release, committing the card if it changed (`share_cards_step` in
+`scripts/lib/share-cards.sh`); run it by hand (`--out`) to look before then.
 
 ## Design notes
 

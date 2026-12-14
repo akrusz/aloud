@@ -69,9 +69,10 @@ Every script lives in a folder named for what it does; the top level holds short
 
 - `cloud-glyph-font.py`: build the ☁ credit glyph's font and picture.
 - `evals-share-card.mjs`: render the model evals page's link-preview card from the page's own table.
+- `page-share-card.mjs`: render the link-preview cards of the how-to and voice commands pages from the pages' own words.
 - `generate-app-icons.sh`: re-render every icon raster from the SVG sources.
 - `generate-icon.sh`: render the macOS `.icns` icon.
-- `generate-share-cards.sh`: render the share card and store graphics from SVG.
+- `generate-share-cards.sh`: render the share card and store graphics from SVG; `site` renders the share card alone, as the release does.
 - `site-screenshots.mjs`: re-shoot the landing page's app screenshots.
 - `store-screenshots.mjs`: shoot the app-store screenshots for every device.
 

@@ -553,7 +553,11 @@ terminal (`scripts/prompts/stamp-prompts.sh`), which shows him each one that
 waits and asks, Enter or y verifying it. `scripts/stamp-prompts.sh` with no
 arguments offers a menu instead, the dev drafts (rubric, judges, personas)
 included. The release script reports what waits and offers the stamp just
-before the pre-release check; skipping it does not hold the release.
+before the pre-release check; skipping it does not hold the release. Right
+after that, without asking, it rebuilds the model evals page if it is out of
+date and redraws the site's share cards, and commits each that changed on its
+own (`evals_page_step` in
+`scripts/lib/evals-page.sh`, `share_cards_step` in `scripts/lib/share-cards.sh`).
 
 **CI**: publishing the release runs `tauri-release.yml` (desktop bundles for all
 three platforms, signed updater artifacts) and `deploy-release.yml` (server,

@@ -8,8 +8,10 @@
  * and the .sheet out of docs/model-evals/index.html and shoots them in the
  * dark theme beside the page's title, so the card's rows and marks cannot
  * drift from the page's. The table runs off the bottom edge on purpose.
- * Re-run after the table changes; X and others cache a card per URL, so a
- * fresh one shows only where the link has not been fetched yet.
+ * Re-run after the table changes: release.sh does at every release, and
+ * commits the card if it changed (share_cards_step in
+ * scripts/lib/share-cards.sh). X and others cache a card per URL, so a fresh
+ * one shows only where the link has not been fetched yet.
  *
  * Needs Chrome (CHROME_PATH overrides the default path). No dev server.
  *
