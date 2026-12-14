@@ -83,6 +83,14 @@ html { font-size: 16px; }
     --orb-yellow-ink: var(--orb-yellow);
     --orb-yellow-rail: var(--orb-yellow);
     --orb-orange-ink: var(--orb-orange);
+    /* The sweep: the orb's gold, orange and pink across the setup screens'
+       cards (.setup-card, .modifier-toggle; dev-docs/style.md). A picked
+       card's wash is its colour's hue at this lightness and chroma. */
+    --sweep-gold: var(--orb-yellow);
+    --sweep-pink: var(--accent);
+    --sweep-wash-l: 0.29;
+    --sweep-wash-c: 0.05;
+    --sweep-wash-c-pink: 0.05;
     --tab-idle-text: var(--text-secondary);
     --tab-idle-rail: var(--hairline);
     /* A hairline that still reads when --border is nearly the surface it sits
@@ -182,6 +190,13 @@ html[data-platform="android"] {
     --orb-yellow-ink: #8a6a00;
     --orb-yellow-rail: #dba800;
     --orb-orange-ink: #b04a0e;
+    /* On cream the rail gold reads brown and the orb's yellow too faint, and
+       the magenta at full strength outweighs the gold and orange. */
+    --sweep-gold: #edb003;
+    --sweep-pink: oklch(from var(--accent) 0.655 0.195 h);
+    --sweep-wash-l: 0.93;
+    --sweep-wash-c: 0.075;
+    --sweep-wash-c-pink: 0.055;
     /* Greyer than --text-secondary and --border, whose warm browns sit too
        close to a picked tab's gold. */
     --tab-idle-text: #7d6f69;
@@ -1372,12 +1387,34 @@ input[type="range"].slider-stops {
     background: var(--accent);
 }
 
+/* The sweep on the setup screens' cards: each card's colour (--band) is its
+   stop from gold (--sweep-at 0) through orange (0.5) to pink (1), set inline
+   by sweepAt (setup-cards.ts). Dusty at rest (--rest), full colour when
+   hovered or picked, and picked on a wash of its hue, which at the gold end
+   comes from the orb's own yellow: from the sweep's deeper gold it washed
+   apricot, too near orange's. */
+.setup-card,
+.modifier-toggle {
+    --to-orange: calc(min(var(--sweep-at, 0) * 2, 1) * 100%);
+    --to-pink: calc(max(var(--sweep-at, 0) * 2 - 1, 0) * 100%);
+    --band: color-mix(in oklab, color-mix(in oklab, var(--sweep-gold), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink));
+    --rest: oklch(from var(--band) l calc(c * 0.65) h);
+    --wash: oklch(from color-mix(in oklab, color-mix(in oklab, var(--orb-yellow), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink)) var(--sweep-wash-l) var(--wash-c, var(--sweep-wash-c)) h);
+    --edge: var(--rest);
+}
+
+/* The pink end: sweepAt puts the last card there. */
+.setup-cards-grid > .setup-card:last-child,
+.modifier-toggle:last-child {
+    --wash-c: var(--sweep-wash-c-pink);
+}
+
 /* Modifier toggles */
 
 .modifier-toggles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 0.4rem;
+    gap: 0.55rem;
 }
 
 .modifier-toggle {
@@ -1385,7 +1422,7 @@ input[type="range"].slider-stops {
     align-items: flex-start;
     gap: 0.5rem;
     padding: 0.5rem 0.7rem;
-    border: 1px solid var(--card-border);
+    border: 1px solid var(--edge);
     border-radius: var(--radius-sm);
     /* Same intermediate note surface as the preset cards, for one system. */
     background: var(--bg-note);
@@ -1393,13 +1430,19 @@ input[type="range"].slider-stops {
     transition: all var(--transition);
 }
 
-.modifier-toggle:hover {
-    border-color: var(--text-muted);
+/* Only with a pointer to hover with: a touch screen leaves :hover on the card
+   last tapped, which in full colour would read as ticked. */
+@media (hover: hover) {
+    .modifier-toggle:hover {
+        --edge: var(--band);
+    }
 }
 
 .modifier-toggle:has(input:checked) {
-    border-color: var(--accent-dim);
-    background: hsl(from var(--accent-dim) h calc(s * 0.65) l / alpha);
+    --edge: var(--band);
+    background: var(--wash);
+    box-shadow: 3px 3px 0 var(--band);
+    transform: translate(-1px, -1px);
 }
 
 .modifier-toggle input[type="checkbox"] {
@@ -1416,9 +1459,11 @@ input[type="range"].slider-stops {
     position: relative;
 }
 
+/* The tick in the words' own ink on paper: on the card's colour as a fill it
+   was hard to read at some stops. */
 .modifier-toggle input[type="checkbox"]:checked {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--bg-surface);
+    border-color: var(--band);
 }
 
 .modifier-toggle input[type="checkbox"]:checked::after {
@@ -1428,7 +1473,7 @@ input[type="range"].slider-stops {
     top: 0px;
     width: 5px;
     height: 9px;
-    border: solid #fff;
+    border: solid var(--text-primary);
     border-width: 0 2px 2px 0;
     transform: rotate(45deg);
 }
@@ -1468,10 +1513,10 @@ input[type="range"].slider-stops {
     margin: 0 auto 1rem;
 }
 
-/* The outline of a card on the note surface (the preset cards, the form's
-   focus and vibe cards) and of every unticked checkbox and radio. --border
-   all but vanishes on the dark surfaces, so there the marks are lifted, and
-   the card outlines a little less. */
+/* The outline of a chip on the note surface (.setup-length, .setup-chip) and
+   of every unticked checkbox and radio. --border all but vanishes on the dark
+   surfaces, so there the marks are lifted, and the chip outlines a little
+   less. */
 :root {
     --card-border: var(--border);
     --card-dot: var(--border);
@@ -1489,83 +1534,114 @@ input[type="range"].slider-stops {
     line-height: 1.5;
 }
 
+/* Gaps wide enough for the cards' sticker shadows. */
 .setup-cards-tiles {
+    --tile-gap: 0.65rem;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--tile-gap);
 }
 
 .setup-cards-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
+    gap: var(--tile-gap);
 }
 
 /* "Make your own" (a button to the form, never picked, so outside the radio
-   group): a tile of the same width, centered under the six. */
+   group): a tile of the same width, centered under the six. Isolated so its
+   shadow (::after, behind it) stays above the page. */
 .setup-cards-own-row {
     display: flex;
     justify-content: center;
     gap: 0.5rem;
+    isolation: isolate;
 }
 
 .setup-cards-own-row .setup-card {
-    width: calc(50% - 0.25rem);
+    width: calc(50% - var(--tile-gap) / 2);
 }
 
-/* The focus/vibe cards' surface and selected tint (.modifier-toggle), with
-   the accent border a radio group needs to say which one is picked. */
 .setup-card {
     display: flex;
     align-items: flex-start;
     gap: 0.6rem;
     width: 100%;
     padding: 0.55rem 0.8rem;
-    border: 1px solid var(--card-border);
+    border: 1px solid var(--edge);
     border-radius: var(--radius-sm);
-    /* A band down the left edge in the card's own stop of the orb's sweep
-       (--band, set per card below), or the whole sweep where --band-mid and
-       --band-end are set too; none where --band is unset. */
-    background:
-        linear-gradient(var(--band, transparent), var(--band-mid, var(--band, transparent)), var(--band-end, var(--band, transparent)))
-            left / var(--band-w, 4px) 100% no-repeat,
-        var(--card-bg, var(--bg-note));
+    background: var(--bg-note);
+    box-shadow: 3px 3px 0 var(--edge);
     color: var(--text-primary);
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: border-color var(--transition), background var(--transition);
-}
-
-/* The orb's yellow, orange and pink, spread down the six cards in order, so
-   the stack reads as the orb unrolled. Decoration only: the modes' own colours
-   (the form's tabs) are not what these say. */
-.setup-cards-grid > .setup-card:nth-child(1) { --band: var(--orb-yellow); }
-.setup-cards-grid > .setup-card:nth-child(2) { --band: color-mix(in oklab, var(--orb-yellow), var(--orb-orange) 30%); }
-.setup-cards-grid > .setup-card:nth-child(3) { --band: color-mix(in oklab, var(--orb-yellow), var(--orb-orange) 65%); }
-.setup-cards-grid > .setup-card:nth-child(4) { --band: var(--orb-orange); }
-.setup-cards-grid > .setup-card:nth-child(5) { --band: color-mix(in oklab, var(--orb-orange), var(--accent) 50%); }
-.setup-cards-grid > .setup-card:nth-child(6) { --band: var(--accent); }
-
-/* A combination of one's own is all of it. */
-.setup-card-own {
-    --band: var(--orb-yellow);
-    --band-mid: var(--orb-orange);
-    --band-end: var(--accent);
+    transition: border-color var(--transition), background var(--transition), box-shadow var(--transition), transform var(--transition);
 }
 
 /* Hover only where there is a pointer to hover with: a touch screen leaves
    :hover on whatever was tapped last. */
 @media (hover: hover) {
     .setup-card:hover {
-        border-color: var(--text-muted);
+        --edge: var(--band);
     }
 }
 
 .setup-card:has(input:checked) {
-    border-color: var(--accent);
-    --card-bg: hsl(from var(--accent-dim) h calc(s * 0.65) l / alpha);
-    --band-w: 6px;
+    --edge: var(--band);
+    background: var(--wash);
+    box-shadow: 5px 5px 0 var(--band);
+    transform: translate(-1px, -1px);
+}
+
+/* A combination of one's own is all of the sweep: dusty in its outline, in
+   full colour in its shadow and on hover. The outline is a gradient behind a
+   transparent border; the shadow, a gradient too, is ::after (::before is
+   the dot's space). */
+.setup-card-own {
+    --own-line: linear-gradient(90deg, oklch(from var(--sweep-gold) l calc(c * 0.65) h), oklch(from var(--orb-orange) l calc(c * 0.65) h), oklch(from var(--accent) l calc(c * 0.65) h));
+    position: relative;
+    border-color: transparent;
+    background: linear-gradient(var(--bg-note), var(--bg-note)) padding-box, var(--own-line) border-box;
+    box-shadow: none;
+}
+
+.setup-card-own::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    translate: 3px 3px;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--sweep-gold), var(--orb-orange), var(--accent));
+    pointer-events: none;
+}
+
+@media (hover: hover) {
+    .setup-card-own:hover {
+        --own-line: linear-gradient(90deg, var(--sweep-gold), var(--orb-orange), var(--accent));
+    }
+}
+
+/* A webview without relative colour syntax (oklch(from ...)) would drop every
+   colour built on it, and with them both kinds of card's outlines, shadows
+   and picked state. There: no dusty rest, a plain mix for the wash, and the
+   light pink as a literal of the same colour. Must follow the rules it
+   overrides, the sweep's shared rule above included. */
+@supports not (color: oklch(from red l c h)) {
+    [data-theme="light"] {
+        --sweep-pink: #eb4f85;
+    }
+
+    .setup-card,
+    .modifier-toggle {
+        --rest: var(--band);
+        --wash: color-mix(in oklab, var(--band) 18%, var(--bg-note));
+    }
+
+    .setup-card-own {
+        --own-line: linear-gradient(90deg, var(--sweep-gold), var(--orb-orange), var(--accent));
+    }
 }
 
 .setup-card:has(input:focus-visible),
@@ -1677,8 +1753,11 @@ html[data-orb-owed] #navCenter .nav-session-info {
     flex-shrink: 0;
     align-self: center;
     margin-left: auto;
-    color: var(--text-muted);
 }
+
+.setup-card-go path:nth-child(1) { stroke: var(--sweep-gold); }
+.setup-card-go path:nth-child(2) { stroke: var(--orb-orange); }
+.setup-card-go path:nth-child(3) { stroke: var(--accent); }
 
 /* One row at any width: the timer keeps its size and the voice's name gives
    way (ellipsis). */
@@ -1929,10 +2008,8 @@ html[data-orb-owed] #navCenter .nav-session-info {
     .setup-cards {
         gap: 0.45rem;
     }
-    .setup-cards-tiles,
-    .setup-cards-grid,
-    .setup-cards-own-row {
-        gap: 0.35rem;
+    .setup-cards-tiles {
+        --tile-gap: 0.45rem;
     }
     .setup-card {
         padding: 0.5rem 0.75rem;
@@ -5720,8 +5797,7 @@ p.clouds-hint-row {
 .info-panel .info-panel-link {
     margin-top: 5px;
 }
-/* The tint of a selected option (.modifier-toggle:has(input:checked)), so it
-   reads apart from the combination buttons above it. */
+/* A pink tint, so it reads apart from the combination buttons above it. */
 .info-panel-link .btn {
     border-color: color-mix(in srgb, var(--accent) 45%, transparent);
     background: hsl(from var(--accent-dim) h calc(s * 0.65) l / alpha);

@@ -169,6 +169,7 @@ import {
     loadFaceStash,
     loadSetupFace,
     mountSetupCards,
+    sweepAt,
     type FormSetup,
     type SetupCardsHandle,
     type SetupFace,
@@ -2991,8 +2992,8 @@ function modifierTogglesHTML(
 ): string {
     return items
         .map(
-            (item) => `
-        <label class="modifier-toggle">
+            (item, i) => `
+        <label class="modifier-toggle" style="--sweep-at: ${sweepAt(i, items.length)}">
             <input type="checkbox" name="${name}" value="${item.value}">
             <div class="modifier-info">
                 <span class="modifier-name">${escapeHtml(t(item.name))}</span>

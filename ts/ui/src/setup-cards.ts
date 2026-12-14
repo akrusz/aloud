@@ -397,9 +397,23 @@ export interface SetupCardsHandle {
 const CHEVRON_LEFT =
     '<svg viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false">' +
     '<path d="M12 2 L2 12 L12 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
-const CHEVRON_RIGHT =
-    '<svg class="setup-card-go" viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false">' +
-    '<path d="M2 2 L12 12 L2 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+/** "Make your own"'s three chevrons, coloured by app-base.css .setup-card-go. */
+const CHEVRONS_RIGHT =
+    '<svg class="setup-card-go" viewBox="0 0 31 24" width="21" height="16" aria-hidden="true" focusable="false" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M2 2 L12 12 L2 22"></path><path d="M10.5 2 L20.5 12 L10.5 22"></path><path d="M19 2 L29 12 L19 22"></path></svg>';
+
+/** The Easy Setup cards' six stops on the sweep. */
+const SWEEP_SIX = [0, 0.15, 0.325, 0.5, 0.75, 1];
+
+/**
+ * Where card `i` of `count` sits on the orb's sweep, gold to orange to pink,
+ * for its colour (--sweep-at in app-base.css: 0 gold, 0.5 orange, 1 pink).
+ * Six take the Easy Setup cards' stops, any other count is spread evenly.
+ */
+export function sweepAt(i: number, count: number): number {
+    if (count === SWEEP_SIX.length) return SWEEP_SIX[i] ?? 1;
+    return count > 1 ? i / (count - 1) : 0;
+}
 
 /** The picked tile's mark under `section`: its checked radio. */
 function pickedMarkIn(section: Element): HTMLElement | null {
@@ -418,9 +432,9 @@ export function orbLeavesCards(): boolean {
     return true;
 }
 
-function cardHTML(preset: SetupPreset): string {
+function cardHTML(preset: SetupPreset, i: number, all: readonly SetupPreset[]): string {
     return `
-        <label class="setup-card">
+        <label class="setup-card" style="--sweep-at: ${sweepAt(i, all.length)}">
             <input type="radio" name="setup-card" value="${escapeHtml(preset.id)}">
             <span class="setup-card-text"><span class="setup-card-name">${escapeHtml(t(preset.name))}</span> <span class="setup-card-line">${escapeHtml(t(preset.line))}</span></span>
         </label>`;
@@ -447,7 +461,7 @@ function faceHTML(firstRun: boolean): string {
             <div class="setup-cards-own-row">
                 <button type="button" class="setup-card setup-card-own">
                     <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line">${t('Customize it! Choose the focus, vibe, guidance, and more.')}</span></span>
-                    ${CHEVRON_RIGHT}
+                    ${CHEVRONS_RIGHT}
                 </button>
             </div>
         </div>
