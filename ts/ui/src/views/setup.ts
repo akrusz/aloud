@@ -3114,7 +3114,7 @@ function renderSetupHTML(
                     <label for="directiveness"><span id="directiveness-label"></span> <button type="button" class="info-btn" data-info="guidance" aria-label="${t('About guidance level')}">?</button></label>
                     <div class="info-panel hidden" id="info-guidance">
                         <p>${t('How actively the facilitator leads. Low end biases towards reflection or open questions; higher end toward direction and suggestions.')}</p>
-                        <p>${t('If <a href="#" data-nav="settings" data-nav-anchor="settings-checkins"><strong>check-ins</strong></a> in Settings are set to Smart, this also affects how frequently the facilitator speaks during silence.')}</p>
+                        <p>${t('With "smart" <a href="#" data-nav="settings" data-nav-anchor="settings-checkins"><strong>check-in Settings</strong></a>, this also affects facilitator\'s check-in frequency during silence.')}</p>
                     </div>
                     <div class="guidance-body">
                         <!-- Named in paintGuidance, as is the label: the label's
