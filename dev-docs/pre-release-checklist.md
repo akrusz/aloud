@@ -48,6 +48,18 @@ check each of these still reflects reality:
 - **`docs/hard-sessions/index.html`** - where to turn after a hard session,
   and what the facilitator does (must match `dev-docs/stepping-out.md`). Check
   that the outside links still resolve.
+- **`docs/how-to/index.html`** - how to speak in a session. The two things it
+  says you can ask for (quiet, a check-in after some minutes) must still work.
+- **`docs/voice-commands/index.html`** - what can be said: in any session, the
+  judge's voice commands, and on the setup screen. Must match
+  `dev-docs/voice-commands.md` and the info panel's list
+  (`voice-command-hints.ts`), and the settings it names must keep their labels.
+- **`docs/assets/aloud-how-to-share.png`, `aloud-voice-commands-share.png`** -
+  the link-preview cards of those two pages, drawn from each page's title and
+  first items. `release.sh` redraws them at every release and commits a card
+  that changed (`share_cards_step` in `scripts/lib/share-cards.sh`);
+  `scripts/assets/page-share-card.mjs --out-dir` is for looking at them
+  before then.
 - **`docs/model-evals/index.html`** - the table of models and marks, built
   from `ts/evals/site-page.md` by `scripts/evals/build-evals-page.sh` and never
   edited by hand (`release.sh` rebuilds and commits it when it is out of
@@ -232,10 +244,11 @@ check each of these still reflects reality:
   edit rescores all of them), `COMMAND_LINES` (English *and* the inline zh),
   the `help` sample, the session info panel's list, the
   `voice-command-hints.ts` nudge if it has a by-hand twin, and the command
-  examples quoted in README, the site FAQ and the store description.
+  examples quoted in README, the site FAQ, `docs/voice-commands/` and the
+  store description.
 - **Added/changed a judge-free command** (`mute-command.ts`, `end-command.ts`,
   `begin-command.ts`, `return-command.ts`: matched on the device, no judge) → its zh pattern in the
-  same file, the info panel's no-judge Voice commands row (`views/session.ts`)
+  same file, `docs/voice-commands/`, the info panel's no-judge Voice commands row (`views/session.ts`)
   and its zh, the noting circle's listen loop (`views/noting-session.ts`, which
   takes only these), README's "work everywhere" tip, `voice-commands.md`, and a
   rerun of `scripts/test/check-voice-loop.sh`.

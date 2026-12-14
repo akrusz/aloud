@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>what you can say · aloud.</title>
+  <meta name="description" content="Everything you can ask aloud for by voice: what always works, the voice commands, and what the facilitator handles.">
+
+  <meta property="og:title" content="what you can say · aloud.">
+  <meta property="og:description" content="Everything you can ask aloud for by voice: what always works, the voice commands, and what the facilitator handles.">
+  <meta property="og:site_name" content="aloud.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aloud.rest/voice-commands/">
+  <meta property="og:image" content="https://aloud.rest/assets/aloud-voice-commands-share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="aloud. What you can say, with spoken commands such as 'talk slower' and 'set a timer for ten minutes'.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="what you can say · aloud.">
+  <meta name="twitter:description" content="Everything you can ask aloud for by voice: what always works, the voice commands, and what the facilitator handles.">
+  <meta name="twitter:image" content="https://aloud.rest/assets/aloud-voice-commands-share.png">
+  <meta name="twitter:site" content="@alexkrusz">
+  <meta name="twitter:creator" content="@alexkrusz">
+
+  <link rel="canonical" href="https://aloud.rest/voice-commands/">
+  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
+
+  <link rel="icon" type="image/png" href="../assets/aloud.png">
+  <link rel="apple-touch-icon" href="../assets/aloud.png">
+
+  <link rel="preload" href="../assets/fonts/knewave-v15.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="../css/style.css">
+
+  <!-- Theme bootstrap — see index.html. -->
+  <script>
+    (function() {
+      var TTL = 4 * 60 * 60 * 1000;
+      try {
+        var raw = localStorage.getItem('aloud-site-theme');
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.value && saved.ts && (Date.now() - saved.ts < TTL)) {
+            document.documentElement.setAttribute('data-theme', saved.value);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    .legal { max-width: 720px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .legal h1 { font-size: 2.25rem; margin: 0 0 1.5rem; color: var(--text-primary); }
+    .legal h2 { font-size: 1.35rem; margin: 2.25rem 0 0.6rem; color: var(--text-primary); }
+    .legal p, .legal li { color: var(--text-secondary); line-height: 1.6; }
+    .legal ul { padding-left: 1.25rem; margin: 0.4rem 0 1rem; }
+    .legal li { margin-bottom: 0.4rem; }
+    .legal strong { color: var(--text-primary); }
+    .legal .lead { font-size: 1.1rem; color: var(--text-primary); }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <a class="nav-brand" href="../">aloud.</a>
+    <a class="nav-link" href="../app/">web app</a>
+    <a class="nav-link" href="https://krusz.net" target="_blank" rel="noopener">krusz.net</a>
+    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">github</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light / dark"></button>
+  </nav>
+
+  <main class="legal">
+    <h1>What you can say</h1>
+
+    <p class="lead">aloud is voice only, so most of what you'd want from the app can be said. Some of it works in every session, and the rest are voice commands, which work once they're on.</p>
+
+    <h2>In any session</h2>
+    <p>Nothing needs turning on for these.</p>
+    <ul>
+      <li><strong>"Give me a few minutes of quiet."</strong> The facilitator asks "shall I be quiet?", and once you say yes it says nothing until you call it back. Say "I'm back" when you want it.</li>
+      <li><strong>Check-ins:</strong> "check in with me in five minutes", "check in with me more often".</li>
+      <li><strong>How it facilitates:</strong> "ask me fewer questions", "keep it shorter", "stay with the body".</li>
+      <li><strong>Something it said earlier:</strong> "what did you say before that?"</li>
+      <li><strong>"Mute"</strong> said by itself turns the microphone off immediately. Turning it back on with a tap on the mic, since the app can no longer hear you.</li>
+      <li><strong>"End the session"</strong> to end via voice. The app asks for confirmation, and you answer yes or no.</li>
+    </ul>
+    <p>Going quiet is <strong>just-listen mode</strong>, on by default under Settings → Advanced, and check-in requests need check-ins set to <strong>Smart</strong>, also the default. A noting session has no facilitator, so there "mute" and "end the session" are the whole list.</p>
+    <p>The facilitator can't control the app itself: it can't set a timer or change the voice. That is what voice commands are for.</p>
+
+    <h2>Voice commands</h2>
+    <p>These control the app: the timer, the pace, the screen. A small classification model (Jev, from TypeSafe) reads what you said and decides whether it was a command, so there is no fixed wording.</p>
+    <p><strong>When they're on.</strong> Always, in an aloud cloud session. With your own keys or a local model they are off until you turn on <strong>Voice commands</strong> under Settings → Advanced. They need a free aloud account and use no credits. In the desktop app you can add your own TypeSafe key instead, and then nothing goes through aloud cloud.</p>
+    <ul>
+      <li><strong>How fast it talks:</strong> "talk slower", "talk faster".</li>
+      <li><strong>How long it waits for you:</strong> "respond sooner", "wait longer".</li>
+      <li><strong>Timer:</strong> "set a timer for ten minutes", "five more minutes", "cancel the timer", "how much time is left?"</li>
+      <li><strong>Repeat:</strong> "say that again".</li>
+      <li><strong>Sound:</strong> "mute the mic", "mute the speaker", "unmute the speaker".</li>
+      <li><strong>Screen:</strong> "hide the clock", "show the clock", "show the orb", "hide the orb", "embers off", "dark mode", "light mode".</li>
+      <li><strong>Ending:</strong> "end without saving", "end and save".</li>
+      <li><strong>Help:</strong> "what can I say?"</li>
+    </ul>
+    <p>Say it however you like. Two at once works too: "talk slower and hide the clock".</p>
+    <p><strong>What is sent.</strong> Short things you say go to the classifier as text, sometimes with a few recent lines for context. Your audio does not. The <a href="../privacy/">privacy policy</a> has the details.</p>
+
+    <h2>Before a session</h2>
+    <p>The setup screen listens too, when <strong>Voice control on the setup screen</strong> is on in Settings. It's on by default on a computer. On a phone it's off until you tap the mic beside Begin.</p>
+    <ul>
+      <li><strong>Starting:</strong> "begin", or all at once, "begin a twenty minute felt sense session".</li>
+      <li><strong>Mode and length:</strong> "noting", "twenty minutes", "no timer".</li>
+      <li><strong>Focuses and vibes:</strong> "playful", "add spacious", "no parts work".</li>
+      <li><strong>Guidance, check-ins and length of replies:</strong> "more guidance", "guide me less", "more check-ins", "shorter responses".</li>
+      <li><strong>Intention and special requests:</strong> "my intention is to rest", "add a special request to keep it slow".</li>
+      <li><strong>Voice and model:</strong> "set the voice to Ethan", "open the voice picker", "set the model to Opus".</li>
+      <li><strong>Help and closing the mic:</strong> "what can I say?", "stop listening".</li>
+    </ul>
+    <p>These are matched on your device. When voice commands are on, a request the app can't match is checked by the same classifier.</p>
+
+    <p>New to speaking in a session? <a href="../how-to/">Tips for speaking aloud</a>.</p>
+  </main>
+
+  <script src="../js/theme.js" defer></script>
+</body>
+</html>

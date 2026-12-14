@@ -18,6 +18,11 @@ docs/
   support/        ← contact + mic permissions; the stores' support URL.
   hard-sessions/  ← what to do after a session that went badly, and where to turn.
                     The app's About box links it (HARD_SESSIONS_URL, legal-links.ts).
+  how-to/         ← how to speak in a session, for people new to it. Linked from the
+                    FAQ ("why out loud?"), the footer, support/ and mobile-beta/.
+  voice-commands/ ← what can be said: in any session, the judge's voice commands,
+                    and on the setup screen.
+                    Linked from how-to/, the FAQ, the footer and support/.
   model-evals/    ← how each model does as a facilitator: one table of marks. The
                     FAQ ("why AI?") links it. Built from ts/evals/site-page.md, not
                     edited here: ts/evals/README.md, "The site's model evals page".
@@ -37,7 +42,10 @@ docs/
   js/film.js      ← the promo video, click-to-load: nothing comes from YouTube until play
   assets/
     aloud.png               ← icon
-    aloud-share.png         ← 1200×630 social card (og:image)
+    aloud-share.png         ← 1200×630 social card (og:image), also the card of every
+                              page without one of its own
+    aloud-{how-to,voice-commands}-share.png ← those pages' cards, drawn from their own
+                              words by scripts/assets/page-share-card.mjs
     aloud-phone-{session,easy,setup}-{light,dark}.webp ← phone screenshots, fanned out
                                       as carousel slide 1
     aloud-session-{light,dark}.webp ← session screenshot (2)
