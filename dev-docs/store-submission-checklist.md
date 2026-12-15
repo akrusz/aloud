@@ -43,14 +43,13 @@ aloud step a day until the full release with purchases. The morning brief
 (`~/Projects/today`) takes its daily aloud step from this list, so move a
 line's date when it slips and delete the line when it is done.
 
-- 12/15: once the new icon is committed, re-shoot the store and site
-  screenshots (`meditation-pal-12m0`), then cut the release to Play's beta,
-  Android only.
+- 12/15: cut the release to Play's beta, Android only.
 - 12/15: phone pass on that build, one 30-minute session: Easy Setup's new
   look, Bluetooth, lock, dimming, first words, the close.
 - 12/16: console day, then promote to production: the health declaration,
-  target audience 13+, the description, icon and screenshots, the five
-  countries off.
+  target audience 13+, the description, the five countries off, and the new
+  art from `assets/store/`: icon, feature graphic, and the `cap-*` screenshots
+  in `screenshots/android` and `screenshots/android-tablet`.
 - 12/19 to 12/31, away, with the iPhone 14 if it has arrived: the device
   backup test first, while the phone holds nothing (section 2); section 3 of
   [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in

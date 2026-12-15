@@ -92,7 +92,7 @@ check each of these still reflects reality:
   tagline if the positioning/tagline changed. The PNGs are **generated**:
   `scripts/assets/generate-share-cards.sh` re-renders the share card, the Play
   feature graphic, both video cards and the video thumbnail from their SVGs
-  (all but the share card need Knewave installed, from `assets/fonts`). `release.sh` redraws the share card alone at
+  (the video cards need Knewave installed, from `assets/fonts`). `release.sh` redraws the share card alone at
   every release and commits it if it changed (`share_cards_step` in
   `scripts/lib/share-cards.sh`); the others only by hand. A changed
   thumbnail is set on YouTube by hand.

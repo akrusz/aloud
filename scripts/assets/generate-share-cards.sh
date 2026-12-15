@@ -8,8 +8,9 @@ set -euo pipefail
 #        site  only the site's wordmark and card, docs/assets/wordmark.svg and
 #              aloud-share.png, both from the app's wordmark.svg. release.sh
 #              draws it this way at every release (share_cards_step,
-#              scripts/lib/share-cards.sh). The store graphics are by hand, and
-#              still use Knewave, which must be installed (assets/fonts).
+#              scripts/lib/share-cards.sh). The rest is by hand: the
+#              Play feature graphic, and the video cards, which still use
+#              Knewave and need it installed (assets/fonts).
 #
 # Requires: rsvg-convert (librsvg).
 # ─────────────────────────────────────────────────
@@ -30,37 +31,43 @@ render() {  # render <svg> <width> <png>
     echo "→ $3"
 }
 
-# The site's copy of the app's wordmark, and the same drawing on the card, with a
-# dark keyline outside its own outline.
 WORDMARK="$ROOT/ts/ui/src/assets/wordmark.svg"
-cp "$WORDMARK" "$ROOT/docs/assets/wordmark.svg"
-CARD="$(mktemp -d)/share-card.svg"
-trap 'rm -rf "$(dirname "$CARD")"' EXIT
-python3 - "$WORDMARK" "$ROOT/assets/share-card.svg" "$CARD" <<'PY'
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+# The same, with the app's wordmark drawn into the SVG's <g id="wordmark"/>:
+# centred at data-at, data-width wide, a dark keyline outside its own outline.
+render_marked() {
+    python3 - "$WORDMARK" "$1" "$TMP/card.svg" <<'PY'
 import re, sys
 mark, card, out = sys.argv[1:]
 mark, card = open(mark).read(), open(card).read()
 x, y, w, h = map(float, re.search(r'viewBox="([^"]+)"', mark).group(1).split())
 paths = re.findall(r"<path[^>]*/>", mark)
 outline = re.search(r' d="[^"]+"', paths[0]).group(0)
-k = 580 / w
-slot = '<g id="wordmark"/>'
-assert card.count(slot) == 1, "share-card.svg has lost its place for the wordmark"
-open(out, "w").write(card.replace(slot,
-    f'<g transform="translate({600 - k * (x + w / 2):.1f} {315 - k * (y + h / 2):.1f}) scale({k:.4f})">'
+slot = re.search(r'<g id="wordmark" data-at="(\S+) (\S+)" data-width="(\S+)"/>', card)
+assert slot, f"{sys.argv[2]} has lost its place for the wordmark"
+cx, cy, width = map(float, slot.groups())
+k = width / w
+open(out, "w").write(card.replace(slot.group(0),
+    f'<g transform="translate({cx - k * (x + w / 2):.1f} {cy - k * (y + h / 2):.1f}) scale({k:.4f})">'
     f'<path fill="#1a0f06" fill-rule="evenodd" stroke="#1a0f06" stroke-width="44" stroke-linejoin="round"{outline}/>'
     + "".join(paths) + "</g>"))
 PY
-render "$CARD" 1200 "$ROOT/docs/assets/aloud-share.png"
+    render "$TMP/card.svg" "$2" "$3"
+}
+
+cp "$WORDMARK" "$ROOT/docs/assets/wordmark.svg"
+render_marked "$ROOT/assets/share-card.svg"        1200 "$ROOT/docs/assets/aloud-share.png"
 [ "$ONLY" = site ] && exit 0
+render_marked "$ROOT/assets/store/feature-graphic.svg" 1024 "$ROOT/assets/store/play-feature-graphic-1024x500.png"
 
 # fc-list matches the family itself: piped into grep -q, pipefail fails the pipe
 # with SIGPIPE whenever grep stops early, and the font reads as missing.
 if [ -z "$(fc-list Knewave 2>/dev/null)" ] && ! ls ~/Library/Fonts 2>/dev/null | grep -qi knewave; then
-    echo "Error: Knewave not found locally (assets/fonts) - the store graphics would render in a fallback face."
+    echo "Error: Knewave not found locally (assets/fonts) - the video cards would render in a fallback face."
     exit 1
 fi
-render "$ROOT/assets/store/feature-graphic.svg"    1024 "$ROOT/assets/store/play-feature-graphic-1024x500.png"
 render "$ROOT/assets/store/video-title-card.svg"   1080 "$ROOT/assets/store/video-title-card.png"
 render "$ROOT/assets/store/video-end-card.svg"     1080 "$ROOT/assets/store/video-end-card.png"
 render "$ROOT/assets/store/video-thumbnail.svg"    1280 "$ROOT/assets/store/video-thumbnail-1280x720.png"

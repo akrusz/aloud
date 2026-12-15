@@ -57,7 +57,7 @@
   <circle cx="600" cy="315" r="176" fill="url(#orb)"/>
 
   <!-- generate-share-cards.sh puts the wordmark here, over the orb -->
-  <g id="wordmark"/>
+  <g id="wordmark" data-at="600 315" data-width="580"/>
 
   <!-- url -->
   <text x="600" y="575" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"

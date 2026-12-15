@@ -30,7 +30,7 @@
   <!-- dark brand background -->
   <rect width="1024" height="500" fill="#110d08"/>
 
-  <!-- ripple rings, as on share-card.svg and the app icon: radii 1.27 / 1.82 /
+  <!-- ripple rings, as on share-card.svg: radii 1.27 / 1.82 /
        2.44 times the orb's, faded out before the type. -->
   <g mask="url(#ringmask)">
     <circle cx="512" cy="205" r="185" fill="none" stroke="#e71f75" stroke-width="14.7" opacity="0.248" filter="url(#ringglow)"/>
@@ -47,13 +47,8 @@
   <!-- orb -->
   <circle cx="512" cy="205" r="145" fill="url(#orb)"/>
 
-  <!-- wordmark over the orb: black outline (back) + yellow stroke + pink fill (front) -->
-  <g font-family="Knewave" font-size="124" text-anchor="middle" letter-spacing="3">
-    <text x="512" y="248" fill="#000000" stroke="#000000" stroke-width="20"
-          stroke-linejoin="round" paint-order="stroke">aloud.</text>
-    <text x="512" y="248" fill="#e71f75" stroke="#ffd820" stroke-width="12"
-          stroke-linejoin="round" paint-order="stroke">aloud.</text>
-  </g>
+  <!-- generate-share-cards.sh puts the wordmark here, over the orb -->
+  <g id="wordmark" data-at="512 205" data-width="478"/>
 
   <!-- tagline -->
   <text x="512" y="420" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"
