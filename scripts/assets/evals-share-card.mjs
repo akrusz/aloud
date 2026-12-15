@@ -74,7 +74,7 @@ ${pageStyle}
   html, body { width: 1200px; height: 630px; margin: 0; overflow: hidden; background: var(--bg-primary); }
   .card { position: relative; width: 1200px; height: 630px; padding: 0; max-width: none; }
   .words { position: absolute; left: 60px; right: 60px; top: 36px; display: flex; align-items: center; gap: 40px; }
-  .words .nav-brand { font-size: 78px; line-height: 1; margin: 0; }
+  .words .nav-brand { --mark-h: 96px; flex: none; margin: 0; }
   .words h1 { font-size: 46px; line-height: 1.1; margin: 0; letter-spacing: -0.01em; }
   .card .sheet { position: absolute; left: 60px; top: 150px; width: 1068px; overflow: visible; }
   .card .sheet table { min-width: 0; }

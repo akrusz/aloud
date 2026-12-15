@@ -4,18 +4,6 @@
    (ts/ui/src/app-base.css); this is a faithful subset.
    ============================================================ */
 
-/* Self-hosted + preloaded (see index.html) so the brand face is ready
-   before first paint. font-display: block keeps the wordmark invisible
-   for the brief load window instead of flashing a fallback face - the
-   mark must never render in another font. */
-@font-face {
-  font-family: 'Knewave';
-  font-style: normal;
-  font-weight: 400;
-  font-display: block;
-  src: url('../assets/fonts/knewave-v15.woff2') format('woff2');
-}
-
 /* Theme tokens are single-source via light-dark(): first value = light,
    second = dark. color-scheme decides which resolves. Default follows the
    OS (light dark); the nav toggle sets data-theme to force one (see the
@@ -108,25 +96,25 @@ code {
 }
 
 /* ===== brand mark =====
-   Knewave ONLY for these classes (nav-brand, brand-mark).
-   Pink fill, yellow outer stroke via paint-order. */
+   The drawn wordmark, a copy of the app's (ts/ui/src/assets/wordmark.svg), in
+   the header, the hero, the footer and where the copy means the logo itself.
+   The name in a sentence is <strong>aloud</strong>. The text stays "aloud.",
+   for screen readers and copying, pushed out of sight behind the drawing;
+   3.084 is the drawing's own width over height. */
 .nav-brand,
 .brand-mark {
-  font-family: 'Knewave', var(--font);
-  color: var(--accent);
-  -webkit-text-stroke: 3px var(--brand-stroke);
-  paint-order: stroke fill;
-  letter-spacing: 0.05em;
-  font-weight: 400;
+  display: inline-block;
+  width: calc(var(--mark-h) * 3.084);
+  height: var(--mark-h);
+  background: url('../assets/wordmark.svg') center / contain no-repeat;
+  overflow: hidden;
+  text-indent: 200%;
+  white-space: nowrap;
 }
 
 .brand-mark {
-  font-size: 1.4em;
-  -webkit-text-stroke-width: 2px;
-  letter-spacing: 0.04em;
-  display: inline-block;
-  line-height: 1;
-  vertical-align: baseline;
+  --mark-h: 1.32em;
+  vertical-align: -0.07em;
 }
 
 /* ===== nav ===== */
@@ -139,14 +127,13 @@ code {
   margin: 0 auto;
 }
 .nav-brand {
-  font-size: 1.8rem;
-  text-decoration: none;
+  --mark-h: 2.3rem;
   border: none;
-  transition: -webkit-text-stroke-width 0.2s ease;
+  transition: transform 0.2s ease;
   margin-right: auto;
 }
 .nav-brand:hover {
-  -webkit-text-stroke-width: 4px;
+  transform: scale(1.04);
   border: none;
 }
 .nav-link {
@@ -202,8 +189,8 @@ code {
     padding: 0.75rem 2rem;
   }
   .nav-brand {
-    flex-basis: 100%;
-    margin-right: 0;
+    /* A line of its own, without stretching the drawing's box across it. */
+    margin-right: calc(100% - var(--mark-h) * 3.084);
   }
 }
 
@@ -260,19 +247,17 @@ code {
   pointer-events: auto;
   cursor: default;
 }
-/* Over the orb the yellow stroke has nothing to push against - it's the same
-   family as what's behind it. So the mark gains a third layer outside the
-   yellow: four zero-blur drop-shadows (each applies to the accumulated result,
-   so the diagonals fill in) draw a dark keyline around the whole silhouette,
-   and a soft shadow underneath lifts it off the glow. */
+/* The first letters are the orb's own yellows, so over it the mark gains a dark
+   keyline outside its maroon outline - four zero-blur drop-shadows, each
+   applied to the accumulated result, so the diagonals fill in - and a soft
+   shadow underneath lifts it off the glow. */
 .hero-title .brand-mark {
-  font-size: 1em;
-  -webkit-text-stroke-width: 5px;
+  --mark-h: 1.35em;
   filter:
-    drop-shadow(2px 0 0 var(--mark-keyline))
-    drop-shadow(-2px 0 0 var(--mark-keyline))
-    drop-shadow(0 2px 0 var(--mark-keyline))
-    drop-shadow(0 -2px 0 var(--mark-keyline))
+    drop-shadow(1.5px 0 0 var(--mark-keyline))
+    drop-shadow(-1.5px 0 0 var(--mark-keyline))
+    drop-shadow(0 1.5px 0 var(--mark-keyline))
+    drop-shadow(0 -1.5px 0 var(--mark-keyline))
     drop-shadow(0 4px 10px rgba(26, 15, 6, 0.45));
 }
 
@@ -1452,14 +1437,16 @@ code {
   font-size: 0.95rem;
 }
 .footer-brand { margin-bottom: 1rem; }
-.footer-brand .brand-mark { font-size: 1.8em; }
+.footer-brand .brand-mark { --mark-h: 2.4em; }
 .footer-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: center;
   margin-bottom: 1rem;
 }
 .footer-links a {
+  white-space: nowrap;
   color: var(--text-secondary);
   border-bottom: 1px solid transparent;
 }

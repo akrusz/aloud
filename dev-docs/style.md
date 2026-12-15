@@ -17,7 +17,9 @@ The app's wordmark is a drawing, `ts/ui/src/assets/wordmark.svg`: "aloud" in fiv
 - **In the markup** write `aloud.`, as before: the text is what a screen reader says. The drawing has no full stop.
 - **Inline in body copy** (welcome cards, hints), use `<span class="brand-mark">aloud.</span>` rather than a heading.
 
-The website, the share cards and the installer art still carry the older mark: Knewave, pink with a yellow stroke.
+The website uses the same drawing (`docs/assets/wordmark.svg`, a copy that `scripts/assets/generate-share-cards.sh site` makes, along with the share card) in its header, hero and footer; the name in a sentence there is `<strong>aloud</strong>`. After a change to the wordmark, run that script and the two page card scripts beside it.
+
+The promo films, the Play feature graphic, the video cards and the installer art still carry the older mark: Knewave, pink with a yellow stroke.
 
 ## Color tokens
 

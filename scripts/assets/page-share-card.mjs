@@ -101,7 +101,7 @@ for (const page of pages) {
   html, body { width: 1200px; height: 630px; margin: 0; overflow: hidden; background: var(--bg-primary); }
   .card { position: relative; width: 1200px; height: 630px; overflow: hidden; }
   .words { position: absolute; left: 60px; right: 60px; top: 36px; display: flex; align-items: center; gap: 40px; }
-  .words .nav-brand { font-size: 78px; line-height: 1; margin: 0; }
+  .words .nav-brand { --mark-h: 96px; flex: none; margin: 0; }
   .words h1 { font-size: 46px; line-height: 1.1; margin: 0; letter-spacing: -0.01em; color: var(--text-primary); }
   .items { position: absolute; left: 60px; right: 60px; top: 168px; display: flex; color: var(--text-primary); font-weight: 700; }
   .items > * { background: var(--bg-secondary); border: 3px solid var(--band); box-shadow: 7px 7px 0 var(--band); }

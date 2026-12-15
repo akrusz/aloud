@@ -30,7 +30,6 @@ export const TEMPLATE_PATH = join(HERE, 'site-page.template.html');
 export const RESULTS_DIR = join(HERE, 'results');
 export const PAGE_OUT = join(REPO, 'docs/model-evals/index.html');
 export const PREVIEW_OUT = join(REPO, '.probe-data/evals-page-preview/index.html');
-const FONT = join(REPO, 'docs/assets/fonts/knewave-v15.woff2');
 
 // --- The copy file, as data ------------------------------------------------
 
@@ -712,29 +711,12 @@ function renderBlocks(blocks: readonly Block[], indent: string): string {
 export interface Assets {
     /** Where docs/ is from the page: "../" published, "../../docs/" in the preview. */
     root: string;
-    fontPreload: string;
-    fontInline: string;
 }
 
-export function publishedAssets(): Assets {
-    return {
-        root: '../',
-        fontPreload: '\n  <link rel="preload" href="../assets/fonts/knewave-v15.woff2" as="font" type="font/woff2" crossorigin>\n',
-        fontInline: '',
-    };
-}
+export const publishedAssets = (): Assets => ({ root: '../' });
 
-/** From .probe-data/evals-page-preview/ opened as a file. A browser will not
- *  load a font from another folder over file://, so the wordmark's face goes
- *  in whole, after the site stylesheet so it wins over that one's. */
-export function previewAssets(font: string = FONT): Assets {
-    const data = readFileSync(font).toString('base64');
-    return {
-        root: '../../docs/',
-        fontPreload: '',
-        fontInline: `  <style>\n    @font-face { font-family: 'Knewave'; font-style: normal; font-weight: 400; font-display: block; src: url(data:font/woff2;base64,${data}) format('woff2'); }\n  </style>\n`,
-    };
-}
+/** From .probe-data/evals-page-preview/, opened as a file. */
+export const previewAssets = (): Assets => ({ root: '../../docs/' });
 
 export function renderPage(page: SitePage, sources: Sources, template: string, assets: Assets): string {
     const cols = placed(page);
