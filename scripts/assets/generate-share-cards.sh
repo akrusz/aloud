@@ -36,7 +36,8 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 # The same, with the app's wordmark drawn into the SVG's <g id="wordmark"/>:
-# centred at data-at, data-width wide, a dark keyline outside its own outline.
+# centred at data-at, data-width wide, with a line outside its own outline of
+# data-keyline's width (in the drawing's units, half of it showing) and colour.
 render_marked() {
     python3 - "$WORDMARK" "$1" "$TMP/card.svg" <<'PY'
 import re, sys
@@ -45,13 +46,14 @@ mark, card = open(mark).read(), open(card).read()
 x, y, w, h = map(float, re.search(r'viewBox="([^"]+)"', mark).group(1).split())
 paths = re.findall(r"<path[^>]*/>", mark)
 outline = re.search(r' d="[^"]+"', paths[0]).group(0)
-slot = re.search(r'<g id="wordmark" data-at="(\S+) (\S+)" data-width="(\S+)"/>', card)
+slot = re.search(r'<g id="wordmark" data-at="(\S+) (\S+)" data-width="(\S+)" data-keyline="(\S+) (\S+)"/>', card)
 assert slot, f"{sys.argv[2]} has lost its place for the wordmark"
-cx, cy, width = map(float, slot.groups())
+cx, cy, width = map(float, slot.groups()[:3])
+line, colour = slot.groups()[3:]
 k = width / w
 open(out, "w").write(card.replace(slot.group(0),
     f'<g transform="translate({cx - k * (x + w / 2):.1f} {cy - k * (y + h / 2):.1f}) scale({k:.4f})">'
-    f'<path fill="#1a0f06" fill-rule="evenodd" stroke="#1a0f06" stroke-width="44" stroke-linejoin="round"{outline}/>'
+    f'<path fill="{colour}" fill-rule="evenodd" stroke="{colour}" stroke-width="{line}" stroke-linejoin="round"{outline}/>'
     + "".join(paths) + "</g>"))
 PY
     render "$TMP/card.svg" "$2" "$3"
