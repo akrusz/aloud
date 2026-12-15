@@ -88,6 +88,7 @@ const NOT_MATCHERS = new Set([
     'src/facilitation/voice-command-specs.ts',
     'src/facilitation/zh-script.ts',
     'ui/src/app-settings.ts',
+    'ui/src/cloud-consent.ts',
     'ui/src/i18n/zh.ts',
     'ui/src/views/settings.ts',
 ]);

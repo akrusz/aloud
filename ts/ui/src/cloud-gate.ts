@@ -16,7 +16,7 @@
 
 import { sessionNeedsLlm, type MeditationType, type SessionSetup } from './settings.js';
 import type { AppSettings } from './app-settings.js';
-import { isHostedSttChoice, sttChoiceForMode } from './adapters/stt-picker.js';
+import { isHostedSttChoice, notingStillWorksLine, sttChoiceForMode } from './adapters/stt-picker.js';
 import { isWebMode, isDevBypass } from './app-mode.js';
 import { detectCapabilities } from './capabilities.js';
 import { fetchMe, getCloudToken, isInteractiveSignInConfigured } from './cloud-auth.js';
@@ -258,7 +258,7 @@ export async function ensureCloudAccess(
     };
     // Consent before sign-in: turned down, nothing would be sent, so there is
     // no account to ask for.
-    const consented = (await cloudConsentGiven()) || (await askConsentOffering(wayOn));
+    const consented = (await cloudConsentGiven()) || (await askConsentOffering(wayOn, mode));
     const cleared = consented && (await clearForCloud(setup, wayOn));
     if (free.voice) {
         await switchVoice(setup, free.voice);
@@ -282,9 +282,9 @@ async function consentForVoiceCommands(setup: SessionSetup, settings: AppSetting
     if (access === 'opted-in') await askCloudConsentOnce({ lead: voiceCommandsConsentLead() });
 }
 
-async function askConsentOffering(wayOn: WayOn): Promise<boolean> {
+async function askConsentOffering(wayOn: WayOn, mode: MeditationType): Promise<boolean> {
     const alternative = await wayOn();
-    return askCloudConsent(alternative ? { alternative } : {});
+    return askCloudConsent({ ...(alternative && { alternative }), notNow: notingStillWorksLine(mode) });
 }
 
 /** Signed in and able to pay, prompting for whichever is missing. */

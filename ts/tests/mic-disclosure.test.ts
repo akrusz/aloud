@@ -30,6 +30,7 @@ vi.mock('../ui/src/state.js', () => ({
 vi.mock('../ui/src/app-settings.js', () => ({ loadAppSettings: async () => ({}) }));
 vi.mock('../ui/src/adapters/stt-picker.js', () => ({
     sttChoiceForMode: () => H.stt,
+    notingStillWorksLine: () => 'NOTING',
     isHostedSttChoice: (c: string) => c.startsWith('aloud-'),
 }));
 vi.mock('../ui/src/app-mode.js', () => ({ isWebMode: () => true }));
@@ -149,7 +150,7 @@ describe('discloseMicUse before aloud cloud is agreed to', () => {
     it('is the consent sheet when the speech goes to aloud cloud, and once agreed, done', async () => {
         H.stt = 'aloud-gpt-transcribe';
         expect(await discloseMicUse('exploration')).toBe(true);
-        expect(H.askConsent).toHaveBeenCalledWith({});
+        expect(H.askConsent).toHaveBeenCalledWith({ notNow: 'NOTING' });
         expect(H.dialog).not.toHaveBeenCalled();
         expect(await discloseMicUse('exploration')).toBe(true);
         expect(H.askConsent).toHaveBeenCalledTimes(1);
@@ -157,7 +158,7 @@ describe('discloseMicUse before aloud cloud is agreed to', () => {
 
     it("leads with the phone's recognizer where that hears and aloud cloud does the rest", async () => {
         await discloseMicUse('exploration', true);
-        expect(H.askConsent).toHaveBeenCalledWith({ lead: micDisclosureText('device') });
+        expect(H.askConsent).toHaveBeenCalledWith({ lead: micDisclosureText('device'), notNow: 'NOTING' });
         expect(H.dialog).not.toHaveBeenCalled();
     });
 

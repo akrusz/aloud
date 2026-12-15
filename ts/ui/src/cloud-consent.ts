@@ -17,7 +17,9 @@ import { createKv } from './adapters/kv.js';
 import { ensureCloudToken, getCloudToken } from './cloud-auth.js';
 import { choiceDialog } from './dialog.js';
 import { privacyPolicyLink } from './legal-links.js';
-import { t } from './i18n.js';
+import { optionalRecipients, type OfferPlatform } from './hidden-options.js';
+import { t, uiLang } from './i18n.js';
+import { showSuccessToast } from './toast.js';
 import type { KvStorage } from '../../src/platform/storage.js';
 
 export type CloudConsentAnswer = 'agreed' | 'declined';
@@ -91,28 +93,54 @@ export async function cloudContentToken(): Promise<string> {
 
 // English source strings; the sheet passes them through t().
 const SHEET_TITLE = 'Before you use aloud cloud';
-const SHEET_LEAD = 'aloud cloud passes what each part of a session needs to the AI company that runs it:';
+const SHEET_LEAD = 'aloud cloud runs on AI services from other companies. It sends them:';
 const SHEET_PARTS = [
-    'your audio, to turn it into text',
-    'your words and the conversation, for replies and recaps',
-    "the facilitator's replies, to speak them",
-    'short bits of what you say, for voice commands and in-session checks',
+    'Your voice, to turn it into text',
+    'Your words and the conversation, to reply, catch spoken commands, notice if you need help, and write summaries',
+    "The facilitator's replies, to speak them",
 ];
-// The companies are the privacy page's ("Who runs each aloud cloud model"):
-// a provider added there is added here.
+// The companies are the privacy page's ("Who runs each aloud cloud model").
+// The ones a platform may leave out come from hidden-options.ts: a provider
+// added to aloud cloud is added there.
 const SHEET_COMPANIES =
-    'They are Anthropic, OpenAI, Google, Microsoft, Inworld and TypeSafe, and model hosts through OpenRouter. aloud cloud keeps none of it.';
+    'OpenAI and TypeSafe are used for every facilitator. Depending on the models and voice you choose, so are {names}.';
+const SHEET_KEEPS = "aloud doesn't store your sessions, except a line you report.";
 const SHEET_NOTE = 'You can change this in Settings.';
+
+/** "A, B and C", in the UI language. */
+function joinAnd(items: readonly string[]): string {
+    if (items.length < 2) return items[0] ?? '';
+    const zh = uiLang() === 'zh';
+    return `${items.slice(0, -1).join(zh ? '、' : ', ')}${zh ? ' 和 ' : ' and '}${items.at(-1)}`;
+}
+
+/** "A, B, and C": the comma before the last keeps a group that has its own
+ *  "and" in one piece. */
+function joinSeries(items: readonly string[]): string {
+    if (items.length < 2) return items[0] ?? '';
+    if (uiLang() === 'zh') return `${items.slice(0, -1).join('、')}，以及${items.at(-1)}`;
+    if (items.length === 2) return `${items[0]} and ${items[1]}`;
+    return `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`;
+}
+
+/** The companies the sheet names beyond the two every facilitator uses. */
+export function recipientNames(platform?: OfferPlatform): string {
+    const { direct, viaOpenRouter } = optionalRecipients(platform);
+    const groups = [...direct];
+    if (viaOpenRouter.length) groups.push(t('{names} through OpenRouter', { names: joinAnd(viaOpenRouter) }));
+    return joinSeries(groups);
+}
 
 /** The sheet's markup. `lead` is static app copy (markup allowed) for what
  *  asked, shown above the sheet's own words. */
-export function consentSheetHtml(lead?: string): string {
+export function consentSheetHtml(lead?: string, platform?: OfferPlatform): string {
     return [
         lead ? `<span class="consent-sheet-lead">${lead}</span>` : '',
         `<strong>${t(SHEET_TITLE)}</strong>`,
         `<span class="consent-sheet-text">${t(SHEET_LEAD)}</span>`,
         `<ul class="consent-sheet-list">${SHEET_PARTS.map((part) => `<li>${t(part)}</li>`).join('')}</ul>`,
-        `<span class="consent-sheet-text">${t(SHEET_COMPANIES)}</span>`,
+        `<span class="consent-sheet-text">${t(SHEET_COMPANIES, { names: recipientNames(platform) })}</span>`,
+        `<span class="consent-sheet-text">${t(SHEET_KEEPS)}</span>`,
         `<span class="consent-sheet-note">${t(SHEET_NOTE)} ${privacyPolicyLink()}</span>`,
     ].join('');
 }
@@ -123,6 +151,8 @@ export interface ConsentAsk {
     /** A way on without aloud cloud, beside Agree. Picking it calls `onPick`
      *  and answers false, storing nothing. */
     alternative?: { label: string; onPick: () => void };
+    /** Said after a Not now: what still works without aloud cloud. */
+    notNow?: string | null;
 }
 
 let showing: Promise<boolean> | null = null;
@@ -154,6 +184,7 @@ async function showSheet(ask: ConsentAsk): Promise<boolean> {
     }
     const agreed = picked === 'agree';
     await setCloudConsent(agreed ? 'agreed' : 'declined');
+    if (!agreed && ask.notNow) showSuccessToast(ask.notNow);
     return agreed;
 }
 

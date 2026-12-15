@@ -328,9 +328,12 @@ these are exposure rather than known blocks):
       to an AI vendor, and the privacy page's third-party paragraph must
       affirm equal protection. The likeliest rejection after the packs. The
       mic purpose string in `Info.plist` is reworded in the same pass.
-      Built: the sheet and Settings → Privacy (`cloud-consent.ts`); its
-      copy, the policy paragraph and the purpose string are Alex's. Reviewer
-      note: the sheet shows at the first Begin on aloud cloud.
+      Built: the sheet and Settings → Privacy (`cloud-consent.ts`), copy
+      approved 2026-12-14; the purpose string; and the iOS app leaves out the
+      Inworld voices, Grok and Kimi (`hidden-options.ts`), which shortens the
+      sheet's list. Left: the policy paragraph, waiting on TypeSafe's answer
+      about retention. Reviewer note: the sheet shows at the first Begin on
+      aloud cloud.
 - [ ] **"Beta" in the build** (2.2): before review, the admin panel's iOS
       sign-in bonus to 0, then the bonus code out (`b73h`), since a
       reviewer's first Apple sign-in otherwise reads "Thanks for joining the

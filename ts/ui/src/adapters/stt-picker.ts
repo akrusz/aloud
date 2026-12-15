@@ -47,6 +47,8 @@ import type { MeditationType } from '../settings.js';
 import { getMode } from '../../../src/facilitation/modes.js';
 import { setupVocabulary } from '../../../src/facilitation/setup-command.js';
 import { isHiddenStt } from '../hidden-options.js';
+import { isWebMode } from '../app-mode.js';
+import { t } from '../i18n.js';
 
 /** VAD-tuning subset of PacingConfig the picker forwards to adapters, plus the
  *  capture-device pick and the local-Whisper model params. Only the PCM
@@ -671,4 +673,12 @@ function touringChoice(
     const offered = (Object.keys(HOSTED_STT) as HostedSttChoice[]).filter((c) => offeredHere(c, lang));
     if (stored === null) return offered.find((c) => HOSTED_STT[c].takesPrompt) ?? built;
     return isHostedSttChoice(stored) && offered.includes(stored) ? stored : built;
+}
+
+/** For a Not now at Begin in a mode that needs aloud cloud: a phone with its
+ *  own recognizer can still do Noting. Null where there is nothing to say. */
+export function notingStillWorksLine(mode: MeditationType): string | null {
+    if (mode === 'noting' || !isCapacitor()) return null;
+    const own = sttEngineOptions(isWebMode(), 'noting').some((o) => !isHostedSttChoice(o.value));
+    return own ? t("You can still use Noting with your phone's speech recognition.") : null;
 }

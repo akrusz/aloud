@@ -152,13 +152,19 @@ describe('the sheet', () => {
     it('says what is sent, names who gets it, links the policy, and puts what asked first', () => {
         const html = consentSheetHtml('LEAD');
         expect(html.startsWith('<span class="consent-sheet-lead">LEAD</span>')).toBe(true);
-        for (const company of ['Anthropic', 'OpenAI', 'Google', 'Microsoft', 'Inworld', 'TypeSafe', 'OpenRouter']) {
-            expect(html).toContain(company);
-        }
-        for (const part of ['audio', 'words', 'replies', 'voice commands']) expect(html).toContain(part);
+        for (const part of ['Your voice', 'Your words', 'replies', 'except a line you report']) expect(html).toContain(part);
         expect(html).toContain(PRIVACY_URL);
         expect(html).toContain('Settings');
         expect(html).not.toContain('\n');
+    });
+
+    it('names who each platform can reach', () => {
+        expect(consentSheetHtml(undefined, 'ios')).toContain(
+            'so are Anthropic, Google, Microsoft, and Prime Intellect through OpenRouter.'
+        );
+        expect(consentSheetHtml(undefined, 'android')).toContain(
+            'so are Anthropic, Google, Microsoft, Inworld, xAI, and Prime Intellect, CoreWeave and Crusoe through OpenRouter.'
+        );
     });
 });
 

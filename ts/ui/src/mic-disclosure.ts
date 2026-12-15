@@ -17,7 +17,7 @@
 
 import type { MeditationType } from './settings.js';
 import { loadAppSettings } from './app-settings.js';
-import { isHostedSttChoice, sttChoiceForMode } from './adapters/stt-picker.js';
+import { isHostedSttChoice, notingStillWorksLine, sttChoiceForMode } from './adapters/stt-picker.js';
 import { isWebMode } from './app-mode.js';
 import { choiceDialog } from './dialog.js';
 import { askCloudConsent, cloudConsentGiven } from './cloud-consent.js';
@@ -48,7 +48,10 @@ export async function discloseMicUse(mode: MeditationType, needsCloud = false): 
     const path: SpeechPath = isHostedSttChoice(choice) ? 'cloud' : 'device';
     if ((needsCloud || path === 'cloud') && !(await cloudConsentGiven())) {
         // aloud cloud's sheet already says where audio goes on hosted recognition.
-        if (!(await askCloudConsent(path === 'device' ? { lead: micDisclosureText('device') } : {}))) return false;
+        if (!(await askCloudConsent({
+                ...(path === 'device' && { lead: micDisclosureText('device') }),
+                notNow: notingStillWorksLine(mode),
+            }))) return false;
     } else {
         const picked = await choiceDialog(
             micDisclosureText(path),

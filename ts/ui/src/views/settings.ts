@@ -2272,7 +2272,7 @@ function renderPrivacySection(): string {
           <div class="form-group">
               <label class="checkbox-label">
                   <input type="checkbox" id="s-cloud-consent">
-                  <span>${t('Share sessions with aloud cloud')}</span>
+                  <span>${t('Allow aloud cloud to use AI services')}</span>
               </label>
               <span class="form-hint">${t('aloud cloud passes your audio and words to the AI companies that run each part. Off, nothing is sent until you agree again.')} ${privacyPolicyLink()}</span>
           </div>
