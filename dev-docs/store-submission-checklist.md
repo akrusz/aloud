@@ -38,28 +38,34 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 
 ## 1. Android to production
 
-**The run-up** (planned with Alex on 2026-12-09, reworked 2026-12-14): one
-aloud step a day until the full release with purchases. The morning brief
-(`~/Projects/today`) takes its daily aloud step from this list, so move a
-line's date when it slips and delete the line when it is done.
+**The run-up** (2026-12-14, Alex: everything as fast as possible, short of
+paying for a company or publishing his address). The two stores run side by
+side. The morning brief (`~/Projects/today`) takes its daily aloud step from
+this list, so move a line's date when it slips and delete the line when it is
+done.
 
-- 12/15: cut the release to Play's beta, Android only.
-- 12/15: phone pass on that build, one 30-minute session: Easy Setup's new
-  look, Bluetooth, lock, dimming, first words, the close.
-- 12/16: console day, then promote to production: the health declaration,
-  target audience 13+, the description, the five countries and the EEA
-  and UK off ("Both stores"), and the new
-  art from `assets/store/`: icon, feature graphic, and the `cap-*` screenshots
-  in `screenshots/android` and `screenshots/android-tablet`.
-- 12/19 to 12/31, away, with the iPhone 14 if it has arrived: the device
-  backup test first, while the phone holds nothing (section 2); section 3 of
-  [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in
-  section 2; the five decisions on store-billed packs
-  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0; open
-  a mailbox and a phone number that can be public, for Apple's trader status
-  only (section 2).
-- January: packs bought in the TestFlight sandbox, Apple's age rating
-  questions by 1/12, then iOS review if the iPhone run left him confident.
+- 12/15, Android, console work that needs no build: the health declaration,
+  target audience 13+, the description, the five countries and the EEA and UK
+  off ("Both stores"), and the new art from `assets/store/`: icon, feature
+  graphic, and the `cap-*` screenshots in `screenshots/android` and
+  `screenshots/android-tablet`.
+- 12/15, Android: cut the release; put the bundle on the internal track to get
+  it on the phone without waiting for a review; one 30-minute session (Easy
+  Setup's new look, Bluetooth, lock, dimming, first words, the close); promote
+  to production the same day if it holds, 12/16 if not. At the rollout,
+  Android's beta bonus to 0.
+- From 12/15, iOS, none of it waiting for the iPhone (section 2): the four
+  products, the notification URLs, the App Store id on Fly and a server
+  deploy; then try a sandbox purchase on the Mac through TestFlight (likely to
+  work, untried); the age rating questions; Declared Age Range; Alex's wording
+  for the consent sheet (`meditation-pal-pa59`) and the pack copy. Claude: the
+  consent sheet, the "Mic permission denied" line, the Beta label, revoking
+  Apple tokens (`meditation-pal-ha2x`).
+- When the iPhone arrives (about 12/18; Alex is away 12/19 to 12/31): the
+  device backup test first, while the phone holds nothing; section 3 of
+  [manual-smoke.md](manual-smoke.md); "Look at on an iPhone" in section 2. Then
+  submit to Apple the same day if it holds. Reviews ran slower from 12/20 to
+  12/26 in 2024; expect the same.
 - By 2/1: Play's declaration, "not a trader" (`meditation-pal-ssth`).
 
 - [ ] Not holding the release: a line on the landing page that says the
@@ -306,6 +312,12 @@ these are exposure rather than known blocks):
       keeps the home address and personal phone off the page. TestFlight
       doesn't need it; launching with EU storefronts off would defer it. Not
       "not a trader": that tells EU users their consumer rights don't apply.
+      **Faster, proposed 2026-12-14, Alex to decide**: launch with the 27 EU
+      storefronts off and add them later. Apple's help page says an app not
+      distributed in the EU is not acting as a trader on the App Store (a
+      status must still be declared), so there is no mailbox, public phone or
+      verification to wait for; developers on Apple's forum report that
+      verification stuck "In Review" for weeks. The UK can stay on.
 - [ ] Mac App Store: Pricing and Availability → "iPhone and iPad Apps on Apple
       Silicon Macs" → untick "Make this app available" (separate from the
       TestFlight switch). Same page, Apple Vision Pro: on by default for an
