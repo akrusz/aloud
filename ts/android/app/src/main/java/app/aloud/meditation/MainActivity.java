@@ -7,10 +7,14 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.webkit.WebView;
 
 import androidx.activity.EdgeToEdge;
+import androidx.core.splashscreen.SplashScreen;
+import androidx.core.splashscreen.SplashScreenViewProvider;
 
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 import java.util.List;
 
@@ -20,9 +24,19 @@ public class MainActivity extends BridgeActivity {
     private AudioDeviceCallback deviceListener;
     private boolean resumed;
     private boolean routeHeld;
+    private boolean pageUp;
+    private SplashScreenViewProvider launchScreen;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // The launch screen stays on top until the page under it has its own
+        // copy of the mark up (#boot-mark). Holding it back with
+        // setKeepOnScreenCondition instead stops the page from drawing at all,
+        // and the mark blinks off between the two.
+        SplashScreen.installSplashScreen(this).setOnExitAnimationListener(screen -> {
+            launchScreen = screen;
+            liftLaunchScreen();
+        });
         // Before super.onCreate, which builds the bridge from this list.
         registerPlugin(ScreenDimPlugin.class);
         registerPlugin(FileExportPlugin.class);
@@ -36,6 +50,14 @@ public class MainActivity extends BridgeActivity {
         // this creates the window decor, and BridgeActivity only swaps the
         // launch theme for the app theme in there.
         EdgeToEdge.enable(this);
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                // Said of a frame that is on its way; give it time to land.
+                view.postDelayed(() -> pageIsUp(), 100);
+            }
+        });
+        getBridge().getWebView().postDelayed(this::pageIsUp, 3000); // If that never comes.
         // A webview is white until its page paints.
         getBridge().getWebView().setBackgroundColor(getColor(R.color.launch_background));
         // The WebView's WebRTC capture (hosted STT / VAD with echo cancellation)
@@ -66,6 +88,19 @@ public class MainActivity extends BridgeActivity {
             };
             am.registerAudioDeviceCallback(deviceListener, null);
         }
+    }
+
+    private void pageIsUp() {
+        pageUp = true;
+        liftLaunchScreen();
+    }
+
+    /** Once the page is up and Android has handed the launch screen over, in whichever order. */
+    private void liftLaunchScreen() {
+        if (!pageUp || launchScreen == null) return;
+        SplashScreenViewProvider screen = launchScreen;
+        launchScreen = null;
+        screen.getView().animate().alpha(0f).setDuration(150).withEndAction(screen::remove).start();
     }
 
     @Override

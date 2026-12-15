@@ -85,9 +85,9 @@ let mounting: { leave: Exclude<View, 'session'> | null } | null = null;
 // null until the first routeTo completes, so the initial-load deep-link isn't
 // treated as "already on setup" and skipped.
 let currentView: View | null = null;
-// True until the #boot-orb has been retired. While set, setActiveNav leaves the
-// nav orb slot empty (settleBootOrb fills it) so we never paint two orbs.
-let bootOrbPending = true;
+// True until the #boot-mark has been retired. While set, setActiveNav leaves the
+// nav orb slot empty, and settleBootMark fills it.
+let bootMarkPending = true;
 const NAV_ORB_HTML = '<div class="orb orb-idle orb-nav" id="home-orb"></div>';
 
 function $<T extends HTMLElement>(id: string): T {
@@ -111,17 +111,17 @@ export async function bootApp(): Promise<void> {
     const root = $('app-root');
     // A phone or tablet's browser: boot waits behind the notice
     // (views/mobile-web-notice.ts).
-    await mobileWebNotice(root, retireBootOrb);
+    await mobileWebNotice(root, retireBootMark);
     const ageTier = await bootAgeTier((tier) => mountAgeBlockView(root, tier));
     if (isBlockingTier(ageTier)) {
         mountAgeBlockView(root, ageTier);
-        retireBootOrb();
+        retireBootMark();
         return;
     }
     // A build older than aloud cloud serves: the update screen is the whole
     // page (update-gate.ts). Begin checks again.
     if (await blockIfOutdatedAtBoot(root)) {
-        retireBootOrb();
+        retireBootMark();
         return;
     }
 
@@ -165,10 +165,10 @@ export async function bootApp(): Promise<void> {
     wireNav();
     wireMobileMore();
     wirePopstate();
-    // Dev-only: `?slowboot=<ms>` holds the boot orb on screen *before* the view
+    // Dev-only: `?slowboot=<ms>` holds the loading mark on screen *before* the view
     // mounts, to eyeball the loading state. Waiting ahead of routeTo keeps the
     // content area empty during the delay, mirroring a real slow load rather
-    // than the finished page sitting behind the orb. Read the query here because
+    // than the finished page sitting behind it. Read the query here because
     // routeTo replaceState's it away. Tree-shaken from production builds.
     if (import.meta.env.DEV) {
         const ms = Number(new URLSearchParams(window.location.search).get('slowboot'));
@@ -176,10 +176,10 @@ export async function bootApp(): Promise<void> {
     }
     const initial = viewFromPath(window.location.pathname);
     await routeTo(root, initial, { replace: true });
-    // View mounted and the nav slot in place: cross-fade the boot orb out and
+    // View mounted and the nav slot in place: fade the loading mark out and
     // the idle nav orb in, then resume normal nav-orb painting.
-    settleBootOrb();
-    bootOrbPending = false;
+    settleBootMark();
+    bootMarkPending = false;
 
     // Fulfilment is the server's webhook, so credits are usually already added
     // by the time the user returns; copy avoids promising timing.
@@ -233,12 +233,11 @@ async function seedInterruptedResume(): Promise<void> {
 }
 
 /**
- * Retire the first-paint #boot-orb: fade it out, then fade the small idle orb
- * into the nav. setActiveNav left the nav slot empty while bootOrbPending, so
- * the boot orb is the only one on screen until the crossfade. A plain fade
- * reads calmer than flying the orb across the page.
+ * Retire the first-paint #boot-mark: fade it out, then fade the small idle orb
+ * into the nav. setActiveNav left the nav slot empty while bootMarkPending, so
+ * the two never show at once.
  */
-function settleBootOrb(): void {
+function settleBootMark(): void {
     const navInfo = document.querySelector<HTMLElement>('.nav-session-info');
     if (!navInfo) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -257,25 +256,25 @@ function settleBootOrb(): void {
         }
     };
 
-    retireBootOrb(showNavOrb);
+    retireBootMark(showNavOrb);
 }
 
-/** Fade the first-paint #boot-orb out and remove it, then run `after`. */
-function retireBootOrb(after: () => void = () => {}): void {
-    const bootOrb = document.getElementById('boot-orb');
-    if (!bootOrb || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        bootOrb?.remove();
+/** Fade the first-paint #boot-mark out and remove it, then run `after`. */
+function retireBootMark(after: () => void = () => {}): void {
+    const bootMark = document.getElementById('boot-mark');
+    if (!bootMark || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        bootMark?.remove();
         after();
         return;
     }
 
-    const fade = bootOrb.animate([{ opacity: 1 }, { opacity: 0 }], {
+    const fade = bootMark.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: 500,
         easing: 'ease-out',
         fill: 'forwards',
     });
     fade.onfinish = () => {
-        bootOrb.remove();
+        bootMark.remove();
         after();
     };
 }
@@ -476,12 +475,12 @@ function setActiveNav(view: View): void {
         // here: the next view replaces the cards at once, and a flight from
         // where they were would cross a page that never had them.
         if (view !== 'setup') dropOwedFlight();
-        const leaving = view !== 'setup' && !bootOrbPending && orbLeavesCards();
-        // settleBootOrb fills this slot once the boot orb retires; painting one
+        const leaving = view !== 'setup' && !bootMarkPending && orbLeavesCards();
+        // settleBootMark fills this slot once the loading mark retires; painting one
         // here while that's pending would briefly show two.
-        const orb = bootOrbPending ? '' : NAV_ORB_HTML;
+        const orb = bootMarkPending ? '' : NAV_ORB_HTML;
         navCenter.innerHTML = `<div class="nav-session-info">${orb}</div>`;
-        if (!bootOrbPending) {
+        if (!bootMarkPending) {
             wireHomeOrbBounce();
             navOrbPainted();
             if (leaving) flyOrb(null, navOrb(), 'nav', { fade: true });

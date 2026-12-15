@@ -36,7 +36,7 @@ says otherwise.
 - `ts/ui/src/app.ts` `bootApp`: calls `bootAgeTier` once the language is set,
   before anything else. A blocking tier mounts `mountAgeBlockView`
   (`ts/ui/src/views/age-block.ts`, styled by `.age-block` in `style.css`)
-  instead of the router, retires the boot orb (`retireBootOrb`) and returns:
+  instead of the router, retires the loading mark (`retireBootMark`) and returns:
   no nav, no routes, no resume offer (`seedInterruptedResume`), no mic code.
 - Android: `AgeSignalsPlugin.java`, registered in `MainActivity.onCreate`, on
   `com.google.android.play:age-signals:0.0.6` (`ts/android/app/build.gradle`).

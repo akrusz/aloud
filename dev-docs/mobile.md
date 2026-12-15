@@ -460,7 +460,9 @@ and the Android launcher set (from `assets/app-icon-android-fg.svg`, over
 ### Launch screens
 
 The icon's figure, 140 points wide, in the middle of the page's own background,
-so the loading orb appears in its place. The script above draws the figure
+where the page's own loading mark (`#boot-mark`) takes over and pulses. Each app
+holds the launch screen until that is painted (`holdLaunchScreen` in
+`MainViewController.swift`, `liftLaunchScreen` in `MainActivity.java`). The script above draws the figure
 (`LaunchMark` in the iOS assets, `drawable/launch_mark.xml` on Android). The
 background is `LaunchBackground` on iOS and `launch_background` in
 `values/launch.xml` and `values-night/launch.xml` on Android: the two

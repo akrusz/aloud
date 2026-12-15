@@ -129,7 +129,7 @@ export default defineConfig({
         // The ☁ glyph font (app-base.css) is in most views' first paint, and
         // is past Vite's 4kB inline limit. As its own request the
         // clouds would pop in after the text, so keep it inline in the CSS.
-        // The wordmark likewise.
-        assetsInlineLimit: (file) => (/(aloud-cloud\.woff2|wordmark\.svg)$/.test(file) ? true : undefined),
+        // The wordmark and the loading mark likewise.
+        assetsInlineLimit: (file) => (/(aloud-cloud\.woff2|(wordmark|boot-mark|boot-ring)\.svg)$/.test(file) ? true : undefined),
     },
 });
