@@ -397,8 +397,8 @@ body {
 }
 
 /* Deep fill carries the label; the logo-pink rim is what keeps it reading pink.
-   The solid yellow offset is the wordmark's pink-on-yellow story as a control
-   (sticker treatment, shared with the landing page). */
+   The solid yellow offset is the old wordmark's pink on yellow, kept for
+   controls (sticker treatment, shared with the landing page). */
 .btn-primary {
     background: var(--accent-fill);
     border-color: var(--accent);
@@ -7398,7 +7398,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
        inner container down so chat doesn't underlap the floating chrome
        (the brand/orb header now sits below the notch, so clear that too).
        The brand chip bottom lands ~3.4rem down (0.5rem offset + 1.4rem
-       Knewave line + 0.6rem chip padding), so reserve past that. */
+       wordmark + 0.6rem chip padding), so reserve past that. */
     .session-container {
         padding: calc(4.5rem + var(--safe-top)) 1rem 0;
     }

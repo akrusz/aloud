@@ -5,8 +5,8 @@ it can be revisited. **Nothing here is built or shipped** - the live sources are
 the `assets/app-icon*.svg` files.
 
 `shipped-ripple-orb.svg` is the orb icon as it shipped. The rest are its
-runners-up from the ripple-ring pass (the rings echo the boot throbber in
-`ts/ui/src/style.css`, `#boot-orb`).
+runners-up from the ripple-ring pass (the rings echo the loading orb the app had
+then).
 
 What shipped is **U with the orb grown 20%**: orb r264, rings r309 / 355 / 400,
 strokes 9 / 7.5 / 6, opacity 0.58 / 0.36 / 0.22. U's own geometry was orb r220

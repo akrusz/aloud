@@ -2421,7 +2421,7 @@ function renderDeveloperSection(): string {
             )}
             ${devRow(
                 devParamOnly('Boot delay'),
-                `${devParam('?slowboot=2500')} Holds the boot orb that many ms before the first view. This load only.`
+                `${devParam('?slowboot=2500')} Holds the loading logo that many ms before the first view. This load only.`
             )}
             ${devRow(
                 devParamOnly('Store age screen'),

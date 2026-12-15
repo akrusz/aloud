@@ -46,7 +46,7 @@
 
   /* Zine treatment: the orb's three gradient bands, borrowed as card accents,
      plus the highlighter swipe behind section titles. Sticker shadows reuse
-     --brand-stroke so cards echo the wordmark's pink-on-yellow story. */
+     --brand-stroke so cards keep the old wordmark's pink on yellow. */
   --orb-yellow:    light-dark(#f5d820, #e8b820);
   --orb-orange:    light-dark(#ed7326, #d4692a);
   --mark:          light-dark(rgba(255, 216, 32, 0.55), rgba(232, 184, 32, 0.30));
@@ -333,10 +333,8 @@ code {
   50%      { transform: scale(1.04); box-shadow: 0 0 80px var(--accent-glow), 0 0 130px rgba(231, 31, 117, 0.40), 0 0 200px rgba(231, 31, 117, 0.28); }
 }
 
-/* Three ripples on load, then the orb settles into its breathing - the same
-   figure the app icon wears statically and the boot orb pulses forever
-   (ui/src/style.css, #boot-orb). Slower here at 1.8s: the boot orb's 1.2s is
-   reporting work, this one is only saying hello.
+/* Three ripples on load, then the orb settles into its breathing - the app's
+   hello (ui/src/orb-pulse.ts).
    Two rings covering three emissions: ::before goes twice, ::after once in
    the gap between them. Both start at opacity 0, so nothing lingers after
    the last one finishes at ~3.6s. */
