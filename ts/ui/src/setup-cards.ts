@@ -34,6 +34,7 @@ import { syncTopChips } from './top-chips.js';
 import { defaultSetup, VERBOSITY_LABELS, type MeditationType, type SessionSetup } from './settings.js';
 import type { SetupForm } from './setup-actions.js';
 import { sharedKv } from './state.js';
+import { sweepAt, sweepAttrs } from './sweep.js';
 import { spendTourOffer, tourOfferPending } from './tour/index-guide.js';
 
 export type SetupFace = 'cards' | 'form';
@@ -290,6 +291,27 @@ export function selectedTile(setup: Readonly<SessionSetup>): string | null {
     return matchSetupPreset(presetState(setup))?.id ?? null;
 }
 
+/** What the cards' last paint left: the card the orb is on, and whether the
+ *  cards showed. */
+export interface Painted {
+    tile: string | null;
+    shown: boolean;
+}
+
+/**
+ * A paint's move of the orb: the card it hops from (null for no hop) to
+ * `tile`, and what the next paint is to take as painted. A tap puts a preset
+ * on the form a field at a time and each setter repaints, so the setups in
+ * between can match no card. With no mark to go to, the orb stays on its
+ * card, and hops from there once the preset is in.
+ */
+export function orbHop(before: Painted | null, tile: string | null, shown: boolean): { from: string | null; painted: Painted } {
+    const stays = before?.shown === true && shown;
+    if (tile === null) return { from: null, painted: { tile: stays ? before!.tile : null, shown } };
+    const from = stays && before!.tile !== null && before!.tile !== tile ? before!.tile : null;
+    return { from, painted: { tile, shown } };
+}
+
 /** The timer in minutes, or null when there is none. */
 export function timerLength(clock: ClockState): number | null {
     return clock.mode === 'timer' ? clock.timerMin : null;
@@ -397,9 +419,20 @@ export interface SetupCardsHandle {
 const CHEVRON_LEFT =
     '<svg viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false">' +
     '<path d="M12 2 L2 12 L12 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
-const CHEVRON_RIGHT =
-    '<svg class="setup-card-go" viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false">' +
-    '<path d="M2 2 L12 12 L2 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+/** "Make your own"'s three chevrons, coloured by app-base.css .setup-card-go. */
+const CHEVRONS_RIGHT =
+    '<svg class="setup-card-go" viewBox="0 0 31 24" width="21" height="16" aria-hidden="true" focusable="false" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M2 2 L12 12 L2 22"></path><path d="M10.5 2 L20.5 12 L10.5 22"></path><path d="M19 2 L29 12 L19 22"></path></svg>';
+
+/** The preset cards' own six stops on the sweep (sweep.ts), gold to orange in
+ *  three steps and on to pink in two. */
+export const PRESET_STOPS: readonly number[] = [0, 0.15, 0.325, 0.5, 0.75, 1];
+
+/** Preset card `i` of `count`'s stop: PRESET_STOPS for six, or an even run
+ *  if the cards are ever a different count. */
+export function presetSweepAt(i: number, count: number): number {
+    return count === PRESET_STOPS.length ? PRESET_STOPS[i]! : sweepAt(i, count);
+}
 
 /** The picked tile's mark under `section`: its checked radio. */
 function pickedMarkIn(section: Element): HTMLElement | null {
@@ -418,9 +451,9 @@ export function orbLeavesCards(): boolean {
     return true;
 }
 
-function cardHTML(preset: SetupPreset): string {
+function cardHTML(preset: SetupPreset, i: number, all: readonly SetupPreset[]): string {
     return `
-        <label class="setup-card">
+        <label class="setup-card" ${sweepAttrs(presetSweepAt(i, all.length))}>
             <input type="radio" name="setup-card" value="${escapeHtml(preset.id)}">
             <span class="setup-card-text"><span class="setup-card-name">${escapeHtml(t(preset.name))}</span> <span class="setup-card-line">${escapeHtml(t(preset.line))}</span></span>
         </label>`;
@@ -447,7 +480,7 @@ function faceHTML(firstRun: boolean): string {
             <div class="setup-cards-own-row">
                 <button type="button" class="setup-card setup-card-own">
                     <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line">${t('Customize it! Choose the focus, vibe, guidance, and more.')}</span></span>
-                    ${CHEVRON_RIGHT}
+                    ${CHEVRONS_RIGHT}
                 </button>
             </div>
         </div>
@@ -571,8 +604,7 @@ export function mountSetupCards(
     // By the tile, not by what is checked: a tap or an arrow key has already
     // moved the check when the change reaches paint.
     const markOf = (tile: string | null): HTMLElement | null => radios.find((r) => r.value === tile) ?? null;
-    // The tile the last paint picked, and whether the cards showed then.
-    let painted: { tile: string | null; shown: boolean } | null = null;
+    let painted: Painted | null = null;
 
     function inColumns(): boolean {
         const grid = section.querySelector<HTMLElement>('.setup-cards-grid');
@@ -582,10 +614,10 @@ export function mountSetupCards(
     function paint(): void {
         const setup = hooks.setup();
         const tile = selectedTile(setup);
-        const before = painted;
-        const from = before?.shown && before.tile !== tile && shown() ? spotOf(markOf(before.tile), 'mark') : null;
+        const hop = orbHop(painted, tile, shown());
+        const from = hop.from === null ? null : spotOf(markOf(hop.from), 'mark');
         for (const radio of radios) radio.checked = radio.value === tile;
-        painted = { tile, shown: shown() };
+        painted = hop.painted;
         // Side by side (desktop) a hop would cross the grid at every angle:
         // there the orb fades out of one card and into the next.
         if (from) flyOrb(from, pickedMark(), 'mark', { ms: HOP_MS, fade: inColumns() });

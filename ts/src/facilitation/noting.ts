@@ -171,7 +171,10 @@ export async function generateNotingLabel(
             .replace(/^["']+|["']+$/g, '') // strip surrounding quotes
             .replace(/[.!?,。!?,]+$/, '') // strip trailing punctuation
             .toLowerCase();
-        if (cleaned && !isReasoningAloud(cleaned)) return cleaned;
+        // GPT-6 Luna runs other scripts on after about 1 zh label in 30
+        // ("呼吸 vel"), and a label is spoken aloud.
+        const label = language === 'zh-CN' ? (/^\p{Script=Han}+/u.exec(cleaned)?.[0] ?? '') : cleaned;
+        if (label && !isReasoningAloud(cleaned)) return label;
         return language === 'zh-CN' ? '呼吸' : 'breathing';
     } catch {
         return language === 'zh-CN' ? '呼吸' : 'breathing';

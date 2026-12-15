@@ -42,6 +42,13 @@ const config: CapacitorConfig = {
     },
 
     plugins: {
+        // Says ahead of time what ui/index.html's viewport tag says. Without
+        // it Android lays the page out between the system bars, reads the tag,
+        // and lays it out again: everything on it jumped at launch.
+        SystemBars: {
+            initialViewportFitValueHint: 'cover',
+        },
+
         // @capacitor-community/speech-recognition + the mic need usage strings
         // on iOS — NOT set here, they live in ios/App/App/Info.plist
         // (NSMicrophoneUsageDescription + NSSpeechRecognitionUsageDescription).

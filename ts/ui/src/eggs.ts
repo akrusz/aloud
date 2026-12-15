@@ -27,6 +27,9 @@ const EGGS = [
     { id: 'zarvox', hint: 'Who is Zarvox?', canFire: hasZarvox },
     // Zarvox, or aloud cloud's XR-7 wherever there is none.
     { id: 'alien', hint: 'Sit with an alien' },
+    // These two: sweep-eggs.ts.
+    { id: 'circle', hint: 'Noting full house' },
+    { id: 'rank', hint: 'All of the above' },
 ] as const satisfies readonly Egg[];
 
 export type EggId = (typeof EGGS)[number]['id'];

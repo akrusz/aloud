@@ -896,6 +896,8 @@ export const ZH: Record<string, string> = {
     "Agitate the orb": "搅动光球",
     "Who is Zarvox?": "Zarvox 是谁？",
     "Sit with an alien": "和外星人一起冥想",
+    "Noting full house": "标记圈满员",
+    "All of the above": "以上皆是",
     "Microphone access is off. Allow it in your phone's settings.": "麦克风权限已关闭。请在手机设置里打开。",
     "Open phone settings": "打开手机设置",
     "This phone has no speech recognizer. Switch to aloud cloud in Settings.": "这部手机没有语音识别功能。请在设置中切换到 aloud cloud。",

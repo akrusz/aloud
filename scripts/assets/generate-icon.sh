@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # ─────────────────────────────────────────────────
-# Generate aloud.app icon from assets/app-icon.svg (the opaque dark rounded-rect
-# tile — distinct from the transparent web favicon, ts/ui/public/aloud.png).
+# Generate the macOS .icns from assets/app-icon.svg (the rounded tile).
+# generate-app-icons.sh runs this along with every other icon.
 # Requires: rsvg-convert (librsvg), iconutil (macOS built-in)
 # Install: brew install librsvg
 # ─────────────────────────────────────────────────
@@ -23,14 +23,8 @@ fi
 mkdir -p "$ICONSET"
 mkdir -p "$(dirname "$ICNS")"
 
-# Renders below 512px come from the small sibling (same figure, ring strokes
-# +22%) - a hairline ring turns to smudge on the way down. See its header.
-SMALL_SVG="$PROJECT_DIR/assets/app-icon-small.svg"
-
 render() {  # render <pixels> <output>
-    local src="$SVG"
-    [ "$1" -lt 512 ] && src="$SMALL_SVG"
-    rsvg-convert -w "$1" -h "$1" "$src" -o "$2"
+    rsvg-convert -w "$1" -h "$1" "$SVG" -o "$2"
 }
 
 # Generate all required sizes for macOS icon

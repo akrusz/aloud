@@ -1,61 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
-  <!-- Google Play feature graphic (1024x500). Derived from share-card.svg;
-       same orb gradient + wordmark treatment, no URL (the listing has it). -->
-  <defs>
-    <radialGradient id="orb" cx="45%" cy="45%" r="78%">
-      <stop offset="0" stop-color="#fff4c0"/>
-      <stop offset="0.18" stop-color="#f8f288"/>
-      <stop offset="0.38" stop-color="#f5d820"/>
-      <stop offset="0.49" stop-color="#ffb805"/>
-      <stop offset="0.65" stop-color="#ed7326"/>
-      <stop offset="0.71" stop-color="#e71f75"/>
-      <stop offset="0.76" stop-color="#870a3e"/>
-    </radialGradient>
-    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="38"/>
-    </filter>
-    <filter id="ringglow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="7.4"/>
-    </filter>
-    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
-      <stop offset="0.55" stop-color="#fff" stop-opacity="1"/>
-      <stop offset="0.76" stop-color="#fff" stop-opacity="0"/>
-    </linearGradient>
-    <mask id="ringmask">
-      <rect width="1024" height="500" fill="url(#fade)"/>
-    </mask>
-  </defs>
+  <!-- Google Play feature graphic (1024x500): the orb as a rising sun, in the
+       icon's flat bands on the icon's ground. The listing has a video, so Play
+       puts a play button in the middle of it: the word stays above that. -->
+  <rect width="1024" height="500" fill="#250e13"/>
 
-  <!-- dark brand background -->
-  <rect width="1024" height="500" fill="#110d08"/>
-
-  <!-- ripple rings, as on share-card.svg and the app icon: radii 1.27 / 1.82 /
-       2.44 times the orb's, faded out before the type. -->
-  <g mask="url(#ringmask)">
-    <circle cx="512" cy="205" r="185" fill="none" stroke="#e71f75" stroke-width="14.7" opacity="0.248" filter="url(#ringglow)"/>
-    <circle cx="512" cy="205" r="185" fill="none" stroke="#e71f75" stroke-width="4.9" opacity="0.55"/>
-    <circle cx="512" cy="205" r="264" fill="none" stroke="#e71f75" stroke-width="12.3" opacity="0.126" filter="url(#ringglow)"/>
-    <circle cx="512" cy="205" r="264" fill="none" stroke="#e71f75" stroke-width="4.1" opacity="0.28"/>
-    <circle cx="512" cy="205" r="354" fill="none" stroke="#e71f75" stroke-width="9.9" opacity="0.068" filter="url(#ringglow)"/>
-    <circle cx="512" cy="205" r="354" fill="none" stroke="#e71f75" stroke-width="3.3" opacity="0.15"/>
+  <!-- waves off the sun -->
+  <g fill="none" stroke="#e71f75" stroke-width="4">
+    <circle cx="512" cy="980" r="749" opacity="0.5"/>
+    <circle cx="512" cy="980" r="850" opacity="0.32"/>
+    <circle cx="512" cy="980" r="918" opacity="0.18"/>
   </g>
+  <!-- none of them seen through the letters -->
+  <rect x="222" y="76" width="580" height="132" rx="54" fill="#250e13"/>
+  <rect x="380" y="40" width="400" height="80" fill="#250e13"/>
 
-  <!-- soft pink halo behind the orb -->
-  <circle cx="512" cy="205" r="155" fill="#e71f75" opacity="0.45" filter="url(#glow)"/>
+  <!-- sun -->
+  <circle cx="512" cy="980" r="725" fill="#870a3e"/>
+  <circle cx="512" cy="980" r="694" fill="#e71f75"/>
+  <circle cx="512" cy="980" r="663" fill="#ed7326"/>
+  <circle cx="512" cy="980" r="632" fill="#ffb805"/>
+  <circle cx="512" cy="980" r="601" fill="#f5d820"/>
 
-  <!-- orb -->
-  <circle cx="512" cy="205" r="145" fill="url(#orb)"/>
+  <!-- generate-share-cards.sh puts the wordmark here -->
+  <g id="wordmark" data-at="512 114" data-width="620" data-keyline="90 #250e13"/>
 
-  <!-- wordmark over the orb: black outline (back) + yellow stroke + pink fill (front) -->
-  <g font-family="Knewave" font-size="124" text-anchor="middle" letter-spacing="3">
-    <text x="512" y="248" fill="#000000" stroke="#000000" stroke-width="20"
-          stroke-linejoin="round" paint-order="stroke">aloud.</text>
-    <text x="512" y="248" fill="#e71f75" stroke="#ffd820" stroke-width="12"
-          stroke-linejoin="round" paint-order="stroke">aloud.</text>
-  </g>
-
-  <!-- tagline -->
-  <text x="512" y="420" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"
-        font-size="38" fill="#f5e8e6">a voice-based meditation facilitator</text>
+  <text x="512" y="461" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+        font-weight="700" font-size="50" fill="#5c0d33">meditate by talking</text>
 </svg>

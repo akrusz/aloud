@@ -42,6 +42,8 @@ docs/
   js/film.js      ← the promo video, click-to-load: nothing comes from YouTube until play
   assets/
     aloud.png               ← icon
+    wordmark.svg            ← the app's wordmark, copied by
+                              scripts/assets/generate-share-cards.sh
     aloud-share.png         ← 1200×630 social card (og:image), also the card of every
                               page without one of its own
     aloud-{how-to,voice-commands}-share.png ← those pages' cards, drawn from their own

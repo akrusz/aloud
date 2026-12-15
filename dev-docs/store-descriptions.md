@@ -40,6 +40,8 @@ Text-to-speech, speech-to-text, and an AI/LLM power some modes; you have full ch
 
 The facilitator is an AI, not a person. aloud may not be suitable for some minors.
 
+aloud is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. For medical concerns, consult a professional.
+
 **Per store:** the sign-in sentence names the store's own account. Play says "signing in with Google"; the App Store and TestFlight say "signing in with Apple". It is the one sign-in each build offers besides email, and email sign-up comes with no free credits.
 
 ## TestFlight (App Store Connect → TestFlight → Test Information)

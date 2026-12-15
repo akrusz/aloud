@@ -38,81 +38,86 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 
 ## 1. Android to production
 
-**The run-up** (planned with Alex on 2026-12-09): one aloud step a day, about
-half an hour of his, until the full release with purchases. The morning brief
-(`~/Projects/today`) takes its daily aloud step from this list, so move a
-line's date when it slips and delete the line when it is done.
+**The run-up** (2026-12-14, Alex: everything as fast as possible, short of
+paying for a company or publishing his address). The two stores run side by
+side. The morning brief (`~/Projects/today`) takes its daily aloud step from
+this list, so move a line's date when it slips and delete the line when it is
+done.
 
-- 12/10: tonight's session
-  on GPT-6 Luna (aloud cloud, "Show all available models"), then Claude
-  replays it and re-marks the site's model evals page (`meditation-pal-1xh6`).
-- 12/11, before `docs/model-evals/` is pushed: deploy the server, since the
-  page says Gemini 3.5 Flash-Lite is no longer offered and the picker drops it
-  only with that deploy.
-- 12/11: copy pass in tauri:dev: the low-balance pill, its line and the
-  spoken heads-up (`?sim=low-balance`), and "You've run out of cloud
-  credits."
-- 12/12: his one pass on the store descriptions and assets, with the new
-  logo: the "not a medical device" sentence and the AI line among them.
-- 12/13: settle the app logo (`~/Projects/aloud-logo-explorations/`, kept out
-  of this public repo until the pick), after the last look he is waiting on.
-- 12/13: three decisions (the house voice, SB 243 as it stands, tax on web
-  sales; all in section 3) and the stance line for the landing page.
-- 12/14: cut 2.26.0 (the new icon, low balance) to both stores, with the
-  Declared Age Range capability turned on in Xcode first (section 2).
-- 12/15: phone pass with no session: the device checks below that need none.
-- 12/16: phone pass, one 30-minute session: Bluetooth, lock, dimming, first
-  words, the close.
-- 12/17: console day, then promote to production: the health declaration,
-  target audience, the description, the five countries, trader status.
-- 12/19 to 12/31, away, with the iPhone 14 if it has arrived: the device
-  backup test first, while the phone holds nothing (section 2); section 3 of
-  [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in
-  section 2; the five decisions on store-billed packs
-  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0; open
-  the mailbox and a phone number that can be public, for trader status on
-  both stores (section 2; a mailbox service takes days to set up).
-- January: packs bought in the TestFlight sandbox, Apple's age rating
-  questions by 1/12, Play Billing, then iOS review if the iPhone run left
-  him confident.
+- 12/15, Android, console work that needs no build: the health declaration,
+  target audience 13+, the description, the five countries and the EEA and UK
+  off ("Both stores"), and the new art from `assets/store/`: icon, feature
+  graphic, and the `cap-*` screenshots in `screenshots/android` and
+  `screenshots/android-tablet`.
+- 12/15, Android: cut the release; put the bundle on the internal track to get
+  it on the phone without waiting for a review; one 30-minute session (Easy
+  Setup's new look, Bluetooth, lock, dimming, first words, the close); promote
+  to production the same day if it holds, 12/16 if not. At the rollout,
+  Android's beta bonus to 0.
+- From 12/15, iOS, none of it waiting for the iPhone (section 2): the four
+  products, the notification URLs, the App Store id on Fly and a server
+  deploy; then try a sandbox purchase on the Mac through TestFlight (likely to
+  work, untried); the age rating questions; Declared Age Range; Alex's wording
+  for the consent sheet (`meditation-pal-pa59`) and the pack copy. Claude: the
+  consent sheet, the "Mic permission denied" line, the Beta label, revoking
+  Apple tokens (`meditation-pal-ha2x`).
+- When the iPhone arrives (about 12/18; Alex is away 12/19 to 12/31): the
+  device backup test first, while the phone holds nothing; section 3 of
+  [manual-smoke.md](manual-smoke.md); "Look at on an iPhone" in section 2. Then
+  submit to Apple the same day if it holds. Reviews ran slower from 12/20 to
+  12/26 in 2024; expect the same.
+- By 2/1: Play's declaration, "not a trader" (`meditation-pal-ssth`).
 
-- [ ] What is left of the design push ([design-push.md](design-push.md)): a
-      line on the landing page that says the stance, and the promo video's
-      sound. Easy Setup is done, tested by Alex on his phone and Mac.
-- [ ] **One more prompt read, then one full eval** (Alex, 2026-11-30;
-      `meditation-pal-ferg`): he reads the prompts once more
-      (`scripts/prompts/check-prompts.sh` lists what changed and what is
-      still a draft), then one full sweep on that text: every shipped model
-      and the local tiers (`scripts/evals/run-evals.sh`), judged
-      (`scripts/evals/judge-evals.sh`) and read in the report
-      (`scripts/evals/report-evals.sh`). Production waits on it.
+- [ ] Not holding the release: a line on the landing page that says the
+      stance, and the promo video's sound ([design-push.md](design-push.md)).
 - [ ] At the production rollout, end Android's beta bonus (`b73h`): admin
       panel → Free credits → Android sign-in bonus → 0. The code and the iOS
       amount go when iOS ships (section 2). Granted ☁ stay.
-- [ ] EU trader status: **trader**, same contact details as Apple's (section
-      2). Every Play account must declare by **2027-02-01** (Manage account →
-      Account details → About you, then per app under App content); from
-      2027-03-01 a personal account that is a trader shows a phone number and
-      an address to users everywhere. Read on Play's help pages 2026-12-09:
-      - A personal account that sells nothing on Play shows a legal name,
-        country and email, no address. **One that monetizes shows its full
-        address**, taken from the Google payments profile and changed only
-        there. So Play Billing publishes that address the day it goes live.
-      - The payments profile takes a physical address only, no P.O. box,
-        and for a US individual a proof of address that matches it exactly
-        (an ID, a utility bill, a bank or card statement, issued within 90
-        days). The pages say nothing on mailbox services: a street-address
-        mailbox with a statement sent to it is the untested route.
-      - The trader's phone number is verified by text or call and must stay
-        reachable.
-      - An organization account shows the organization's address instead,
-        needs a D-U-N-S number, and cannot be turned back into a personal
-        one.
-      Declaring "not a trader" is open only to an account that does not
-      distribute in the EEA or UK, and selling counts as a trader's motive.
+- [ ] **Play's trader declaration and the public address** (`meditation-pal-ssth`).
+      Every Play account must declare by **2027-02-01**, wherever its apps are
+      offered, or face blocked updates and removal (Manage account → Account
+      details → About you, then per app under App content). It can be changed
+      later. Read on Play's help pages 2026-12-09 and 2026-12-14:
+      - What users see: a personal account that sells nothing and is not a
+        trader shows a legal name, country and email. **A declared trader
+        shows an address and phone number, worldwide, from 2027-03-01**, even
+        selling nothing on Play. **One that monetizes shows its full
+        address**, so Play Billing publishes it the day it goes live.
+      - The address comes from the Google payments profile: physical, no P.O.
+        box, with a proof of address that matches it exactly (an ID, a
+        utility bill, a bank or card statement, issued within 90 days).
+        Google's pages don't mention mailbox services or virtual offices; a
+        developer's blog says both P.O. boxes and virtual offices are refused
+        on personal accounts. Assume a mailbox won't pass.
+
+      **Decided (Alex, 2026-12-14): the EEA and UK are off on Play, and no
+      company for now.** Android sells nothing, so no address is shown, and
+      Play Billing is parked. Left:
+      - Before the promote, take the EEA and UK off every track, the open
+        beta included (Google doesn't say whether testing tracks count, or
+        what happens to people there who already have the app).
+      - By 2/1, declare "not a trader". By the general definition aloud is one
+        (it sells ☁ on the web), but the declaration page has a rule for this
+        case: "If you don't distribute apps in the European Economic Area or
+        the United Kingdom, you can declare as a non-trader."
+        (`support.google.com/googleplay/android-developer/answer/17594752`,
+        which doesn't mention sales outside Play). Reread it that day and keep
+        a copy. It holds only while those countries are off: a false answer
+        can get the app removed everywhere. If Google asks, quote that line.
+      - Mid-January, see whether Google has cut what it shows (reported by
+        Android Authority, 2026-11-30, not confirmed at the source).
+
+      What would reopen it is wanting to sell packs on Android, or the EEA and
+      UK. That takes a company and an organization account, which shows the
+      company's name, D-U-N-S number, address, email and phone. A personal
+      account converts in place, one way: verify an organization website, then
+      "Change account type" with a new payments profile that matches the Dun &
+      Bradstreet record exactly. The D-U-N-S number is free and takes up to 30
+      days. Not known: whether a registered agent's or virtual office's address
+      is accepted; ask before paying for one.
 - [ ] Promote to production, roll out (another review, a few days; public
       reviews open here). On the production track's Countries / regions tab,
-      check the same five are off (see "Both stores").
+      check the same five, the EEA and the UK are off (see "Both stores").
 - [ ] Then the site's platform line, the README (no mobile mention yet) and the
       store links.
 
@@ -126,12 +131,9 @@ these are exposure rather than known blocks):
       to `POST /cloud/v1/ai-reports`, read in the admin panel; mail is the
       fallback. Out since 2.24.0, server and clients. Left: the device check
       below.
-- [ ] **Store description**: the Health Content policy asks health apps for
-      a line that the app "is not a medical device and does not diagnose,
-      treat, cure, or prevent any medical condition" and a reminder to
-      consult a professional. Whether a meditation app is in scope is
-      unclear; one sentence in [store-descriptions.md](store-descriptions.md)
-      settles it (Alex's wording, both stores).
+- [ ] **Store description**: paste the current text, with its new "not a
+      medical device" line, from
+      [store-descriptions.md](store-descriptions.md) into both consoles.
 - [ ] **Health apps declaration**, in Play Console: confirm it says "Stress
       Management, Relaxation, Mental Acuity", not "Mental and Behavioral
       Health", and note the answer under "Privacy answers on file".
@@ -302,14 +304,16 @@ these are exposure rather than known blocks):
       `docs/support/`, live once `docs/` is pushed. App previews are optional,
       15-30s of footage of the app at Apple's device sizes (2.3.4), not the
       Play YouTube video.
-- [ ] EU trader status (DSA): **trader** (decided 2026-10-13). Account level
-      (Account Holder or Admin), then per app: App Information → App Store
-      Regulations and Permits → Digital Services Act. The EU page shows a
-      verified address, phone and email; a P.O. box or mailbox service works
-      with a bill or receipt tying you to it plus a current ID document, which
-      keeps the home address and personal phone off the page. TestFlight
-      doesn't need it; launching with EU storefronts off would defer it. Not
-      "not a trader": that tells EU users their consumer rights don't apply.
+- [ ] **EU off at launch** (Alex, 2026-12-14, in place of declaring as a
+      trader): Pricing and Availability, the 27 EU storefronts unticked; the UK
+      stays on. Apple shows a trader's address, phone and email on its EU
+      product pages, and its help page says an app not distributed in the EU is
+      not acting as a trader on the App Store. A status must still be declared:
+      account level (Account Holder or Admin), then App Information → App Store
+      Regulations and Permits → Digital Services Act. To add the EU later,
+      declare as a trader; a P.O. box or mailbox service works with a bill or
+      receipt tying you to it plus a current ID document, and developers on
+      Apple's forum report verification stuck "In Review" for weeks.
 - [ ] Mac App Store: Pricing and Availability → "iPhone and iPad Apps on Apple
       Silicon Macs" → untick "Make this app available" (separate from the
       TestFlight switch). Same page, Apple Vision Pro: on by default for an
@@ -369,10 +373,6 @@ these are exposure rather than known blocks):
 
 ## 3. Both stores
 
-- [ ] **The house voice.** Alex is researching voice choice (2026-11-21):
-      Harper's setup lines are fine but she sounds a little too sultry,
-      mostly on the first couple. Ask him where that landed before either
-      store's full release.
 - [ ] **Pricing before promoting** (`meditation-pal-ktcn`, Alex's idea of
       2026-11-29): Sonnet as the hosted default if its sessions hold up
       beside Opus, and then a small aloud cloud fee. Ask him where it
@@ -387,6 +387,9 @@ these are exposure rather than known blocks):
       Console → the track's countries, and App Store Connect → Pricing and
       Availability. The web app stays reachable everywhere; nothing is
       blocked by IP.
+      - Also off, over the public address (Alex, 2026-12-14): the 27 EU
+        countries on both stores, and on Play Iceland, Liechtenstein, Norway
+        and the United Kingdom too. Switzerland stays on.
       - Brazil (`meditation-pal-p6ml.3`): the ECA Digital presumes a
         conversational AI is covered and asks for a local legal
         representative, among other things. Revisit if aloud gains
@@ -402,19 +405,14 @@ these are exposure rather than known blocks):
         there). Apple asks for an ICP filing, and the same vendor lists
         leave it out.
 - [ ] **Tax on web credit sales** (`meditation-pal-ga25`): none is collected
-      today. Decide before production; the plan so far is store-billed packs
-      on the phones and Stripe Managed Payments on the web.
-- [ ] **SB 243** (`meditation-pal-p6ml.10`, `.11`): the law has been in
-      force since 2026-01-01. The crisis card is built (2026-12-02;
-      dev-docs/stepping-out.md, "The crisis card"): in every session with a
-      judge (aloud cloud, and own-key or local with voice commands on), every
-      model, each one counted with no identifiers. Its server part ships
-      ahead of the clients as any release does; on an older server the card
-      still shows and only the count is lost. Not yet seen on a phone. Left:
-      sessions with no judge get no card, and the published page
-      (`docs/hard-sessions`, "What aloud does") does not yet say the app
-      shows it. Go to production with those as they are on purpose, or do
-      them first.
+      today. It does not hold Android's release, which sells nothing in the
+      app. The plan is Stripe Managed Payments; first, ask Stripe support
+      whether prepaid credits and gift purchases are eligible, and whether
+      refund and dispute webhooks still fire.
+- [ ] **SB 243** (`meditation-pal-p6ml.10`): shipping as it stands (decided
+      2026-12-14). The crisis card is built, and `docs/hard-sessions` says
+      when it shows. Sessions with no judge (own-key or local with voice
+      commands off) get no card. Left: see the card on a phone (section 1).
 
 **Optional**: trademark the stylized "aloud." mark (`lkh`), for takedowns
 later, not for approval.

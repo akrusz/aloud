@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-booting>
     <head>
         <meta charset="UTF-8" />
         <!-- viewport-fit=cover lets the app draw into the notch/Dynamic Island
@@ -68,14 +68,12 @@
         <link rel="stylesheet" href="/src/style.css" />
     </head>
     <body>
-        <!-- First-paint boot orb. The real rainbow orb in its kasina (gaze)
-             form — large, full-opacity, centered — so the page shows a single
-             calm orb during the gap between CSS paint and the JS bundle / first
-             view render (on GitHub Pages the bundle is a noticeable beat). On
-             boot, app.ts (settleBootOrb) fades it out and fades the small idle
-             orb into the top bar. Styled entirely by the imported stylesheet's
-             .orb/.orb-kasina rules (a blocking <link>, so painted first). -->
-        <div class="orb orb-kasina" id="boot-orb" role="status" aria-label="Loading aloud" data-i18n-attrs="aria-label"></div>
+        <!-- The loading mark: the icon's figure, centered, so the page is not
+             blank between its first paint and the first view (on the web the
+             bundle is a noticeable beat). On the phones it takes over from the
+             launch screen's copy, in the same place and size. app.ts
+             (settleBootMark) fades it out. -->
+        <div id="boot-mark" role="status" aria-label="Loading aloud" data-i18n-attrs="aria-label"></div>
         <!-- In the Tauri desktop shell the nav doubles as the window title bar.
              Dragging is wired in JS (tauri-chrome.ts) with a movement threshold
              so the whole bar — including over links/logo — drags the window
@@ -112,8 +110,7 @@
             <div id="app-root">
                 <!-- Setup, session, and history views mount here. Until the
                      first view renders, the page isn't blank — the centered
-                     #boot-orb (in <body>) stands in, then flies up into the nav
-                     on boot. -->
+                     #boot-mark (in <body>) stands in. -->
             </div>
         </main>
 

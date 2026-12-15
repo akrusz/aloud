@@ -77,11 +77,11 @@ export interface ModelPricing extends TokenRates {
     zhDefault?: boolean;
     zhCurated?: boolean;
     zhExpanded?: boolean;
-    /** The model background utility work runs on - currently the in-session
-     *  recap refresh (ui/views/session.ts buildRecapProvider), which reads it
-     *  off /me/models rather than pinning an id in the view. Exactly one entry
-     *  should carry it; callers fall back to the utility provider (Haiku) when
-     *  none does. Deliberately a FLAG, not "whichever model is cheapest":
+    /** The model a hosted session's background work runs on: recaps, noting
+     *  labels, and the classifiers where the judge is down (ui/views/session.ts
+     *  buildUtilityProvider), read off /me/models rather than pinned in the
+     *  view. Builds before 3.0 use it for recaps only. Exactly one entry
+     *  should carry it. Deliberately a FLAG, not "whichever model is cheapest":
      *  recaps seed summary-based resume, so letting a future budget entry
      *  silently inherit the job would quietly change what the facilitator
      *  believes about a past sit. */
@@ -275,8 +275,9 @@ const MODELS: Record<string, ModelPricing> = {
         cacheCreation: 3.75 / M, // 5m write, 1.25x input
         cacheCreation1h: 6 / M, // 1h write, 2x input
     },
-    // Haiku 5.5: the curated list's budget slot, and the model the app's
-    // background calls run on (ui/views/session.ts HAIKU_MODEL). A tenth of
+    // Haiku 5.5: the curated list's budget slot, and the model the
+    // background calls run on with a Claude key (ui/views/session.ts
+    // HAIKU_MODEL) and, on aloud cloud, in builds before 3.0. A tenth of
     // 4.5's rates, on the newer tokenizer (~30% more tokens, as Sonnet 5.5).
     // Thinking is ON by default and disabled per request (thinkingPolicy
     // 'opt-out'). Runs Anthropic's safety classifiers with NO server-side
@@ -418,7 +419,7 @@ const MODELS: Record<string, ModelPricing> = {
     },
     // GPT-6 Luna, the 6 family's small tier: same contract as 6 Sol, so a
     // recap that misses the cache pays the 1.25x write fee on its whole prompt.
-    // Also the recap engine (`utility` above), on OpenAI over Flash Lite for
+    // Also the background model (`utility` above), on OpenAI over Flash Lite for
     // CACHE CERTAINTY: OpenAI reports and discounts cached_tokens, while
     // meditation-pal-1etx is open on whether Gemini's implicit-cache discount
     // reaches the bill, and recaps re-send the whole transcript. Takes effort

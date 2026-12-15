@@ -152,7 +152,7 @@ describe('picker flags', () => {
     });
 
     it('flags exactly one model for background utility work, and publishes it', () => {
-        // buildRecapProvider (ui/views/session.ts) picks the flagged entry off
+        // buildUtilityProvider (ui/views/session.ts) picks the flagged entry off
         // /me/models. Two would make which-one-wins depend on object order, and
         // an unlisted one would never reach the client.
         const flagged = allowedModels().filter((m) => m.utility);

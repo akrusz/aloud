@@ -92,7 +92,7 @@ check each of these still reflects reality:
   tagline if the positioning/tagline changed. The PNGs are **generated**:
   `scripts/assets/generate-share-cards.sh` re-renders the share card, the Play
   feature graphic, both video cards and the video thumbnail from their SVGs
-  (needs Knewave installed). `release.sh` redraws the share card alone at
+  (the video cards need Knewave installed, from `assets/fonts`). `release.sh` redraws the share card alone at
   every release and commits it if it changed (`share_cards_step` in
   `scripts/lib/share-cards.sh`); the others only by hand. A changed
   thumbnail is set on YouTube by hand.
@@ -170,15 +170,12 @@ check each of these still reflects reality:
 - **`ts/server/.env.example`** - comments describing config keys and defaults.
 - **`THIRD-PARTY-NOTICES.md`** - if a vendored asset or bundled third-party
   component was added, removed, or upgraded.
-- **Icons / assets** - `assets/app-icon*.svg` (each has a `-small` sibling; keep
-  the pair in sync) and every raster off them. The rasters are **generated**:
-  `cd ts && npx tauri icon ../assets/app-icon.svg`, then
-  `scripts/assets/generate-app-icons.sh` (`.icns`/`.ico`/`.png`, the Play + iOS
-  store icons, the Android launcher set, and the sub-512px Tauri renders).
-  **Four favicon copies are NOT covered by that script and are hand-copied**:
-  `ts/ui/public/aloud.png` + `ts/ui/public/favicon.ico` (the app's favicon /
-  apple-touch icon) and `docs/assets/aloud.png` + `docs/favicon.ico` (the
-  site's). Check their dates against `assets/aloud.png` after any icon change.
+- **Icons / assets** - `assets/app-icon*.svg` (the same figure in all four; keep
+  them in sync) and every raster off them. The rasters are **generated** by
+  `scripts/assets/generate-app-icons.sh`: the desktop set, the store icons, the
+  iOS and Android launcher icons, and the app's favicon. **The site's favicon is
+  hand-copied**: `ts/ui/public/aloud.png` to `docs/assets/aloud.png`, and
+  `ts/ui/public/favicon.ico` to `docs/favicon.ico`.
 - **Opening and closing sounds** - `ts/ui/public/audio/signature/`, one
   `<preset>-open.mp3` and `<preset>-close.mp3` per pair in Settings → Look and
   Feel. **Copies**, not sources: each is a render out of
