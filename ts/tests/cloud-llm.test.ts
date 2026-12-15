@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { CloudLlmProvider } from '../ui/src/adapters/cloud-llm.js';
 import { setCloudAuthBackend, setCloudAuthFetch } from '../ui/src/cloud-auth.js';
+import { InMemoryKvStorage } from '../src/platform/storage.js';
+import { setCloudConsent, setCloudConsentBackend } from '../ui/src/cloud-consent.js';
 import { getKnownBalance } from '../ui/src/cloud-balance.js';
 import { clearCloudSession, startCloudSession } from '../ui/src/cloud-session.js';
 import type { KvStorage } from '../src/platform/storage.js';
@@ -41,7 +43,9 @@ function sseResponse(frames: string[]): Response {
 
 let kv: MemoryKv;
 
-beforeEach(() => {
+beforeEach(async () => {
+    setCloudConsentBackend(new InMemoryKvStorage());
+    await setCloudConsent('agreed');
     kv = new MemoryKv();
     setCloudAuthBackend(kv);
     // Default dev sign-in mints "tok-fresh"; tests that pre-seed a token won't hit this.

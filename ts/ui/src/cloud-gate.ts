@@ -9,6 +9,9 @@
  * So we pre-flight: if the session will touch ANY metered cloud service and we
  * hold no token, surface the sign-in modal before anything runs. Dev builds with
  * no Google client id fall through to lazy dev sign-in.
+ *
+ * Ahead of sign-in, the device's consent to aloud cloud passing the session to
+ * its AI companies (cloud-consent.ts), since without it nothing is sent.
  */
 
 import { sessionNeedsLlm, type MeditationType, type SessionSetup } from './settings.js';
@@ -24,6 +27,9 @@ import { bestFreeVoice, loadScoredVoices, prefixedVoiceId } from './voice-picker
 import { alertDialog, choiceDialog } from './dialog.js';
 import { showBuyCreditsModal } from './buy-credits-modal.js';
 import { purchaseChannel, topUpHint } from './purchase-channel.js';
+import { askCloudConsent, askCloudConsentOnce, cloudConsentGiven } from './cloud-consent.js';
+import { ownJudgeKey } from './api-keys.js';
+import { canReachJudge, voiceCommandsAccess, voiceCommandsConsentLead } from './voice-commands.js';
 import { t } from './i18n.js';
 
 /** Whether this session will hit a metered cloud service: the 'aloud' LLM
@@ -74,6 +80,17 @@ function sessionUsesCloudBeyondNarrator(
     return isHostedSttChoice(sttChoiceForMode(settings, webMode, mode));
 }
 
+/** Whether the session can't start without aloud cloud: it uses it for more
+ *  than a narrator, who just goes unread without it. */
+export function sessionNeedsCloud(
+    setup: SessionSetup,
+    settings: AppSettings,
+    webMode: boolean,
+    mode: MeditationType
+): boolean {
+    return sessionUsesCloud(setup, settings, webMode, mode) && !narratorIsOnlyCloudLeg(setup, settings, webMode, mode);
+}
+
 /** True when the hosted voice (setup.voice) is the session's ONLY metered leg:
  *  a local or own-key model with free STT. Swap the voice and the session
  *  needs no account at all, which is what the start gate offers
@@ -122,7 +139,7 @@ export async function narratorSilencedForCloud(
     mode: MeditationType
 ): Promise<boolean> {
     if (!narratorIsOnlyCloudLeg(setup, settings, isWebMode(), mode)) return false;
-    return !(await narratorCanBill());
+    return !(await narratorCanBill()) || !(await cloudConsentGiven());
 }
 
 const NARRATOR_NOTICE_SEEN_KEY = 'aloud-narrator-notice-seen';
@@ -214,12 +231,16 @@ export async function ensureCloudAccess(
     settings: AppSettings,
     mode: MeditationType = 'exploration'
 ): Promise<boolean> {
-    if (!sessionUsesCloud(setup, settings, isWebMode(), mode)) return true;
+    if (!sessionUsesCloud(setup, settings, isWebMode(), mode)) {
+        await consentForVoiceCommands(setup, settings);
+        return true;
+    }
     // Narrator-only cloud use never blocks the start: with no account (or no
-    // credits) the noting view runs the circle with the opener as text, after
-    // a one-time notice that an account would add the voice.
+    // credits, or no consent) the noting view runs the circle with the opener
+    // as text, after a one-time notice that an account would add the voice.
     if (narratorIsOnlyCloudLeg(setup, settings, isWebMode(), mode)) {
         if (!(await narratorCanBill())) await showNarratorSilencedNotice();
+        if (await narratorCanBill()) await askCloudConsentOnce();
         return true;
     }
     // A hosted voice on an otherwise free session is the one thing asking, and
@@ -235,12 +256,35 @@ export async function ensureCloudAccess(
             onPick: () => (free.voice = prefixedVoiceId(best.engine, best.name)),
         };
     };
-    const cleared = await clearForCloud(setup, wayOn);
+    // Consent before sign-in: turned down, nothing would be sent, so there is
+    // no account to ask for.
+    const consented = (await cloudConsentGiven()) || (await askConsentOffering(wayOn));
+    const cleared = consented && (await clearForCloud(setup, wayOn));
     if (free.voice) {
         await switchVoice(setup, free.voice);
         return true;
     }
     return cleared;
+}
+
+/** A session with no other use for aloud cloud that would still send what is
+ *  said to its judge: voice commands turned on there (voice-commands.ts
+ *  'opted-in'). Asked once; the session runs either way, with the commands
+ *  only if agreed. */
+async function consentForVoiceCommands(setup: SessionSetup, settings: AppSettings): Promise<void> {
+    if (await cloudConsentGiven()) return;
+    const access = voiceCommandsAccess({
+        provider: setup.provider,
+        ownKey: (await ownJudgeKey()) !== null,
+        optedIn: settings.voiceCommandsViaCloud,
+        signedIn: await canReachJudge(),
+    });
+    if (access === 'opted-in') await askCloudConsentOnce({ lead: voiceCommandsConsentLead() });
+}
+
+async function askConsentOffering(wayOn: WayOn): Promise<boolean> {
+    const alternative = await wayOn();
+    return askCloudConsent(alternative ? { alternative } : {});
 }
 
 /** Signed in and able to pay, prompting for whichever is missing. */

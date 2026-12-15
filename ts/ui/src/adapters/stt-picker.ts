@@ -33,7 +33,8 @@ import {
     type WebSpeechSttEngineOptions,
 } from './web-speech-stt.js';
 import { cloudUrl } from '../cloud-base.js';
-import { ensureCloudToken, clearCloudToken } from '../cloud-auth.js';
+import { clearCloudToken } from '../cloud-auth.js';
+import { cloudContentToken } from '../cloud-consent.js';
 import { isTauri, isCapacitor, capacitorPlatform } from '../is-desktop.js';
 import { appUrl } from '../app-base.js';
 import { simulateSttFault } from '../dev-sim.js';
@@ -269,7 +270,7 @@ export function createServerAloudStt(
         // The upload's own time is recorded only on a developer's devices
         // (compare-stt-latency.sh): everyone else keeps plain fetch.
         ...(isDevMode() ? { fetchImpl: uploadTimedFetch } : {}),
-        authProvider: ensureCloudToken,
+        authProvider: cloudContentToken,
         onAuthError: clearCloudToken,
     });
 }

@@ -246,6 +246,8 @@ export interface ChoiceOptions {
     footer?: HTMLElement;
     /** Center the button row rather than right-aligning it. */
     centerButtons?: boolean;
+    /** Render the message and labels as markup: static app copy only. */
+    html?: boolean;
 }
 
 /**
@@ -265,6 +267,7 @@ export function choiceDialog(
         [...cancel, ...choices],
         null,
         {
+            asHtml: opts.html ?? false,
             extra: opts.extra,
             footer: opts.footer,
             closeX: opts.closeX ?? false,

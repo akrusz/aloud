@@ -261,7 +261,9 @@ export async function loadApp(cdp, url, { theme, firstRun = false, signedIn = fa
     const storage = {
         themeMode: theme,
         'aloud:lastUpdateCheck': String(Date.now()),
-        ...(signedIn && { 'aloud:server:token': SHOT_TOKEN }),
+        // Signed in has agreed to aloud cloud (ui/src/cloud-consent.ts), or its
+        // consent sheet stops Begin and slashes the setup screen's mic.
+        ...(signedIn && { 'aloud:server:token': SHOT_TOKEN, 'aloud:aloud-cloud-consent': 'agreed' }),
         ...(embers !== undefined && emberSeed(embers)),
     };
     if (!firstRun) {

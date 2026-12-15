@@ -15,6 +15,8 @@ vi.mock('../ui/src/cloud-auth.js', async (importOriginal) => ({
 
 import { createSttForChoice, setupHostedChoice } from '../ui/src/adapters/stt-picker.js';
 import { WhisperPcmSttEngine } from '../ui/src/adapters/whisper-pcm-stt.js';
+import { InMemoryKvStorage } from '../src/platform/storage.js';
+import { setCloudConsent, setCloudConsentBackend } from '../ui/src/cloud-consent.js';
 import { setupVocabulary } from '../src/facilitation/index.js';
 import type { SttEngineChoice } from '../ui/src/app-settings.js';
 
@@ -22,7 +24,9 @@ type Transcribe = (frames: Float32Array[], label: 'spec' | 'final', rate: number
 
 let urls: URL[] = [];
 
-beforeEach(() => {
+beforeEach(async () => {
+    setCloudConsentBackend(new InMemoryKvStorage());
+    await setCloudConsent('agreed');
     urls = [];
     vi.spyOn(WhisperPcmSttEngine, 'isAvailable').mockReturnValue(true);
     vi.stubGlobal(

@@ -24,7 +24,8 @@ import { applyChromeSettings, loadAppSettings } from './app-settings.js';
 import { detectCapabilities } from './capabilities.js';
 import { isCloudBuild } from './cloud-base.js';
 import { routePath, appPath } from './route-base.js';
-import { ensureCloudAccess } from './cloud-gate.js';
+import { ensureCloudAccess, sessionNeedsCloud } from './cloud-gate.js';
+import { settleSignedInDevice } from './cloud-consent.js';
 import { resolveParticipantVoices, sessionVoice } from './voice-picker.js';
 import { describeMicRequirement, micDeniedRoute, micForBegin } from './mic-check.js';
 import { openAppSettings } from './open-app-settings.js';
@@ -41,6 +42,7 @@ import { startStoreBilling } from './store-billing.js';
 import { checkAndShowGifts } from './gift-modal.js';
 import { showErrorToast, showSuccessToast } from './toast.js';
 import { isCapacitor } from './is-desktop.js';
+import { isWebMode } from './app-mode.js';
 import { getActiveSessionId, clearActiveSession } from './active-session.js';
 import { sessionStore } from './state.js';
 import { setUiLang, localizeChrome, LANGUAGE_CHANGED_EVENT, t } from './i18n.js';
@@ -126,6 +128,7 @@ export async function bootApp(): Promise<void> {
     }
 
     wireLanguageChange();
+    await settleSignedInDevice();
 
     // Android: whether the phone has a speech recognizer at all, before any
     // view resolves a speech recognition pick (stt-picker.ts probeNativeStt).
@@ -528,7 +531,7 @@ async function goSession(
         setActiveNav('setup'); // session is still under Setup tab conceptually
         const outdated = updateBlockAtBegin(root);
         if (outdated && (await outdated)) return;
-        if (start.stale() || !(await ensureMicAvailable(setup.meditationType))) return;
+        if (start.stale() || !(await ensureMicAvailable(setup, setup.meditationType))) return;
         // A voice nobody picked is never stored (app-settings.ts fieldsToStore),
         // and resolved by the setup screen once its catalog loads; a Begin before
         // that resolves it here, ahead of the sign-in check that asks about it.
@@ -609,14 +612,17 @@ async function mountLive<H extends SessionViewHandle | NotingSessionViewHandle>(
  * and runs before the first await in the start path so the permission prompt
  * still carries the Begin click's user gesture (WebKit requires it).
  */
-async function ensureMicAvailable(mode: MeditationType): Promise<boolean> {
+async function ensureMicAvailable(setup: SessionSetup, mode: MeditationType): Promise<boolean> {
     // Same gesture, same reason: the shared <audio> element only earns Safari's
     // playback permission if it is played from the click itself, and the first
     // spoken sentence is many awaits away (audio-unlock.ts).
     primeAudioPlayback();
     diag('[signature] begin');
-    // Android's first ask comes after a card saying where speech goes.
-    const status = await micForBegin(() => discloseMicUse(mode));
+    // Android's first ask comes after a card saying where speech goes, which
+    // is aloud cloud's consent sheet where the session needs aloud cloud.
+    const status = await micForBegin(async () =>
+        discloseMicUse(mode, sessionNeedsCloud(setup, await loadAppSettings(), isWebMode(), mode))
+    );
     if (status === 'cancelled') return false;
     const problem = describeMicRequirement(status);
     if (!problem) return true;
@@ -638,7 +644,7 @@ async function goNotingSession(root: HTMLElement, setup: SessionSetup): Promise<
         setActiveNav('setup');
         const outdated = updateBlockAtBegin(root);
         if (outdated && (await outdated)) return;
-        if (start.stale() || !(await ensureMicAvailable('noting'))) return;
+        if (start.stale() || !(await ensureMicAvailable(setup, 'noting'))) return;
         setup.voice = await sessionVoice(setup.voice, setup.language);
         // Ahead of the sign-in check, which counts the participants' voices.
         resolveParticipantVoices(setup.notingParticipants ?? [], setup.voice);

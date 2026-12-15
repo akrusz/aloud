@@ -19,7 +19,8 @@ import type {
     Message,
     StreamChunk,
 } from '../../../src/llm/index.js';
-import { ensureCloudToken, clearCloudToken, getCloudToken } from '../cloud-auth.js';
+import { clearCloudToken, getCloudToken } from '../cloud-auth.js';
+import { cloudContentToken, requireCloudConsent } from '../cloud-consent.js';
 import { cloudUrl } from '../cloud-base.js';
 import { setKnownBalance } from '../cloud-balance.js';
 import { getCloudSessionId } from '../cloud-session.js';
@@ -123,6 +124,7 @@ export class CloudLlmProvider implements LLMProvider {
      * older server 404s here, which ends it the same way.
      */
     private async ping(messages: Message[], options: CompletionOptions): Promise<CompletionResult> {
+        await requireCloudConsent();
         const token = await getCloudToken();
         if (!token) throw new Error('aloud cloud keep-alive: not signed in');
         const sessionId = getCloudSessionId();
@@ -193,10 +195,10 @@ export class CloudLlmProvider implements LLMProvider {
 
         return sendWithNetworkRetry(
             async () => {
-                let res = await send(await ensureCloudToken());
+                let res = await send(await cloudContentToken());
                 if (res.status === 401) {
                     await clearCloudToken();
-                    res = await send(await ensureCloudToken());
+                    res = await send(await cloudContentToken());
                 }
                 return res;
             },

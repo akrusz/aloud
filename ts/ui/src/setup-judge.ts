@@ -14,7 +14,9 @@
  *
  * It never raises a sign-in from the setup screen: aloud cloud and the opt-in
  * need a token already stored (canReachJudge) before anything is sent, and
- * CloudJudge only throws without one.
+ * CloudJudge only throws without one. Nor a consent sheet: through aloud cloud
+ * it asks only once the device has agreed to it (cloud-consent.ts), and
+ * before that it is the same as no judge.
  */
 
 import type { JudgeAnswers, JudgeContext, JudgeId, SetupAction, UtteranceJudge } from '../../src/facilitation/index.js';
@@ -23,6 +25,7 @@ import { CloudJudge } from './adapters/cloud-judge.js';
 import { OwnKeyJudge } from './adapters/own-key-judge.js';
 import { ownJudgeKey } from './api-keys.js';
 import { getJevClassifierMode } from './dev-mode.js';
+import { cloudConsentGiven } from './cloud-consent.js';
 import { canReachJudge, voiceCommandsAccess } from './voice-commands.js';
 
 export type SetupJudgeRoute = 'cloud' | 'own-key';
@@ -35,6 +38,7 @@ export interface SetupJudgeOptions {
     /** The rest default to the app's own; tests pass fakes. */
     ownKey?: () => Promise<string | null>;
     canReach?: () => Promise<boolean>;
+    consented?: () => Promise<boolean>;
     /** The developer override that turns the judge off on aloud cloud. */
     hostedOff?: () => boolean;
     makeJudge?: (route: SetupJudgeRoute, key: string | null) => UtteranceJudge;
@@ -65,6 +69,7 @@ export function createSetupJudge(options: SetupJudgeOptions): (text: string) => 
         optedIn,
         ownKey = ownJudgeKey,
         canReach = canReachJudge,
+        consented = cloudConsentGiven,
         hostedOff = () => getJevClassifierMode() === 'off',
         makeJudge = (route, key) => (route === 'own-key' && key ? new OwnKeyJudge(key) : new CloudJudge()),
         refused = REFUSED,
@@ -85,7 +90,8 @@ export function createSetupJudge(options: SetupJudgeOptions): (text: string) => 
                 optedIn: optedIn(),
                 signedIn: true,
             });
-            if (access === 'off') return local ? await local(text) : null;
+            const unagreed = access !== 'own-key' && access !== 'off' && !(await consented());
+            if (access === 'off' || unagreed) return local ? await local(text) : null;
             if (access === 'hosted' && hostedOff()) return null;
             const route: SetupJudgeRoute = access === 'own-key' ? 'own-key' : 'cloud';
             if (route === 'cloud' && !(await canReach())) return null;

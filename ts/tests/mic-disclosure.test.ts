@@ -11,6 +11,8 @@ const H = vi.hoisted(() => ({
     kv: new Map<string, string>(),
     dialog: vi.fn(async (_message: string, _choices: unknown, _opts: unknown): Promise<string | null> => 'continue'),
     stt: 'capacitor' as string,
+    consented: true,
+    askConsent: vi.fn(async (_ask?: { lead?: string }): Promise<boolean> => true),
 }));
 
 vi.mock('@capacitor-community/speech-recognition', () => ({
@@ -32,6 +34,10 @@ vi.mock('../ui/src/adapters/stt-picker.js', () => ({
 }));
 vi.mock('../ui/src/app-mode.js', () => ({ isWebMode: () => true }));
 vi.mock('../ui/src/dialog.js', () => ({ choiceDialog: H.dialog }));
+vi.mock('../ui/src/cloud-consent.js', () => ({
+    cloudConsentGiven: async () => H.consented,
+    askCloudConsent: H.askConsent,
+}));
 
 import { ensureMicPermission, micGrantHeld } from '../ui/src/mic-permission.js';
 import { discloseMicUse, micDisclosureText } from '../ui/src/mic-disclosure.js';
@@ -46,6 +52,9 @@ beforeEach(() => {
     H.request.mockClear();
     H.dialog.mockClear();
     H.dialog.mockResolvedValue('continue');
+    H.consented = true;
+    H.askConsent.mockClear();
+    H.askConsent.mockResolvedValue(true);
 });
 afterEach(() => {
     delete (globalThis as unknown as { window?: unknown }).window;
@@ -129,5 +138,39 @@ describe('discloseMicUse', () => {
         expect(await discloseMicUse('noting')).toBe(false);
         expect(await discloseMicUse('noting')).toBe(true);
         expect(H.dialog).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe('discloseMicUse before aloud cloud is agreed to', () => {
+    beforeEach(() => {
+        H.consented = false;
+    });
+
+    it('is the consent sheet when the speech goes to aloud cloud, and once agreed, done', async () => {
+        H.stt = 'aloud-gpt-transcribe';
+        expect(await discloseMicUse('exploration')).toBe(true);
+        expect(H.askConsent).toHaveBeenCalledWith({});
+        expect(H.dialog).not.toHaveBeenCalled();
+        expect(await discloseMicUse('exploration')).toBe(true);
+        expect(H.askConsent).toHaveBeenCalledTimes(1);
+    });
+
+    it("leads with the phone's recognizer where that hears and aloud cloud does the rest", async () => {
+        await discloseMicUse('exploration', true);
+        expect(H.askConsent).toHaveBeenCalledWith({ lead: micDisclosureText('device') });
+        expect(H.dialog).not.toHaveBeenCalled();
+    });
+
+    it('takes Not now as a dismissal: no system prompt, and it asks again next time', async () => {
+        H.askConsent.mockResolvedValueOnce(false);
+        expect(await discloseMicUse('exploration', true)).toBe(false);
+        expect(await discloseMicUse('exploration', true)).toBe(true);
+        expect(H.askConsent).toHaveBeenCalledTimes(2);
+    });
+
+    it("is the plain card where nothing asked needs aloud cloud, leaving consent to the start's gate", async () => {
+        await discloseMicUse('noting');
+        expect(H.askConsent).not.toHaveBeenCalled();
+        expect(H.dialog.mock.calls[0]![0]).toBe(micDisclosureText('device'));
     });
 });

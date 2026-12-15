@@ -14,7 +14,7 @@ import type {
     UtteranceJudge,
 } from '../../../src/facilitation/index.js';
 import { clampBefore, clampEarlier } from '../../../src/facilitation/index.js';
-import { ensureCloudToken } from '../cloud-auth.js';
+import { cloudContentToken } from '../cloud-consent.js';
 import { cloudUrl } from '../cloud-base.js';
 import { getCloudSessionId } from '../cloud-session.js';
 import { withTimeout } from '../net-timeout.js';
@@ -110,7 +110,7 @@ export class CloudJudge extends RemoteJudge {
         { earlier, before }: SentContext,
         signal: AbortSignal
     ): Promise<JudgeAnswers> {
-        const token = await ensureCloudToken();
+        const token = await cloudContentToken();
         const sessionId = getCloudSessionId();
         const res = await this.fetchImpl(cloudUrl(ENDPOINT), {
             method: 'POST',

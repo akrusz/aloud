@@ -144,7 +144,9 @@ import {
     judgeContextFor,
     showVoiceCommandExamples,
     voiceCommandsAccess,
+    voiceCommandsConsentLead,
 } from '../voice-commands.js';
+import { askCloudConsent, cloudConsentGiven } from '../cloud-consent.js';
 import { privacyPolicyLink } from '../legal-links.js';
 import {
     claimVoiceHint,
@@ -628,7 +630,7 @@ export async function mountSessionView(
     let judgeAccess = voiceCommandsAccess({
         provider: setup.provider,
         ownKey: ownKey !== null,
-        optedIn: appSettings.voiceCommandsViaCloud,
+        optedIn: appSettings.voiceCommandsViaCloud && (await cloudConsentGiven()),
         signedIn: await canReachJudge(),
     });
     // The dev override (on/shadow/off) is about the hosted rollout; an opt-in
@@ -999,7 +1001,10 @@ export async function mountSessionView(
             if (needsSwap) {
                 // The list sorts zh-native voices first in a zh session, so
                 // this lands on one when the catalog has it.
-                const capable = list.find((v) => !v.langMismatch && !v.needsDownload);
+                const hostedOk = await cloudConsentGiven();
+                const capable = list.find(
+                    (v) => !v.langMismatch && !v.needsDownload && (hostedOk || v.engine !== 'aloud')
+                );
                 if (capable) setup.voice = prefixedVoiceId(capable.engine, capable.name);
             } else if (!current && setup.provider === 'aloud' && sessionLanguage === 'zh') {
                 // No voice + hosted provider: the server default (Harper) does
@@ -2174,10 +2179,13 @@ export async function mountSessionView(
             );
             return;
         }
-        const ok = await confirmDialog(
-            `<strong>${t('Voice commands')}</strong><p>${t('Say things like "set a timer for ten minutes" or "talk slower".')} ${t(VOICE_COMMANDS_CONSENT)}<br>${privacyPolicyLink()}</p>`,
-            { okLabel: t('Turn on'), html: true }
-        );
+        // Not yet agreed to aloud cloud: its sheet is the question, led by what asked.
+        const ok = (await cloudConsentGiven())
+            ? await confirmDialog(
+                  `<strong>${t('Voice commands')}</strong><p>${t('Say things like "set a timer for ten minutes" or "talk slower".')} ${t(VOICE_COMMANDS_CONSENT)}<br>${privacyPolicyLink()}</p>`,
+                  { okLabel: t('Turn on'), html: true }
+              )
+            : await askCloudConsent({ lead: voiceCommandsConsentLead() });
         if (!ok || torn || cloudJudge) return;
         void persistSettings({ voiceCommandsViaCloud: true });
         judgeAccess = 'opted-in';
@@ -3783,13 +3791,18 @@ export async function mountSessionView(
                 return;
             }
             if (row.classList.contains('voice-row-locked')) return;
-            setup.voice = prefixedVoiceId(entry?.engine, name);
-            updateVoiceSelection(listEl, name);
-            syncSpeedControlForVoice(speedSlider, speedLabel, name, scoredVoices, setup.ttsRate);
-            updateVoicePickerLabel();
-            // Rebuild the live engine, or a browser/server voice change would
-            // update only the label and silently keep the old engine.
-            void rebuildTts(setup.voice);
+            // A hosted voice reads the replies through aloud cloud, which a
+            // session begun without it has not been agreed to.
+            void (entry?.engine === 'aloud' ? askCloudConsent() : Promise.resolve(true)).then((ok) => {
+                if (!ok || torn) return;
+                setup.voice = prefixedVoiceId(entry?.engine, name);
+                updateVoiceSelection(listEl, name);
+                syncSpeedControlForVoice(speedSlider, speedLabel, name, scoredVoices, setup.ttsRate);
+                updateVoicePickerLabel();
+                // Rebuild the live engine, or a browser/server voice change would
+                // update only the label and silently keep the old engine.
+                void rebuildTts(setup.voice);
+            });
         };
         let speedChanged = false;
         const onSpeedInput = () => {

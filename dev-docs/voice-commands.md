@@ -25,7 +25,9 @@ In the phone apps a denied mic says to allow it in the phone's settings and
 offers to open them (`micDeniedRoute`; Android never asks again after a second
 refusal), and on Android the first system prompt follows a card saying where
 speech goes, whose dismissal asks nothing (`discloseMicUse` in
-`mic-disclosure.ts`, [mobile.md](mobile.md)). Both are taps: someone whose mic
+`mic-disclosure.ts`, [mobile.md](mobile.md)); where the session needs aloud
+cloud and the device hasn't agreed to it, that card is aloud cloud's consent
+sheet (`cloud-consent.ts`). Both are taps: someone whose mic
 is off can't speak to the app.
 
 Setup holds Begin the same way while local Whisper's model is still downloading
@@ -490,9 +492,11 @@ What the parser can't place goes to Jev, where this setup may ask it at all
 (`createSetupJudge`, `ui/src/setup-judge.ts`): the same consent as a session's
 voice commands (aloud cloud as the provider, an own TypeSafe key on desktop
 through the shell relay, or the opt-in with an account), and only with a token
-already stored, so the setup screen never raises a sign-in. Signed out, or
-local with no opt-in, nothing is sent anywhere and the parser is the whole
-feature. A server from before the ids answers 4xx and is not asked again
+already stored, so the setup screen never raises a sign-in. Through aloud
+cloud it also waits on the device's consent to aloud cloud
+(`cloudConsentGiven` in `cloud-consent.ts`), and raises no sheet for it either.
+Signed out, unagreed, or local with no opt-in, nothing is sent anywhere and
+the parser is the whole feature. A server from before the ids answers 4xx and is not asked again
 until the page reloads.
 
 Two ids in `setup-command-specs.ts` (`judgeSetupCommand`):
@@ -652,9 +656,11 @@ keeps its height. Voice mode is in one of three states (`paintVoiceMic` in
   recognizer starts again by itself after "Recognition service disconnected"
   (error 11), on the retry budget it gives a busy one
   (`ERR_SERVER_DISCONNECTED` in `adapters/capacitor-stt.ts`).
-- **What blocks it keeps its own look.** The permission not yet given and a
-  browser tab not yet touched show slashed, titled "Tap to listen" (`ask`),
-  with the setting on: a tap clears either and it listens. The permission
+- **What blocks it keeps its own look.** The permission not yet given, hosted
+  recognition not yet agreed to (`consent-ask`: the tap brings aloud cloud's
+  consent sheet, `askCloudConsent`) and a browser tab not yet touched show
+  slashed, titled "Tap to listen" (`ask`), with the setting on: a tap clears
+  any of them and it listens. The permission
   denied shows slashed and inert (`blocked`). Begin unable to run, or hosted
   recognition with nobody signed in, hide it. None of these reads as asleep.
 

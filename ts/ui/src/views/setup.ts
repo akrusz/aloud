@@ -55,6 +55,7 @@ import {
 } from '../voice-picker.js';
 import { rateBadge, sessionCreditsPerHour, setSessionRateEstimate } from '../credit-rate.js';
 import { narratorCanBill } from '../cloud-gate.js';
+import { askCloudConsent, cloudConsentAnswer, cloudConsentGiven } from '../cloud-consent.js';
 import { canReachJudge } from '../voice-commands.js';
 import { fetchMe } from '../cloud-auth.js';
 import { getRetreatCovered } from '../cloud-coverage.js';
@@ -836,8 +837,9 @@ export async function mountSetupView(
     // picker once it mounts; 0 until then / for free providers.
     let getModelRate: () => number = () => 0;
     // Whether a cloud narrator voice would actually be read in an AI-free
-    // noting circle (signed in with credits). Learned after /me; when false the
-    // narrator leg is 0, matching the session view (narratorSilencedForCloud).
+    // noting circle (signed in with credits, aloud cloud not turned down).
+    // Learned after /me; when false the narrator leg is 0, matching the
+    // session view (narratorSilencedForCloud).
     let narratorBillable = true;
     // The estimate the footer pill shows, 0 while it is hidden.
     let estimateRate = 0;
@@ -1224,7 +1226,14 @@ export async function mountSetupView(
             }
             voiceStartClosed = false;
             setSetupVoice(true);
-            if (mic !== 'ask') return void syncVoiceStart();
+            // Hosted recognition listens only once aloud cloud is agreed to,
+            // and a tap is where its sheet may show (askCloudConsent answers
+            // at once where it already is).
+            const listen = async (): Promise<void> => {
+                if (isHostedSttChoice(listenerChoice()) && !(await askCloudConsent())) return paintVoiceMic('ask');
+                void syncVoiceStart();
+            };
+            if (mic !== 'ask') return void listen();
             // The one place this feature may raise the permission prompt: a
             // tap that asked for it. Called before any await, like Begin's
             // own, so the gesture is still behind it.
@@ -1232,7 +1241,7 @@ export async function mountSetupView(
                 if (status === 'ok') mic = 'granted';
                 else if (status === 'denied') mic = 'denied';
                 else return paintVoiceMic('ask', describeMicProblem(status) ?? undefined);
-                void syncVoiceStart();
+                void listen();
             });
         });
         root.querySelector('#setup-no-mic-settings')?.addEventListener('click', (e) => {
@@ -1250,7 +1259,7 @@ export async function mountSetupView(
         // Learn retreat coverage (meditation-pal-414) so the pill can hide for
         // covered attendees. fetchMe is a no-op when signed out.
         void fetchMe()
-            .then(() => narratorCanBill())
+            .then(async () => (await narratorCanBill()) && (await cloudConsentAnswer()) !== 'declined')
             .then((ok) => {
                 narratorBillable = ok;
                 updateSessionEstimate();
@@ -1858,12 +1867,14 @@ export async function mountSetupView(
         // Hosted recognition with nobody signed in would refuse the first
         // thing heard. Nothing here may raise a sign-in, so there is no mic.
         sttNeedsAccount = isHostedSttChoice(choice) && !(await canReachJudge());
+        const consented = !isHostedSttChoice(choice) || (await cloudConsentGiven());
         if (gen !== voiceStartGen || !isLiveMount() || beginning) return;
         const blocker = sttNeedsAccount
             ? 'not-ready'
             : voiceStartBlocker({
                   enabled: appSettings.setupVoice,
                   mic: mic ?? 'ask',
+                  consented,
                   canBegin: !beginBtn.disabled && mic !== null,
                   touched: canSound || pageTouched(),
               });
@@ -1892,7 +1903,7 @@ export async function mountSetupView(
             return;
         }
         if (blocker === 'off') return paintVoiceMic('off');
-        if (blocker === 'mic-ask') return paintVoiceMic('ask');
+        if (blocker === 'mic-ask' || blocker === 'consent-ask') return paintVoiceMic('ask');
         if (blocker === 'mic-denied') return paintVoiceMic('blocked');
         if (blocker) return paintVoiceMic('hidden');
         if (voiceStart) return;
@@ -2806,6 +2817,8 @@ export async function mountSetupView(
     }
 
     async function previewPhrase(text: string, voiceId: string | null): Promise<void> {
+        // A hosted voice speaks the typed phrase through aloud cloud.
+        if (voiceId?.startsWith('aloud:') && !(await askCloudConsent())) return;
         try {
             const { engine } = await createTtsForVoice(voiceId, {});
             await speakShown(engine, text, { rate: setup.ttsRate });

@@ -10,7 +10,9 @@
  *
  * - It never raises a permission prompt by itself. Where the microphone is
  *   known to be granted it just listens; where that can't be known, the status
- *   line offers to (one tap, which is also where a prompt belongs).
+ *   line offers to (one tap, which is also where a prompt belongs). The same
+ *   goes for aloud cloud's consent sheet (cloud-consent.ts) on hosted
+ *   recognition: until the device has agreed, a tap asks.
  * - It closes by itself (`setupListeningLimits`). On a phone that is by the
  *   clock: VOICE_START_WINDOW_MS after the last request it understood, and
  *   VOICE_START_MAX_OPEN_MS after it opened, whatever was said. On a desktop
@@ -249,11 +251,14 @@ export const LOBBY_STT = {
 export type MicPermission = 'granted' | 'ask' | 'denied';
 
 /** Why listening isn't running right now, or null when it should be. */
-export type VoiceStartBlocker = 'off' | 'not-ready' | 'mic-denied' | 'mic-ask' | 'no-touch-yet';
+export type VoiceStartBlocker = 'off' | 'not-ready' | 'mic-denied' | 'mic-ask' | 'consent-ask' | 'no-touch-yet';
 
 export function voiceStartBlocker(args: {
     enabled: boolean;
     mic: MicPermission;
+    /** False while the recognizer is aloud cloud's and the device has not
+     *  agreed to it (cloud-consent.ts): a tap asks. */
+    consented?: boolean;
     /** The Begin button's own gate: mic present, provider reachable, model loaded. */
     canBegin: boolean;
     /** False only when this page can't make sound until someone touches it. */
@@ -266,6 +271,7 @@ export function voiceStartBlocker(args: {
     if (!args.enabled) return 'off';
     // Before the touch: the tap that answers this one is a touch too.
     if (args.mic === 'ask') return 'mic-ask';
+    if (args.consented === false) return 'consent-ask';
     if (!args.touched) return 'no-touch-yet';
     return null;
 }

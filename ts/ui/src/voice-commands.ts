@@ -64,6 +64,12 @@ export const VOICE_COMMANDS_ALWAYS_ON = 'Always on with aloud cloud.';
 export const VOICE_COMMANDS_OWN_KEY = 'On with your TypeSafe key. Nothing goes through aloud cloud.';
 export const TYPESAFE_KEY_HINT = 'Optional. Runs voice commands on your own key instead of aloud cloud.';
 
+/** What voice commands are, above the aloud cloud consent sheet
+ *  (cloud-consent.ts) where turning them on is what asked for it. */
+export function voiceCommandsConsentLead(): string {
+    return `<strong>${t('Voice commands')}</strong> ${t('Say things like "set a timer for ten minutes" or "talk slower".')}`;
+}
+
 /** The "what can I say?" list: the info panel's row and the Settings label. */
 export function showVoiceCommandExamples(opts: { savesByDefault: boolean; smartCheckIns: boolean }): Promise<void> {
     return alertDialog(

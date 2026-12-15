@@ -22,6 +22,8 @@ vi.mock('../ui/src/stt-clip-recorder.js', () => ({
 
 import { createSttForChoice, HYBRID_GPT_MAX_SEC, setupHostedChoice } from '../ui/src/adapters/stt-picker.js';
 import { CLOUD_FINAL_RETRY_BUDGET_MS, WhisperPcmSttEngine } from '../ui/src/adapters/whisper-pcm-stt.js';
+import { InMemoryKvStorage } from '../src/platform/storage.js';
+import { setCloudConsent, setCloudConsentBackend } from '../ui/src/cloud-consent.js';
 
 const GPT = 'gpt-transcribe';
 const PARAKEET = 'moondream/parakeet-ultra';
@@ -41,7 +43,9 @@ const refused = (code: string, status: number): Response =>
     new Response(JSON.stringify({ error: { code, message: 'refused' } }), { status });
 const providerError = (): Response => refused('provider_error', 502);
 
-beforeEach(() => {
+beforeEach(async () => {
+    setCloudConsentBackend(new InMemoryKvStorage());
+    await setCloudConsent('agreed');
     sent = [];
     clips.length = 0;
     answer = (model) => heard(`heard by ${model}`);

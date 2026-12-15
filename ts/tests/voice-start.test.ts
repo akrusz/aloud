@@ -75,6 +75,14 @@ describe('voiceStartBlocker', () => {
     it('asks for one tap, not two: the tap that allows the mic is the touch', () => {
         expect(voiceStartBlocker({ ...ready, mic: 'ask', touched: false })).toBe('mic-ask');
     });
+    it('waits for a tap where hosted recognition has not been agreed to, which is the touch too', () => {
+        expect(voiceStartBlocker({ ...ready, consented: false })).toBe('consent-ask');
+        expect(voiceStartBlocker({ ...ready, consented: false, touched: false })).toBe('consent-ask');
+        // The mic's own tap comes first, and the setting and Begin before both.
+        expect(voiceStartBlocker({ ...ready, consented: false, mic: 'ask' })).toBe('mic-ask');
+        expect(voiceStartBlocker({ ...ready, consented: false, enabled: false })).toBe('off');
+        expect(voiceStartBlocker({ ...ready, consented: false, canBegin: false })).toBe('not-ready');
+    });
 });
 
 describe('micPermission', () => {

@@ -5,10 +5,10 @@
  * a flag key deleted), never written with today's default.
  *
  * None of the three touches: sign-in, own API keys and endpoints, history and
- * saved sessions, the age tier, credits, language, theme and display, the two
- * consents (voice commands through aloud cloud, the setup screen's mic), the
- * microphone device, the Settings page's own preferences (pacing, check-ins,
- * sounds, session logs) or developer switches.
+ * saved sessions, the age tier, credits, language, theme and display, the
+ * consents (aloud cloud itself, voice commands through it, the setup screen's
+ * mic), the microphone device, the Settings page's own preferences (pacing,
+ * check-ins, sounds, session logs) or developer switches.
  */
 
 import { unsetAppSettings, type AppSettings } from './app-settings.js';

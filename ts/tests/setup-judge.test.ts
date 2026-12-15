@@ -38,6 +38,7 @@ function world({ fail, ...over }: Partial<SetupJudgeOptions> & { fail?: () => Er
             return true;
         },
         hostedOff: () => false,
+        consented: async () => true,
         makeJudge: (route, key) => {
             made.push([route, key]);
             return judge;
@@ -77,6 +78,20 @@ describe('createSetupJudge: who it asks', () => {
         const w = world({ optedIn: () => true });
         expect(await w.ask(REQUEST)).toEqual(SPACIOUS);
         expect(w.made).toEqual([['cloud', null]]);
+    });
+
+    it('sends nothing through aloud cloud until the device has agreed to it, an own key aside', async () => {
+        for (const over of [{ provider: () => 'aloud' }, { optedIn: () => true }]) {
+            const w = world({ ...over, consented: async () => false });
+            expect(await w.ask(REQUEST)).toBeNull();
+            expect(w.made).toEqual([]);
+        }
+        // Where aloud cloud may not hear it, a local model may still read it.
+        const local = world({ optedIn: () => true, consented: async () => false, local: async () => SPACIOUS as never });
+        expect(await local.ask(REQUEST)).toEqual(SPACIOUS);
+        const own = world({ provider: () => 'ollama', ownKey: async () => 'ts-key', consented: async () => false });
+        expect(await own.ask(REQUEST)).toEqual(SPACIOUS);
+        expect(own.made).toEqual([['own-key', 'ts-key']]);
     });
 
     it('runs on an own TypeSafe key ahead of the opt-in, with no account needed', async () => {

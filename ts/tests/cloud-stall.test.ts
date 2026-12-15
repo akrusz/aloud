@@ -7,6 +7,8 @@ import { CloudLlmProvider } from '../ui/src/adapters/cloud-llm.js';
 import { CLOUD_TTS_RETRY_BUDGET_MS, CloudTtsEngine } from '../ui/src/adapters/cloud-tts.js';
 import { CLOUD_FINAL_RETRY_BUDGET_MS, WhisperPcmSttEngine } from '../ui/src/adapters/whisper-pcm-stt.js';
 import { setCloudAuthBackend } from '../ui/src/cloud-auth.js';
+import { InMemoryKvStorage } from '../src/platform/storage.js';
+import { setCloudConsent, setCloudConsentBackend } from '../ui/src/cloud-consent.js';
 import { streamCompletionWithChunkedTts } from '../ui/src/streaming-tts.js';
 import { isConnectionFailure } from '../ui/src/stt-errors.js';
 import { SessionManager } from '../src/facilitation/session.js';
@@ -162,7 +164,9 @@ class MemoryKv implements KvStorage {
 const sse = (data: unknown): string => `data: ${JSON.stringify(data)}\n\n`;
 
 let server: Stall | null = null;
-beforeEach(() => {
+beforeEach(async () => {
+    setCloudConsentBackend(new InMemoryKvStorage());
+    await setCloudConsent('agreed');
     setCloudAuthBackend(new MemoryKv());
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     vi.spyOn(console, 'warn').mockImplementation(() => {});

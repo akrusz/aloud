@@ -28,6 +28,8 @@ import {
 import type { Exchange } from '../src/facilitation/session.js';
 import { CloudJudge } from '../ui/src/adapters/cloud-judge.js';
 import { setCloudAuthBackend } from '../ui/src/cloud-auth.js';
+import { InMemoryKvStorage } from '../src/platform/storage.js';
+import { setCloudConsent, setCloudConsentBackend } from '../ui/src/cloud-consent.js';
 
 function fakeJudge(
     answer: (id: string, text: string, context?: JudgeContext) => Promise<JudgeAnswers>
@@ -212,6 +214,8 @@ describe('the second look', () => {
 
 describe('the second look against an aloud cloud too old to know it', () => {
     beforeEach(async () => {
+        setCloudConsentBackend(new InMemoryKvStorage());
+        await setCloudConsent('agreed');
         const kv = new Map<string, string>([['server:token', 'tok']]);
         setCloudAuthBackend({
             get: async (k: string) => kv.get(k) ?? null,

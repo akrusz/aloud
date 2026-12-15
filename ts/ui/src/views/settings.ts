@@ -115,7 +115,10 @@ import {
     VOICE_COMMANDS_OWN_KEY,
     canReachJudge,
     showVoiceCommandExamples,
+    voiceCommandsConsentLead,
 } from '../voice-commands.js';
+import { askCloudConsent, cloudConsentGiven, consentAskedHere, setCloudConsent } from '../cloud-consent.js';
+import { isCloudBuild } from '../cloud-base.js';
 import { privacyPolicyLink } from '../legal-links.js';
 import { showErrorToast, showSavedTick, showSuccessToast } from '../toast.js';
 import { resetModelAndVoicePicks, resetSessionSetup, resetTourAndTips } from '../settings-reset.js';
@@ -225,6 +228,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         wireDisplaySection();
         wirePacingSection();
         wireSessionLogsSection();
+        wirePrivacySection();
         wireUpdatesSection();
         wireAdvancedReveal();
         wireResetGroup();
@@ -1169,7 +1173,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         const ownKey = !hosted && (await ownJudgeKey()) !== null;
         const signedIn = hosted || (await canReachJudge());
         box.disabled = hosted || ownKey || !signedIn;
-        box.checked = hosted || ownKey || (signedIn && settings.voiceCommandsViaCloud);
+        box.checked =
+            hosted || ownKey || (signedIn && settings.voiceCommandsViaCloud && (await cloudConsentGiven()));
         if (hosted) hint.textContent = t(VOICE_COMMANDS_ALWAYS_ON);
         else if (ownKey) hint.textContent = t(VOICE_COMMANDS_OWN_KEY);
         else if (signedIn) hint.innerHTML = `${t(VOICE_COMMANDS_CONSENT)}<br>${privacyPolicyLink()}`;
@@ -1261,9 +1266,15 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         bindCheckbox('s-setup-voice', 'setupVoice');
         const voiceCommands = root.querySelector<HTMLInputElement>('#s-voice-commands');
         if (voiceCommands) {
-            voiceCommands.addEventListener('change', () => {
+            voiceCommands.addEventListener('change', async () => {
+                // On only once aloud cloud is agreed to: its sheet asks, led by what asked.
+                if (voiceCommands.checked && !(await askCloudConsent({ lead: voiceCommandsConsentLead() }))) {
+                    voiceCommands.checked = false;
+                    return;
+                }
                 settings.voiceCommandsViaCloud = voiceCommands.checked;
                 persist();
+                syncCloudConsentRow();
             });
             // preventDefault also keeps the click from toggling the checkbox
             // the link sits inside.
@@ -1277,6 +1288,27 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             void syncVoiceCommandsRow();
         }
         bindCheckbox('s-silence-mode-enabled', 'silenceModeEnabled');
+    }
+
+    /** Settings → Privacy: aloud cloud's consent (cloud-consent.ts). Ticked
+     *  asks with the same sheet as a first use; unticked withdraws at once. */
+    function wirePrivacySection(): void {
+        const box = root.querySelector<HTMLInputElement>('#s-cloud-consent');
+        if (!box) return;
+        syncCloudConsentRow();
+        box.addEventListener('change', async () => {
+            if (box.checked) {
+                box.checked = await askCloudConsent();
+            } else {
+                await setCloudConsent('declined');
+            }
+            void syncVoiceCommandsRow();
+        });
+    }
+
+    function syncCloudConsentRow(): void {
+        const box = root.querySelector<HTMLInputElement>('#s-cloud-consent');
+        if (box) void cloudConsentGiven().then((given) => (box.checked = given));
     }
 
     function wireSessionLogsSection(): void {
@@ -1717,6 +1749,7 @@ function renderHTML(s: AppSettings): string {
             ${renderDisplaySection(s)}
             ${renderPacingSection(s)}
             ${renderSessionLogsSection(s)}
+            ${renderPrivacySection()}
             ${renderAdvancedSettingsSection(s)}
             ${
                 // The auto-updater only applies to desktop / self-host builds.
@@ -2225,6 +2258,25 @@ function renderSessionLogsSection(s: AppSettings): string {
         </div>`
                 : ''
         }
+    </section>`;
+}
+
+/** Shown wherever aloud cloud can be used and its consent is asked
+ *  (cloud-consent.ts consentAskedHere). */
+function renderPrivacySection(): string {
+    if (!consentAskedHere() || (!isCloudBuild() && !capabilitiesSync().cloud)) return '';
+    return `
+    <section class="settings-section" id="settings-privacy">
+        <h2>${t('Privacy')}</h2>
+        <div class="form-row">
+          <div class="form-group">
+              <label class="checkbox-label">
+                  <input type="checkbox" id="s-cloud-consent">
+                  <span>${t('Share sessions with aloud cloud')}</span>
+              </label>
+              <span class="form-hint">${t('aloud cloud passes your audio and words to the AI companies that run each part. Off, nothing is sent until you agree again.')} ${privacyPolicyLink()}</span>
+          </div>
+        </div>
     </section>`;
 }
 

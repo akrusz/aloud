@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 
 import { CloudJudge } from '../ui/src/adapters/cloud-judge.js';
 import { setCloudAuthBackend } from '../ui/src/cloud-auth.js';
+import { InMemoryKvStorage } from '../src/platform/storage.js';
+import { setCloudConsent, setCloudConsentBackend } from '../ui/src/cloud-consent.js';
 import type { KvStorage } from '../src/platform/storage.js';
 
 class MemoryKv implements KvStorage {
@@ -37,6 +39,8 @@ const fetchImpl = (async (_url: string | URL | Request, init?: RequestInit) => {
 const judge = (): CloudJudge => new CloudJudge({ fetchImpl, now: () => clock });
 
 beforeEach(async () => {
+    setCloudConsentBackend(new InMemoryKvStorage());
+    await setCloudConsent('agreed');
     const kv = new MemoryKv();
     await kv.set('server:token', 'tok');
     setCloudAuthBackend(kv);

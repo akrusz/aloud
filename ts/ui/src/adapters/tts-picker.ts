@@ -15,7 +15,8 @@ import { CLOUD_TTS_RETRY_BUDGET_MS, CloudTtsEngine, type CloudTtsEngineOptions }
 import { cloudUrl } from '../cloud-base.js';
 import { uiLang } from '../i18n.js';
 import { simulateTtsFault } from '../dev-sim.js';
-import { ensureCloudToken, clearCloudToken } from '../cloud-auth.js';
+import { clearCloudToken } from '../cloud-auth.js';
+import { cloudContentToken } from '../cloud-consent.js';
 
 export interface CreateTtsResult {
     engine: TtsEngine;
@@ -39,7 +40,7 @@ export function createCloudAloudTts(voice = '', options: CreateTtsOptions = {}):
         voice,
         endpointUrl: cloudUrl('/tts'),
         usePost: true,
-        authProvider: ensureCloudToken,
+        authProvider: cloudContentToken,
         onAuthError: clearCloudToken,
         networkRetryMs: CLOUD_TTS_RETRY_BUDGET_MS,
     };

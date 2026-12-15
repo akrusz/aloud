@@ -8,6 +8,11 @@
  * or the back button is not consent, so the start is called off instead and
  * nothing is stored. What it says follows the speech recognition the session
  * would use, as docs/privacy "Where your data goes" describes each.
+ *
+ * Where what asked can't run without aloud cloud and the device has not yet
+ * agreed to it, the card is aloud cloud's consent sheet (cloud-consent.ts)
+ * instead, led by the phone's recognizer line when that is the speech path:
+ * one card, not two asking nearly the same thing.
  */
 
 import type { MeditationType } from './settings.js';
@@ -15,6 +20,7 @@ import { loadAppSettings } from './app-settings.js';
 import { isHostedSttChoice, sttChoiceForMode } from './adapters/stt-picker.js';
 import { isWebMode } from './app-mode.js';
 import { choiceDialog } from './dialog.js';
+import { askCloudConsent, cloudConsentGiven } from './cloud-consent.js';
 import { sharedKv } from './state.js';
 import { t } from './i18n.js';
 
@@ -33,17 +39,24 @@ export function micDisclosureText(path: SpeechPath): string {
  * Before the system asks for the mic on Android: the card, the first time.
  * True to go on to the system prompt, false when the card was dismissed.
  * `mode` is the session being begun, whose speech recognition pick the card
- * describes.
+ * describes. `needsCloud`: what asked can't run without aloud cloud
+ * (cloud-gate.ts sessionNeedsCloud); hosted recognition always can't.
  */
-export async function discloseMicUse(mode: MeditationType): Promise<boolean> {
+export async function discloseMicUse(mode: MeditationType, needsCloud = false): Promise<boolean> {
     if (await sharedKv.get(SEEN_KEY)) return true;
     const choice = sttChoiceForMode(await loadAppSettings(), isWebMode(), mode);
-    const picked = await choiceDialog(
-        micDisclosureText(isHostedSttChoice(choice) ? 'cloud' : 'device'),
-        [{ label: t('Continue'), value: 'continue', action: true }],
-        { closeX: true, centerButtons: true }
-    );
-    if (picked !== 'continue') return false;
+    const path: SpeechPath = isHostedSttChoice(choice) ? 'cloud' : 'device';
+    if ((needsCloud || path === 'cloud') && !(await cloudConsentGiven())) {
+        // aloud cloud's sheet already says where audio goes on hosted recognition.
+        if (!(await askCloudConsent(path === 'device' ? { lead: micDisclosureText('device') } : {}))) return false;
+    } else {
+        const picked = await choiceDialog(
+            micDisclosureText(path),
+            [{ label: t('Continue'), value: 'continue', action: true }],
+            { closeX: true, centerButtons: true }
+        );
+        if (picked !== 'continue') return false;
+    }
     await sharedKv.set(SEEN_KEY, '1');
     return true;
 }
