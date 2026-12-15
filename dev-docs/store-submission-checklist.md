@@ -47,23 +47,20 @@ line's date when it slips and delete the line when it is done.
 - 12/15: phone pass on that build, one 30-minute session: Easy Setup's new
   look, Bluetooth, lock, dimming, first words, the close.
 - 12/16: console day, then promote to production: the health declaration,
-  target audience 13+, the description, the five countries off, and the new
+  target audience 13+, the description, the five countries and the EEA
+  and UK off ("Both stores"), and the new
   art from `assets/store/`: icon, feature graphic, and the `cap-*` screenshots
-  in `screenshots/android` and `screenshots/android-tablet`. Before the
-  promote, Alex decides whether the EEA and UK are on from day one
-  (`meditation-pal-ssth`).
+  in `screenshots/android` and `screenshots/android-tablet`.
 - 12/19 to 12/31, away, with the iPhone 14 if it has arrived: the device
   backup test first, while the phone holds nothing (section 2); section 3 of
   [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in
   section 2; the five decisions on store-billed packs
-  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0; decide
-  on the company (`meditation-pal-ssth`), then a mailbox and a phone number that can
-  be public for Apple's trader status (section 2). Don't count on the mailbox
-  for Play.
+  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0; open
+  a mailbox and a phone number that can be public, for Apple's trader status
+  only (section 2).
 - January: packs bought in the TestFlight sandbox, Apple's age rating
   questions by 1/12, then iOS review if the iPhone run left him confident.
-  Play Billing only once `meditation-pal-ssth` is settled.
-- By 2/1: Play's trader declaration.
+- By 2/1: Play's declaration, "not a trader" (`meditation-pal-ssth`).
 
 - [ ] Not holding the release: a line on the landing page that says the
       stance, and the promo video's sound ([design-push.md](design-push.md)).
@@ -86,35 +83,35 @@ line's date when it slips and delete the line when it is done.
         Google's pages don't mention mailbox services or virtual offices; a
         developer's blog says both P.O. boxes and virtual offices are refused
         on personal accounts. Assume a mailbox won't pass.
-      - "Not a trader" is open only to an account that does not distribute in
-        the EEA or UK.
 
-      So, three ways:
-      1. **EEA and UK off on Play, "not a trader".** Free, and can be undone.
-         No address shown while Android sells nothing. No Play Billing. Check
-         every track, the open beta included.
-      2. **A company and an organization account.** Play then shows the
-         company's name, D-U-N-S number, address, email and phone, and Play
-         Billing and the EEA and UK are open. A personal account converts in
-         place, one way: verify an organization website, then "Change account
-         type" with a new organization payments profile that matches the Dun &
-         Bradstreet record exactly, then 72 hours before any new app. Needs
-         the company, its yearly fees, and the D-U-N-S number (free, up to 30
-         days). Not known: whether Dun & Bradstreet and Google accept a
-         registered agent's or virtual office's address. Ask before paying
-         for one.
-      3. **Trader on the personal account**: the payments-profile address is
-         public from 2027-03-01, with a phone number that is verified by text
-         or call and must stay reachable.
+      **Decided (Alex, 2026-12-14): the EEA and UK are off on Play, and no
+      company for now.** Android sells nothing, so no address is shown, and
+      Play Billing is parked. Left:
+      - Before the promote, take the EEA and UK off every track, the open
+        beta included (Google doesn't say whether testing tracks count, or
+        what happens to people there who already have the app).
+      - By 2/1, declare "not a trader". By the general definition aloud is one
+        (it sells ☁ on the web), but the declaration page has a rule for this
+        case: "If you don't distribute apps in the European Economic Area or
+        the United Kingdom, you can declare as a non-trader."
+        (`support.google.com/googleplay/android-developer/answer/17594752`,
+        which doesn't mention sales outside Play). Reread it that day and keep
+        a copy. It holds only while those countries are off: a false answer
+        can get the app removed everywhere. If Google asks, quote that line.
+      - Mid-January, see whether Google has cut what it shows (reported by
+        Android Authority, 2026-11-30, not confirmed at the source).
 
-      Suggested (Claude, 2026-12-14; Alex has not decided): 1 now, 2 if
-      Android is to sell packs or the EEA and UK prove worth it. Launching
-      with them off is cleaner than withdrawing them by 2/1. Google is
-      reported to be looking at showing less of this (Android Authority,
-      2026-11-30, not confirmed at the source): look again in mid-January.
+      What would reopen it is wanting to sell packs on Android, or the EEA and
+      UK. That takes a company and an organization account, which shows the
+      company's name, D-U-N-S number, address, email and phone. A personal
+      account converts in place, one way: verify an organization website, then
+      "Change account type" with a new payments profile that matches the Dun &
+      Bradstreet record exactly. The D-U-N-S number is free and takes up to 30
+      days. Not known: whether a registered agent's or virtual office's address
+      is accepted; ask before paying for one.
 - [ ] Promote to production, roll out (another review, a few days; public
       reviews open here). On the production track's Countries / regions tab,
-      check the same five are off (see "Both stores").
+      check the same five, the EEA and the UK are off (see "Both stores").
 - [ ] Then the site's platform line, the README (no mobile mention yet) and the
       store links.
 
@@ -379,8 +376,9 @@ these are exposure rather than known blocks):
       Console → the track's countries, and App Store Connect → Pricing and
       Availability. The web app stays reachable everywhere; nothing is
       blocked by IP.
-      - The EEA and UK on Play are in question again over the public address
-        (`meditation-pal-ssth`, section 1).
+      - On Play only, also the EEA and the UK (Alex, 2026-12-14, section 1):
+        the 27 EU countries, Iceland, Liechtenstein, Norway and the United
+        Kingdom. Switzerland is not in the EEA and stays on.
       - Brazil (`meditation-pal-p6ml.3`): the ECA Digital presumes a
         conversational AI is covered and asks for a local legal
         representative, among other things. Revisit if aloud gains
