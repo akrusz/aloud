@@ -268,6 +268,8 @@ import { sessionOllama } from '../setup-local-reader.js';
 import { createTurnPreview } from '../turn-preview.js';
 
 const HAIKU_MODEL = 'claude-haiku-5-5';
+/** What a hosted session's background calls run on where the catalog can't say. */
+const HOSTED_UTILITY = { provider: 'openai', model: 'gpt-6-luna' };
 
 async function requireApiKey(provider: Provider): Promise<string> {
     const key = await getApiKey(provider);
@@ -335,12 +337,12 @@ async function buildRealProvider(setup: SessionSetup): Promise<LLMProvider> {
 }
 
 /**
- * Cheap, fast, NON-reasoning model (Haiku) for the auxiliary calls: the
- * classifiers, noting labels, and recaps where no recap model is flagged
- * (buildRecapProvider). An always-thinking
- * facilitation model spends the classifiers' tiny budgets on reasoning and
- * returns nothing. Where Haiku isn't reachable (Ollama, other BYOK providers)
- * this is the facilitation provider, whose model the user can pick freely.
+ * Cheap, fast, NON-reasoning model for the auxiliary calls: the classifiers,
+ * noting labels and recaps. Hosted sessions use the server's `utility` entry
+ * (GPT-6 Luna), Anthropic keys and the Claude subscription use Haiku. An
+ * always-thinking facilitation model spends the classifiers' tiny budgets on
+ * reasoning and returns nothing. Elsewhere (Ollama, other BYOK providers) this
+ * is the facilitation provider, whose model the user can pick freely.
  */
 export async function buildUtilityProvider(
     setup: SessionSetup,
@@ -348,9 +350,12 @@ export async function buildUtilityProvider(
 ): Promise<LLMProvider> {
     switch (setup.provider) {
         case 'aloud': {
-            // The server holds the key; the client only names provider + model.
+            // The entry the server flags `utility` (pricing/providers.ts).
+            // Never Anthropic by default: the consent sheet and the privacy
+            // page say who hears a session that did not pick Claude.
+            const { provider, model } = (await cloudUtilityModel()) ?? HOSTED_UTILITY;
             await ensureCloudToken();
-            return new CloudLlmProvider({ provider: 'anthropic', model: HAIKU_MODEL, purpose: 'utility' });
+            return new CloudLlmProvider({ provider: provider as CloudProviderId, model, purpose: 'utility' });
         }
         case 'anthropic': {
             const anthropicKey = await getApiKey('anthropic');
@@ -372,30 +377,6 @@ export async function buildUtilityProvider(
     }
 }
 
-/**
- * The model for recaps: the in-session refreshes (nrj6), which resend the
- * whole transcript and are most of the utility leg's cost, and the
- * end-of-session summary shown in history. Hosted sessions run them on the
- * entry flagged `utility` in server/src/pricing/providers.ts, the server's
- * call. With none flagged and live, or the catalog out of reach, this falls
- * back to `utility`.
- */
-export async function buildRecapProvider(
-    setup: SessionSetup,
-    utility: LLMProvider
-): Promise<LLMProvider> {
-    if (setup.provider !== 'aloud') return utility;
-    const flagged = await cloudUtilityModel();
-    if (!flagged) return utility;
-    await ensureCloudToken();
-    return new CloudLlmProvider({
-        provider: flagged.provider as CloudProviderId,
-        model: flagged.model,
-        purpose: 'utility',
-    });
-}
-
-
 export interface SessionViewHandle {
     /** Tear down the running session and release resources. */
     teardown(): void;
@@ -416,7 +397,7 @@ export interface SessionViewHandle {
 export type SessionEndDestination = 'setup' | 'history' | 'settings' | 'account';
 
 /** Re-generate the background recap only after this many new exchanges land.
- *  A refresh is an LLM call over the whole transcript (see buildRecapProvider),
+ *  A refresh is an LLM call over the whole transcript (see buildUtilityProvider),
  *  so keep it to once or twice per long session. It can afford to lag:
  *  summary-based resume keeps the last RESUME_RECENT_KEEP exchanges verbatim,
  *  so the recap only has to cover the older portion. */
@@ -583,11 +564,6 @@ export async function mountSessionView(
     // Falls back to the facilitation provider on any setup hiccup so a
     // helper-model problem can never block the session itself.
     const utilityProvider = await buildUtilityProvider(setup, provider).catch(() => provider);
-    // Recaps, in-session and at the end, run on the recap model
-    // (buildRecapProvider); same never-block-the-session fallback.
-    const recapProvider = await buildRecapProvider(setup, utilityProvider).catch(
-        () => utilityProvider
-    );
     const summaryLanguage = sessionLanguageOf(sessionLanguage);
 
     // Keeps the prompt cache warm while the sit is quiet (core keep-alive.ts),
@@ -4711,7 +4687,7 @@ export async function mountSessionView(
                 // session tally before persisting finalState (same object
                 // reference as session.state, so recording still mutates it
                 // after endSession()).
-                summary = await generateSessionSummary(recapProvider, finalState.exchanges, {
+                summary = await generateSessionSummary(utilityProvider, finalState.exchanges, {
                     language: summaryLanguage,
                     onUsage: (u) => session.recordLlmUsage(u),
                 });
@@ -4722,7 +4698,7 @@ export async function mountSessionView(
             // empty/failed recap (userTurns ok but chars=0) behind the same
             // "Exploration" fallback. Remove once the summary path is confirmed.
             diag(
-                `[summary] provider=${recapProvider.constructor?.name ?? '?'} ` +
+                `[summary] provider=${utilityProvider.constructor?.name ?? '?'} ` +
                     `userTurns=${spokenExchanges(finalState.exchanges).filter((e) => e.role === 'user').length} ` +
                     `chars=${summary.length}`
             );
@@ -4794,7 +4770,7 @@ export async function mountSessionView(
     /**
      * Refresh `currentSummary` in the background, throttled. Generating a recap
      * is an LLM call, so it only runs once SUMMARY_MIN_NEW_EXCHANGES have landed
-     * since the last one, on the recap model (buildRecapProvider). Never runs
+     * since the last one, on the utility model (buildUtilityProvider). Never runs
      * mid-turn (busy) or into a torn-down view; its token cost folds into the
      * session tally.
      */
@@ -4807,7 +4783,7 @@ export async function mountSessionView(
         if (exCount - summaryAtExchangeCount < SUMMARY_MIN_NEW_EXCHANGES) return;
         summaryRefreshing = true;
         try {
-            const recap = await generateSessionSummary(recapProvider, state.exchanges, {
+            const recap = await generateSessionSummary(utilityProvider, state.exchanges, {
                 language: summaryLanguage,
                 onUsage: (u) => session.recordLlmUsage(u),
             });

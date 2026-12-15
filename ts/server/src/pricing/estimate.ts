@@ -33,7 +33,7 @@
  *     off bills it as output on every reply. Opus 5.5 at effort low measured
  *     ~110 output tokens a turn where ~40 are spoken.
  *
- * The utility LLM (Haiku via buildUtilityProvider, plus the recap model)
+ * The utility LLM (buildUtilityProvider)
  * is carried as its own flat leg, UTILITY_CREDITS_PER_HOUR below - it applies to
  * every HOSTED session regardless of which model the badge names
  * (meditation-pal-nrj6), so it belongs in the composed session estimate, not
@@ -218,10 +218,10 @@ export function estimateModels(): ModelEstimate[] {
     });
 }
 
-/** The background-assistant leg of a HOSTED session: Haiku for the silence
- *  classifiers, noting labels, and end-of-session summary, and the `utility`
- *  model (providers.ts) for the in-session recap refresh (ui/views/session.ts
- *  buildUtilityProvider / buildRecapProvider). Metered only when the
+/** The background-assistant leg of a HOSTED session: the silence
+ *  classifiers, noting labels and recaps, on the `utility` model (providers.ts;
+ *  ui/views/session.ts buildUtilityProvider; Haiku for all but recaps in builds
+ *  before 3.0, at the same rates). Metered only when the
  *  facilitation provider is 'aloud' - BYOK Anthropic runs Haiku on the user's
  *  own key, claude_proxy on their subscription, and everything else reuses the
  *  facilitation model - so the client adds this to the composed estimate only

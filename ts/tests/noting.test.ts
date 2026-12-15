@@ -58,6 +58,16 @@ describe('generateNotingLabel', () => {
         expect(label).toBe('warmth');
     });
 
+    it.each([
+        ['呼吸 vel', '呼吸'],
+        ['呼吸ущий', '呼吸'],
+        ['雨声 reverberates? need chinese only.', '雨声'],
+        ['肩膀发紧。', '肩膀发紧'],
+        ['warmth', '呼吸'],
+    ])('keeps only the leading Chinese of a zh label: %s', async (said, label) => {
+        expect(await generateNotingLabel(new StubProvider(said), { language: 'zh-CN' })).toBe(label);
+    });
+
     it('strips <think>...</think> reasoning blocks', async () => {
         const provider = new StubProvider('<think>let me check</think>tingling');
         const label = await generateNotingLabel(provider);

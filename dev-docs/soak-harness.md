@@ -164,8 +164,8 @@ pairings invalidate the result:
   independent.
 
 **Classifiers sharing the facilitator's model is not a collision** - that's what
-the shipped app does (`buildUtilityProvider` runs Haiku next to whatever is
-facilitating), so matching it is realism.
+the shipped app does (`buildUtilityProvider` runs one small model next to
+whatever is facilitating: GPT-6 Luna on aloud cloud, Haiku on a Claude key), so matching it is realism.
 
 Defaults and every battery are held to "no collisions" by `tests/soak-roles.test.ts`
 - a preset is what gets run without thinking, so a preset must never be the thing
