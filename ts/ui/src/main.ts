@@ -100,6 +100,10 @@ if (isTauri()) {
 
 // Apply theme before the app renders so the FOUC is invisible.
 applyTheme(resolveTheme());
+// The page has its real colours from here, so fades may run (app-base.css,
+// [data-booting]). The layout read settles those colours first.
+void document.body.offsetHeight;
+document.documentElement.removeAttribute('data-booting');
 initSystemBarsTheme();
 // Embers are session-only (the session view mounts the container).
 // recolorEmbers is a no-op with no active session, so the theme toggle
