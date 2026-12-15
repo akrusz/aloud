@@ -20,7 +20,6 @@ import {
     isHiddenModel,
     isHiddenStt,
     isHiddenVoice,
-    optionalRecipients,
 } from '../ui/src/hidden-options.js';
 import {
     buildScoredVoiceList,
@@ -88,24 +87,6 @@ describe('the rule', () => {
     it('hides nothing on Android, the web or the desktop app', () => {
         for (const p of ['android', 'web'] as const) {
             expect(hiddenOptions(p)).toEqual({ voices: [], stt: [], models: [] });
-        }
-    });
-});
-
-describe("the companies named for them follow it", () => {
-    it('drops those reached only through what iOS hides', () => {
-        expect(optionalRecipients('ios')).toEqual({
-            direct: ['Anthropic', 'Google', 'Microsoft'],
-            viaOpenRouter: ['Prime Intellect'],
-        });
-    });
-
-    it('keeps every company elsewhere', () => {
-        for (const p of ['android', 'web'] as const) {
-            expect(optionalRecipients(p)).toEqual({
-                direct: ['Anthropic', 'Google', 'Microsoft', 'Inworld', 'xAI'],
-                viaOpenRouter: ['Prime Intellect', 'CoreWeave', 'Crusoe'],
-            });
         }
     });
 });

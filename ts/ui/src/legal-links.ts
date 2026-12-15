@@ -20,8 +20,8 @@ function externalLink(href: string, label: string): string {
     return `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
 }
 
-export function privacyPolicyLink(): string {
-    return externalLink(PRIVACY_URL, t('Privacy policy'));
+export function privacyPolicyLink(label = t('Privacy policy')): string {
+    return externalLink(PRIVACY_URL, label);
 }
 
 export function termsLink(): string {

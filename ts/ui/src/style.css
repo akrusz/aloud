@@ -582,20 +582,7 @@
     display: block;
     margin: 0.6rem 0 0;
 }
-.consent-sheet-list {
-    margin: 0.45rem 0 0;
-    padding-left: 1.2rem;
-}
-.consent-sheet-list li + li {
-    margin-top: 0.3rem;
-}
-.consent-sheet-note {
-    display: block;
-    margin: 0.9rem 0 0;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-}
-.consent-sheet-note a {
+.consent-sheet-text a {
     color: var(--accent-text);
 }
 

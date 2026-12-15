@@ -7,8 +7,9 @@
  * Setup, spoken setup command or tour can reach one, and a saved pick of one
  * resolves as a pick gone from the catalog: to the language's default.
  *
- * The consent sheet names its companies from here (optionalRecipients), so
- * what is hidden and who the sheet names move together.
+ * The iOS consent sheet's list of companies assumes these are hidden: offer
+ * one again and its company goes back on the sheet (cloud-consent.ts
+ * SHEET_SENDS_IOS).
  */
 
 import { capacitorPlatform } from './is-desktop.js';
@@ -48,45 +49,4 @@ export function isHiddenStt(choice: string, platform?: OfferPlatform): boolean {
 
 export function isHiddenModel(value: string, platform?: OfferPlatform): boolean {
     return hiddenOptions(platform).models.includes(value);
-}
-
-/**
- * The companies aloud cloud may send to beyond the two every facilitator
- * uses (OpenAI, TypeSafe), in the sheet's order. `only` lists the options
- * that are a company's only way in: hide them all and the sheet stops naming
- * it. Without `only`, a company stays named everywhere (Anthropic runs the
- * Claude models; Google and Microsoft speak the default voices; Prime
- * Intellect runs Hybrid's Parakeet).
- */
-const OPTIONAL_RECIPIENTS: ReadonlyArray<{
-    name: string;
-    viaOpenRouter?: true;
-    only?: Partial<HiddenOptions>;
-}> = [
-    { name: 'Anthropic' },
-    { name: 'Google' },
-    { name: 'Microsoft' },
-    { name: 'Inworld', only: { voices: INWORLD_VOICES } },
-    { name: 'xAI', only: { stt: [GROK_STT] } },
-    { name: 'Prime Intellect', viaOpenRouter: true },
-    { name: 'CoreWeave', viaOpenRouter: true, only: { models: [KIMI_MODEL] } },
-    { name: 'Crusoe', viaOpenRouter: true, only: { models: [KIMI_MODEL] } },
-];
-
-/** Who the sheet names on `platform`: those reached directly, and those
- *  reached through OpenRouter. */
-export function optionalRecipients(platform: OfferPlatform = capacitorPlatform()): {
-    direct: string[];
-    viaOpenRouter: string[];
-} {
-    const hidden = hiddenOptions(platform);
-    const allHidden = (only: Partial<HiddenOptions>): boolean =>
-        (Object.keys(only) as (keyof HiddenOptions)[]).every((kind) =>
-            (only[kind] ?? []).every((option) => hidden[kind].includes(option))
-        );
-    const named = OPTIONAL_RECIPIENTS.filter((r) => !r.only || !allHidden(r.only));
-    return {
-        direct: named.filter((r) => !r.viaOpenRouter).map((r) => r.name),
-        viaOpenRouter: named.filter((r) => r.viaOpenRouter).map((r) => r.name),
-    };
 }

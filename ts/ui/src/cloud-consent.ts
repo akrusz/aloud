@@ -17,8 +17,8 @@ import { createKv } from './adapters/kv.js';
 import { ensureCloudToken, getCloudToken } from './cloud-auth.js';
 import { choiceDialog } from './dialog.js';
 import { privacyPolicyLink } from './legal-links.js';
-import { optionalRecipients, type OfferPlatform } from './hidden-options.js';
-import { t, uiLang } from './i18n.js';
+import { t } from './i18n.js';
+import { capacitorPlatform } from './is-desktop.js';
 import { showSuccessToast } from './toast.js';
 import type { KvStorage } from '../../src/platform/storage.js';
 
@@ -93,55 +93,24 @@ export async function cloudContentToken(): Promise<string> {
 
 // English source strings; the sheet passes them through t().
 const SHEET_TITLE = 'Before you use aloud cloud';
-const SHEET_LEAD = 'aloud cloud runs on AI services from other companies. It sends them:';
-const SHEET_PARTS = [
-    'Your voice, to turn it into text',
-    'Your words and the conversation, to reply, catch spoken commands, notice if you need help, and write summaries',
-    "The facilitator's replies, to speak them",
-];
-// The companies are the privacy page's ("Who runs each aloud cloud model").
-// The ones a platform may leave out come from hidden-options.ts: a provider
-// added to aloud cloud is added there.
-const SHEET_COMPANIES =
-    'OpenAI and TypeSafe are used for every facilitator. Depending on the models and voice you choose, so are {names}.';
-const SHEET_KEEPS = "aloud doesn't store your sessions, except if you report something.";
-const SHEET_NOTE = 'You can change this in Settings.';
-
-/** "A, B and C", in the UI language. */
-function joinAnd(items: readonly string[]): string {
-    if (items.length < 2) return items[0] ?? '';
-    const zh = uiLang() === 'zh';
-    return `${items.slice(0, -1).join(zh ? '、' : ', ')}${zh ? ' 和 ' : ' and '}${items.at(-1)}`;
-}
-
-/** "A, B, and C": the comma before the last keeps a group that has its own
- *  "and" in one piece. */
-function joinSeries(items: readonly string[]): string {
-    if (items.length < 2) return items[0] ?? '';
-    if (uiLang() === 'zh') return `${items.slice(0, -1).join('、')}，以及${items.at(-1)}`;
-    if (items.length === 2) return `${items[0]} and ${items[1]}`;
-    return `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`;
-}
-
-/** The companies the sheet names beyond the two every facilitator uses. */
-export function recipientNames(platform?: OfferPlatform): string {
-    const { direct, viaOpenRouter } = optionalRecipients(platform);
-    const groups = [...direct];
-    if (viaOpenRouter.length) groups.push(t('{names} through OpenRouter', { names: joinAnd(viaOpenRouter) }));
-    return joinSeries(groups);
-}
+const SHEET_SENDS =
+    'To run your session, aloud cloud sends your voice and the conversation to service providers. Our {policy} lists them, what each one does, and when it is used.';
+// The iPhone app names the companies, since App Review looks for that in the
+// app and not only in the policy. Keep it to who the iOS app can reach: an
+// option un-hidden in hidden-options.ts adds its company here.
+const SHEET_SENDS_IOS =
+    'To run your session, aloud cloud sends your voice and the conversation to AI service providers: OpenAI and TypeSafe, plus Anthropic, Google, Microsoft or Prime Intellect (through OpenRouter), depending on your choices. Our {policy} lists what each one does, and when it is used.';
+const SHEET_KEEPS = "aloud doesn't store your sessions, except what you report.";
 
 /** The sheet's markup. `lead` is static app copy (markup allowed) for what
  *  asked, shown above the sheet's own words. */
-export function consentSheetHtml(lead?: string, platform?: OfferPlatform): string {
+export function consentSheetHtml(lead?: string, platform = capacitorPlatform()): string {
+    const sends = platform === 'ios' ? SHEET_SENDS_IOS : SHEET_SENDS;
     return [
         lead ? `<span class="consent-sheet-lead">${lead}</span>` : '',
         `<strong>${t(SHEET_TITLE)}</strong>`,
-        `<span class="consent-sheet-text">${t(SHEET_LEAD)}</span>`,
-        `<ul class="consent-sheet-list">${SHEET_PARTS.map((part) => `<li>${t(part)}</li>`).join('')}</ul>`,
-        `<span class="consent-sheet-text">${t(SHEET_COMPANIES, { names: recipientNames(platform) })}</span>`,
+        `<span class="consent-sheet-text">${t(sends, { policy: privacyPolicyLink(t('privacy policy')) })}</span>`,
         `<span class="consent-sheet-text">${t(SHEET_KEEPS)}</span>`,
-        `<span class="consent-sheet-note">${t(SHEET_NOTE)} ${privacyPolicyLink()}</span>`,
     ].join('');
 }
 
