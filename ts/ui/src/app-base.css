@@ -271,14 +271,14 @@ body {
 }
 
 /* The wordmark. Each element's text stays "aloud.", for screen readers and
-   copying, pushed out of sight behind the drawing. 3.084 is the drawing's own
+   copying, pushed out of sight behind the drawing. 3.042 is the drawing's own
    width over height. vite.config.ts inlines the file. */
 .nav-brand,
 .brand-mark,
 .about-app-name,
 .mobile-more-glyph {
     box-sizing: content-box;
-    width: calc(var(--mark-h) * 3.084);
+    width: calc(var(--mark-h) * 3.042);
     height: var(--mark-h);
     background: url('./assets/wordmark.svg') center / contain no-repeat content-box;
     overflow: hidden;
