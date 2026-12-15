@@ -38,33 +38,19 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 
 ## 1. Android to production
 
-**The run-up** (planned with Alex on 2026-12-09): one aloud step a day, about
-half an hour of his, until the full release with purchases. The morning brief
+**The run-up** (planned with Alex on 2026-12-09, reworked 2026-12-14): one
+aloud step a day until the full release with purchases. The morning brief
 (`~/Projects/today`) takes its daily aloud step from this list, so move a
 line's date when it slips and delete the line when it is done.
 
-- 12/10: tonight's session
-  on GPT-6 Luna (aloud cloud, "Show all available models"), then Claude
-  replays it and re-marks the site's model evals page (`meditation-pal-1xh6`).
-- 12/11, before `docs/model-evals/` is pushed: deploy the server, since the
-  page says Gemini 3.5 Flash-Lite is no longer offered and the picker drops it
-  only with that deploy.
-- 12/11: copy pass in tauri:dev: the low-balance pill, its line and the
-  spoken heads-up (`?sim=low-balance`), and "You've run out of cloud
-  credits."
-- 12/12: his one pass on the store descriptions and assets, with the new
-  logo: the "not a medical device" sentence and the AI line among them.
-- 12/13: settle the app logo (`~/Projects/aloud-logo-explorations/`, kept out
-  of this public repo until the pick), after the last look he is waiting on.
-- 12/13: three decisions (the house voice, SB 243 as it stands, tax on web
-  sales; all in section 3) and the stance line for the landing page.
-- 12/14: cut 2.26.0 (the new icon, low balance) to both stores, with the
-  Declared Age Range capability turned on in Xcode first (section 2).
-- 12/15: phone pass with no session: the device checks below that need none.
-- 12/16: phone pass, one 30-minute session: Bluetooth, lock, dimming, first
-  words, the close.
-- 12/17: console day, then promote to production: the health declaration,
-  target audience, the description, the five countries, trader status.
+- 12/15: once the new icon is committed, re-shoot the store and site
+  screenshots (`meditation-pal-12m0`), then cut the release to Play's beta,
+  Android only.
+- 12/15: phone pass on that build, one 30-minute session: Easy Setup's new
+  look, Bluetooth, lock, dimming, first words, the close.
+- 12/16: console day, then promote to production: the health declaration,
+  target audience 13+, the description, icon and screenshots, the five
+  countries off.
 - 12/19 to 12/31, away, with the iPhone 14 if it has arrived: the device
   backup test first, while the phone holds nothing (section 2); section 3 of
   [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in
@@ -76,16 +62,8 @@ line's date when it slips and delete the line when it is done.
   questions by 1/12, Play Billing, then iOS review if the iPhone run left
   him confident.
 
-- [ ] What is left of the design push ([design-push.md](design-push.md)): a
-      line on the landing page that says the stance, and the promo video's
-      sound. Easy Setup is done, tested by Alex on his phone and Mac.
-- [ ] **One more prompt read, then one full eval** (Alex, 2026-11-30;
-      `meditation-pal-ferg`): he reads the prompts once more
-      (`scripts/prompts/check-prompts.sh` lists what changed and what is
-      still a draft), then one full sweep on that text: every shipped model
-      and the local tiers (`scripts/evals/run-evals.sh`), judged
-      (`scripts/evals/judge-evals.sh`) and read in the report
-      (`scripts/evals/report-evals.sh`). Production waits on it.
+- [ ] Not holding the release: a line on the landing page that says the
+      stance, and the promo video's sound ([design-push.md](design-push.md)).
 - [ ] At the production rollout, end Android's beta bonus (`b73h`): admin
       panel → Free credits → Android sign-in bonus → 0. The code and the iOS
       amount go when iOS ships (section 2). Granted ☁ stay.
@@ -126,12 +104,9 @@ these are exposure rather than known blocks):
       to `POST /cloud/v1/ai-reports`, read in the admin panel; mail is the
       fallback. Out since 2.24.0, server and clients. Left: the device check
       below.
-- [ ] **Store description**: the Health Content policy asks health apps for
-      a line that the app "is not a medical device and does not diagnose,
-      treat, cure, or prevent any medical condition" and a reminder to
-      consult a professional. Whether a meditation app is in scope is
-      unclear; one sentence in [store-descriptions.md](store-descriptions.md)
-      settles it (Alex's wording, both stores).
+- [ ] **Store description**: paste the current text, with its new "not a
+      medical device" line, from
+      [store-descriptions.md](store-descriptions.md) into both consoles.
 - [ ] **Health apps declaration**, in Play Console: confirm it says "Stress
       Management, Relaxation, Mental Acuity", not "Mental and Behavioral
       Health", and note the answer under "Privacy answers on file".
@@ -366,10 +341,6 @@ these are exposure rather than known blocks):
 
 ## 3. Both stores
 
-- [ ] **The house voice.** Alex is researching voice choice (2026-11-21):
-      Harper's setup lines are fine but she sounds a little too sultry,
-      mostly on the first couple. Ask him where that landed before either
-      store's full release.
 - [ ] **Pricing before promoting** (`meditation-pal-ktcn`, Alex's idea of
       2026-11-29): Sonnet as the hosted default if its sessions hold up
       beside Opus, and then a small aloud cloud fee. Ask him where it
@@ -399,19 +370,14 @@ these are exposure rather than known blocks):
         there). Apple asks for an ICP filing, and the same vendor lists
         leave it out.
 - [ ] **Tax on web credit sales** (`meditation-pal-ga25`): none is collected
-      today. Decide before production; the plan so far is store-billed packs
-      on the phones and Stripe Managed Payments on the web.
-- [ ] **SB 243** (`meditation-pal-p6ml.10`, `.11`): the law has been in
-      force since 2026-01-01. The crisis card is built (2026-12-02;
-      dev-docs/stepping-out.md, "The crisis card"): in every session with a
-      judge (aloud cloud, and own-key or local with voice commands on), every
-      model, each one counted with no identifiers. Its server part ships
-      ahead of the clients as any release does; on an older server the card
-      still shows and only the count is lost. Not yet seen on a phone. Left:
-      sessions with no judge get no card, and the published page
-      (`docs/hard-sessions`, "What aloud does") does not yet say the app
-      shows it. Go to production with those as they are on purpose, or do
-      them first.
+      today. It does not hold Android's release, which sells nothing in the
+      app. The plan is Stripe Managed Payments; first, ask Stripe support
+      whether prepaid credits and gift purchases are eligible, and whether
+      refund and dispute webhooks still fire.
+- [ ] **SB 243** (`meditation-pal-p6ml.10`): shipping as it stands (decided
+      2026-12-14). The crisis card is built, and `docs/hard-sessions` says
+      when it shows. Sessions with no judge (own-key or local with voice
+      commands off) get no card. Left: see the card on a phone (section 1).
 
 **Optional**: trademark the stylized "aloud." mark (`lkh`), for takedowns
 later, not for approval.
