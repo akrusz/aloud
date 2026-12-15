@@ -46,6 +46,7 @@ import { uiLang, type UiLang } from '../i18n.js';
 import type { MeditationType } from '../settings.js';
 import { getMode } from '../../../src/facilitation/modes.js';
 import { setupVocabulary } from '../../../src/facilitation/setup-command.js';
+import { isHiddenStt } from '../hidden-options.js';
 
 /** VAD-tuning subset of PacingConfig the picker forwards to adapters, plus the
  *  capture-device pick and the local-Whisper model params. Only the PCM
@@ -189,6 +190,12 @@ const HOSTED_STT: Record<HostedSttChoice, HostedSttSpec> = {
         succeededBy: 'aloud-hybrid',
     },
 };
+
+/** Whether `choice` is on offer in `lang` here: its own languages, less
+ *  what this platform hides (hidden-options.ts). */
+function offeredHere(choice: HostedSttChoice, lang: UiLang): boolean {
+    return HOSTED_STT[choice].offeredIn(lang) && !isHiddenStt(choice);
+}
 
 /** The model a pass sending `passSec` seconds of audio asks for. */
 function passModel(choice: HostedSttChoice, passSec: number): string {
@@ -549,7 +556,7 @@ export function sttEngineOptions(
     // aloud cloud, labelled by model, in HOSTED_STT's order.
     for (const choice of Object.keys(HOSTED_STT) as HostedSttChoice[]) {
         const h = HOSTED_STT[choice];
-        if (!h.offeredIn(lang)) continue;
+        if (!offeredHere(choice, lang)) continue;
         out.push({ value: choice, label: `${h.label}${rateSuffix(cloudSttCreditsPerHour(choice))}` });
     }
     // The native mobile recognizer: free, no credits. Labelled for what it IS,
@@ -609,7 +616,8 @@ export function hostedSttDefault(webMode: boolean, mode: MeditationType = 'explo
  *  that is offered (Parakeet as Hybrid in English: HostedSttSpec.succeededBy).
  *  A hosted pick the language doesn't offer (Hybrid in a Chinese session, or
  *  Parakeet there) stays on aloud cloud, on the language's default model,
- *  rather than dropping to a local default. */
+ *  rather than dropping to a local default. One this platform hides
+ *  (hidden-options.ts) gets the mode's default, as if never picked. */
 export function resolveSttChoice(
     stored: SttEngineChoice | null,
     webMode: boolean,
@@ -619,7 +627,7 @@ export function resolveSttChoice(
     const pick = stored && isHostedSttChoice(stored) ? successorIn(stored, lang) : stored;
     const offered = sttEngineOptions(webMode, mode, lang).map((o) => o.value);
     if (pick && offered.includes(pick)) return pick;
-    const hosted = pick && isHostedSttChoice(pick) ? hostedSttDefault(webMode, mode) : null;
+    const hosted = pick && isHostedSttChoice(pick) && !isHiddenStt(pick) ? hostedSttDefault(webMode, mode) : null;
     return hosted ?? defaultSttChoice(webMode, mode);
 }
 
@@ -628,7 +636,7 @@ export function resolveSttChoice(
 function successorIn(choice: HostedSttChoice, lang: UiLang): HostedSttChoice {
     const h = HOSTED_STT[choice];
     const next = h.succeededBy;
-    return next && !h.offeredIn(lang) && HOSTED_STT[next].offeredIn(lang) ? next : choice;
+    return next && !offeredHere(choice, lang) && offeredHere(next, lang) ? next : choice;
 }
 
 /**
@@ -660,7 +668,7 @@ function touringChoice(
     lang: UiLang
 ): HostedSttChoice {
     if (!touring) return built;
-    const offered = (Object.keys(HOSTED_STT) as HostedSttChoice[]).filter((c) => HOSTED_STT[c].offeredIn(lang));
+    const offered = (Object.keys(HOSTED_STT) as HostedSttChoice[]).filter((c) => offeredHere(c, lang));
     if (stored === null) return offered.find((c) => HOSTED_STT[c].takesPrompt) ?? built;
     return isHostedSttChoice(stored) && offered.includes(stored) ? stored : built;
 }

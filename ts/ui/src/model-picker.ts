@@ -23,6 +23,7 @@ import type { KvStorage } from '../../src/platform/storage.js';
 import { compareVersions, modelLine } from '../../src/llm/model-line.js';
 import { OPENAI_DEFAULT_MODEL } from '../../src/llm/openai.js';
 import { createKv } from './adapters/kv.js';
+import { isHiddenModel } from './hidden-options.js';
 
 /** Display names for the aloud cloud allowlist, so the dropdown reads "Claude
  *  Opus 5" not "claude-opus-5". Unknown ids fall back to prettyModelName.
@@ -88,6 +89,16 @@ export function offShortlist(m: ModelOption, zh: boolean): boolean {
  *  when it is on that shortlist, else the flagged default. */
 export function defaultModelFor(models: readonly ModelOption[], zh: boolean): ModelOption | undefined {
     return (zh ? models.find((m) => m.zhDefault && !offShortlist(m, zh)) : undefined) ?? models.find((m) => m.isDefault);
+}
+
+/** The hosted model a session runs: the pick, or where this platform hides
+ *  it (hidden-options.ts) the language's default, for a Begin that beat the
+ *  setup screen's picker, which moves such a pick itself once its catalog
+ *  loads. '' with no catalog, which buildProvider refuses. */
+export async function sessionModel(provider: string, model: string, zh: boolean): Promise<string> {
+    if (provider !== 'aloud' || !isHiddenModel(model)) return model;
+    const models = await fetchModels('aloud');
+    return (models && defaultModelFor(models, zh)?.value) ?? '';
 }
 
 /** Whether a model id from a key's own list names a hosted catalog entry
@@ -463,7 +474,10 @@ export async function fetchModels(provider: string): Promise<ModelOption[] | nul
             }
             // Hosted models cost credits, so the label carries the cloud-rate
             // badge ("N☁") - the only provider where the picker shows it.
-            const opts: ModelOption[] = data.models.map((m) => ({
+            // A model this platform hides is not offered at all; a saved
+            // pick of it then follows as one gone from the catalog.
+            const offered = data.models.filter((m) => !isHiddenModel(`${m.provider}/${m.model}`));
+            const opts: ModelOption[] = offered.map((m) => ({
                 value: `${m.provider}/${m.model}`,
                 label: `${prettyModelName(m.model)}${rateSuffix(m.creditsPerHour)}`,
                 creditsPerHour: m.creditsPerHour ?? null,

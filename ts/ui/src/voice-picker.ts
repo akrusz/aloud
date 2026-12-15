@@ -32,6 +32,7 @@ import { manageModalFocus } from './modal-focus.js';
 import { readNdjson } from './ndjson.js';
 import { speakShown } from './orb-voice.js';
 import { purchaseChannel } from './purchase-channel.js';
+import { isHiddenVoice } from './hidden-options.js';
 import type { NotingParticipantConfig } from './settings.js';
 
 /** Raw voice metadata returned from `/app/v1/voices`. */
@@ -257,9 +258,11 @@ function isMac(): boolean {
     return typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 }
 
-/** A stored pick of a browser voice while those are off (macVoicesOff),
- *  judged by the id alone, so it holds before the catalog has loaded. */
+/** A stored pick of a browser voice while those are off (macVoicesOff), or
+ *  of a hosted voice this platform hides (hidden-options.ts), judged by the
+ *  id alone, so it holds before the catalog has loaded. */
 export function isBlockedVoice(voice: string | null | undefined): boolean {
+    if (voice?.startsWith('aloud:') && isHiddenVoice(voice.slice('aloud:'.length))) return true;
     return macVoicesOff() && (voice?.startsWith('browser:') ?? false);
 }
 
@@ -1191,7 +1194,7 @@ export async function fetchCloudVoices(force = false): Promise<CloudVoice[]> {
     try {
         const response = await fetch(cloudUrl(`/voices?lang=${lang}&novelty=1`));
         if (!response.ok) return [];
-        cloudVoicesCache = (await response.json()) as CloudVoice[];
+        cloudVoicesCache = ((await response.json()) as CloudVoice[]).filter((v) => !isHiddenVoice(v.name));
         cloudVoicesLang = lang;
         return cloudVoicesCache;
     } catch {

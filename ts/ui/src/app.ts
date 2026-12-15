@@ -27,6 +27,7 @@ import { routePath, appPath } from './route-base.js';
 import { ensureCloudAccess, sessionNeedsCloud } from './cloud-gate.js';
 import { settleSignedInDevice } from './cloud-consent.js';
 import { resolveParticipantVoices, sessionVoice } from './voice-picker.js';
+import { sessionModel } from './model-picker.js';
 import { describeMicRequirement, micDeniedRoute, micForBegin } from './mic-check.js';
 import { openAppSettings } from './open-app-settings.js';
 import { discloseMicUse } from './mic-disclosure.js';
@@ -535,6 +536,7 @@ async function goSession(
         // and resolved by the setup screen once its catalog loads; a Begin before
         // that resolves it here, ahead of the sign-in check that asks about it.
         setup.voice = await sessionVoice(setup.voice, setup.language);
+        setup.model = await sessionModel(setup.provider, setup.model, setup.language === 'zh');
         const settings = await loadAppSettings();
         // Pre-flight hosted sign-in: if this session will hit a credit-metered cloud
         // service (hosted LLM, Cloud STT/TTS - all gated on a session token) and
@@ -645,6 +647,7 @@ async function goNotingSession(root: HTMLElement, setup: SessionSetup): Promise<
         if (outdated && (await outdated)) return;
         if (start.stale() || !(await ensureMicAvailable(setup, 'noting'))) return;
         setup.voice = await sessionVoice(setup.voice, setup.language);
+        setup.model = await sessionModel(setup.provider, setup.model, setup.language === 'zh');
         // Ahead of the sign-in check, which counts the participants' voices.
         resolveParticipantVoices(setup.notingParticipants ?? [], setup.voice);
         const settings = await loadAppSettings();

@@ -179,6 +179,7 @@ import { simulateLlmFault } from '../dev-sim.js';
 import { markEggFound } from '../eggs.js';
 import { isCheckinDebugOn, getJevClassifierMode } from '../dev-mode.js';
 import { createTtsForVoice, createCloudAloudTts } from '../adapters/tts-picker.js';
+import { hiddenOptions } from '../hidden-options.js';
 import { WhisperPcmSttEngine } from '../adapters/whisper-pcm-stt.js';
 import { iosHeadphones, watchIosHeadphones } from '../audio-route.js';
 import { mountVolumeNotice } from '../output-volume.js';
@@ -926,7 +927,10 @@ export async function mountSessionView(
         // Server-side synthesis is billable compute; fold chars into usage.
         const ttsOpts = { onServerSynthesize: (chars: number) => session.recordTts(chars) };
         let engine;
-        if (setup.provider === 'aloud' && !voiceId) {
+        // Not where hosted voices are hidden: the server's default for a
+        // request naming none falls back down a chain that can end on one
+        // (voice-catalog.ts DEFAULT_VOICE_CHAIN).
+        if (setup.provider === 'aloud' && !voiceId && hiddenOptions().voices.length === 0) {
             // Hosted pipeline with no voice picked: the server default. Any
             // explicit pick goes through the normal picker instead - `aloud:`
             // routes to this same hosted engine there, and a `browser:`/`server:`
