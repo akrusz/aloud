@@ -49,44 +49,69 @@ line's date when it slips and delete the line when it is done.
 - 12/16: console day, then promote to production: the health declaration,
   target audience 13+, the description, the five countries off, and the new
   art from `assets/store/`: icon, feature graphic, and the `cap-*` screenshots
-  in `screenshots/android` and `screenshots/android-tablet`.
+  in `screenshots/android` and `screenshots/android-tablet`. Before the
+  promote, Alex decides whether the EEA and UK are on from day one
+  (`meditation-pal-ssth`).
 - 12/19 to 12/31, away, with the iPhone 14 if it has arrived: the device
   backup test first, while the phone holds nothing (section 2); section 3 of
   [manual-smoke.md](manual-smoke.md) on it and "Look at on an iPhone" in
   section 2; the five decisions on store-billed packs
-  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0; open
-  the mailbox and a phone number that can be public, for trader status on
-  both stores (section 2; a mailbox service takes days to set up).
+  (`meditation-pal-6g32`); at the rollout, Android's beta bonus to 0; decide
+  on the company (`meditation-pal-ssth`), then a mailbox and a phone number that can
+  be public for Apple's trader status (section 2). Don't count on the mailbox
+  for Play.
 - January: packs bought in the TestFlight sandbox, Apple's age rating
-  questions by 1/12, Play Billing, then iOS review if the iPhone run left
-  him confident.
+  questions by 1/12, then iOS review if the iPhone run left him confident.
+  Play Billing only once `meditation-pal-ssth` is settled.
+- By 2/1: Play's trader declaration.
 
 - [ ] Not holding the release: a line on the landing page that says the
       stance, and the promo video's sound ([design-push.md](design-push.md)).
 - [ ] At the production rollout, end Android's beta bonus (`b73h`): admin
       panel → Free credits → Android sign-in bonus → 0. The code and the iOS
       amount go when iOS ships (section 2). Granted ☁ stay.
-- [ ] EU trader status: **trader**, same contact details as Apple's (section
-      2). Every Play account must declare by **2027-02-01** (Manage account →
-      Account details → About you, then per app under App content); from
-      2027-03-01 a personal account that is a trader shows a phone number and
-      an address to users everywhere. Read on Play's help pages 2026-12-09:
-      - A personal account that sells nothing on Play shows a legal name,
-        country and email, no address. **One that monetizes shows its full
-        address**, taken from the Google payments profile and changed only
-        there. So Play Billing publishes that address the day it goes live.
-      - The payments profile takes a physical address only, no P.O. box,
-        and for a US individual a proof of address that matches it exactly
-        (an ID, a utility bill, a bank or card statement, issued within 90
-        days). The pages say nothing on mailbox services: a street-address
-        mailbox with a statement sent to it is the untested route.
-      - The trader's phone number is verified by text or call and must stay
-        reachable.
-      - An organization account shows the organization's address instead,
-        needs a D-U-N-S number, and cannot be turned back into a personal
-        one.
-      Declaring "not a trader" is open only to an account that does not
-      distribute in the EEA or UK, and selling counts as a trader's motive.
+- [ ] **Play's trader declaration and the public address** (`meditation-pal-ssth`).
+      Every Play account must declare by **2027-02-01**, wherever its apps are
+      offered, or face blocked updates and removal (Manage account → Account
+      details → About you, then per app under App content). It can be changed
+      later. Read on Play's help pages 2026-12-09 and 2026-12-14:
+      - What users see: a personal account that sells nothing and is not a
+        trader shows a legal name, country and email. **A declared trader
+        shows an address and phone number, worldwide, from 2027-03-01**, even
+        selling nothing on Play. **One that monetizes shows its full
+        address**, so Play Billing publishes it the day it goes live.
+      - The address comes from the Google payments profile: physical, no P.O.
+        box, with a proof of address that matches it exactly (an ID, a
+        utility bill, a bank or card statement, issued within 90 days).
+        Google's pages don't mention mailbox services or virtual offices; a
+        developer's blog says both P.O. boxes and virtual offices are refused
+        on personal accounts. Assume a mailbox won't pass.
+      - "Not a trader" is open only to an account that does not distribute in
+        the EEA or UK.
+
+      So, three ways:
+      1. **EEA and UK off on Play, "not a trader".** Free, and can be undone.
+         No address shown while Android sells nothing. No Play Billing. Check
+         every track, the open beta included.
+      2. **A company and an organization account.** Play then shows the
+         company's name, D-U-N-S number, address, email and phone, and Play
+         Billing and the EEA and UK are open. A personal account converts in
+         place, one way: verify an organization website, then "Change account
+         type" with a new organization payments profile that matches the Dun &
+         Bradstreet record exactly, then 72 hours before any new app. Needs
+         the company, its yearly fees, and the D-U-N-S number (free, up to 30
+         days). Not known: whether Dun & Bradstreet and Google accept a
+         registered agent's or virtual office's address. Ask before paying
+         for one.
+      3. **Trader on the personal account**: the payments-profile address is
+         public from 2027-03-01, with a phone number that is verified by text
+         or call and must stay reachable.
+
+      Suggested (Claude, 2026-12-14; Alex has not decided): 1 now, 2 if
+      Android is to sell packs or the EEA and UK prove worth it. Launching
+      with them off is cleaner than withdrawing them by 2/1. Google is
+      reported to be looking at showing less of this (Android Authority,
+      2026-11-30, not confirmed at the source): look again in mid-January.
 - [ ] Promote to production, roll out (another review, a few days; public
       reviews open here). On the production track's Countries / regions tab,
       check the same five are off (see "Both stores").
@@ -354,6 +379,8 @@ these are exposure rather than known blocks):
       Console → the track's countries, and App Store Connect → Pricing and
       Availability. The web app stays reachable everywhere; nothing is
       blocked by IP.
+      - The EEA and UK on Play are in question again over the public address
+        (`meditation-pal-ssth`, section 1).
       - Brazil (`meditation-pal-p6ml.3`): the ECA Digital presumes a
         conversational AI is covered and asks for a local legal
         representative, among other things. Revisit if aloud gains
