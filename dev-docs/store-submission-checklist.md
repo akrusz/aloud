@@ -304,20 +304,16 @@ these are exposure rather than known blocks):
       `docs/support/`, live once `docs/` is pushed. App previews are optional,
       15-30s of footage of the app at Apple's device sizes (2.3.4), not the
       Play YouTube video.
-- [ ] EU trader status (DSA): **trader** (decided 2026-10-13). Account level
-      (Account Holder or Admin), then per app: App Information → App Store
-      Regulations and Permits → Digital Services Act. The EU page shows a
-      verified address, phone and email; a P.O. box or mailbox service works
-      with a bill or receipt tying you to it plus a current ID document, which
-      keeps the home address and personal phone off the page. TestFlight
-      doesn't need it; launching with EU storefronts off would defer it. Not
-      "not a trader": that tells EU users their consumer rights don't apply.
-      **Faster, proposed 2026-12-14, Alex to decide**: launch with the 27 EU
-      storefronts off and add them later. Apple's help page says an app not
-      distributed in the EU is not acting as a trader on the App Store (a
-      status must still be declared), so there is no mailbox, public phone or
-      verification to wait for; developers on Apple's forum report that
-      verification stuck "In Review" for weeks. The UK can stay on.
+- [ ] **EU off at launch** (Alex, 2026-12-14, in place of declaring as a
+      trader): Pricing and Availability, the 27 EU storefronts unticked; the UK
+      stays on. Apple shows a trader's address, phone and email on its EU
+      product pages, and its help page says an app not distributed in the EU is
+      not acting as a trader on the App Store. A status must still be declared:
+      account level (Account Holder or Admin), then App Information → App Store
+      Regulations and Permits → Digital Services Act. To add the EU later,
+      declare as a trader; a P.O. box or mailbox service works with a bill or
+      receipt tying you to it plus a current ID document, and developers on
+      Apple's forum report verification stuck "In Review" for weeks.
 - [ ] Mac App Store: Pricing and Availability → "iPhone and iPad Apps on Apple
       Silicon Macs" → untick "Make this app available" (separate from the
       TestFlight switch). Same page, Apple Vision Pro: on by default for an
@@ -388,9 +384,9 @@ these are exposure rather than known blocks):
       Console → the track's countries, and App Store Connect → Pricing and
       Availability. The web app stays reachable everywhere; nothing is
       blocked by IP.
-      - On Play only, also the EEA and the UK (Alex, 2026-12-14, section 1):
-        the 27 EU countries, Iceland, Liechtenstein, Norway and the United
-        Kingdom. Switzerland is not in the EEA and stays on.
+      - Also off, over the public address (Alex, 2026-12-14): the 27 EU
+        countries on both stores, and on Play Iceland, Liechtenstein, Norway
+        and the United Kingdom too. Switzerland stays on.
       - Brazil (`meditation-pal-p6ml.3`): the ECA Digital presumes a
         conversational AI is covered and asks for a local legal
         representative, among other things. Revisit if aloud gains
