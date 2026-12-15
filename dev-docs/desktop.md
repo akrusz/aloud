@@ -156,7 +156,7 @@ Endpoints:
   bundle ID). The window (1000×820, min 480×600) is built in
   `src-tauri/src/lib.rs`, not in the conf.
 - **Bundle art**: the app icon set (`src-tauri/icons/`) is generated from
-  `assets/app-icon.svg` (a plum `#3a0a1e` rounded tile) by
+  `assets/app-icon.svg` (a plum `#250e13` rounded tile) by
   `scripts/assets/generate-app-icons.sh`, which runs `npx tauri icon` and covers
   the store and phone icons too. `build.rs` marks `icons/` and
   `Info.plist` as build inputs so `tauri:dev` rebuilds when either changes -

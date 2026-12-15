@@ -19,7 +19,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
-GROUND='#3a0a1e'
+GROUND='#250e13'
 TILE="$ROOT/assets/app-icon.svg"
 FULL="$ROOT/assets/app-icon-ios.svg"
 ANDROID_FG="$ROOT/assets/app-icon-android-fg.svg"
