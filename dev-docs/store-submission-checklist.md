@@ -161,6 +161,10 @@ these are exposure rather than known blocks):
       noting's setup should say why.
 - [ ] **About's wordmark**: "aloud." in the About box is plain text and
       opens nothing.
+- [ ] **The consent sheet (`pa59`)**: on the first Begin after the update,
+      "Before you use aloud cloud" shows. "Not now": nothing starts. Begin
+      again, "Agree": the session starts as usual, and the next Begin asks
+      nothing. Then Settings → Privacy: untick it, and Begin asks again.
 - [ ] **The AI report (`3xit`)**, once the server is deployed: in a
       session, ⓘ → "Report AI content" lists the facilitator's last lines; a
       tap shows "Sent. Thanks for letting us know." and the line appears in

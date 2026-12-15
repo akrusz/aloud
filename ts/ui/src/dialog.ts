@@ -37,6 +37,8 @@ interface DialogExtras<T = unknown> {
     /** A tap or click anywhere, on the box or off it, dismisses. For a notice
      *  with nothing to choose. */
     dismissOnTap?: boolean;
+    /** ChoiceOptions.deliberate. */
+    deliberate?: boolean;
     /** A column of full-width rows between the message and the buttons, each
      *  settling the dialog with its value (pickDialog). */
     picks?: ButtonSpec<T>[] | undefined;
@@ -53,6 +55,7 @@ function showDialog<T>(
         closeX = false,
         centerButtons = false,
         dismissOnTap = false,
+        deliberate = false,
         picks,
     }: DialogExtras<T> = {}
 ): Promise<T> {
@@ -97,6 +100,7 @@ function showDialog<T>(
                 e.preventDefault();
                 finish(dismissValue);
             } else if (e.key === 'Enter') {
+                if (deliberate) return;
                 e.preventDefault();
                 const focused = document.activeElement;
                 if (focused && pickByRow.has(focused)) {
@@ -168,7 +172,11 @@ function showDialog<T>(
         // preventScroll: on a screen too short even for the box's fixed parts
         // the box itself scrolls (style.css), and focusing the button at its
         // end would open it at the bottom.
-        actionBtn?.focus({ preventScroll: true });
+        if (deliberate) {
+            // On the box, off whatever opened it: Enter would press that again.
+            box.tabIndex = -1;
+            box.focus({ preventScroll: true });
+        } else actionBtn?.focus({ preventScroll: true });
     });
 }
 
@@ -248,6 +256,9 @@ export interface ChoiceOptions {
     centerButtons?: boolean;
     /** Render the message and labels as markup: static app copy only. */
     html?: boolean;
+    /** For a question that must be answered on purpose: no button is focused
+     *  on open, and Enter presses only one focused since. */
+    deliberate?: boolean;
 }
 
 /**
@@ -272,6 +283,7 @@ export function choiceDialog(
             footer: opts.footer,
             closeX: opts.closeX ?? false,
             centerButtons: opts.centerButtons ?? false,
+            deliberate: opts.deliberate ?? false,
         }
     );
 }

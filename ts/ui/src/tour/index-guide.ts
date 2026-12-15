@@ -115,8 +115,9 @@ export interface TourVoice {
      *  keeps it closed. One switched off stays off. */
     reopen(): void;
     /** Ask for the microphone. Called from the click itself, since that is the
-     *  one place a permission prompt belongs. Resolves true once it listens. */
-    enableMic(): Promise<boolean>;
+     *  one place a permission prompt belongs. Resolves true once it listens,
+     *  null when aloud cloud was turned down. */
+    enableMic(): Promise<boolean | null>;
     /** Hand what the microphone hears to the tour first (null: stop). The
      *  handler returns true when the words were the tour's. */
     listen(handler: ((text: string) => boolean) | null): void;
@@ -620,7 +621,7 @@ function turnMicOn(btn: HTMLElement): void {
     void tourVoice.enableMic().then((on) => {
         if (!guideActive || currentStep !== from) return;
         if (on) advanceStep();
-        else if (note) note.textContent = t("The microphone didn't respond. You can still continue by tapping.");
+        else if (on === false && note) note.textContent = t("The microphone didn't respond. You can still continue by tapping.");
     });
 }
 

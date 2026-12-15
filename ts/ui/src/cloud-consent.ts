@@ -176,7 +176,7 @@ async function showSheet(ask: ConsentAsk): Promise<boolean> {
             ...(ask.alternative ? [{ label: ask.alternative.label, value: 'alternative' }] : []),
             { label: t('Agree'), value: 'agree', action: true },
         ],
-        { cancelLabel: t('Not now'), html: true }
+        { cancelLabel: t('Not now'), html: true, deliberate: true }
     );
     if (picked === 'alternative' && ask.alternative) {
         ask.alternative.onPick();

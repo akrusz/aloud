@@ -1399,6 +1399,8 @@ export async function mountSetupView(
     // The recognizer this mode would use is the hosted one and nobody is
     // signed in (runVoiceSync).
     let sttNeedsAccount = false;
+    /** Hosted recognition, and this device has not agreed to aloud cloud: a tap asks. */
+    let sttNeedsConsent = false;
     // A recognizer that can't be built here (createSttForChoice gave none for
     // it): with it picked, nothing listens.
     let noRecognizer: SttEngineChoice | null = null;
@@ -1882,14 +1884,14 @@ export async function mountSetupView(
         // Hosted recognition with nobody signed in would refuse the first
         // thing heard. Nothing here may raise a sign-in, so there is no mic.
         sttNeedsAccount = isHostedSttChoice(choice) && !(await canReachJudge());
-        const consented = !isHostedSttChoice(choice) || (await cloudConsentGiven());
+        sttNeedsConsent = isHostedSttChoice(choice) && !(await cloudConsentGiven());
         if (gen !== voiceStartGen || !isLiveMount() || beginning) return;
         const blocker = sttNeedsAccount
             ? 'not-ready'
             : voiceStartBlocker({
                   enabled: appSettings.setupVoice,
                   mic: mic ?? 'ask',
-                  consented,
+                  consented: !sttNeedsConsent,
                   canBegin: !beginBtn.disabled && mic !== null,
                   touched: canSound || pageTouched(),
               });
@@ -2288,7 +2290,7 @@ export async function mountSetupView(
             const beginBtn = root.querySelector<HTMLButtonElement>('#begin-btn');
             if (mic === 'denied' || sttNeedsAccount || !beginBtn || beginBtn.disabled) return 'off';
             if (voiceStart) return 'on';
-            if (noRecognizer === listenerChoice()) return 'ask';
+            if (noRecognizer === listenerChoice() || sttNeedsConsent) return 'ask';
             // Opening, or asleep (voiceStartClosed with the setting still
             // on): on either way. Switched off is the setting.
             const blocker = voiceStartBlocker({
@@ -2316,11 +2318,14 @@ export async function mountSetupView(
             return asked.then(async (status) => {
                 if (status === 'ok') mic = 'granted';
                 else if (status === 'denied') mic = 'denied';
+                // As the mic beside Begin: hosted recognition listens only
+                // once aloud cloud is agreed to.
+                const agreed = status !== 'ok' || !isHostedSttChoice(listenerChoice()) || (await askCloudConsent());
                 void syncVoiceStart();
                 // Not this sync alone: a probe landing meanwhile starts a
                 // newer one, and that is the one that lights the mic.
                 await voiceSyncSettled();
-                return voiceStart !== null;
+                return voiceStart !== null || (agreed ? false : null);
             });
         },
         listen: (handler) => {
