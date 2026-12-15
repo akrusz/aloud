@@ -6,23 +6,24 @@
 
   <!-- waves off the sun -->
   <g fill="none" stroke="#e71f75" stroke-width="4">
-    <circle cx="512" cy="980" r="778" opacity="0.5"/>
-    <circle cx="512" cy="980" r="836" opacity="0.3"/>
-    <circle cx="512" cy="980" r="904" opacity="0.18"/>
+    <circle cx="512" cy="980" r="749" opacity="0.5"/>
+    <circle cx="512" cy="980" r="850" opacity="0.32"/>
+    <circle cx="512" cy="980" r="918" opacity="0.18"/>
   </g>
   <!-- none of them seen through the letters -->
-  <rect x="264" y="74" width="496" height="110" rx="46" fill="#250e13"/>
+  <rect x="222" y="76" width="580" height="132" rx="54" fill="#250e13"/>
+  <rect x="380" y="40" width="400" height="80" fill="#250e13"/>
 
   <!-- sun -->
-  <circle cx="512" cy="980" r="730" fill="#870a3e"/>
-  <circle cx="512" cy="980" r="699" fill="#e71f75"/>
-  <circle cx="512" cy="980" r="668" fill="#ed7326"/>
-  <circle cx="512" cy="980" r="637" fill="#ffb805"/>
-  <circle cx="512" cy="980" r="606" fill="#f5d820"/>
+  <circle cx="512" cy="980" r="725" fill="#870a3e"/>
+  <circle cx="512" cy="980" r="694" fill="#e71f75"/>
+  <circle cx="512" cy="980" r="663" fill="#ed7326"/>
+  <circle cx="512" cy="980" r="632" fill="#ffb805"/>
+  <circle cx="512" cy="980" r="601" fill="#f5d820"/>
 
   <!-- generate-share-cards.sh puts the wordmark here -->
-  <g id="wordmark" data-at="512 105" data-width="525" data-keyline="90 #250e13"/>
+  <g id="wordmark" data-at="512 114" data-width="620" data-keyline="90 #250e13"/>
 
-  <text x="512" y="458" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
+  <text x="512" y="461" text-anchor="middle" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
         font-weight="700" font-size="50" fill="#5c0d33">meditate by talking</text>
 </svg>
