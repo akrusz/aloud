@@ -7,7 +7,8 @@ set -euo pipefail
 #   assets/app-icon.svg            rounded tile        (desktop)
 #   assets/app-icon-ios.svg        full-bleed opaque   (iOS + store listings)
 #   assets/app-icon-android-fg.svg adaptive foreground (transparent)
-#   assets/app-icon-web.svg        the figure alone    (the app's favicon)
+#   assets/app-icon-web.svg        the figure alone    (the app's favicon,
+#                                                      the phones' launch screens)
 #
 # The site's own favicon (docs/favicon.ico, docs/assets/aloud.png) is copied
 # by hand from ts/ui/public/.
@@ -28,6 +29,9 @@ WEB="$ROOT/assets/app-icon-web.svg"
 for tool in rsvg-convert magick iconutil; do
     command -v "$tool" &>/dev/null || { echo "Error: $tool not found (brew install librsvg imagemagick)"; exit 1; }
 done
+
+# magick stamps the time into a PNG, which would change the file on every run
+NO_DATES=(-define png:exclude-chunks=date,time)
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -62,11 +66,11 @@ ico "$WEB" "$ROOT/ts/ui/public/favicon.ico" 16 32 48
 
 echo "→ assets/store/play-store-icon-512.png (Play listing; alpha rejected)"
 render "$FULL" 512 "$TMP/play.png"
-magick "$TMP/play.png" -background "$GROUND" -alpha remove -alpha off "$ROOT/assets/store/play-store-icon-512.png"
+magick "$TMP/play.png" -background "$GROUND" -alpha remove -alpha off "${NO_DATES[@]}" "$ROOT/assets/store/play-store-icon-512.png"
 
 echo "→ iOS app icon (Capacitor)"
 render "$FULL" 1024 "$TMP/ios.png"
-magick "$TMP/ios.png" -background "$GROUND" -alpha remove -alpha off \
+magick "$TMP/ios.png" -background "$GROUND" -alpha remove -alpha off "${NO_DATES[@]}" \
     "$ROOT/ts/ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
 
 echo "→ Android launcher icons (Capacitor)"
@@ -84,7 +88,15 @@ for entry in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
     render "$FULL" "$size" "$TMP/round_$size.png"
     magick "$TMP/round_$size.png" \
         \( -size "${size}x${size}" xc:black -fill white -draw "circle $half,$half $half,0" -alpha copy \) \
-        -compose CopyOpacity -composite "$RES/mipmap-$density/ic_launcher_round.png"
+        -compose CopyOpacity -composite "${NO_DATES[@]}" "$RES/mipmap-$density/ic_launcher_round.png"
 done
+
+echo "→ Phone launch screens"
+# 140 points across, the size of the loading orb that takes its place
+# (.orb-kasina in app-base.css).
+for scale in 1 2 3; do
+    render "$WEB" $((140 * scale)) "$ROOT/ts/ios/App/App/Assets.xcassets/LaunchMark.imageset/launch-mark@${scale}x.png"
+done
+python3 "$SCRIPT_DIR/android-launch-mark.py" "$WEB" "$RES/drawable/launch_mark.xml"
 
 echo "Done."

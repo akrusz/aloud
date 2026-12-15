@@ -36,6 +36,8 @@ public class MainActivity extends BridgeActivity {
         // this creates the window decor, and BridgeActivity only swaps the
         // launch theme for the app theme in there.
         EdgeToEdge.enable(this);
+        // A webview is white until its page paints.
+        getBridge().getWebView().setBackgroundColor(getColor(R.color.launch_background));
         // The WebView's WebRTC capture (hosted STT / VAD with echo cancellation)
         // puts Android in communication mode while it is open and for about a
         // second after it closes (measured 2026-11-19), and a player opened

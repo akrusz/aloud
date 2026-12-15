@@ -457,6 +457,20 @@ iOS icon (from the opaque `assets/app-icon-ios.svg`, since iOS rejects alpha)
 and the Android launcher set (from `assets/app-icon-android-fg.svg`, over
 `ic_launcher_background`). See the script header.
 
+### Launch screens
+
+The icon's figure, 140 points wide, in the middle of the page's own background,
+so the loading orb appears in its place. The script above draws the figure
+(`LaunchMark` in the iOS assets, `drawable/launch_mark.xml` on Android). The
+background is `LaunchBackground` on iOS and `launch_background` in
+`values/launch.xml` and `values-night/launch.xml` on Android: the two
+`--bg-primary` values in `app-base.css`, and all of them change together. The
+webview wears it too, until the page paints. It follows the phone's theme, not
+a theme picked in the app's Settings, which nothing can read that early.
+
+The simulator draws a black launch screen for an unsigned build, so do not
+build with `CODE_SIGNING_ALLOWED=NO` to look at one.
+
 ## Payments (beta)
 
 Zero IAP code for the beta, and nothing is sold in the app: `purchaseChannel()`
