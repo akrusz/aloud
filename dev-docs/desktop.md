@@ -156,13 +156,9 @@ Endpoints:
   bundle ID). The window (1000×820, min 480×600) is built in
   `src-tauri/src/lib.rs`, not in the conf.
 - **Bundle art**: the app icon set (`src-tauri/icons/`) is generated from
-  `assets/app-icon.svg` via `npx tauri icon` (dark `#110d08` rounded tile so it
-  doesn't render as a "fried egg" on a transparent fill), then
-  `scripts/assets/generate-app-icons.sh` - which re-renders everything under
-  512px from `app-icon-small.svg` (heavier ring strokes, since a hairline ring
-  doesn't survive the downscale) and covers the `.icns`/`.ico`/store/mobile
-  rasters too.
-  Run both, in that order, after any icon change. `build.rs` marks `icons/` and
+  `assets/app-icon.svg` (a plum `#3a0a1e` rounded tile) by
+  `scripts/assets/generate-app-icons.sh`, which runs `npx tauri icon` and covers
+  the store and phone icons too. `build.rs` marks `icons/` and
   `Info.plist` as build inputs so `tauri:dev` rebuilds when either changes -
   without that, a dev run keeps yesterday's icon set and yesterday's usage
   strings (the merged plist is embedded in the binary, which is what macOS reads

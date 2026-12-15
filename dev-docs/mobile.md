@@ -454,8 +454,8 @@ which comes under a license of its own (see
 
 Generated, not hand-made: `scripts/assets/generate-app-icons.sh` renders the
 iOS icon (from the opaque `assets/app-icon-ios.svg`, since iOS rejects alpha)
-and the Android launcher set (from `assets/app-icon-android-fg.svg`), after
-`npx tauri icon` for the desktop set. See the script header.
+and the Android launcher set (from `assets/app-icon-android-fg.svg`, over
+`ic_launcher_background`). See the script header.
 
 ## Payments (beta)
 

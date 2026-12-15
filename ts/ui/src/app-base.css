@@ -39,7 +39,7 @@ html { font-size: 16px; }
     --text-primary: #f5efe6;
     --text-secondary: #c4b49e;
     --text-muted: #b0a090;
-    /* The logo pink (assets/app-icon.svg), same in both themes. Never put text
+    /* The logo pink (assets/wordmark.svg), same in both themes. Never put text
        on it as a fill - at its luminance nothing reads (white 4.3:1, black
        4.9:1); solid controls take --accent-fill + --accent-ink instead. */
     --accent: #e71f75;
