@@ -107,9 +107,7 @@ initSystemBarsTheme();
 
 /**
  * Measure the floating top chrome's true midline from the brand chip's box and
- * publish it as --top-chrome-mid, overriding the CSS estimate. The estimate
- * can't be exact: the Knewave webfont's metrics (and when it finishes loading)
- * change the chip's height. Fixed top-center chips (setup "?", session phase)
+ * publish it as --top-chrome-mid, overriding the CSS estimate. Fixed top-center chips (setup "?", session phase)
  * center on this so brand, chip, and orb share one midline.
  */
 function syncTopChromeMid(): void {
@@ -133,9 +131,7 @@ function setupGlobalChrome(): void {
     // refresh. The watcher respects Settings/sticky and recent manual toggles.
     watchSystemTheme(() => recolorEmbers());
     syncTopChromeMid();
-    // Re-measure once the brand webfont has loaded (its metrics move the midline)
-    // and on viewport changes (rotation, browser chrome show/hide).
-    document.fonts?.ready.then(syncTopChromeMid).catch(() => {});
+    // Re-measure on viewport changes (rotation, browser chrome show/hide).
     window.addEventListener('resize', syncTopChromeMid);
     // And whenever the row itself changes: the orb mounting after boot makes it
     // taller and re-centers the brand, with no resize or font event to say so.

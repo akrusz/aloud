@@ -40,11 +40,10 @@ The speech-probability model behind on-device voice activity detection
 Why this particular export, and how to upgrade it, is in
 [`ts/ui/src/assets/README.md`](ts/ui/src/assets/README.md).
 
-### Knewave - `ts/ui/src/assets/knewave-v15.woff2`
+### Knewave - `docs/assets/fonts/knewave-v15.woff2`
 
-The typeface of the "aloud." wordmark (`@font-face` in `ts/ui/src/app-base.css`).
-The site carries the same file at `docs/assets/fonts/knewave-v15.woff2`. The
-license travels beside each copy as `knewave-OFL.txt`.
+The typeface of the "aloud." wordmark on the website (`@font-face` in
+`docs/css/style.css`). The license travels beside it as `knewave-OFL.txt`.
 
 | | |
 |---|---|

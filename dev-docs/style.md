@@ -11,17 +11,13 @@ Reference for the brand and color system locked in 2026-05-19. When in doubt, pr
 
 ## Logo
 
-The brand mark is **Knewave**, a chunky display font. **Use Knewave ONLY for the logo** - `.nav-brand`, `.about-app-name`, and the inline `.brand-mark` span. Everything else (settings titles, welcome headers, h1–h6) stays in the body font.
+The app's wordmark is a drawing, `ts/ui/src/assets/wordmark.svg`: "aloud" in five letters running yellow, amber, orange, coral and the logo pink, with a maroon outline. One file serves both themes.
 
-Logo treatment:
+- **Where**: `.nav-brand`, `.about-app-name`, `.mobile-more-glyph` and the inline `.brand-mark` span, all drawn by the one wordmark rule in `app-base.css`. Each sets its size with `--mark-h`.
+- **In the markup** write `aloud.`, as before: the text is what a screen reader says. The drawing has no full stop.
+- **Inline in body copy** (welcome cards, hints), use `<span class="brand-mark">aloud.</span>` rather than a heading.
 
-- **Fill**: `var(--accent)` (pink)
-- **Stroke**: `var(--brand-stroke)` (yellow), via `-webkit-text-stroke` + `paint-order: stroke fill` so the stroke renders *outside* the letters (doesn't eat into the fill).
-- **Stroke widths scale with size**: 2px on `.brand-mark` (inline, ~1.4em of surrounding text), 3px on `.nav-brand` (1.8rem), 4px on `.about-app-name` (2.4rem). Hover on `.nav-brand` thickens to 4px.
-- **Letter-spacing**: `0.05em` on nav/about, `0.04em` inline.
-- **No text-shadow glow.** The stroke replaces it.
-
-When the brand appears inline in body copy (welcome cards, hints), use `<span class="brand-mark">aloud.</span>` rather than a heading. The class sizes it at `1.4em` relative to surroundings so Knewave reads at proper brand presence without breaking the line.
+The website, the share cards and the installer art still carry the older mark: Knewave, pink with a yellow stroke.
 
 ## Color tokens
 

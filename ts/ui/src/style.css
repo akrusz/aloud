@@ -261,12 +261,6 @@
     color: var(--text-secondary);
 }
 
-/* The "aloud." glyph in the mobile More sheet should use the brand face,
-   like .nav-brand / .about-app-name (the imported CSS doesn't set it). */
-.mobile-more-glyph {
-    font-family: 'Knewave', var(--font);
-}
-
 /* Crypto donation panel in the About modal - revealed by clicking the
    krusz.eth link (these classes are TS-UI-only, so they live here rather
    than in the imported legacy stylesheet). The QR encodes the bare 0x
