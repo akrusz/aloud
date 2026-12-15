@@ -104,7 +104,7 @@ const SHEET_PARTS = [
 // added to aloud cloud is added there.
 const SHEET_COMPANIES =
     'OpenAI and TypeSafe are used for every facilitator. Depending on the models and voice you choose, so are {names}.';
-const SHEET_KEEPS = "aloud doesn't store your sessions, except a line you report.";
+const SHEET_KEEPS = "aloud doesn't store your sessions, except if you report something.";
 const SHEET_NOTE = 'You can change this in Settings.';
 
 /** "A, B and C", in the UI language. */

@@ -152,7 +152,7 @@ describe('the sheet', () => {
     it('says what is sent, names who gets it, links the policy, and puts what asked first', () => {
         const html = consentSheetHtml('LEAD');
         expect(html.startsWith('<span class="consent-sheet-lead">LEAD</span>')).toBe(true);
-        for (const part of ['Your voice', 'Your words', 'replies', 'except a line you report']) expect(html).toContain(part);
+        for (const part of ['Your voice', 'Your words', 'replies', 'except if you report something']) expect(html).toContain(part);
         expect(html).toContain(PRIVACY_URL);
         expect(html).toContain('Settings');
         expect(html).not.toContain('\n');

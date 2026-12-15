@@ -943,7 +943,7 @@ export const ZH: Record<string, string> = {
     "The facilitator's replies, to speak them": "引导者的回应，用来朗读出来",
     "OpenAI and TypeSafe are used for every facilitator. Depending on the models and voice you choose, so are {names}.": "每位引导者都会用到 OpenAI 和 TypeSafe。根据你选择的模型和声音，还可能用到 {names}。",
     "{names} through OpenRouter": "通过 OpenRouter 接入的 {names}",
-    "aloud doesn't store your sessions, except a line you report.": "aloud 不会保存你的冥想内容，你举报的那一句除外。",
+    "aloud doesn't store your sessions, except if you report something.": "aloud 不会保存你的冥想内容，除非你举报了某些内容。",
     "You can still use Noting with your phone's speech recognition.": "你仍可以用手机自带的语音识别进行标记练习。",
     "You can change this in Settings.": "你可以在设置中更改。",
     "Agree": "同意",
