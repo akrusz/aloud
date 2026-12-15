@@ -17,7 +17,9 @@ The app's wordmark is a drawing, `ts/ui/src/assets/wordmark.svg`: "aloud" in fiv
 - **In the markup** write `aloud.`, as before: the text is what a screen reader says. The drawing has no full stop.
 - **Inline in body copy** (welcome cards, hints), use `<span class="brand-mark">aloud.</span>` rather than a heading.
 
-The Play feature graphic (`assets/store/feature-graphic.svg`) and the share card (`assets/share-card.svg`) are one picture, kept in step: the wordmark over a sunrise in the icon's flat bands. The shaded orb behind the flat wordmark was tried there and dropped. While the app loads, the icon's figure pulses (`#boot-mark`).
+The app icon (`assets/app-icon*.svg`) is the wordmark's own "a", curve for curve, inside three bands: gold `#fa9518`, the wordmark's coral `#f05458`, and its pink deepened to `#b7004e`. The middle is plum `#5c0d33`, filled rather than see-through, and the ground `#250e13`.
+
+The Play feature graphic (`assets/store/feature-graphic.svg`) and the share card (`assets/share-card.svg`) are one picture, kept in step: the wordmark over a sunrise in the orb's five colours, as flat bands. The shaded orb behind the flat wordmark was tried there and dropped. While the app loads, the icon's figure pulses (`#boot-mark`).
 
 The website uses the same drawing (`docs/assets/wordmark.svg`, a copy that `scripts/assets/generate-share-cards.sh site` makes, along with the share card; without `site` it draws the Play feature graphic too) in its header, hero and footer; the name in a sentence there is `<strong>aloud</strong>`. After a change to the wordmark, run that script and the two page card scripts beside it.
 
