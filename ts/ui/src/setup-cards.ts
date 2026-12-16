@@ -67,8 +67,9 @@ export interface EasySetupPulseState {
     touring: boolean;
 }
 
-/** Whether Easy Setup's button pulses now: the form showing, with the
- *  button, for the first time on this device, and no tour. */
+/** Whether Easy Setup's button gets its three throbs now: the form showing,
+ *  with the button, for someone who has never seen the cards, and no tour.
+ *  Coming from the cards it throbs once instead, every time (show()). */
 export function easySetupPulseDue(s: EasySetupPulseState): boolean {
     return s.seen === null && s.face === 'form' && !s.locked && !s.touring;
 }
@@ -89,8 +90,8 @@ export async function forgetEasySetupSeen(): Promise<void> {
 
 /** After the form shows, so the button moves once the page has settled. */
 const EASY_SETUP_PULSE_DELAY_MS = 700;
-/** Three throbs (app-base.css, easySetupPulse). */
-const EASY_SETUP_PULSE_MS = 3 * 1200;
+/** One throb (app-base.css, easySetupPulse). */
+const EASY_SETUP_THROB_MS = 1200;
 
 /** Whether `el` is on screen with nothing over it (a dialog, the tour). */
 function inSight(el: HTMLElement): boolean {
@@ -583,7 +584,30 @@ export function mountSetupCards(
         void spendTourOffer();
     }
 
-    // Easy Setup's pulse (easySetupPulseDue): asked as the form shows, and
+    let pulseEnd: ReturnType<typeof setTimeout> | undefined;
+    function stopPulse(): void {
+        clearTimeout(pulseEnd);
+        back.classList.remove('easy-setup-pulse');
+    }
+
+    function pulseBack(throbs: number): void {
+        stopPulse();
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        back.style.setProperty('--throbs', String(throbs));
+        back.classList.add('easy-setup-pulse');
+        pulseEnd = setTimeout(stopPulse, throbs * EASY_SETUP_THROB_MS + 100);
+    }
+
+    /** From the cards to the form: one throb, to show the way back. */
+    let cameFromCards: ReturnType<typeof setTimeout> | undefined;
+    function pulseFromCards(): void {
+        cameFromCards = setTimeout(() => {
+            const touring = document.body.classList.contains('guide-running');
+            if (!locked && !touring && inSight(back)) pulseBack(1);
+        }, EASY_SETUP_PULSE_DELAY_MS);
+    }
+
+    // Easy Setup's first pulse (easySetupPulseDue): asked as the form shows, and
     // again as a continuation lets go of it, until it has played or is known
     // not to be wanted. Under reduced motion it counts as played.
     let pulseSettled = false;
@@ -605,9 +629,7 @@ export function mountSetupCards(
             if (!back.isConnected || !due() || !inSight(back)) return;
             pulseSettled = true;
             markEasySetupSeen();
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            back.classList.add('easy-setup-pulse');
-            setTimeout(() => back.classList.remove('easy-setup-pulse'), EASY_SETUP_PULSE_MS + 100);
+            pulseBack(3);
         } finally {
             pulseAsking = false;
         }
@@ -619,6 +641,8 @@ export function mountSetupCards(
         const switching = mounted && next !== face;
         if (switching && face === 'form') keepForm();
         face = next;
+        clearTimeout(cameFromCards);
+        stopPulse();
         // The setups swap while the cards are hidden, so none is seen picked
         // on the way.
         if (next === 'cards') {
@@ -635,7 +659,12 @@ export function mountSetupCards(
         } else {
             hooks.formShown();
             void syncTourOffer();
-            void offerPulse();
+            if (switching && !locked) {
+                markEasySetupSeen();
+                pulseFromCards();
+            } else {
+                void offerPulse();
+            }
         }
         if (moved) {
             window.scrollTo({ top: 0 });

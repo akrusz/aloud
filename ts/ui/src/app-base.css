@@ -2002,9 +2002,9 @@ input[type="range"].slider-stops {
     }
 }
 
-/* Easy Setup's one-time pulse (setup-cards.ts easySetupPulseDue): three soft
-   throbs of an accent outline for someone on the form who has never seen the
-   cards. It throbs in place rather than sending waves out, which on a phone
+/* Easy Setup's pulse (setup-cards.ts pulseBack): a soft throb of an accent
+   outline, once on each trip from the cards to the form, and three times for
+   someone on the form who has never seen the cards. It throbs in place rather than sending waves out, which on a phone
    would run into the chips and the wordmark beside it. ::before, since
    ::after is the button's touch target. */
 .setup-cards-back.easy-setup-pulse::before {
@@ -2016,7 +2016,7 @@ input[type="range"].slider-stops {
     box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
     opacity: 0;
     pointer-events: none;
-    animation: easySetupPulse 1.2s ease-in-out 3;
+    animation: easySetupPulse 1.2s ease-in-out var(--throbs, 1);
 }
 
 @media (max-width: 767px) {
