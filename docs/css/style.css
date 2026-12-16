@@ -70,6 +70,13 @@
       #fba715 calc(50.35% + 0.5px) calc(58.74% - 0.5px),
       #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
       #e71f75 calc(67.13% + 0.5px));
+  /* The same for an orb of a dozen pixels, where nine bands blur into a smooth
+     gradient: four of its colors, in bands wide enough to see. */
+  --orb-fill-tiny: radial-gradient(circle at 44.7% 44.7%,
+      #f8f289 calc(22% - 0.25px),
+      #f5db37 calc(22% + 0.25px) calc(40% - 0.25px),
+      #fba715 calc(40% + 0.25px) calc(57% - 0.25px),
+      #e71f75 calc(57% + 0.25px));
 
   /* Two content widths, so the page keeps two edges instead of five. Grids
      and the screenshot fill the section (.section's 880px less its padding);
@@ -361,9 +368,9 @@ code {
   background: var(--orb-fill);
   box-shadow: 0 0 0 10px var(--halo-1), 0 0 0 27px var(--halo-2), 0 0 0 51px var(--halo-3);
   /* A brighter pink on the light page, where the orb's own magenta greys. */
-  --halo-1: light-dark(rgba(255, 45, 140, 0.18), rgba(231, 31, 117, 0.16));
-  --halo-2: light-dark(rgba(255, 45, 140, 0.11), rgba(231, 31, 117, 0.10));
-  --halo-3: light-dark(rgba(255, 45, 140, 0.07), rgba(231, 31, 117, 0.07));
+  --halo-1: light-dark(rgba(255, 45, 140, 0.13), rgba(231, 31, 117, 0.16));
+  --halo-2: light-dark(rgba(255, 45, 140, 0.08), rgba(231, 31, 117, 0.10));
+  --halo-3: light-dark(rgba(255, 45, 140, 0.05), rgba(231, 31, 117, 0.07));
   animation: breathe 6s ease-in-out infinite;
 }
 @keyframes breathe {
@@ -597,7 +604,7 @@ code {
 .bubbles > .aloud { background: var(--facilitator-bg); margin-left: 1.5rem; }
 /* The orb beside aloud's lines: the app's small orb mark. */
 .bubbles > .aloud::before { content: ''; position: absolute; left: -1.5rem; top: 0.95em; width: 0.8rem; height: 0.8rem; border-radius: 50%;
-  background: var(--orb-fill);
+  background: var(--orb-fill-tiny);
   box-shadow: 0 0 0 2px rgba(231, 31, 117, 0.18); }
 .bubbles .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Three beads between exchanges, so a run of excerpts does not read as one conversation. */
