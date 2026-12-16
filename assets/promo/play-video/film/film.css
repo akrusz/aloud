@@ -1,6 +1,6 @@
-/* The app's dark tokens (ts/ui/src/app-base.css) and the orb gradient
-   (dev-docs/style.md). Copied, not imported: the film has to render without
-   the dev server. Keep them in step with the app. */
+/* The app's dark tokens (ts/ui/src/app-base.css). Copied: keep them in step
+   with the app. The orb's fill and halo are read from that file itself, by
+   film.js. */
 :root {
     --bg-primary: #110d08;
     --bg-card: #221a13;
@@ -16,7 +16,6 @@
     --facilitator-bg: #2e1720;
     --user-bg: #2b2312;
     --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    --orb: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%, #870a3e 76%);
 }
 
 * {
@@ -73,12 +72,19 @@ body {
 
 .orb {
     border-radius: 50%;
-    background: var(--orb);
+    background: var(--orb-fill);
 }
 
 .ring {
     border-radius: 50%;
     border: 3px solid var(--accent);
+}
+
+.voice-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
 }
 
 .ember {
@@ -124,7 +130,8 @@ body {
 .row {
     display: flex;
     align-items: flex-start;
-    gap: 22px;
+    /* Clear of the orb's halo while it speaks. */
+    gap: 34px;
 }
 
 .row.user {

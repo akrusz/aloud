@@ -105,6 +105,8 @@ window.__film = (() => {
 
     /** Shared session-screen state: status line, typing dots, clock, voice label. */
     function sessionChrome({ status, typing, clock, voice }) {
+        // The rings that leave the top bar's orb while the app speaks (orb-voice.ts).
+        document.documentElement.toggleAttribute('data-app-speaking', status === 'Speaking…');
         const statusEl = $('#voice-status');
         if (statusEl && statusEl.textContent !== status) statusEl.textContent = status;
         const dots = $('#typing-indicator');

@@ -15,9 +15,9 @@ first when picking the work back up.
   wordmark, with the 3.0 UI filmed afresh and the end card redrawn as the
   feature graphic's sunrise, then re-cut to 70.9s with the dev's approved
   changes: new closing words (e5), the site's hero line as c1, "meditate by
-  talking" as c14, and no noting beat, guidance slider or check-ins panel. Not
-  uploaded: it waits on the setup screen changes, then stages 2 and 3 again
-  (and the setup shots' selectors, if those controls moved). The earlier renders are
+  talking" as c14, and no noting beat, guidance slider or check-ins panel. The
+  orb is the app's banded one, its fill and halo read from `app-base.css` at
+  render time. The earlier renders are
   beside it, named by date. The 2026-10-18 render is the one on YouTube
   (`60aQf-LUyl4`) until the new one is uploaded. "Building the video" below has
   how, and what in it is the dev's to judge.

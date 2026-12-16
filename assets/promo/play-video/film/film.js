@@ -15,6 +15,22 @@ const [TL, UI] = await Promise.all(
 const WORDMARK = await fetch('/ts/ui/src/assets/wordmark.svg').then((r) => r.text());
 
 const stage = document.getElementById('stage');
+
+/** The app's orb, read from its stylesheet: the banded fill, and each halo
+ *  ring's colour with its reach past the edge in orb widths. */
+const HALO = await fetch('/ts/ui/src/app-base.css')
+    .then((r) => r.text())
+    .then((css) => {
+        const token = (name) => {
+            const found = new RegExp(`${name}:\\s*([^;]+);`).exec(css);
+            if (!found) throw new Error(`app-base.css has no ${name}: has the orb changed?`);
+            return found[1];
+        };
+        stage.style.setProperty('--orb-fill', token('--orb-fill'));
+        return [1, 2, 3].map((i) => ({ color: token(`--orb-halo-${i}`), reach: Number(token(`--orb-halo-reach-${i}`)) }));
+    });
+/** The halo round an orb `d` wide; `swell` widens it past its resting 1. */
+const halo = (d, swell = 1) => HALO.map(({ color, reach }) => `0 0 0 ${(d * reach * swell).toFixed(2)}px ${color}`).join(', ');
 const FPS = TL.fps;
 const L = TL.lines;
 const B = Object.fromEntries(TL.beats.map((b) => [b.id, b]));
@@ -125,21 +141,16 @@ function setFrame(img, shotName, t) {
 
 // ---- parts ------------------------------------------------------------------
 
-/** The orb at kasina proportions: the gradient plus its three halos. */
+/** The app's orb at any size: its bands and its three flat rings. */
 function makeOrb(parent) {
     const el = h('div', 'abs orb', parent);
     return (o) => {
         if (!show(el, Boolean(o) && o.opacity !== 0)) return;
-        const k = o.d / 140;
-        const glow = o.glow ?? 1;
         el.style.width = el.style.height = `${o.d}px`;
         el.style.transform = `translate(${o.x - o.d / 2}px, ${o.y - o.d / 2}px) scale(${o.scale ?? 1})`;
         el.style.opacity = o.opacity ?? 1;
         el.style.filter = `brightness(${o.bright ?? 1})`;
-        el.style.boxShadow =
-            `0 0 ${60 * k}px rgba(245, 165, 47, ${0.3 * glow}), ` +
-            `0 0 ${120 * k}px rgba(231, 31, 117, ${0.32 * glow}), ` +
-            `0 0 ${200 * k}px rgba(231, 31, 117, ${0.16 * glow})`;
+        el.style.boxShadow = halo(o.d, o.swell);
     };
 }
 /** The orb's own slow breath and flicker (kasinaPulse, orbFlicker). */
@@ -158,7 +169,6 @@ function makeRings(parent, count = 3) {
             el.style.transform = `translate(${x - r}px, ${y - r}px)`;
             el.style.opacity = 0.62 * strength * (1 - p) ** 1.5 * ramp(p, 0, 0.05);
             el.style.borderColor = color;
-            el.style.boxShadow = `0 0 16px ${color}, inset 0 0 16px ${color}`;
         });
     };
 }
@@ -188,6 +198,8 @@ function makeRow(parent, line, cls = '') {
     const row = h('div', `row ${facilitator ? 'facilitator' : 'user'}`, parent);
     const orb = facilitator ? h('div', 'orb', h('div', 'avatar', row)) : null;
     if (orb) orb.style.cssText = 'width:64px;height:64px';
+    // The ring that leaves the app's orb while it speaks (orbVoice).
+    const voiceRing = orb ? h('div', 'voice-ring', orb) : null;
     const bubble = h('div', `bubble ${facilitator ? 'facilitator' : 'user'} ${cls}`, row);
     const words = makeSpoken(bubble, line.words);
     return (t) => {
@@ -199,9 +211,10 @@ function makeRow(parent, line, cls = '') {
             const voice = t >= line.voiceStart - 0.1 && t < line.voiceEnd + 0.2 ? level('aloud', t) : 0;
             orb.style.transform = `scale(${breath(t) + 0.2 * voice})`;
             orb.style.filter = `brightness(${flicker(t) + 0.12 * voice})`;
-            orb.style.boxShadow =
-                `0 0 ${24 + 26 * voice}px rgba(245, 165, 47, ${0.34 + 0.4 * voice}), ` +
-                `0 0 ${52 + 40 * voice}px rgba(231, 31, 117, ${0.3 + 0.3 * voice})`;
+            orb.style.boxShadow = halo(64, 1 + 0.35 * voice);
+            const q = cssEaseOut((Math.max(0, t - line.voiceStart) / 1.4) % 1);
+            voiceRing.style.transform = `scale(${1 + 0.65 * q})`;
+            voiceRing.style.opacity = 0.8 * (1 - q) * ramp(t, line.voiceStart, line.voiceStart + 0.25) * (1 - ramp(t, line.voiceEnd, line.voiceEnd + 0.5));
         }
     };
 }
@@ -397,9 +410,9 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
         // card it fades into the flat sun that grows out of it.
         const voice = during(t, B.why) ? level('you', t) : 0;
         const at = WHY;
-        const leave = B.end ? ramp(t, B.end.start, B.end.start + SUNRISE.orbGone) : 0;
+        const leave = B.end ? ramp(t, B.end.start + 0.1, B.end.start + SUNRISE.orbGone) : 0;
         const arrive = B.why ? easeOut(ramp(t, B.why.start, B.why.start + 0.5)) : 1;
-        orb({ ...at, scale: (0.9 + 0.1 * arrive) * (breath(t) + 0.035 * voice), bright: flicker(t) + 0.05 * voice, glow: 1 + 0.5 * voice, opacity: arrive * (1 - leave) });
+        orb({ ...at, scale: (0.9 + 0.1 * arrive) * (breath(t) + 0.035 * voice), bright: flicker(t) + 0.05 * voice, swell: 1 + 0.35 * voice, opacity: arrive * (1 - leave) });
         rings(t, null, 0, 0, 0);
         voiceRings(t, strike('bowl-bed'), at.x, at.y, at.d / 2, { strength: 0.6 * arrive * (1 - leave), spread: 2 });
         // Listening: slow rings that are there while he speaks and gone when
@@ -412,7 +425,7 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
             const r = (at.d / 2) * (1.12 + 1.5 * p);
             el.style.cssText =
                 `width:${2 * r}px;height:${2 * r}px;border-width:2.5px;opacity:${0.5 * Math.min(1, heard * 1.6) * (1 - p) ** 1.4 * ramp(p, 0, 0.08)};` +
-                `transform:translate(${at.x - r}px, ${at.y - r}px);box-shadow:0 0 12px rgba(231,31,117,0.5), inset 0 0 12px rgba(231,31,117,0.5)`;
+                `transform:translate(${at.x - r}px, ${at.y - r}px)`;
         });
     });
 }
@@ -793,12 +806,12 @@ if (B.end) {
         if (!show(layer, during(t, B.end))) return;
         const at = B.end.start;
         const p = easeInOut(ramp(t, at, at + rise));
-        ground.style.opacity = easeOut(ramp(t, at, at + rise * 0.7));
+        ground.style.opacity = easeInOut(ramp(t, at, at + rise * 0.8));
         for (const { el, r } of sun) {
             const d = 2 * lerp(SUNRISE.from.r * (r / bands[0][0]), r, p);
             el.style.width = el.style.height = `${d}px`;
             el.style.transform = `translate(${960 - d / 2}px, ${lerp(SUNRISE.from.y, cy, p) - d / 2}px)`;
-            el.style.opacity = ramp(t, at, at + 0.22);
+            el.style.opacity = ramp(t, at, at + 0.1);
         }
         waveEls.forEach(({ el, r, alpha }, k) => {
             const q = easeOut(ramp(t, at + rise * 0.8 + k * 0.16, at + rise * 0.8 + k * 0.16 + 1.1));
