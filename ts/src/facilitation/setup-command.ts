@@ -1063,7 +1063,7 @@ const ZH_STEPS: ReadonlyArray<[RegExp, SetupAction]> = [
     [/^(?:回应)?简短(?:一点|一些)?$/, { kind: 'verbosity', to: 'low' }],
     [/^(?:回应)?更长$/, { kind: 'verbosity', to: 'high' }],
     [/^(?:我?安静时)?(?:轻声)?问[候号]我?$/, { kind: 'checkins', on: true }],
-    [/^(?:停止聆听|别听了|不要听了|停止收听|静音|关闭麦克风|关掉麦克风)$/, { kind: 'stop-listening' }],
+    [/^(?:停止聆听|别听了?|不要听了?|停止收听|静音|关闭麦克风|关掉麦克风)$/, { kind: 'stop-listening' }],
     [/^(?:帮助|我可以说什么|我能说什么|可以说什么|有哪些选项)$/, { kind: 'help' }],
     [/^(?:清除|清空|删除|去掉|取消)(?:我的)?意图$/, { kind: 'intention', text: '' }],
     [/^(?:设置|设定|添加|修改|更改|写下?|说)(?:一个|一下)?(?:我的)?意图$/, { kind: 'intention-ask' }],

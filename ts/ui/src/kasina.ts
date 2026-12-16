@@ -52,7 +52,7 @@ const LOOK_RINGS_MS = 2900;
 const RAINBOW_TURN_MS = 3000;
 
 /** A press that stays within this of where it landed is a tap, not a drag. */
-const DRAG_SLOP_PX = 6;
+const DRAG_SLOP_PX = 10;
 
 /** A shake of the dragged orb: how far each stroke has to go (px), how many
  *  times it has to turn back, and how long the whole of it may take. A turn

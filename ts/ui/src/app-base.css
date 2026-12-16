@@ -2335,7 +2335,6 @@ body:has(.session-container) {
 }
 
 .orb-nav {
-    --orb-size: 32px;
     cursor: pointer;
 }
 
@@ -4137,6 +4136,12 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     --orb-halo-blur-1: 0;
     --orb-halo-blur-2: 0;
     --orb-halo-blur-3: 0;
+}
+/* A brighter pink on the light page, where the orb's own magenta greys. */
+[data-theme="light"] {
+    --orb-halo-1: rgba(255, 45, 140, 0.24);
+    --orb-halo-2: rgba(255, 45, 140, 0.15);
+    --orb-halo-3: rgba(255, 45, 140, 0.09);
 }
 
 /* Smooth while gazing, for whoever tapped it so (orb-look.ts): the same

@@ -834,6 +834,8 @@ describe('parseSetupCommand: zh', () => {
             ['我的意图是好好休息', [{ kind: 'intention', text: '好好休息' }]],
             ['清除意图', [{ kind: 'intention', text: '' }]],
             ['停止聆听', [{ kind: 'stop-listening' }]],
+            ['别听了', [{ kind: 'stop-listening' }]],
+            ['不要听了', [{ kind: 'stop-listening' }]],
             ['我可以说什么', [{ kind: 'help' }]],
             [
                 '体会，二十分钟',
