@@ -94,9 +94,11 @@ at whatever path missed, so its paths must stay root-absolute.
 on page load and rewrites the three download-card `href`s with the latest
 release asset URLs. If the API fails (rate-limited, offline, etc.) it falls
 back to `https://github.com/akrusz/aloud/releases/latest` for all three.
+The answer is kept in the browser for 10 minutes, so reloads don't spend
+GitHub's 60 anonymous calls an hour; a release still missing an installer isn't.
 
 So the site never needs a redeploy when a new version ships: the release
-workflow uploads the assets and the next page load picks them up.
+workflow uploads the assets and page loads pick them up within 10 minutes.
 
 ## deployment
 

@@ -6,6 +6,10 @@ const REPO = 'akrusz/aloud';
 const API_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
 const FALLBACK = `https://github.com/${REPO}/releases/latest`;
 
+// GitHub allows 60 anonymous calls an hour per IP, so reloads reuse the answer.
+const CACHE_KEY = 'aloud-site-release';
+const CACHE_TTL = 10 * 60 * 1000;
+
 // Match release asset filenames to platforms. tauri-action emits tauri's
 // standard names — `aloud_<version>_<arch>.dmg`, `aloud_<version>_<arch>-setup.exe`
 // (NSIS), `aloud_<version>_<arch>.AppImage`. The patterns deliberately exclude
@@ -71,7 +75,36 @@ function applyFallback() {
   });
 }
 
+function readCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CACHE_KEY));
+    const age = Date.now() - saved.ts;
+    return age >= 0 && age < CACHE_TTL && Array.isArray(saved.assets) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+// A release is published before its builds are uploaded, so one still missing
+// an installer is not kept.
+function writeCache(version, assets) {
+  const installers = Object.values(PLATFORM_PATTERNS).map(p => assets.find(a => p.test(a.name)));
+  if (!installers.every(Boolean)) return;
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      ts: Date.now(),
+      version,
+      assets: installers.map(({ name, browser_download_url }) => ({ name, browser_download_url })),
+    }));
+  } catch { /* private mode: ask again next time */ }
+}
+
 async function loadLatest() {
+  const saved = readCache();
+  if (saved) {
+    applyAssets(saved.version, saved.assets);
+    return;
+  }
   try {
     const res = await fetch(API_URL, {
       headers: { 'Accept': 'application/vnd.github+json' },
@@ -79,7 +112,9 @@ async function loadLatest() {
     if (!res.ok) throw new Error(`GitHub API ${res.status}`);
     const data = await res.json();
     const version = (data.tag_name || '').replace(/^v/, '');
-    applyAssets(version, data.assets || []);
+    const assets = data.assets || [];
+    applyAssets(version, assets);
+    writeCache(version, assets);
   } catch (err) {
     console.warn('release fetch failed, using fallback:', err);
     applyFallback();
