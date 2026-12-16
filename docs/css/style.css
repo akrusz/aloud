@@ -71,12 +71,14 @@
       #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
       #e71f75 calc(67.13% + 0.5px));
   /* The same for an orb of a dozen pixels, where nine bands blur into a smooth
-     gradient: four of its colors, in bands wide enough to see. */
+     gradient: every other one of its colors, in bands wide enough to see. The
+     magenta is half a band at its thickest. */
   --orb-fill-tiny: radial-gradient(circle at 44.7% 44.7%,
-      #f8f289 calc(22% - 0.25px),
-      #f5db37 calc(22% + 0.25px) calc(40% - 0.25px),
-      #fba715 calc(40% + 0.25px) calc(57% - 0.25px),
-      #e71f75 calc(57% + 0.25px));
+      #fff4c0 calc(16.34% - 0.25px),
+      #f8f289 calc(16.34% + 0.25px) calc(32.68% - 0.25px),
+      #f5db37 calc(32.68% + 0.25px) calc(49.02% - 0.25px),
+      #fba715 calc(49.02% + 0.25px) calc(65.36% - 0.25px),
+      #e71f75 calc(65.36% + 0.25px));
 
   /* Two content widths, so the page keeps two edges instead of five. Grids
      and the screenshot fill the section (.section's 880px less its padding);

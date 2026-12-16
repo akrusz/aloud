@@ -1790,7 +1790,7 @@ input[type="range"].slider-stops {
    of the others', clear of the card's edge and words. */
 .setup-card input[type="radio"]:checked {
     border-color: transparent;
-    background: var(--orb-fill) border-box;
+    background: var(--orb-fill-tiny) border-box;
     box-shadow:
         0 0 calc(16px * var(--orb-halo-blur-1)) calc(16px * var(--orb-halo-reach-1)) var(--orb-halo-1),
         0 0 calc(16px * var(--orb-halo-blur-2)) calc(16px * var(--orb-halo-reach-2)) var(--orb-halo-2);
@@ -1849,7 +1849,7 @@ html[data-orb-owed] #navCenter .nav-session-info {
 }
 
 .orb-flight-mark {
-    background: var(--orb-fill);
+    background: var(--orb-fill-tiny);
     box-shadow: 0 0 calc(var(--orb-side) * var(--orb-halo-blur-1)) calc(var(--orb-side) * var(--orb-halo-reach-1)) var(--orb-halo-1), 0 0 calc(var(--orb-side) * var(--orb-halo-blur-2)) calc(var(--orb-side) * var(--orb-halo-reach-2)) var(--orb-halo-2);
 }
 
@@ -4126,6 +4126,15 @@ body:has(.voice-modal-overlay:not(.hidden)) {
         #fba715 calc(50.35% + 0.5px) calc(58.74% - 0.5px),
         #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
         #e71f75 calc(67.13% + 0.5px));
+    /* The same for an orb of a dozen pixels, where nine bands blur into a smooth
+       gradient: every other one of its colors, in bands wide enough to see. The
+       magenta is half a band at its thickest. */
+    --orb-fill-tiny: radial-gradient(circle at 44.7% 44.7%,
+        #fff4c0 calc(16.34% - 0.25px),
+        #f8f289 calc(16.34% + 0.25px) calc(32.68% - 0.25px),
+        #f5db37 calc(32.68% + 0.25px) calc(49.02% - 0.25px),
+        #fba715 calc(49.02% + 0.25px) calc(65.36% - 0.25px),
+        #e71f75 calc(65.36% + 0.25px));
     --orb-halo-1: rgba(231, 31, 117, 0.16);
     --orb-halo-2: rgba(231, 31, 117, 0.10);
     --orb-halo-3: rgba(231, 31, 117, 0.07);
@@ -4139,9 +4148,9 @@ body:has(.voice-modal-overlay:not(.hidden)) {
 }
 /* A brighter pink on the light page, where the orb's own magenta greys. */
 [data-theme="light"] {
-    --orb-halo-1: rgba(255, 45, 140, 0.18);
-    --orb-halo-2: rgba(255, 45, 140, 0.11);
-    --orb-halo-3: rgba(255, 45, 140, 0.07);
+    --orb-halo-1: rgba(255, 45, 140, 0.13);
+    --orb-halo-2: rgba(255, 45, 140, 0.08);
+    --orb-halo-3: rgba(255, 45, 140, 0.05);
 }
 
 /* Smooth while gazing, for whoever tapped it so (orb-look.ts): the same
