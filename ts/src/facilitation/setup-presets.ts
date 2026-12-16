@@ -113,7 +113,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'on-my-mind',
         name: 'Something on my mind',
-        line: 'Focus on it and listen to your body’s wisdom.',
+        line: 'Listen to what your body already knows.',
         voice: {
             en: [
                 'something on my mind', "something's on my mind", "there's something on my mind", "i've got something on my mind",
