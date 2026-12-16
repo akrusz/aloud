@@ -310,7 +310,7 @@ there without changing what they mean on the form.
   speaks of vibes and focuses (`applySetupAction` in `ui/src/setup-actions.ts`,
   `cardsShowing`).
 - **What it claims that the grammar also reads**, on the cards only:
-  "exploration" (and 探索) is Freeform exploration, "parts", "inner parts",
+  "exploration" (and 探索) is Freeform, "parts", "inner parts",
   "parts work" (部分, 内在部分) are Parts work, "playful" is Playful and
   pleasant, "loving kindness" and "love" are Kindness and love. "Exploration mode" and 探索模式
   stay the mode.

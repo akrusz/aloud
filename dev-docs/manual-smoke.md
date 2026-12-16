@@ -309,7 +309,7 @@ setup"):
     The parts work one.
     Something on my mind.
     Playful.                                 → Playful and pleasant, not the vibe
-    Exploration.                             → Freeform exploration
+    Exploration.                             → Freeform
     Kindness for twenty minutes.             → Kindness and love, with a 20-minute timer
     Add spacious.                            → the form opens, spacious on there
     Make my own.                             → the form

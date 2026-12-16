@@ -57,12 +57,12 @@ export type SetupCard = SetupPreset & {
 export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'freeform',
-        name: 'Freeform exploration',
-        line: 'Say what you’re noticing. I’ll follow your vibe.',
+        name: 'Freeform',
+        line: 'Say what you’re noticing, and we’ll explore.',
         voice: {
             // "Exploration" by itself too: no other card has it. "Exploration
             // mode" is still the mode (setup-command.ts).
-            en: ['freeform exploration', 'free form exploration', 'freeform', 'free form', 'free exploration', 'exploration'],
+            en: ['freeform', 'free form', 'freeform exploration', 'free form exploration', 'free exploration', 'exploration'],
             zh: ['自由探索', '自由', '探索'],
         },
         mode: 'exploration',

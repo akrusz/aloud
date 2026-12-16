@@ -529,16 +529,16 @@
                     "text": "That's part of felt sense."
                 },
                 "card-freeform": {
-                    "file": "ethan/en/card-freeform.209bda0f.mp3",
+                    "file": "ethan/en/card-freeform.ed0f42ab.mp3",
                     "gainDb": 3,
                     "levelled": true,
-                    "text": "Okay, freeform exploration."
+                    "text": "Okay, freeform."
                 },
                 "card-kindness": {
-                    "file": "ethan/en/card-kindness.c9dbaff3.mp3",
+                    "file": "ethan/en/card-kindness.9f945943.mp3",
                     "gainDb": 3,
                     "levelled": true,
-                    "text": "Okay, kindness."
+                    "text": "Okay, kindness and love."
                 },
                 "card-on-my-mind": {
                     "file": "ethan/en/card-on-my-mind.3ecc1f0a.mp3",
@@ -968,16 +968,16 @@
                     "text": "That's part of felt sense."
                 },
                 "card-freeform": {
-                    "file": "harper/en/card-freeform.9d100976.mp3",
+                    "file": "harper/en/card-freeform.ef36e8cf.mp3",
                     "gainDb": -4.5,
                     "levelled": true,
-                    "text": "Okay, freeform exploration."
+                    "text": "Okay, freeform."
                 },
                 "card-kindness": {
-                    "file": "harper/en/card-kindness.f3678947.mp3",
+                    "file": "harper/en/card-kindness.e8569de7.mp3",
                     "gainDb": -4.5,
                     "levelled": true,
-                    "text": "Okay, kindness."
+                    "text": "Okay, kindness and love."
                 },
                 "card-on-my-mind": {
                     "file": "harper/en/card-on-my-mind.61d6bddb.mp3",
