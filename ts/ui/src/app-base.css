@@ -4139,9 +4139,9 @@ body:has(.voice-modal-overlay:not(.hidden)) {
 }
 /* A brighter pink on the light page, where the orb's own magenta greys. */
 [data-theme="light"] {
-    --orb-halo-1: rgba(255, 45, 140, 0.24);
-    --orb-halo-2: rgba(255, 45, 140, 0.15);
-    --orb-halo-3: rgba(255, 45, 140, 0.09);
+    --orb-halo-1: rgba(255, 45, 140, 0.18);
+    --orb-halo-2: rgba(255, 45, 140, 0.11);
+    --orb-halo-3: rgba(255, 45, 140, 0.07);
 }
 
 /* Smooth while gazing, for whoever tapped it so (orb-look.ts): the same

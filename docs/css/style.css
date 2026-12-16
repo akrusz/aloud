@@ -361,9 +361,9 @@ code {
   background: var(--orb-fill);
   box-shadow: 0 0 0 10px var(--halo-1), 0 0 0 27px var(--halo-2), 0 0 0 51px var(--halo-3);
   /* A brighter pink on the light page, where the orb's own magenta greys. */
-  --halo-1: light-dark(rgba(255, 45, 140, 0.24), rgba(231, 31, 117, 0.16));
-  --halo-2: light-dark(rgba(255, 45, 140, 0.15), rgba(231, 31, 117, 0.10));
-  --halo-3: light-dark(rgba(255, 45, 140, 0.09), rgba(231, 31, 117, 0.07));
+  --halo-1: light-dark(rgba(255, 45, 140, 0.18), rgba(231, 31, 117, 0.16));
+  --halo-2: light-dark(rgba(255, 45, 140, 0.11), rgba(231, 31, 117, 0.10));
+  --halo-3: light-dark(rgba(255, 45, 140, 0.07), rgba(231, 31, 117, 0.07));
   animation: breathe 6s ease-in-out infinite;
 }
 @keyframes breathe {
