@@ -3,6 +3,7 @@
 ## App name
 
 aloud.
+aloud - meditate by talking
 
 ## Short description (Play, max 80 chars)
 
