@@ -28,8 +28,7 @@ check each of these still reflects reality:
   has set) and the price ("about $1/hr"): check them against the signup grant,
   the default model and voice (`pricing/estimate.ts`) and the packs
   (`billing/stripe.ts`). The "why AI?" FAQ repeats the first claim of
-  `ts/evals/site-page.md`. The exchange under "why out loud?" is also on
-  `how-to/`.
+  `ts/evals/site-page.md`.
 - **`docs/privacy/index.html`** - data-flow descriptions, provider examples,
   on-device claims, "last updated" date. "Who runs each aloud cloud model" is a
   table of every hosted facilitator, speech model and voice by who runs it,
