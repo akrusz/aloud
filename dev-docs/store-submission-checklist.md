@@ -44,16 +44,19 @@ side. The morning brief (`~/Projects/today`) takes its daily aloud step from
 this list, so move a line's date when it slips and delete the line when it is
 done.
 
-- 12/15, Android, console work that needs no build: the health declaration,
+- 12/16, Android, console work that needs no build: the health declaration,
   target audience 13+, the description, the five countries and the EEA and UK
   off ("Both stores"), and the new art from `assets/store/`: icon, feature
   graphic, and the `cap-*` screenshots in `screenshots/android` and
-  `screenshots/android-tablet`.
-- 12/15, Android: cut the release; put the bundle on the internal track to get
-  it on the phone without waiting for a review; one 30-minute session (Easy
-  Setup's new look, Bluetooth, lock, dimming, first words, the close); promote
-  to production the same day if it holds, 12/16 if not. At the rollout,
-  Android's beta bonus to 0.
+  `screenshots/android-tablet` (retaken 12/16 with the banded orb).
+- 12/16, Android: commit the home page edit, then cut 3.0
+  (`scripts/release.sh major`, B for both mobile builds). Put the bundle on
+  the internal track to get it on the phone without waiting for a review.
+  Export the phone's sessions, uninstall the local build (it erases them),
+  install from Play, sign in, a short session, and a tap and a drag on the orb
+  while gazing (new since the last phone check). Then promote to production.
+  A 30-minute session can run while Google reviews. At the rollout, Android's
+  beta bonus to 0.
 - From 12/15, iOS, none of it waiting for the iPhone (section 2): the four
   products, the notification URLs, the App Store id on Fly and a server
   deploy; then try a sandbox purchase on the Mac through TestFlight (likely to
@@ -180,16 +183,10 @@ these are exposure rather than known blocks):
 - [ ] **The backup switch (`0j8r`)**: Settings → Session History shows
       "Back up to Google", off. Then the bmgr pass in
       [mobile.md](mobile.md#device-backup), off and on.
-- [ ] **Bluetooth (`4xkx`)**: headphones on, aloud cloud speech recognition,
-      lock ~30s, unlock: the reply is still in the headphones. Then
-      headphones off and on mid-session: the voice moves to the speaker and
-      back.
-- [ ] **Lock, length, dimming, first words**: a lock/unlock mid-session picks
-      up again at full loudness (`wxj5`); 30 minutes; unplugged, three minutes
-      untouched → screen goes black with "Screen dimmed, tap to brighten"
-      still faintly readable, a tap brings it back (`screen-dim.ts`); speak a
-      few seconds after the facilitator stops → the transcript starts where
-      the sentence does (`0l0w`, `wlp9`).
+- [ ] **Length and first words**: 30 minutes; speak a few seconds after the
+      facilitator stops → the transcript starts where the sentence does
+      (`0l0w`, `wlp9`). Lock and unlock, headphones off and on, and the
+      dimmed screen passed on a local build, 2026-12-15.
 - [ ] **Check-ins after quiet (`v85a`)**: with Settings → Developer →
       "Check-in debug HUD", go quiet at Balanced and read what each ask
       decided.
@@ -305,7 +302,9 @@ these are exposure rather than known blocks):
       later.
 - [ ] Listing: entered 2026-10-14 (captioned screenshots, promotional text,
       support URL, App Privacy, category, copyright, content rights, free),
-      so only a recheck if the screens or copy change. The support URL is
+      so only a recheck if the screens or copy change: upload the `cap-*`
+      screenshots again (`iphone-large`, `iphone-medium`, `ipad`, retaken
+      2026-12-16 with the new wordmark and orb). The support URL is
       `docs/support/`, live once `docs/` is pushed. App previews are optional,
       15-30s of footage of the app at Apple's device sizes (2.3.4), not the
       Play YouTube video.
