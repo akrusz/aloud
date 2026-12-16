@@ -1,8 +1,8 @@
 /**
  * The web app as a first-time visitor meets it, signed out: it boots onto the
- * preset cards, the aloud cloud catalogs load, Begin asks for sign-in,
- * Settings opens, and a session on an own key starts and reaches Listening.
- * Each check names what broke.
+ * preset cards, the aloud cloud catalogs load, Begin asks for consent to aloud
+ * cloud and then for sign-in, Settings opens, and a session on an own key
+ * starts and reaches Listening. Each check names what broke.
  *
  *   node ts/smoke/smoke.mjs                       # production, https://aloud.rest/app/
  *   node ts/smoke/smoke.mjs --url <app> --cloud <aloud cloud origin>
@@ -173,6 +173,11 @@ async function firstVisit(browser) {
     const signIn = await step(async () => {
         await page.locator('#begin-btn').click({ timeout: 10_000 });
         try {
+            await page.getByRole('button', { name: 'Agree', exact: true }).click({ timeout: 10_000 });
+        } catch {
+            return ["Begin did not show aloud cloud's consent sheet"];
+        }
+        try {
             await page.locator('#signin-modal-overlay .signin-modal').waitFor({ timeout: 10_000 });
         } catch {
             return ['Begin signed out did not ask for sign-in'];
@@ -183,7 +188,7 @@ async function firstVisit(browser) {
         await page.locator('#signin-modal-close').click({ timeout: 10_000 });
         return out;
     });
-    check('sign-in: Begin on the cards, signed out, asks for sign-in', [...signIn, ...drain()]);
+    check('sign-in: Begin on the cards, signed out, asks for consent, then sign-in', [...signIn, ...drain()]);
 
     const settings = await step(async () => {
         await page.locator('a.nav-icon-link[data-nav="settings"]').click({ timeout: 10_000 });
