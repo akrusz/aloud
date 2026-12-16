@@ -104,9 +104,9 @@ Every orb is the same one: the app's (`.orb`, in the nav and large for gazing as
 
 It is **nine flat bands**, to go with the flat lettering. They are the gradient below, sampled at even steps from the light to the magenta: the center is at 44.7% 44.7%, up and left of the middle (0.15 of the radius), each band takes the color at its inner edge, so the center is exactly the cream, and the last one is exactly the magenta, a sliver at the lower right (0.1 of the radius at its thickest). Each edge is blended over a pixel with `calc(… ± 0.5px)`, because CSS leaves a hard stop jagged.
 
-**The halo is always the magenta** (`rgba(231, 31, 117, …)`), never yellow or orange: three flat rings reaching 0.08, 0.17 and 0.28 of the orb's width past its edge, each a little wider than the one inside it, at 0.16, 0.10 and 0.07. They are stacked `box-shadow`s with spread and no blur, so they overlap and step down outward. The card mark has only the inner two, to stay clear of the card's words.
+**The halo is always the magenta** (`rgba(231, 31, 117, …)`), never yellow or orange: three flat rings reaching 0.055, 0.15 and 0.285 of the orb's width past its edge, each wider than the one inside it, at 0.16, 0.10 and 0.07. They are stacked `box-shadow`s with spread and no blur, so they overlap and step down outward. The card mark has only the inner two, to stay clear of the card's words.
 
-**Smooth, for whoever finds it.** In the app, a single tap on the orb while gazing at it swaps the bands for the gradient unbroken and the rings for a soft magenta glow, on every orb, and keeps the pick (`ts/ui/src/orb-look.ts`). It isn't mentioned in the app and isn't one of the eggs. The rainbow starts smooth each time, and a tap gives it bands.
+**Smooth, for whoever finds it.** In the app, a single tap on the orb while gazing at it swaps its bands for the gradient unbroken and its rings for a soft magenta glow, and keeps the pick for the next time. Only that orb: the rest of the app's stay in bands (`ts/ui/src/orb-look.ts`). It isn't mentioned in the app and isn't one of the eggs. The rainbow starts smooth each time, and a tap gives it bands.
 
 ### The gradient
 

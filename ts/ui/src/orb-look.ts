@@ -1,9 +1,8 @@
 /**
- * The orb comes in flat bands, or smooth: the gradient unbroken, with a soft
- * glow. A single tap on the orb while gazing at it (kasina.ts) goes from one to
- * the other. The pick is kept for every orb in the app and mentioned nowhere,
- * and it is not one of the eggs. app-base.css draws the smooth one from
- * html[data-orb-look].
+ * The orb you gaze at (kasina.ts) comes in flat bands, like every other orb, or
+ * smooth: the gradient unbroken, with a soft glow. A single tap on it goes from
+ * one to the other. The pick is kept and mentioned nowhere, and it is not one of
+ * the eggs. app-base.css draws the smooth one from html[data-orb-look].
  */
 
 const KEY = 'aloud:orbLook';

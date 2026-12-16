@@ -185,15 +185,20 @@ export function initKasinaMode(opts: KasinaOptions): void {
      *  smooth. */
     function toggleBands(): void {
         if (!toggle.checked || shiftTimer) return;
-        const was = getComputedStyle(orb);
-        const old = document.createElement('span');
-        old.className = 'orb-look-fade';
-        old.style.background = was.backgroundImage;
-        old.style.boxShadow = was.boxShadow;
+        const { backgroundImage, boxShadow } = getComputedStyle(orb);
         if (orbRainbow) orb.classList.toggle('orb-rainbow-bands');
         else toggleOrbLook();
+        fadeOut(backgroundImage, boxShadow, 450);
+    }
+
+    /** Lay a look the orb has just left over the one it has now, going. */
+    function fadeOut(fill: string, glow: string, ms: number): void {
+        const old = document.createElement('span');
+        old.className = 'orb-look-fade';
+        old.style.background = fill;
+        old.style.boxShadow = glow;
         orb.append(old);
-        old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-in-out' }).onfinish = () =>
+        old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out' }).onfinish = () =>
             old.remove();
     }
 
@@ -260,6 +265,8 @@ export function initKasinaMode(opts: KasinaOptions): void {
         const startFilter = cs.filter;
         const startBoxShadow = cs.boxShadow;
         const startBackground = cs.background;
+        const startFill = cs.backgroundImage;
+        const fromRainbow = orbRainbow;
 
         const first = orb.getBoundingClientRect();
         orb.style.animation = 'none';
@@ -319,6 +326,11 @@ export function initKasinaMode(opts: KasinaOptions): void {
         const dy = first.top + first.height / 2 - (last.top + last.height / 2);
         const scale = first.width / last.width;
 
+        // Between the smooth look and the top bar's bands the fills cross-fade:
+        // one gradient can't turn into the other, and would switch midway.
+        const crossFade = !fromRainbow && startFill !== cs2.backgroundImage;
+        if (crossFade) fadeOut(startFill, 'none', 600);
+
         const anim = orb.animate(
             [
                 {
@@ -326,7 +338,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
                     opacity: startOpacity,
                     filter: startFilter,
                     boxShadow: startBoxShadow,
-                    background: startBackground,
+                    background: crossFade ? endBackground : startBackground,
                 },
                 {
                     transform: `translate(0, 0) scale(${endScale})`,

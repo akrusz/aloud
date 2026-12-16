@@ -2335,7 +2335,7 @@ body:has(.session-container) {
 }
 
 .orb-nav {
-    --orb-size: 24px;
+    --orb-size: 32px;
     cursor: pointer;
 }
 
@@ -4131,17 +4131,17 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     --orb-halo-2: rgba(231, 31, 117, 0.10);
     --orb-halo-3: rgba(231, 31, 117, 0.07);
     /* Each ring's reach past the edge and its blur, in orb widths. */
-    --orb-halo-reach-1: 0.08;
-    --orb-halo-reach-2: 0.17;
-    --orb-halo-reach-3: 0.28;
+    --orb-halo-reach-1: 0.055;
+    --orb-halo-reach-2: 0.15;
+    --orb-halo-reach-3: 0.285;
     --orb-halo-blur-1: 0;
     --orb-halo-blur-2: 0;
     --orb-halo-blur-3: 0;
 }
 
-/* Smooth, for whoever tapped it so (orb-look.ts): the same gradient unbroken,
-   and the halo a glow. */
-html[data-orb-look='smooth'] {
+/* Smooth while gazing, for whoever tapped it so (orb-look.ts): the same
+   gradient unbroken, and the halo a glow. */
+html[data-orb-look='smooth'] .orb-kasina {
     --orb-fill: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%);
     --orb-halo-1: rgba(231, 31, 117, 0.34);
     --orb-halo-2: rgba(231, 31, 117, 0.30);
@@ -4331,9 +4331,9 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
         #97d7f0 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
         #b2b7f0 calc(67.13% + 0.5px));
     --orb-rainbow-glow:
-        0 0 0 11.2px rgba(200, 160, 220, 0.2),
-        0 0 0 23.8px rgba(168, 210, 220, 0.12),
-        0 0 0 39.2px rgba(196, 180, 240, 0.08);
+        0 0 0 7.7px rgba(200, 160, 220, 0.2),
+        0 0 0 21px rgba(168, 210, 220, 0.12),
+        0 0 0 39.9px rgba(196, 180, 240, 0.08);
 }
 
 /* The look just left, fading out over the new one. */
