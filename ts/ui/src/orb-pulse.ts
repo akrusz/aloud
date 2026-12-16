@@ -7,11 +7,8 @@
  * an opening can start while the setup view's orb is still there, and a close
  * starts as the session's orb is about to leave with it. When the named orb is
  * missing the pulse is deferred until that orb is next painted into the nav
- * (each place that paints one calls navOrbPainted). An orb hidden for a flight
- * (orb-flight.ts) is missing too, until the ghost lands on it.
+ * (each place that paints one calls navOrbPainted).
  */
-
-import { onOrbLanded, orbLanding, orbPainted } from './orb-flight.js';
 
 /** The session views' breathing orb, or the idle one everywhere else. */
 export type NavOrb = 'session' | 'home';
@@ -27,8 +24,7 @@ let owed: { orb: NavOrb; until: number } | null = null;
 let clearTimer: ReturnType<typeof setTimeout> | undefined;
 
 function navOrb(which: NavOrb): HTMLElement | null {
-    const orb = document.querySelector<HTMLElement>(`#navCenter #${ORB_ID[which]}`);
-    return orb && !orbLanding(orb) ? orb : null;
+    return document.querySelector<HTMLElement>(`#navCenter #${ORB_ID[which]}`);
 }
 
 function ripple(orb: HTMLElement): void {
@@ -45,13 +41,6 @@ export function pulseNavOrb(which: NavOrb): void {
 
 /** Call after painting an orb into the nav. */
 export function navOrbPainted(): void {
-    orbPainted();
-    payOwed();
-}
-
-onOrbLanded(payOwed);
-
-function payOwed(): void {
     if (!owed) return;
     const { orb: which, until } = owed;
     const orb = navOrb(which);

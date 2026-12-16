@@ -1672,6 +1672,7 @@ input[type="range"].slider-stops {
    shadows of six cards pulled at the eye. */
 .setup-card {
     --edge: var(--rest);
+    position: relative;
     display: flex;
     align-items: flex-start;
     gap: 0.6rem;
@@ -1705,11 +1706,9 @@ input[type="range"].slider-stops {
 
 /* A combination of one's own is all of the sweep: dusty in its outline, in
    full colour in its shadow and on hover. The outline is a gradient behind a
-   transparent border; the shadow, a gradient too, is ::after (::before is
-   the dot's space). */
+   transparent border; the shadow, a gradient too, is ::after. */
 .setup-card-own {
     --own-line: linear-gradient(90deg, oklch(from var(--sweep-gold) l calc(c * 0.65) h), oklch(from var(--orb-orange) l calc(c * 0.65) h), oklch(from var(--accent) l calc(c * 0.65) h));
-    position: relative;
     border-color: transparent;
     background: linear-gradient(var(--bg-note), var(--bg-note)) padding-box, var(--own-line) border-box;
     box-shadow: none;
@@ -1765,122 +1764,21 @@ input[type="range"].slider-stops {
     outline-offset: 2px;
 }
 
+/* Picked is the card itself (wash, lift, open line), so the radio is there
+   only for the keyboard and a screen reader. */
 .setup-card input[type="radio"] {
-    -webkit-appearance: none;
-    appearance: none;
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    margin: calc((1.4em - 16px) / 2) 0 0;
-    border: 2px solid var(--card-dot);
-    border-radius: 50%;
-    background: var(--bg-surface);
-    cursor: pointer;
-    outline: none;
-}
-
-/* The picked one's mark is the orb itself, small. Its halo stops a ring short
-   of the others', clear of the card's edge and words. A layer of every mark,
-   so it fades out of one card and into the next, and moves with a card that
-   is opening or closing. */
-.setup-card input[type="radio"]::before {
-    content: '';
     position: absolute;
-    inset: -2px;
-    border-radius: 50%;
-    background: var(--orb-fill-tiny) border-box;
-    box-shadow:
-        0 0 calc(16px * var(--orb-halo-blur-1)) calc(16px * var(--orb-halo-reach-1)) var(--orb-halo-1),
-        0 0 calc(16px * var(--orb-halo-blur-2)) calc(16px * var(--orb-halo-reach-2)) var(--orb-halo-2);
+    inset: 0;
+    margin: 0;
     opacity: 0;
     pointer-events: none;
 }
 
-.setup-card input[type="radio"]:checked {
-    border-color: transparent;
-}
-
-.setup-card input[type="radio"]:checked::before {
-    opacity: 1;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .setup-card input[type="radio"],
-    .setup-card input[type="radio"]::before {
-        transition: opacity 0.15s ease-in, border-color 0.15s ease-in;
+/* Forced colours drop the wash and the shadow. */
+@media (forced-colors: active) {
+    .setup-card:has(input:checked) {
+        border-width: 3px;
     }
-    .setup-card input[type="radio"]:checked,
-    .setup-card input[type="radio"]:checked::before {
-        transition: opacity 0.2s ease-out 0.15s, border-color 0.2s ease-out 0.15s;
-    }
-}
-
-/* "Make your own" has no dot (it is never picked), but an empty space the
-   dot's width keeps its text in line with the cards'. */
-.setup-card-own::before {
-    content: '';
-    flex: 0 0 16px;
-}
-
-/* One orb on screen (orb-flight.ts): while the cards show it is the picked
-   mark, so the top bar shows none, nor does it while a Begin from them waits
-   for the session's orb. Hidden, not removed: the phone chips are placed
-   against the nav row's height (main.ts syncTopChromeMid). */
-body:has(.setup-cards:not(.hidden, .orb-left)) #navCenter .nav-session-info,
-html[data-orb-owed] #navCenter .nav-session-info {
-    visibility: hidden;
-}
-
-/* Where a flying orb is bound, until it lands. */
-.orb-landing {
-    visibility: hidden;
-}
-
-/* A mark the orb is yet to reach, or has left for another view, shows the
-   empty ring. The orb's layer goes by visibility, which has no transition: by
-   opacity it would fade in again after the ghost has landed. */
-.setup-card input[type="radio"].orb-landing:checked,
-.setup-cards.orb-left input[type="radio"]:checked {
-    visibility: visible;
-    border-color: var(--card-dot);
-}
-
-.setup-card input[type="radio"].orb-landing:checked::before,
-.setup-cards.orb-left input[type="radio"]:checked::before {
-    visibility: hidden;
-}
-
-/* The orb in flight, on <body>: sized to --orb-side, laid over its path by
-   a transform from the viewport's corner. Above the top chrome. The halos
-   are .orb's and the mark's, in proportion, so they scale with it. */
-.orb-flight {
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 110;
-    width: var(--orb-side);
-    height: var(--orb-side);
-    transform-origin: 0 0;
-    pointer-events: none;
-}
-
-.orb-flight > span {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-}
-
-.orb-flight-nav {
-    background: var(--orb-fill);
-    box-shadow:
-        0 0 calc(var(--orb-side) * var(--orb-halo-blur-1)) calc(var(--orb-side) * var(--orb-halo-reach-1)) var(--orb-halo-1),
-        0 0 calc(var(--orb-side) * var(--orb-halo-blur-2)) calc(var(--orb-side) * var(--orb-halo-reach-2)) var(--orb-halo-2),
-        0 0 calc(var(--orb-side) * var(--orb-halo-blur-3)) calc(var(--orb-side) * var(--orb-halo-reach-3)) var(--orb-halo-3);
-}
-
-.orb-flight-mark {
-    background: var(--orb-fill-tiny);
-    box-shadow: 0 0 calc(var(--orb-side) * var(--orb-halo-blur-1)) calc(var(--orb-side) * var(--orb-halo-reach-1)) var(--orb-halo-1), 0 0 calc(var(--orb-side) * var(--orb-halo-blur-2)) calc(var(--orb-side) * var(--orb-halo-reach-2)) var(--orb-halo-2);
 }
 
 .setup-card-text {
@@ -1898,6 +1796,7 @@ html[data-orb-owed] #navCenter .nav-session-info {
 
 .setup-card-line {
     color: var(--text-secondary);
+    text-wrap: balance;
 }
 
 .setup-card-go {
@@ -2167,9 +2066,6 @@ html[data-orb-owed] #navCenter .nav-session-info {
     }
     .setup-card-text {
         line-height: 1.35;
-    }
-    .setup-card input[type="radio"] {
-        margin-top: calc((1.35em - 16px) / 2);
     }
 }
 
@@ -2476,23 +2372,11 @@ body:has(.session-container) {
    down moves its filter, so a ring under way keeps its place as they fade. The
    ripple and the rainbow have ::after while they run, and the rings give way
    to them. */
-.orb-nav,
-.setup-card input[type="radio"] {
+.orb-nav {
     position: relative;
 }
 
-.setup-card input[type="radio"] {
-    --orb-voice-reach: 2.1;
-    --orb-voice-out: 0.15s;
-}
-
-/* The rings wait for the orb to fade in, and go as it fades out. */
-.setup-card input[type="radio"]:checked {
-    --orb-voice-out: 0.5s;
-    --orb-voice-wait: 0.15s;
-}
-
-:is(#navCenter .orb-nav, .setup-card input[type="radio"]):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
+#navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -2501,17 +2385,10 @@ body:has(.session-container) {
     filter: opacity(0);
     pointer-events: none;
     animation: orbVoice 1.4s ease-out infinite paused;
-    transition: filter var(--orb-voice-out, 0.5s) ease var(--orb-voice-wait, 0s);
+    transition: filter 0.5s ease;
 }
 
-/* Off at once on a mark the orb is flying to, which shows the empty ring. */
-:is(#navCenter .orb-nav, .setup-card input[type="radio"]:checked).orb-landing::after {
-    transition: none;
-}
-
-/* Where the orb is now: not a mark the cards have let go of, nor one a
-   flying orb has yet to reach. */
-html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) input[type="radio"]:checked):not(.orb-landing, .orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
+html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
     filter: opacity(1);
     animation-play-state: running;
     transition-duration: 0.25s;
@@ -2519,12 +2396,12 @@ html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) inp
 
 @keyframes orbVoice {
     0% { transform: scale(1); opacity: 0.8; }
-    100% { transform: scale(var(--orb-voice-reach, 1.65)); opacity: 0; }
+    100% { transform: scale(1.65); opacity: 0; }
 }
 
 /* Still: one ring at the orb's edge while the app speaks. */
 @media (prefers-reduced-motion: reduce) {
-    :is(#navCenter .orb-nav, .setup-card input[type="radio"]):not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
+    #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .orb-from-rainbow)::after {
         animation: none;
     }
 }
@@ -4194,15 +4071,6 @@ body:has(.voice-modal-overlay:not(.hidden)) {
         #fba715 calc(50.35% + 0.5px) calc(58.74% - 0.5px),
         #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
         #e71f75 calc(67.13% + 0.5px));
-    /* The same for an orb of a dozen pixels, where nine bands blur into a smooth
-       gradient: every other one of its colors, in bands wide enough to see. The
-       magenta is half a band at its thickest. */
-    --orb-fill-tiny: radial-gradient(circle at 44.7% 44.7%,
-        #fff4c0 calc(16.34% - 0.25px),
-        #f8f289 calc(16.34% + 0.25px) calc(32.68% - 0.25px),
-        #f5db37 calc(32.68% + 0.25px) calc(49.02% - 0.25px),
-        #fba715 calc(49.02% + 0.25px) calc(65.36% - 0.25px),
-        #e71f75 calc(65.36% + 0.25px));
     --orb-halo-1: rgba(231, 31, 117, 0.16);
     --orb-halo-2: rgba(231, 31, 117, 0.10);
     --orb-halo-3: rgba(231, 31, 117, 0.07);

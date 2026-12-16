@@ -2,10 +2,7 @@
  * The orb shows when the app is speaking: a setup line, a voice's sample, the
  * facilitator. Whatever plays a voice opens one here as its audio starts and
  * closes it as it stops, ended or cut off. While any is open the page carries
- * html[data-app-speaking], and app-base.css lights whichever element is the
- * one orb at that moment (orb-flight.ts): the picked card's mark on the cards,
- * the top bar's orb otherwise, one still landing only once it has landed. So
- * nothing here follows the orb around.
+ * html[data-app-speaking], and app-base.css lights the top bar's orb.
  *
  * The other thing the orb does is orb-pulse.ts's three ripples, the hello that
  * goes with the signature sound.

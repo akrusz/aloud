@@ -29,7 +29,6 @@ import {
 import type { SessionClockMode } from './app-settings.js';
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
-import { flyOrb, navOrb, orbLanding, spotOf, type OrbSpot } from './orb-flight.js';
 import { syncTopChips } from './top-chips.js';
 import { defaultSetup, VERBOSITY_LABELS, type MeditationType, type SessionSetup } from './settings.js';
 import type { SetupForm } from './setup-actions.js';
@@ -367,10 +366,6 @@ export interface SetupCardsOptions {
     /** Each face's own setup (loadFaceStash). The face keeps it current, so
      *  the view passes the same one to every mount. */
     stash: FaceStash;
-    /** Where the top bar's orb was seen before this screen came up, if it
-     *  was (orb-flight.ts shownNavOrb): opening on the cards, it travels
-     *  from there into the picked mark. */
-    arriving?: OrbSpot | null;
 }
 
 export interface SetupCardsHandle {
@@ -390,9 +385,6 @@ export interface SetupCardsHandle {
     /** The cards again, as Easy Setup's button shows them. False while a
      *  continuation holds the tabs. */
     showCards(): boolean;
-    /** The picked tile's mark while the cards show (the orb is there), or
-     *  null. */
-    mark(): HTMLElement | null;
 }
 
 const CHEVRON_LEFT =
@@ -411,23 +403,6 @@ export const PRESET_STOPS: readonly number[] = [0, 0.15, 0.325, 0.5, 0.75, 1];
  *  if the cards are ever a different count. */
 export function presetSweepAt(i: number, count: number): number {
     return count === PRESET_STOPS.length ? PRESET_STOPS[i]! : sweepAt(i, count);
-}
-
-/** The picked tile's mark under `section`: its checked radio. */
-function pickedMarkIn(section: Element): HTMLElement | null {
-    return section.querySelector<HTMLElement>('input[name="setup-card"]:checked');
-}
-
-/**
- * The orb leaves the cards for another view, which is still loading: their
- * picked mark empties now (.orb-left) and the top bar may show its orb. False
- * when the cards are not showing.
- */
-export function orbLeavesCards(): boolean {
-    const section = document.querySelector('.setup-cards:not(.hidden, .orb-left)');
-    if (!section) return false;
-    section.classList.add('orb-left');
-    return true;
 }
 
 function cardHTML(preset: SetupPreset, i: number, all: readonly SetupPreset[]): string {
@@ -578,17 +553,9 @@ export function mountSetupCards(
         paint();
     }
 
-    const shown = (): boolean => section.isConnected && !section.classList.contains('hidden');
-    const pickedMark = (): HTMLElement | null => pickedMarkIn(section);
-
     function paint(): void {
         const tile = selectedTile(hooks.setup());
-        // From card to card the orb fades out and in (app-base.css). One still
-        // on its way to the card just left turns for the new one.
         for (const radio of radios) radio.checked = radio.value === tile;
-        const bound = radios.find(orbLanding);
-        const picked = pickedMark();
-        if (bound && picked && bound !== picked) flyOrb(null, picked, 'mark');
         paintLength();
         voiceChipLabel.textContent = voiceChipText(hooks.voice());
     }
@@ -649,10 +616,6 @@ export function mountSetupCards(
     /** `moved`: the person switched faces here, so the page goes back to the
      *  top and focus goes with it, off the control that just disappeared. */
     function show(next: SetupFace, remember: boolean, moved = false): void {
-        // Where the orb is seen before the switch: read now, since the cards
-        // hidden have no boxes.
-        const wasShown = shown();
-        const from = wasShown ? spotOf(pickedMark(), 'mark') : spotOf(navOrb(), 'nav');
         const switching = mounted && next !== face;
         if (switching && face === 'form') keepForm();
         face = next;
@@ -680,9 +643,6 @@ export function mountSetupCards(
             target.focus({ preventScroll: true });
         }
         syncTopChips();
-        if (mounted && wasShown !== shown()) {
-            flyOrb(from, shown() ? pickedMark() : navOrb(), shown() ? 'mark' : 'nav');
-        }
     }
 
     section.querySelector('.setup-cards-tiles')?.addEventListener('change', (e) => {
@@ -712,7 +672,6 @@ export function mountSetupCards(
     else keepForm();
     show(face, false);
     mounted = true;
-    if (shown() && opts.arriving) flyOrb(opts.arriving, pickedMark(), 'mark');
 
     return {
         face: () => face,
@@ -744,6 +703,5 @@ export function mountSetupCards(
             if (face !== 'cards') show('cards', true, true);
             return true;
         },
-        mark: () => (shown() ? pickedMark() : null),
     };
 }
