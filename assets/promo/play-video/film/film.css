@@ -19,12 +19,6 @@
     --orb: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%, #870a3e 76%);
 }
 
-@font-face {
-    font-family: 'Knewave';
-    src: url('/assets/fonts/knewave-v15.woff2') format('woff2');
-    font-display: block;
-}
-
 * {
     box-sizing: border-box;
     margin: 0;
@@ -306,31 +300,19 @@ body {
     background: #7d6a55;
 }
 
-.wordmark {
-    font-family: 'Knewave';
-    font-size: 168px;
-    letter-spacing: 0.03em;
-    line-height: 1;
-    white-space: nowrap;
+/* ---- the end card's sunrise: flat, no shading ---- */
+
+.end-ground {
+    background: #250e13;
 }
 
-.wordmark span {
-    position: absolute;
-    left: 0;
-    top: 0;
-    paint-order: stroke fill;
-    -webkit-text-stroke-linejoin: round;
-    stroke-linejoin: round;
+.band,
+.wave {
+    border-radius: 50%;
 }
 
-.wordmark .under {
-    color: #000;
-    -webkit-text-stroke: 28px #000;
-}
-
-.wordmark .over {
-    color: var(--accent);
-    -webkit-text-stroke: 16px #ffd820;
+.wave {
+    border: 7px solid var(--accent);
 }
 
 /* ---- preview ---- */

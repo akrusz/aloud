@@ -198,6 +198,8 @@ async function openApp(shot) {
         // Not a first run: no setup tour over the shot.
         localStorage.setItem('aloud:aloud-index-guide-done', '1');
         localStorage.setItem('aloud:aloud-client-id', '1');
+        // The full form, not the Easy Setup cards: the shots work its controls.
+        localStorage.setItem('aloud:aloud-setup-face', 'form');
     });
     await page.reload();
     await page.waitForSelector('#begin-btn');

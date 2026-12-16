@@ -11,9 +11,11 @@ first when picking the work back up.
   first cut 2026-10-09, re-rendered 2026-10-11 with the ember burst and the UI
   filmed afresh (the flame ember control), and again 2026-10-18 opening and
   closing on the app's default signature sounds in place of `bowl-deep-long`
-  (picture and timings unchanged). The earlier renders are beside it as
-  `aloud-play-video-2026-10-09.mp4` and `-2026-10-11.mp4`. The 2026-10-18
-  render is the one on YouTube (`60aQf-LUyl4`). "Building the video" below has
+  (picture and timings unchanged). Rendered again 2026-12-16 on the new
+  wordmark, with the 3.0 UI filmed afresh and the end card redrawn as the
+  feature graphic's sunrise; same words and timings. The earlier renders are
+  beside it, named by date. The 2026-10-18 render is the one on YouTube
+  (`60aQf-LUyl4`) until the new one is uploaded. "Building the video" below has
   how, and what in it is the dev's to judge.
 - **Play Store video script**: `play-video/script.md`, approved as written
   2026-10-08. The file is the source of truth; build from what it says, not
@@ -93,8 +95,9 @@ node assets/promo/play-video/tools/render-film.mjs --range 50,58   # or render o
    function of time) frame by frame and encodes it with the soundtrack.
    `--still 12.5,40` writes single frames to look at.
 
-Stage 2 only needs repeating when timings or the app's UI change; stage 3
-refuses UI shots filmed for a different cut.
+Stage 2 only needs repeating when the app's UI changes, or the timings up to
+the last beat that shows it (6); stage 3 refuses UI shots filmed for a
+different cut.
 
 **The dev's to judge**, since none of it has been heard by a person:
 
@@ -161,7 +164,8 @@ How the rough cut was made, and what the build repeats.
   Showing it happen in the app was left out: a new beat on a cut already over
   target, and a feature rather than the format.
 - Copy style: no em-dashes (use " - " or commas), lowercase-leaning captions to
-  match the site.
+  match the site. New words, spoken or on screen, are cleared with the dev
+  before they are rendered into a video.
 
 ## Plan for the build
 
@@ -174,8 +178,8 @@ How the rough cut was made, and what the build repeats.
    first paying user), a founder clip in his own voice.
 
 **Toolchain** for the other two cuts is the Play video's ("Building the video"
-above): scenes as HTML using the app's real CSS tokens, Knewave for the logo
-only, rendered frame by frame in the system Chrome and assembled with ffmpeg.
+above): scenes as HTML using the app's real CSS tokens and its own wordmark
+file, rendered frame by frame in the system Chrome and assembled with ffmpeg.
 Kill any dev servers afterwards.
 
 **Existing assets**: `assets/store/video-title-card.*`,

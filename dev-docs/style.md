@@ -23,7 +23,7 @@ The Play feature graphic (`assets/store/feature-graphic.svg`) and the share card
 
 The website uses the same drawing (`docs/assets/wordmark.svg`, a copy that `scripts/assets/generate-share-cards.sh site` makes, along with the share card; without `site` it draws the Play feature graphic too) in its header, hero and footer; the name in a sentence there is `<strong>aloud</strong>`. After a change to the wordmark, run that script and the two page card scripts beside it.
 
-The promo films, the video cards and the installer art still carry the older mark: Knewave, pink with a yellow stroke.
+The Play video ends on the same sunrise, grown out of the orb, and its thumbnail (`assets/store/video-thumbnail.svg`) is that picture recomposed for Play's web listing, which crops and fades it. The other promo films, the video title and end cards and the installer art still carry the older mark: Knewave, pink with a yellow stroke.
 
 ## Color tokens
 

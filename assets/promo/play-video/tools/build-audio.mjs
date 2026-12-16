@@ -651,11 +651,14 @@ for (const line of Object.values(timeline.lines)) {
 }
 for (const b of timeline.beats) Object.assign(b, { start: round(b.start), end: round(b.end) });
 for (const s of timeline.sounds) s.start = round(s.start);
-// What the filmed UI depends on: who says what, when. capture-ui.mjs copies
-// this into its manifest, and render-film.mjs refuses a film whose UI shots
-// were made for a different cut.
+// What the filmed UI depends on: who says what, when, up to the last beat with
+// the app in it (so a change to the closing words needs no new filming).
+// capture-ui.mjs copies this into its manifest, and render-film.mjs refuses a
+// film whose UI shots were made for a different cut.
+const filmedUntil = timeline.beats.find((b) => b.id === 'tune')?.end ?? timeline.duration;
+const filmed = (spans) => spans.filter((x) => x.start < filmedUntil);
 timeline.cut = createHash('sha1')
-    .update(JSON.stringify([timeline.beats, timeline.lines, timeline.marks]))
+    .update(JSON.stringify([filmed(timeline.beats), filmed(Object.values(timeline.lines)), timeline.marks]))
     .digest('hex')
     .slice(0, 12);
 writeFileSync(join(BUILD_DIR, 'timeline.json'), JSON.stringify(timeline));

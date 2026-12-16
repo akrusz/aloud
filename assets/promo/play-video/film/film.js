@@ -10,7 +10,9 @@
 const [TL, UI] = await Promise.all(
     ['../build/timeline.json', '../build/ui/manifest.json'].map((url) => fetch(url).then((r) => r.json()))
 );
-await document.fonts.load("168px 'Knewave'");
+
+/** The app's own wordmark, read from the app so the two can't drift. */
+const WORDMARK = await fetch('/ts/ui/src/assets/wordmark.svg').then((r) => r.text());
 
 const stage = document.getElementById('stage');
 const FPS = TL.fps;
@@ -60,6 +62,28 @@ function seeded(seed) {
         return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
 }
+
+/** The end card's sun, in stage pixels: where it starts (the orb under his
+ *  words) and the bands it grows into, outermost first. Seconds for the rise
+ *  and for the orb to be gone under it. */
+const SUNRISE = {
+    from: { y: 318, r: 118 },
+    cy: 2330,
+    bands: [
+        [1824, '#870a3e'],
+        [1766, '#e71f75'],
+        [1708, '#ed7326'],
+        [1650, '#ffb805'],
+        [1592, '#f5d820'],
+    ],
+    waves: [
+        [1870, 0.5],
+        [2010, 0.32],
+        [2130, 0.18],
+    ],
+    rise: 0.9,
+    orbGone: 0.25,
+};
 
 // ---- DOM helpers ------------------------------------------------------------
 
@@ -337,15 +361,6 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
     const layer = h('div', 'layer');
     // Above the phone: the opening orb lands on the session's own.
     layer.style.zIndex = 5;
-    const brand = h('div', 'layer', layer);
-    // The end card's standing rings, as on the share card: radii 1.27 / 1.82 /
-    // 2.44 of the orb's, fading before they reach the type below.
-    brand.style.maskImage = 'linear-gradient(to bottom, transparent 4%, #000 20%, #000 54%, transparent 62%)';
-    const brandRings = [
-        [1.27, 4.4, 0.55],
-        [1.82, 3.6, 0.28],
-        [2.44, 2.9, 0.15],
-    ].map(([k, width, alpha]) => ({ el: h('div', 'abs ring', brand), k, width, alpha }));
     const rings = makeRings(layer);
     const voiceRings = makeRings(layer, 2);
     const listening = Array.from({ length: 3 }, () => h('div', 'abs ring', layer));
@@ -357,12 +372,10 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
         : { x: 960, y: 540, d: 300 };
     const hookAt = B.hook?.start ?? B.settle?.end ?? 0;
     const WHY = { x: 960, y: 318, d: 236 };
-    const END = { x: 960, y: 390, d: 256 };
 
     scenes.push((t) => {
-        const closing = during(t, B.why) || during(t, B.end);
+        const closing = during(t, B.why) || (B.end && t >= B.end.start && t < B.end.start + SUNRISE.orbGone);
         if (!show(layer, t < hookAt + 0.1 || closing)) return;
-        show(brand, during(t, B.end));
 
         if (!closing) {
             // Settle, then fly: centre stage to the phone's own orb.
@@ -380,14 +393,15 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
             return;
         }
 
-        // Under his words: the orb listening, moved by the voice.
+        // Under his words: the orb listening, moved by the voice. At the end
+        // card it fades into the flat sun that grows out of it.
         const voice = during(t, B.why) ? level('you', t) : 0;
-        const p = B.end ? easeInOut(ramp(t, B.end.start, B.end.start + 0.6)) : 0;
-        const at = { x: lerp(WHY.x, END.x, p), y: lerp(WHY.y, END.y, p), d: lerp(WHY.d, END.d, p) };
+        const at = WHY;
+        const leave = B.end ? ramp(t, B.end.start, B.end.start + SUNRISE.orbGone) : 0;
         const arrive = B.why ? easeOut(ramp(t, B.why.start, B.why.start + 0.5)) : 1;
-        orb({ ...at, scale: (0.9 + 0.1 * arrive) * (breath(t) + 0.035 * voice), bright: flicker(t) + 0.05 * voice, glow: 1 + 0.5 * voice, opacity: arrive });
-        rings(t, strike('close'), at.x, at.y, at.d / 2, { spread: 2.2 });
-        voiceRings(t, strike('bowl-bed'), at.x, at.y, at.d / 2, { strength: 0.6 * arrive, spread: 2 });
+        orb({ ...at, scale: (0.9 + 0.1 * arrive) * (breath(t) + 0.035 * voice), bright: flicker(t) + 0.05 * voice, glow: 1 + 0.5 * voice, opacity: arrive * (1 - leave) });
+        rings(t, null, 0, 0, 0);
+        voiceRings(t, strike('bowl-bed'), at.x, at.y, at.d / 2, { strength: 0.6 * arrive * (1 - leave), spread: 2 });
         // Listening: slow rings that are there while he speaks and gone when
         // he stops, their strength his voice over the last half second.
         let heard = 0;
@@ -400,15 +414,6 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
                 `width:${2 * r}px;height:${2 * r}px;border-width:2.5px;opacity:${0.5 * Math.min(1, heard * 1.6) * (1 - p) ** 1.4 * ramp(p, 0, 0.08)};` +
                 `transform:translate(${at.x - r}px, ${at.y - r}px);box-shadow:0 0 12px rgba(231,31,117,0.5), inset 0 0 12px rgba(231,31,117,0.5)`;
         });
-        if (B.end) {
-            const settle = easeOut(ramp(t, B.end.start + 0.15, B.end.start + 1.1));
-            for (const ring of brandRings) {
-                const r = (END.d / 2) * ring.k * (0.9 + 0.1 * settle);
-                ring.el.style.cssText =
-                    `width:${2 * r}px;height:${2 * r}px;border-width:${ring.width}px;opacity:${ring.alpha * settle};` +
-                    `transform:translate(${END.x - r}px, ${END.y - r}px);box-shadow:0 0 12px rgba(231,31,117,0.45), inset 0 0 12px rgba(231,31,117,0.45)`;
-            }
-        }
     });
 }
 
@@ -742,38 +747,75 @@ if (B.why) {
     });
 }
 
-/** 9. end card: the mark on the orb, the offer, the address. */
+/**
+ * 9. end card: the Play feature graphic's sunrise (assets/store/
+ * feature-graphic.svg), on the icon's ground. The sun grows out of the orb he
+ * was talking to, in the orb's five colours as flat bands; the wordmark lands
+ * over it, and the offer and the address sit on its yellow.
+ */
 if (B.end) {
     const layer = h('div', 'layer');
-    // Over the orb, which sits above the other scenes.
-    layer.style.zIndex = 6;
-    const mark = h('div', 'abs wordmark', layer);
-    if (L.c13) {
-        h('span', 'under', mark, L.c13.text);
-        h('span', 'over', mark, L.c13.text);
-    }
-    const size = L.c13 ? { w: mark.lastChild.offsetWidth, h: mark.lastChild.offsetHeight } : { w: 0, h: 0 };
-    const offer = h('div', 'abs centered', layer);
-    offer.style.cssText = 'left:0;top:694px;width:1920px;height:70px;font-size:46px;font-weight:550;color:var(--text-primary)';
-    if (L.c14) h('div', null, offer, L.c14.text);
-    const site = h('div', 'abs centered', layer);
-    site.style.cssText = 'left:0;top:800px;width:1920px;height:90px;font-size:62px;font-weight:750;letter-spacing:-0.01em;color:#ffd820';
-    if (L.c15) h('div', null, site, L.c15.text);
+    // Over the orb, and over the stage's vignette: flat colour stays flat.
+    layer.style.zIndex = 55;
+    const ground = h('div', 'layer end-ground', layer);
+    const { cy, bands, waves, rise } = SUNRISE;
+    const waveEls = waves.map(([r, alpha]) => ({ el: h('div', 'abs wave', layer), r, alpha }));
+    const mark = h('div', 'abs', layer);
+    mark.innerHTML = WORDMARK;
+    const svg = mark.querySelector('svg');
+    const outline = svg.querySelector('path');
+    const keyline = outline.cloneNode();
+    for (const [k, v] of Object.entries({ fill: '#250e13', stroke: '#250e13', 'stroke-width': 130, 'stroke-linejoin': 'round' })) keyline.setAttribute(k, v);
+    // The waves pass behind the letters, with a little ground around them.
+    svg.insertBefore(keyline, outline);
+    const MARK = { w: 1040, y: 246 };
+    const { width: boxW, height: boxH } = svg.viewBox.baseVal;
+    MARK.h = (MARK.w * boxH) / boxW;
+    svg.setAttribute('width', MARK.w);
+    svg.setAttribute('height', MARK.h);
+    svg.style.cssText = 'display:block;overflow:visible';
+    const sun = bands.map(([r, color]) => {
+        const el = h('div', 'abs band', layer);
+        el.style.background = color;
+        return { el, r };
+    });
+    layer.appendChild(mark);
+    const text = (id, css) => {
+        const el = h('div', 'abs centered', layer);
+        el.style.cssText = `left:0;width:1920px;color:#5c0d33;${css}`;
+        if (L[id]) h('div', null, el, L[id].text);
+        return el;
+    };
+    const offer = text('c14', 'top:826px;height:70px;font-size:46px;font-weight:650');
+    const site = text('c15', 'top:906px;height:100px;font-size:78px;font-weight:800;letter-spacing:-0.02em');
     scenes.push((t) => {
         if (!show(layer, during(t, B.end))) return;
         const at = B.end.start;
-        const q = backOut(ramp(t, at + 0.25, at + 0.75));
-        mark.style.opacity = ramp(t, at + 0.25, at + 0.4);
-        mark.style.transform = `translate(${960 - size.w / 2}px, ${398 - size.h / 2}px) scale(${0.72 + 0.28 * q})`;
-        mark.style.width = `${size.w}px`;
-        mark.style.height = `${size.h}px`;
+        const p = easeInOut(ramp(t, at, at + rise));
+        ground.style.opacity = easeOut(ramp(t, at, at + rise * 0.7));
+        for (const { el, r } of sun) {
+            const d = 2 * lerp(SUNRISE.from.r * (r / bands[0][0]), r, p);
+            el.style.width = el.style.height = `${d}px`;
+            el.style.transform = `translate(${960 - d / 2}px, ${lerp(SUNRISE.from.y, cy, p) - d / 2}px)`;
+            el.style.opacity = ramp(t, at, at + 0.22);
+        }
+        waveEls.forEach(({ el, r, alpha }, k) => {
+            const q = easeOut(ramp(t, at + rise * 0.8 + k * 0.16, at + rise * 0.8 + k * 0.16 + 1.1));
+            const d = 2 * lerp(bands[0][0], r, q);
+            el.style.width = el.style.height = `${d}px`;
+            el.style.transform = `translate(${960 - d / 2}px, ${cy - d / 2}px)`;
+            el.style.opacity = alpha * q;
+        });
+        const q = backOut(ramp(t, at + 0.62, at + 1.12));
+        mark.style.opacity = ramp(t, at + 0.62, at + 0.76);
+        mark.style.transform = `translate(${960 - MARK.w / 2}px, ${MARK.y - MARK.h / 2}px) scale(${0.8 + 0.2 * q})`;
         [
-            [offer, 1.0],
-            [site, 1.45],
+            [offer, 1.25],
+            [site, 1.6],
         ].forEach(([el, delay]) => {
-            const p = easeOut(ramp(t, at + delay, at + delay + 0.5));
-            el.style.opacity = p;
-            el.style.transform = `translateY(${(1 - p) * 18}px)`;
+            const r = easeOut(ramp(t, at + delay, at + delay + 0.5));
+            el.style.opacity = r;
+            el.style.transform = `translateY(${(1 - r) * 18}px)`;
         });
     });
 }

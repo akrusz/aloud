@@ -9,8 +9,9 @@ set -euo pipefail
 #              aloud-share.png, both from the app's wordmark.svg. release.sh
 #              draws it this way at every release (share_cards_step,
 #              scripts/lib/share-cards.sh). The rest is by hand: the
-#              Play feature graphic, and the video cards, which still use
-#              Knewave and need it installed (assets/fonts).
+#              Play feature graphic and the Play video's thumbnail, and the
+#              video cards, which still use Knewave and need it installed
+#              (assets/fonts).
 #
 # Requires: rsvg-convert (librsvg).
 # ─────────────────────────────────────────────────
@@ -63,6 +64,7 @@ cp "$WORDMARK" "$ROOT/docs/assets/wordmark.svg"
 render_marked "$ROOT/assets/share-card.svg"        1200 "$ROOT/docs/assets/aloud-share.png"
 [ "$ONLY" = site ] && exit 0
 render_marked "$ROOT/assets/store/feature-graphic.svg" 1024 "$ROOT/assets/store/play-feature-graphic-1024x500.png"
+render_marked "$ROOT/assets/store/video-thumbnail.svg" 1280 "$ROOT/assets/store/video-thumbnail-1280x720.png"
 
 # fc-list matches the family itself: piped into grep -q, pipefail fails the pipe
 # with SIGPIPE whenever grep stops early, and the font reads as missing.
@@ -72,6 +74,5 @@ if [ -z "$(fc-list Knewave 2>/dev/null)" ] && ! ls ~/Library/Fonts 2>/dev/null |
 fi
 render "$ROOT/assets/store/video-title-card.svg"   1080 "$ROOT/assets/store/video-title-card.png"
 render "$ROOT/assets/store/video-end-card.svg"     1080 "$ROOT/assets/store/video-end-card.png"
-render "$ROOT/assets/store/video-thumbnail.svg"    1280 "$ROOT/assets/store/video-thumbnail-1280x720.png"
 
 echo "Done."
