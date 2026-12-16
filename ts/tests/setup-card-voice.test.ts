@@ -100,7 +100,7 @@ describe('the words beside the cards', () => {
 
     it('go to the phone recognizers as phrases, and leave the measured prompt alone', () => {
         expect(setupVocabulary('en').phrases).toEqual(
-            expect.arrayContaining(['freeform exploration', 'unwind', 'playful and pleasant', 'kindness', 'parts work', 'easy setup'])
+            expect.arrayContaining(['freeform exploration', 'unwind', 'playful and pleasant', 'kindness and love', 'parts work', 'easy setup'])
         );
         expect(setupVocabulary('zh').phrases).toEqual(expect.arrayContaining(['自由探索', '放松下来', '慈心', '简易设置']));
         expect(setupVocabulary('en').prompt).not.toMatch(/unwind|kindness|freeform/i);
@@ -126,6 +126,9 @@ describe('a card by name, on the cards', () => {
             ['Find something pleasant.', 'pleasant'],
             ['Something pleasant.', 'pleasant'],
             ['Pleasant.', 'pleasant'],
+            ['Kindness and love.', 'kindness'],
+            ['Kindness & love', 'kindness'],
+            ['Love.', 'kindness'],
             ['Kindness.', 'kindness'],
             ["Let's do kindness.", 'kindness'],
             ['Loving kindness.', 'kindness'],

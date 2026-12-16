@@ -85,7 +85,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     },
     {
         id: 'pleasant',
-        name: 'Playful & pleasant',
+        name: 'Playful and pleasant',
         line: 'See what feels nice. Helpful for jhanas.',
         voice: {
             // "Playful" by itself is the card here, the vibe on the form.
@@ -99,10 +99,10 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     },
     {
         id: 'kindness',
-        name: 'Kindness',
+        name: 'Kindness and love',
         line: 'Warmth and goodwill, for you and others.',
         voice: {
-            en: ['kindness', 'loving kindness'],
+            en: ['kindness and love', 'kindness love', 'kindness', 'loving kindness', 'love'],
             zh: ['慈心'],
         },
         mode: 'exploration',

@@ -311,8 +311,8 @@ there without changing what they mean on the form.
   `cardsShowing`).
 - **What it claims that the grammar also reads**, on the cards only:
   "exploration" (and 探索) is Freeform exploration, "parts", "inner parts",
-  "parts work" (部分, 内在部分) are Parts work, "playful" is Playful &
-  pleasant, "loving kindness" is Kindness. "Exploration mode" and 探索模式
+  "parts work" (部分, 内在部分) are Parts work, "playful" is Playful and
+  pleasant, "loving kindness" and "love" are Kindness and love. "Exploration mode" and 探索模式
   stay the mode.
 - **Where the words live.** Beside each card: `voice` on every entry of
   `SETUP_PRESETS` (`setup-presets.ts`), English and zh, the card's name first;
