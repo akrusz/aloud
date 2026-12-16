@@ -3,7 +3,8 @@
  * one, or, while the setup screen shows its preset cards, the picked card's
  * mark. When its home changes the orb travels there. One ghost on <body>
  * flies from where it was to where it now lives, the destination kept hidden
- * (.orb-landing) until the ghost lands on it. What hides the place it left is
+ * (.orb-landing) until the ghost lands on it. From one card's mark to another's
+ * there is no flight: it fades out and in (app-base.css). What hides the place it left is
  * the app's own state (the cards hidden, a radio unchecked), never the flight.
  *
  * A Begin on the cards owes a flight instead: the session's orb is painted
@@ -32,8 +33,6 @@ export type FlightKind = 'travel' | 'cross-fade' | 'fade-in' | 'fade-out' | 'non
 
 /** The long trips: a card and the top bar. */
 export const TRAVEL_MS = 450;
-/** One card's mark to another's. */
-export const HOP_MS = 200;
 /** Each half of a cross-fade. */
 export const FADE_MS = 200;
 const TRAVEL_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -229,8 +228,6 @@ function land(f: Flight): void {
 }
 
 export interface FlyOptions {
-    /** Default TRAVEL_MS. */
-    ms?: number;
     /** Fade out and in instead of travelling. */
     fade?: boolean;
 }
@@ -277,7 +274,7 @@ export function flyOrb(from: OrbSpot | null, to: HTMLElement | null, look: OrbLo
         }
         const side = Math.max(start?.box.width ?? 0, dest.box.width);
         setSide(ghost, side);
-        const frames = flightFrames(kind, start, dest, side, opts.ms ?? TRAVEL_MS);
+        const frames = flightFrames(kind, start, dest, side, TRAVEL_MS);
         const timing: KeyframeAnimationOptions = { duration: frames.duration, easing: frames.easing, fill: 'forwards' };
         const move = ghost.animate(frames.ghost, timing);
         f.anims = [move, markLayer.animate(frames.markLayer, timing)];

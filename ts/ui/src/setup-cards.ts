@@ -29,7 +29,7 @@ import {
 import type { SessionClockMode } from './app-settings.js';
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
-import { flyOrb, HOP_MS, navOrb, spotOf, type OrbSpot } from './orb-flight.js';
+import { flyOrb, navOrb, orbLanding, spotOf, type OrbSpot } from './orb-flight.js';
 import { syncTopChips } from './top-chips.js';
 import { defaultSetup, VERBOSITY_LABELS, type MeditationType, type SessionSetup } from './settings.js';
 import type { SetupForm } from './setup-actions.js';
@@ -291,27 +291,6 @@ export function selectedTile(setup: Readonly<SessionSetup>): string | null {
     return matchSetupPreset(presetState(setup))?.id ?? null;
 }
 
-/** What the cards' last paint left: the card the orb is on, and whether the
- *  cards showed. */
-export interface Painted {
-    tile: string | null;
-    shown: boolean;
-}
-
-/**
- * A paint's move of the orb: the card it hops from (null for no hop) to
- * `tile`, and what the next paint is to take as painted. A tap puts a preset
- * on the form a field at a time and each setter repaints, so the setups in
- * between can match no card. With no mark to go to, the orb stays on its
- * card, and hops from there once the preset is in.
- */
-export function orbHop(before: Painted | null, tile: string | null, shown: boolean): { from: string | null; painted: Painted } {
-    const stays = before?.shown === true && shown;
-    if (tile === null) return { from: null, painted: { tile: stays ? before!.tile : null, shown } };
-    const from = stays && before!.tile !== null && before!.tile !== tile ? before!.tile : null;
-    return { from, painted: { tile, shown } };
-}
-
 /** The timer in minutes, or null when there is none. */
 export function timerLength(clock: ClockState): number | null {
     return clock.mode === 'timer' ? clock.timerMin : null;
@@ -455,7 +434,7 @@ function cardHTML(preset: SetupPreset, i: number, all: readonly SetupPreset[]): 
     return `
         <label class="setup-card" ${sweepAttrs(presetSweepAt(i, all.length))}>
             <input type="radio" name="setup-card" value="${escapeHtml(preset.id)}">
-            <span class="setup-card-text"><span class="setup-card-name">${escapeHtml(t(preset.name))}</span> <span class="setup-card-line">${escapeHtml(t(preset.line))}</span></span>
+            <span class="setup-card-text"><span class="setup-card-name">${escapeHtml(t(preset.name))}</span> <span class="setup-card-line"><span>${escapeHtml(t(preset.line))}</span></span></span>
         </label>`;
 }
 
@@ -479,7 +458,7 @@ function faceHTML(firstRun: boolean): string {
             </div>
             <div class="setup-cards-own-row">
                 <button type="button" class="setup-card setup-card-own">
-                    <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line">${t('Customize it! Choose the focus, vibe, guidance, and more.')}</span></span>
+                    <span class="setup-card-text"><span class="setup-card-name">${t('Make your own')}</span> <span class="setup-card-line"><span>${t('Customize it! Choose the focus, vibe, guidance, and more.')}</span></span></span>
                     ${CHEVRONS_RIGHT}
                 </button>
             </div>
@@ -601,26 +580,15 @@ export function mountSetupCards(
 
     const shown = (): boolean => section.isConnected && !section.classList.contains('hidden');
     const pickedMark = (): HTMLElement | null => pickedMarkIn(section);
-    // By the tile, not by what is checked: a tap or an arrow key has already
-    // moved the check when the change reaches paint.
-    const markOf = (tile: string | null): HTMLElement | null => radios.find((r) => r.value === tile) ?? null;
-    let painted: Painted | null = null;
-
-    function inColumns(): boolean {
-        const grid = section.querySelector<HTMLElement>('.setup-cards-grid');
-        return !!grid && getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length > 1;
-    }
 
     function paint(): void {
-        const setup = hooks.setup();
-        const tile = selectedTile(setup);
-        const hop = orbHop(painted, tile, shown());
-        const from = hop.from === null ? null : spotOf(markOf(hop.from), 'mark');
+        const tile = selectedTile(hooks.setup());
+        // From card to card the orb fades out and in (app-base.css). One still
+        // on its way to the card just left turns for the new one.
         for (const radio of radios) radio.checked = radio.value === tile;
-        painted = hop.painted;
-        // Side by side (desktop) a hop would cross the grid at every angle:
-        // there the orb fades out of one card and into the next.
-        if (from) flyOrb(from, pickedMark(), 'mark', { ms: HOP_MS, fade: inColumns() });
+        const bound = radios.find(orbLanding);
+        const picked = pickedMark();
+        if (bound && picked && bound !== picked) flyOrb(null, picked, 'mark');
         paintLength();
         voiceChipLabel.textContent = voiceChipText(hooks.voice());
     }
@@ -688,8 +656,8 @@ export function mountSetupCards(
         const switching = mounted && next !== face;
         if (switching && face === 'form') keepForm();
         face = next;
-        // The setups swap while the cards are hidden, so no card is hopped
-        // through on the way.
+        // The setups swap while the cards are hidden, so none is seen picked
+        // on the way.
         if (next === 'cards') {
             if (switching) enterCards();
             section.classList.remove('hidden');

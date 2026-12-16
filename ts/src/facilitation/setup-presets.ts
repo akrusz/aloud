@@ -31,6 +31,8 @@ export interface SetupTileWords {
 interface PresetCard {
     id: string;
     name: string;
+    /** Best kept to one line on a 390px phone, where only the picked card
+     *  shows it: then picking another card doesn't change the list's height. */
     line: string;
 }
 
@@ -71,7 +73,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'unwind',
         name: 'Unwind',
-        line: 'Float along with whatever sensations are happening in your body.',
+        line: 'Float along with your body’s sensations.',
         voice: {
             en: ['unwind', 'unwinding'],
             zh: ['放松下来', '放松', '放松一下'],
@@ -98,7 +100,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'kindness',
         name: 'Kindness',
-        line: 'Warmth, love, and goodwill toward yourself and others.',
+        line: 'Warmth and goodwill, for you and others.',
         voice: {
             en: ['kindness', 'loving kindness'],
             zh: ['慈心'],
@@ -125,7 +127,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'parts-work',
         name: 'Parts work',
-        line: 'Meet the different perspectives inside you with compassion.',
+        line: 'Meet your inner parts with compassion.',
         voice: {
             // IFS too: the people this card is for often know it by that name.
             en: ['parts work', 'parts', 'inner parts', 'ifs', 'i f s', 'internal family systems'],

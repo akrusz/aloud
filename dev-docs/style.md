@@ -135,7 +135,7 @@ The app icon's plum (`#5c0d33`) is a separate color, close to the maroon.
 
 The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, a soft highlight there, and a grey rim shade toward the edge. It starts smooth, not banded. All three layers hold still and the hue rotation carries the color.
 
-There is one orb on screen at a time: the top bar's, the session's breathing one, or, while the setup screen shows its preset cards, the picked card's mark. When its home changes it flies there (`orb-flight.ts`). While the app speaks (`orb-voice.ts` sets `html[data-app-speaking]`), thin pink rings leave that orb one after another, quieter than the three-ripple hello that goes with the signature sound (`orb-pulse.ts`); under reduced motion, one still ring. Rings, not a glow: a glow pulled the eye (Alex's pick).
+There is one orb on screen at a time: the top bar's, the session's breathing one, or, while the setup screen shows its preset cards, the picked card's mark. When its home changes it flies there (`orb-flight.ts`), except from one card to another, where it fades out and in. While the app speaks (`orb-voice.ts` sets `html[data-app-speaking]`), thin pink rings leave that orb one after another, quieter than the three-ripple hello that goes with the signature sound (`orb-pulse.ts`); under reduced motion, one still ring. Rings, not a glow: a glow pulled the eye (Alex's pick).
 
 ## Zine treatment (2026-08-03, `zine-restyle` branch)
 
