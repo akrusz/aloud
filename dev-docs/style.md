@@ -39,7 +39,7 @@ All at the top of `ui/src/app-base.css` - dark is the `:root` default, light is 
 | `--accent-text` | `--accent` lifted (dark) or deepened (light) for accent text at body size and below. |
 | `--accent-hover` | Hover/pressed pink for `--accent-fill` (each theme hovers toward the other's fill). |
 | `--accent-dim` | Accent at low alpha - backgrounds for accent-tinted areas. |
-| `--accent-glow` | Halo color for tour spotlights, button hover halos, orb breathing, focus rings. **Orange**, not yellow - yellow at low alpha against dim backgrounds blends perceptually toward green. |
+| `--accent-glow` | Halo color for tour spotlights, button hover halos, focus rings. **Orange**, not yellow - yellow at low alpha against dim backgrounds blends perceptually toward green. |
 | `--brand-stroke` | Yellow used for the logo's outline stroke and the tour-overlay-flat tint. |
 | `--brand-glow` | Yellow soft-shadow color - defined but rarely used now that stroke replaced glow on the brand. Keep for future use. |
 | `--warm` | Secondary muted gold accent. |
@@ -98,29 +98,40 @@ The dark-mode backgrounds are **neutral-warm browns**, not pink-tinted. We tried
 --border:        #302618
 ```
 
-## Orb gradient
+## The orb
 
-Both `.orb` (small, in nav) and `.orb-kasina` (large, click-orb-during-session) use the **same radial gradient**. Single source of truth - if you change one, change both.
+Every orb is the same one: the app's (`.orb`, in the nav and large for gazing as `.orb-kasina`, and the picked setup card's mark), the site's hero, and the bead beside **aloud**'s lines on the site. Its fill is `--orb-fill`, written out twice, in `ts/ui/src/app-base.css` and `docs/css/style.css`: if you change one, change both.
 
-```css
-background: radial-gradient(circle at 45% 45% in oklab,
-    #fff4c0 0%,   /* cream-yellow gazing center */
-    #f8f288 18%,  /* pale lemon - keeps the center from snapping to saturated yellow */
-    #f5d820 38%,  /* warm yellow band - the dominant "sunny" zone */
-    #ffb805 49%,  /* deep gold - anchors the transition into orange */
-    #ed7326 65%,  /* burnt orange */
-    #e71f75 71%,  /* hot pink - encroaches well inward */
-    #870a3e 76%   /* deep magenta - wide outer ring */
-);
-```
+It is **nine flat bands**, to go with the flat lettering. They are the gradient below, sampled at even steps from the light to the magenta: the center is at 44.7% 44.7%, up and left of the middle (0.15 of the radius), each band takes the color at its inner edge, so the center is exactly the cream, and the last one is exactly the magenta, a sliver at the lower right (0.1 of the radius at its thickest). Each edge is blended over a pixel with `calc(… ± 0.5px)`, because CSS leaves a hard stop jagged.
 
-**Interpolating `in oklab`** is load-bearing. sRGB interpolation between yellow and coral runs through muddy olive and produces visible kinks at each stop. oklab interpolates along a perceptually-uniform path between stops, so the curve reads as a smooth arc through warm hues rather than a series of straight segments meeting at angles. Don't strip `in oklab` thinking it's optional; it isn't.
+**The halo is always the magenta** (`rgba(231, 31, 117, …)`), never yellow or orange: three flat rings reaching 0.1, 0.19 and 0.28 of the orb's width past its edge, at 0.16, 0.10 and 0.07. They are stacked `box-shadow`s with spread and no blur, so they overlap and step down outward. The card mark has only the inner two, to stay clear of the card's words.
 
-The center cream-yellow is intentionally not pure white - it's slightly tinted (`#fff4c0`) so on dark bgs it doesn't read as a white blob. Stops were tuned through an interactive gradient picker against the perceptual color space; if you adjust, keep this in mind. Pink gives way to deep magenta (`#870a3e` at 76%) beyond the outer rim of the orb as displayed, so magenta is not actually visible but it gives the bottom right surface of the orb a slightly deeper pink/magenta hue.
+### The gradient
 
-Box-shadow halos: orange inner (`var(--accent-glow)` ≈ `#f5a52f`) + pink outer (`rgba(231, 31, 117, 0.22-0.40)` depending on size and pulse state). Kasina has three stacked halos; small orb has two.
+This is the site's and the product's official gradient, and color stays on it where it can. It runs cream, lemon, yellow, gold, orange, magenta, maroon, plum:
 
-The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, a soft highlight there, and a grey rim shade on the stops where the everyday orb turns pink and magenta. All three layers hold still and the hue rotation carries the color.
+| | | CSS stop, as it was tuned on the smooth orb | Distance, magenta = 1 |
+|---|---|---|---|
+| cream | `#fff4c0` | 0% | 0 |
+| lemon | `#f8f288` | 18% | 0.25 |
+| yellow | `#f5d820` | 38% | 0.54 |
+| gold | `#ffb805` | 49% | 0.69 |
+| orange | `#ed7326` | 65% | 0.92 |
+| magenta | `#e71f75` | 71% | 1 |
+| maroon | `#870a3e` | 83% | 1.17 |
+| plum | `#4d0c40` | 93% | 1.31 |
+
+Up to the magenta it is fixed: the colors, their order and their proportions. Scale it as a whole; don't push one stop into its neighbors. Changing its pace (a nonlinear walk along it) is fine where something needs it.
+
+**Interpolate `in oklab`.** sRGB interpolation between yellow and coral runs through muddy olive and produces visible kinks at each stop. oklab takes a perceptually even path between them.
+
+The cream is intentionally not pure white, so on dark backgrounds it doesn't read as a white blob.
+
+**The orb probably stops at about the magenta**, its coolest color, at the lower right edge. That is an intention, not a rule: playing with the dark end on an orb is fine. An orb that wants more magenta can hold it flat past the end of the gradient.
+
+The app icon's plum (`#5c0d33`) is a separate color, close to the maroon.
+
+The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, a soft highlight there, and a grey rim shade toward the edge. It is smooth, not banded. All three layers hold still and the hue rotation carries the color.
 
 There is one orb on screen at a time: the top bar's, the session's breathing one, or, while the setup screen shows its preset cards, the picked card's mark. When its home changes it flies there (`orb-flight.ts`). While the app speaks (`orb-voice.ts` sets `html[data-app-speaking]`), thin pink rings leave that orb one after another, quieter than the three-ripple hello that goes with the signature sound (`orb-pulse.ts`); under reduced motion, one still ring. Rings, not a glow: a glow pulled the eye (Alex's pick).
 

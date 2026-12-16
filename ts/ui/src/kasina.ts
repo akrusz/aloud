@@ -398,7 +398,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
     );
     document.addEventListener('touchend', endOrbDrag, docOpts);
 
-    // Click outside the orb (beyond its glow radius) exits kasina.
+    // Click outside the orb (beyond its halo) exits kasina.
     document.addEventListener(
         'click',
         (e) => {
@@ -414,7 +414,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             const cy = rect.top + rect.height / 2;
             const ddx = e.clientX - cx;
             const ddy = e.clientY - cy;
-            if (Math.sqrt(ddx * ddx + ddy * ddy) < 100) return;
+            if (Math.sqrt(ddx * ddx + ddy * ddy) < 110) return;
             toggle.checked = false;
             toggle.dispatchEvent(new Event('change'));
         },

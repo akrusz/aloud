@@ -1627,7 +1627,6 @@ input[type="range"].slider-stops {
 :root {
     --card-border: var(--border);
     --card-dot: var(--border);
-    --orb-mark-fill: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 52%, #ed7326 70%, #e71f75 86%);
 }
 
 [data-theme="dark"] {
@@ -1787,11 +1786,12 @@ input[type="range"].slider-stops {
     flex: 0 0 16px;
 }
 
-/* The picked one's mark is the orb itself, small (.orb's gradient). */
+/* The picked one's mark is the orb itself, small. Its halo stops a ring short
+   of the others', clear of the card's edge and words. */
 .setup-card input[type="radio"]:checked {
     border-color: transparent;
-    background: var(--orb-mark-fill) border-box;
-    box-shadow: 0 0 6px var(--accent-glow);
+    background: var(--orb-fill) border-box;
+    box-shadow: 0 0 0 1.6px var(--orb-halo-1), 0 0 0 3px var(--orb-halo-2);
 }
 
 /* One orb on screen (orb-flight.ts): while the cards show it is the picked
@@ -1819,8 +1819,8 @@ html[data-orb-owed] #navCenter .nav-session-info {
 }
 
 /* The orb in flight, on <body>: sized to --orb-side, laid over its path by
-   a transform from the viewport's corner. Above the top chrome. The glows
-   are .orb-nav's and the mark's, in proportion, so they scale with it. */
+   a transform from the viewport's corner. Above the top chrome. The halos
+   are .orb's and the mark's, in proportion, so they scale with it. */
 .orb-flight {
     position: fixed;
     left: 0;
@@ -1840,12 +1840,15 @@ html[data-orb-owed] #navCenter .nav-session-info {
 
 .orb-flight-nav {
     background: var(--orb-fill);
-    box-shadow: 0 0 calc(var(--orb-side) / 2) var(--accent-glow), 0 0 var(--orb-side) rgba(212, 135, 58, 0.08);
+    box-shadow:
+        0 0 0 calc(var(--orb-side) * 0.1) var(--orb-halo-1),
+        0 0 0 calc(var(--orb-side) * 0.19) var(--orb-halo-2),
+        0 0 0 calc(var(--orb-side) * 0.28) var(--orb-halo-3);
 }
 
 .orb-flight-mark {
-    background: var(--orb-mark-fill);
-    box-shadow: 0 0 calc(var(--orb-side) * 0.375) var(--accent-glow);
+    background: var(--orb-fill);
+    box-shadow: 0 0 0 calc(var(--orb-side) * 0.1) var(--orb-halo-1), 0 0 0 calc(var(--orb-side) * 0.19) var(--orb-halo-2);
 }
 
 .setup-card-text {
@@ -2330,9 +2333,7 @@ body:has(.session-container) {
 }
 
 .orb-nav {
-    width: 24px;
-    height: 24px;
-    box-shadow: 0 0 12px var(--accent-glow), 0 0 24px rgba(212, 135, 58, 0.08);
+    --orb-size: 24px;
     cursor: pointer;
 }
 
@@ -4108,16 +4109,36 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     inherits: false;
 }
 
+/* The orb: nine flat bands, the gradient sampled at even steps from the light
+   (up and left of the middle) to the magenta at the lower right edge, and a
+   halo of three flat rings in that same magenta (dev-docs/style.md, "The orb").
+   The website draws the same one (docs/css/style.css). Each band's edge is
+   blended over a pixel, since CSS leaves a hard stop jagged. */
 :root {
-    --orb-fill: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%, #870a3e 76%);
+    --orb-fill: radial-gradient(circle at 44.7% 44.7%,
+        #fff4c0 calc(8.39% - 0.5px),
+        #fbf3a6 calc(8.39% + 0.5px) calc(16.78% - 0.5px),
+        #f8f289 calc(16.78% + 0.5px) calc(25.17% - 0.5px),
+        #f7e766 calc(25.17% + 0.5px) calc(33.57% - 0.5px),
+        #f5db37 calc(33.57% + 0.5px) calc(41.96% - 0.5px),
+        #fbc613 calc(41.96% + 0.5px) calc(50.35% - 0.5px),
+        #fba715 calc(50.35% + 0.5px) calc(58.74% - 0.5px),
+        #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
+        #e71f75 calc(67.13% + 0.5px));
+    --orb-halo-1: rgba(231, 31, 117, 0.16);
+    --orb-halo-2: rgba(231, 31, 117, 0.10);
+    --orb-halo-3: rgba(231, 31, 117, 0.07);
 }
 
 .orb {
-    width: 48px;
-    height: 48px;
+    width: var(--orb-size, 48px);
+    height: var(--orb-size, 48px);
     border-radius: 50%;
     background: var(--orb-fill);
-    box-shadow: 0 0 30px var(--accent-glow), 0 0 60px rgba(231, 31, 117, 0.26);
+    box-shadow:
+        0 0 0 calc(var(--orb-size, 48px) * 0.1) var(--orb-halo-1),
+        0 0 0 calc(var(--orb-size, 48px) * 0.19) var(--orb-halo-2),
+        0 0 0 calc(var(--orb-size, 48px) * 0.28) var(--orb-halo-3);
     filter: saturate(var(--orb-saturation)) brightness(var(--orb-brightness));
     transition: --orb-saturation 3s ease;
 }
@@ -4147,7 +4168,7 @@ body:has(.voice-modal-overlay:not(.hidden)) {
 }
 
 /* Breathing pulse - animate ONLY transform + opacity (both composited
-   without repainting). The orb's static box-shadow (.orb / .orb-nav) supplies
+   without repainting). The orb's static box-shadow (.orb) supplies
    the glow; opacity dims/brightens the whole orb including that shadow, so the
    glow still appears to breathe. Animating box-shadow here forced Firefox's
    compositor to re-rasterize the blur every frame, pegging the GPU process. */
@@ -4206,17 +4227,11 @@ body::before {
     position: fixed;
     inset: 0;
     margin: auto;
-    width: 140px;
-    height: 140px;
+    --orb-size: 140px;
     /* Above the sticky nav (z-index: 100) so the centered gaze object - and
        its FLIP transition / drag near the top - floats over the bar. */
     z-index: 150;
     cursor: grab;
-    background: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%, #870a3e 76%);
-    box-shadow:
-        0 0 60px rgba(245, 165, 47, 0.30),
-        0 0 120px rgba(231, 31, 117, 0.32),
-        0 0 200px rgba(231, 31, 117, 0.16);
     animation: kasinaPulse 8s ease-in-out infinite, orbFlicker 4.3s ease-in-out infinite;
     opacity: 1;
 }
@@ -4227,8 +4242,8 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
     z-index: 30;
 }
 
-/* Gaze-mode pulse - transform only (the large static .orb-kasina box-shadow
-   supplies the glow). Animating that 200px+ blur every frame was the single
+/* Gaze-mode pulse - transform only: the halo is a static box-shadow that
+   scales with the orb. Animating the wide blur it used to be was the single
    most expensive thing on screen for the compositor. */
 @keyframes kasinaPulse {
     0%, 100% {
@@ -4246,8 +4261,8 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
     to   { filter: hue-rotate(360deg); }
 }
 
-/* Three still layers. A soft highlight, then the rim shade the pink and
-   magenta give the everyday orb (same centre and stops), both in greys so the
+/* Three still layers. A soft highlight, then a shade toward the
+   rim, as the everyday orb turns magenta there, both in greys so the
    hue rotation leaves them be, over the rainbow. Keep them still: rainbowRotate
    (hue-rotate) is a GPU-composited filter pass and carries the color cycle,
    while scrolling the stops repainted the gradient every frame and pegged the
