@@ -18,9 +18,6 @@ export interface EndConfirmConfig {
     saveByDefault: boolean;
     /** End the session. `skipSave=true` discards without persisting. */
     end: (skipSave: boolean) => void;
-    /** Invoked just before a saving end (e.g. to show a "Saving…" overlay).
-     *  Not called when the chosen action discards. */
-    onBeforeSave?: () => void;
 }
 
 export function showEndConfirm(
@@ -52,7 +49,6 @@ export function showEndConfirm(
     };
     const choose = (save: boolean): void => {
         cleanup();
-        if (save) config.onBeforeSave?.();
         config.end(!save);
     };
     const onYes = (): void => choose(config.saveByDefault);

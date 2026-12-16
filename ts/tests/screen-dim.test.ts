@@ -5,9 +5,20 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-const H = vi.hoisted(() => ({ setDimmed: vi.fn(async (_opts: { dimmed: boolean }) => {}) }));
+const H = vi.hoisted(() => ({
+    setDimmed: vi.fn(async (_opts: { dimmed: boolean }) => {}),
+    appState: [] as ((state: { isActive: boolean }) => void)[],
+}));
 vi.mock('@capacitor/core', () => ({
     registerPlugin: () => ({ setDimmed: H.setDimmed }),
+}));
+
+vi.mock('@capacitor/app', () => ({
+    App: {
+        addListener: async (_event: string, l: (state: { isActive: boolean }) => void) => {
+            H.appState.push(l);
+        },
+    },
 }));
 
 type Listener = () => void;
@@ -115,6 +126,7 @@ beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
     H.setDimmed.mockClear();
+    H.appState.length = 0;
 });
 
 afterEach(() => {
@@ -203,6 +215,19 @@ describe('screen dim', () => {
         world.setVisible(false);
         world.setVisible(true);
         expect(world.covers()).toBe(0);
+    });
+
+    it('native: coming back from a lock, which sends no visibilitychange, restarts the count', async () => {
+        const world = plant({ native: true });
+        const { startScreenDim, DIM_AFTER_MS } = await load();
+        startScreenDim();
+        await vi.advanceTimersByTimeAsync(DIM_AFTER_MS - 1000);
+        for (const l of H.appState) l({ isActive: false });
+        for (const l of H.appState) l({ isActive: true });
+        await vi.advanceTimersByTimeAsync(DIM_AFTER_MS - 1000);
+        expect(world.covers()).toBe(0);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(world.covers()).toBe(1);
     });
 
     it('stays lit through kasina gazing, and counts again once it is over', async () => {

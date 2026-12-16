@@ -2779,7 +2779,9 @@ html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) inp
     top: 0;
     right: 0;
     left: calc((200% + 2rem) / 3);
-    height: calc(3.1rem + 2px);
+    /* A least height: Android's font size setting enlarges the text but not
+       rem, and the card then runs to a third line, down beside the end labels. */
+    min-height: calc(3.1rem + 2px);
     grid-area: hint;
     display: flex;
     align-items: center;
@@ -2788,8 +2790,8 @@ html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) inp
     background: var(--bg-note);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
-    /* The card's height is fixed, so the text has to stay on two lines: at
-       this size the widest ("after ~90 sec") has a few px to spare. */
+    /* Two lines at the default font size: the widest ("after ~90 sec") has a
+       few px to spare. */
     font-size: 0.95rem;
     line-height: 1.3;
     text-align: center;
@@ -2805,7 +2807,7 @@ html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) inp
 }
 .setup-guidance-group .info-panel:not(.hidden) + .guidance-body > .checkin-hint {
     inset: -0.5rem 0;
-    height: auto;
+    min-height: 0;
 }
 /* Too narrow for the hint beside the slider: plain text under the end
    labels. */
@@ -2816,7 +2818,7 @@ html[data-app-speaking] :is(#navCenter .orb-nav, .setup-cards:not(.orb-left) inp
     }
     .setup-guidance-group .guidance-body > .checkin-hint {
         position: static;
-        height: auto;
+        min-height: 0;
         padding: 0;
         background: none;
         border: 0;
@@ -4028,6 +4030,12 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     justify-content: center;
     z-index: 40;
     animation: fadeIn 0.6s ease;
+}
+
+/* The session is already torn down under this one, so the app's bars are back:
+   over the top bar (100) and the phone's bottom one (95). */
+#session-saving {
+    z-index: 110;
 }
 
 .session-ended-content {
@@ -8203,19 +8211,19 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
 }
 
 /* Stays up the whole time the cover does, so a glance at a black phone says
-   why. Dim grey, a few lit pixels on an OLED, gliding to a new spot each
+   why. Grey, a few lit pixels on an OLED, gliding to a new spot each
    minute (DRIFT_MS in screen-dim.ts) so no pixels stay lit for a whole sit. */
 .screen-dim-hint {
-    color: #707070;
-    font-size: 0.9rem;
+    color: #a0a0a0;
+    font-size: 1.05rem;
     padding: 0 16px;
     text-align: center;
     transition: transform 60s ease-in-out, color 1s ease;
 }
 
-/* The Android app has dropped the brightness to 1%, where #707070 is lost. */
+/* The Android app has dropped the brightness to 3%, where grey is lost. */
 .screen-dim.backlight-down .screen-dim-hint {
-    color: #b0b0b0;
+    color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -4621,7 +4621,6 @@ export async function mountSessionView(
     ): void {
         wireEndConfirm(root, message, {
             saveByDefault: appSettings.saveSessionLogs,
-            onBeforeSave: () => showSavingOverlay(),
             end: (skipSave) => void endSession(destination, skipSave),
         });
     }
@@ -4696,6 +4695,9 @@ export async function mountSessionView(
         }
 
         if (!skipSave && finalState && hasSpokenUserTurn(finalState.exchanges)) {
+            // However the session ended: by now the page around it is back (the
+            // bottom tab bar returned with sessionActive), over dead controls.
+            showSavingOverlay();
             // LLM summary for the history row; falls back to the intention.
             setStatus(t('Saving session…'));
             let summary = '';

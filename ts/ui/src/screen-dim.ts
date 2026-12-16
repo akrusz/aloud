@@ -140,6 +140,18 @@ function install(): void {
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') brighten();
     });
+    // Android's WebView sends no visibilitychange across a lock, only this.
+    // Without it the count ran on from before the lock, and the screen went
+    // black moments after the unlock.
+    if (isCapacitor()) {
+        void import('@capacitor/app')
+            .then(({ App }) =>
+                App.addListener('appStateChange', ({ isActive }) => {
+                    if (isActive) brighten();
+                })
+            )
+            .catch(() => {});
+    }
     const nav = navigator as unknown as { getBattery?: () => Promise<BatteryLike> };
     if (!nav.getBattery) return;
     void nav

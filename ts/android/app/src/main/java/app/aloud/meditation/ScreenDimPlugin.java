@@ -15,9 +15,10 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  */
 @CapacitorPlugin(name = "ScreenDim")
 public class ScreenDimPlugin extends Plugin {
-    // Just above 0 (BRIGHTNESS_OVERRIDE_OFF), which some devices take as the
-    // backlight off outright.
-    private static final float DIMMED = 0.01f;
+    // Low, but the hint on the cover still has to be read: at 0.01 it was
+    // barely there (OnePlus, 2026-12-15). 0 is the backlight off outright on
+    // some devices.
+    private static final float DIMMED = 0.03f;
 
     @PluginMethod
     public void setDimmed(PluginCall call) {
