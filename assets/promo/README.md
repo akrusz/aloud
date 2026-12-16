@@ -7,21 +7,25 @@ first when picking the work back up.
 
 - **Play Store video**: uploaded to YouTube, and on the site under the hero
   since 2026-10-11 (`#film` in `docs/index.html` has the id). The build is
-  `play-video/build/aloud-play-video.mp4` (gitignored), 81.7s, 1920x1080:
+  `play-video/build/aloud-play-video.mp4` (gitignored), 1920x1080:
   first cut 2026-10-09, re-rendered 2026-10-11 with the ember burst and the UI
   filmed afresh (the flame ember control), and again 2026-10-18 opening and
   closing on the app's default signature sounds in place of `bowl-deep-long`
   (picture and timings unchanged). Rendered again 2026-12-16 on the new
   wordmark, with the 3.0 UI filmed afresh and the end card redrawn as the
-  feature graphic's sunrise; same words and timings. The earlier renders are
+  feature graphic's sunrise, then re-cut to 70.9s with the dev's approved
+  changes: new closing words (e5), the site's hero line as c1, "meditate by
+  talking" as c14, and no noting beat, guidance slider or check-ins panel. Not
+  uploaded: it waits on the setup screen changes, then stages 2 and 3 again
+  (and the setup shots' selectors, if those controls moved). The earlier renders are
   beside it, named by date. The 2026-10-18 render is the one on YouTube
   (`60aQf-LUyl4`) until the new one is uploaded. "Building the video" below has
   how, and what in it is the dev's to judge.
 - **Play Store video script**: `play-video/script.md`, approved as written
   2026-10-08. The file is the source of truth; build from what it says, not
   from these notes.
-- **Real excerpts**: chosen (2026-10-08). The dev's own 2026-10-07 sit
-  replaces the scripted exchange in beat 2 and the scripted w1 in beat 8; the
+- **Real excerpts**: the dev's own 2026-10-07 sit replaces the scripted
+  exchange in beat 2, and his 2026-12-12 one closes the film in beat 8; the
   script's "Real excerpts" table has the source clips and cut points. A rough
   audio cut is in `play-video/build/audition/` (`rough-cut-v4.m4a`,
   gitignored, rebuildable from that table). Keep the raw
@@ -37,10 +41,6 @@ first when picking the work back up.
 - **Facilitator lines are the dev's to handcraft.** Treat what the model said
   in the sit as a draft: he rewrote f1. Only his side of the exchange is
   presented as real, so no caption should call it an unedited session.
-- **Open**: the cut runs 81.7s against a 60s target (Play allows 30s-2min);
-  the dev decides what to trim. The script's 77s estimate didn't count c1's
-  own 3s after the cut. Dropping e3 saves 9s; the caption holds are `HOLD`
-  in `tools/build-audio.mjs`.
 - **Bowl sounds**: done. `bowl-candidates/` has the generator
   (`synth_bowls.py`) and mp3s. `bowl.mp3` (5s mid bowl) and `rin.mp3` (2s rin)
   ship in the app's noting sounds. `bowl-deep-long` (10s) and `rin-long` (7s)
@@ -111,10 +111,10 @@ different cut.
   setup control lands and again as the timer takes, and the deep bowl
   twice under beats 7-8. Levels are `LEVEL` in `build-audio.mjs`; zero
   one to drop it.
-- n1 and v1 took 8.0 and 8.8 dB of gain to sit with the excerpts, so their
+- v1 took 9.1 dB of gain to sit with the excerpts, so its
   room tone is near -46 dBFS now.
-- The f3 take, and whether 81.7s is too long.
-- Nothing on screen says whose words e3 and e4 are. A caption for that would
+- The f3 take.
+- Nothing on screen says whose words e5 is. A caption for that would
   be new copy, so it isn't there.
 
 ## Audio recipe
@@ -154,12 +154,12 @@ How the rough cut was made, and what the build repeats.
   everyone...").
 - **Keep dead air to the first ~3s.** Holding silence is one feature among
   several, not the story.
-- **Noting gets ~2s.** Felt sense is the facilitator reading its real opener
+- **No noting beat** (2026-12-16): it didn't explain itself in 3s. Felt sense is the facilitator reading its real opener
   (line f3 matches `FELT_SENSE_OPENERS` in `ts/src/facilitation/felt-sense.ts`,
   without its opening "No rush."; keep them in sync).
 - **One ember burst, on his last word** (the dev's pick, 2026-10-11): the
-  app's own burst (four presses of + at full embers) goes up behind "such a
-  relief." and is gone before the end card's type arrives. Also tried on the
+  app's own burst (four presses of + at full embers) goes up behind "floating
+  along." and is gone before the end card's type arrives. Also tried on the
   bowl under c12 and as the wordmark lands (`play-video/build/audition/burst-*.mp4`).
   Showing it happen in the app was left out: a new beat on a cut already over
   target, and a feature rather than the format.

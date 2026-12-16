@@ -17,7 +17,8 @@ How it reads:
 - `> note:` lines are for me. Add your own the same way ("snappier here",
   "use the dark theme", "cut this beat").
 
-Target: ~60s, landscape 1920x1080. As written it runs about 77s.
+Target: ~60s, landscape 1920x1080. As written it runs about 70s. Beat 5 (noting)
+was dropped 2026-12-16; the numbers after it stay as they were.
 
 ---
 
@@ -31,11 +32,11 @@ Target: ~60s, landscape 1920x1080. As written it runs about 77s.
 aloud [f0]: Taking a moment to settle in... what do you notice?
 you   [e1]: There is a sense of caring for myself by allowing me to be here.
 aloud [f1]: Just being fully present is an act of care. Do you feel it anywhere in the body?
-caption [c1]: a meditation guide that listens, and follows what you notice.
+caption [c1]: Speak what you're noticing, and it asks questions to help you explore.
 
 > note: real app UI on a phone, big captions of the exchange. Cut away
 > straight after f1's question; c1 lands over the cut. e1 is your real
-> words from the sit. f0 is one of the app's own openers (COMMON_OPENERS
+> words from the sit. c1 is the site's hero line (`docs/index.html`). f0 is one of the app's own openers (COMMON_OPENERS
 > in `ts/src/facilitation/prompts.ts`; keep them in sync). f1 is written
 > for the video.
 
@@ -56,20 +57,10 @@ aloud   [f3]: When you're ready, just notice what in your body or mind is pullin
 > note: f3 is a real opener from FELT_SENSE_OPENERS, without its opening
 > "No rush." Shown on the felt sense screen with the orb speaking.
 
-## 5. noting (33-35s)
-
-caption [c6]: noting
-you     [n1]: warmth.
-
-> note: n1, then a bowl strike from the new sound set. That's the whole
-> beat.
-
 ## 6. yours to tune (35-47s)
 
 caption [c7]: body · emotions · parts
 caption [c8]: playful · compassionate · spacious
-caption [c9]: more guidance, or more space
-caption [c10]: checks in as often as you like
 you     [v1]: set a timer for ten minutes.
 
 > note: fast montage of the real setup screen. v1 said as if eyes closed;
@@ -82,38 +73,38 @@ caption [c12]: aloud is a live conversation, every time.
 
 > note: from the site's FAQ.
 
-## 8. why it exists (51-72s)
+## 8. what it's like
 
-you [e3]: This is so good. It's so funny that already I'm feeling like this. It's usually so hard.
-you [e4]: seriously, I thought I was just going to debug my meditation app for a few minutes before bed. And now I've found something that is... it is such a relief.
+you [e5]: It's like the words kind of happen. Like the words just happening and I'm sitting here and enjoying that. And there's a little smile happening. I'm just here floating along.
 
-> note: over the orb, back to back (e3 8.4s, e4 11.7s). e4 is the last
-> thing said in the video and replaces the scripted w1.
-> note: as written the video runs about 77s against a 60s target.
-> Dropping e3 lands at about 68s.
+> note: over the orb, the last thing said in the video. The same words are on
+> the how-to page. Replaced e3 and e4 ("This is so good...", "...debug my
+> meditation app...") 2026-12-16, as a bit much for strangers.
 
-## 9. end card (72-77s)
+## 9. end card
 
 caption [c13]: aloud.
-caption [c14]: free and open source · bring your own AI, or use ours
+caption [c14]: meditate by talking
 caption [c15]: aloud.rest
 
-> note: Google Play badge? Only once the listing is public.
+> note: c14 is the Play feature graphic's line.
 
 ---
 
 ## Real excerpts
 
-Your side of the 2026-10-07 sit, from the "Save my speech clips" capture at
-`<app-data>/stt-clips/aloud-stt-clips-2026-10-08-06-07-45/`. That audio is
-16 kHz mono with every pause over 0.7s already squeezed to 0.4s. Cut points
-are seconds into the source clip.
+Your side of two sits (2026-10-07 and 2026-12-12), from the "Save my speech
+clips" captures in `<app-data>/stt-clips/`; the source clip is named by its
+folder there (`aloud-stt-clips-` left off) and file. That audio is 16 kHz mono with every pause over 0.7s already squeezed to 0.4s. Cut points
+are seconds into the source clip; a line with several rows is those pieces
+joined, with a short pause between.
 
 | id | source clip | in | out |
 |----|-------------|----|-----|
-| e1 | 0084-t028-spec | 0 | end |
-| e3 | 0013-t004-spec | 2.05 | 10.45 |
-| e4 | 0053-t018-spec | 6.70 | 18.40 |
+| e1 | 2026-10-08-06-07-45/0084-t028-spec | 0 | end |
+| e5 | 2026-12-13-01-44-28/0055-t027-spec | 9.95 | 17.40 |
+| e5 | 2026-12-13-01-44-28/0055-t027-spec | 17.80 | 20.56 |
+| e5 | 2026-12-13-01-44-28/0055-t027-spec | 24.65 | 27.90 |
 
 The capture holds no facilitator audio. Facilitator lines are voiced fresh,
 one request per sentence at the session rate, as the app does it.

@@ -311,13 +311,13 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
 }
 
 /**
- * The app's ember burst, once, on his last word: behind whatever is on screen,
+ * The app's ember burst, once, as he ends ("floating along"): behind whatever is on screen,
  * and gone before the end card's type arrives. It is burstEmbers in
  * ts/ui/src/embers.ts (what four presses of + at full embers set off) with the
  * same timings, sized up from a phone to the stage.
  */
 {
-    const at = L.e4?.words.at(-1)?.t ?? null;
+    const at = L.e5?.words.at(-2)?.t ?? null;
     const layer = h('div', 'layer');
     const rand = seeded(29);
     /** Phone pixels to stage pixels. */
@@ -454,8 +454,8 @@ if (B.claim) {
     const box = h('div', 'abs centered caption', layer);
     box.style.cssText = 'left:210px;top:380px;width:1500px;height:420px;font-size:90px';
     const caption = makeCaption(h('div', null, box), L.c1.text, [
-        ['listens', 'var(--accent)'],
-        ['follows', 'var(--orb-yellow)'],
+        ['Speak', 'var(--accent)'],
+        ['asks questions', 'var(--orb-yellow)'],
     ]);
     scenes.push((t) => {
         if (!show(layer, during(t, B.claim))) return;
@@ -611,6 +611,9 @@ if (B.tune) {
     if (L.v1 && UI.shots.timer?.noted && UI.shots['timer-clock']) {
         const from = TL.marks.timerAsk;
         const lands = TL.marks.timerLands;
+        // The magnifier comes in as the timer takes: any earlier and it shows
+        // the session clock jump from counting up to counting down.
+        const near = lands - 0.1;
         const column = h('div', 'abs column');
         column.style.cssText = 'left:690px;top:0;width:1110px;height:780px';
         const row = makeRow(column, L.v1, 'mid');
@@ -645,15 +648,13 @@ if (B.tune) {
             if (!show(column, on)) return;
             row(t);
             setFrame(img, 'timer-clock', t);
-            const p = backOut(ramp(t, from + 0.3, from + 0.68));
-            const draw = easeOut(ramp(t, from + 0.2, from + 0.5));
-            // The moment the timer takes: the magnifier jumps and rings.
-            const bump = Math.sin(Math.PI * ramp(t, lands, lands + 0.4));
+            const p = backOut(ramp(t, near, near + 0.38));
+            const draw = easeOut(ramp(t, near - 0.1, near + 0.2));
             halo.style.opacity = draw;
             stem.style.opacity = draw;
             stem.style.clipPath = `inset(0 ${(1 - draw) * 100}% 0 0)`;
-            loupe.style.opacity = ramp(t, from + 0.3, from + 0.42);
-            loupe.style.transform = `translate(${LOUPE.x - LOUPE.d / 2}px, ${LOUPE.y - LOUPE.d / 2}px) scale(${Math.max(0, p) * (1 + 0.1 * bump)})`;
+            loupe.style.opacity = t < lands ? 0 : ramp(t, near, near + 0.12);
+            loupe.style.transform = `translate(${LOUPE.x - LOUPE.d / 2}px, ${LOUPE.y - LOUPE.d / 2}px) scale(${Math.max(0, p)})`;
             rings(t, lands, LOUPE.x, LOUPE.y, LOUPE.d / 2, { color: '#e8b820', life: 1.3, spread: 0.7 });
         });
     }
@@ -698,10 +699,10 @@ if (B.different) {
     });
 }
 
-/** 8. why it exists: his own words, under the orb. */
+/** 8. what it's like: his own words, under the orb. */
 if (B.why) {
     /** A line split into caption-sized pages at its sentences. */
-    const pages = ['e3', 'e4']
+    const pages = ['e5']
         .filter((id) => L[id])
         .flatMap((id) => {
             const out = [[]];
@@ -786,8 +787,8 @@ if (B.end) {
         if (L[id]) h('div', null, el, L[id].text);
         return el;
     };
-    const offer = text('c14', 'top:826px;height:70px;font-size:46px;font-weight:650');
-    const site = text('c15', 'top:906px;height:100px;font-size:78px;font-weight:800;letter-spacing:-0.02em');
+    const offer = text('c14', 'top:792px;height:104px;font-size:84px;font-weight:750;letter-spacing:-0.02em');
+    const site = text('c15', 'top:912px;height:80px;font-size:58px;font-weight:700;letter-spacing:-0.01em');
     scenes.push((t) => {
         if (!show(layer, during(t, B.end))) return;
         const at = B.end.start;

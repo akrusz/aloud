@@ -14,8 +14,9 @@ export const REPO_ROOT = join(VIDEO_DIR, '..', '..', '..');
 
 /** `aloud [f0]: text`, `you   [e1]: text`, `caption [c1]: text`. */
 const LINE = /^(aloud|you|caption)\s+\[([a-z]+\d+)\]:\s*(.+?)\s*$/;
-/** `| e1 | 0084-t028-spec | 0 | end |` */
-const EXCERPT = /^\|\s*([a-z]+\d+)\s*\|\s*([\w-]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+|end)\s*\|$/;
+/** `| e1 | 2026-10-08-06-07-45/0084-t028-spec | 0 | end |`; a line may have
+ *  several rows, joined in order. */
+const EXCERPT = /^\|\s*([a-z]+\d+)\s*\|\s*([\w-]+\/[\w-]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+|end)\s*\|$/;
 
 export function readScript(path = join(VIDEO_DIR, 'script.md')) {
     const lines = {};
@@ -31,7 +32,7 @@ export function readScript(path = join(VIDEO_DIR, 'script.md')) {
         const row = EXCERPT.exec(raw.trim());
         if (row) {
             const [, id, clip, from, to] = row;
-            excerpts[id] = { clip, in: Number(from), out: to === 'end' ? null : Number(to) };
+            (excerpts[id] ??= []).push({ clip, in: Number(from), out: to === 'end' ? null : Number(to) });
         }
     }
     return { lines, excerpts };

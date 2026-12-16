@@ -384,6 +384,11 @@ these are exposure rather than known blocks):
       2026-11-29): Sonnet as the hosted default if its sessions hold up
       beside Opus, and then a small aloud cloud fee. Ask him where it
       landed before he starts promoting a store release.
+- [ ] **Play video, new cut** (words and cuts approved 2026-12-16, not
+      uploaded): after the setup screen changes, check the focus and vibe
+      selectors in `assets/promo/play-video/tools/capture-ui.mjs`, run it,
+      then `render-film.mjs`. Alex uploads; then the new id, the running time
+      and a fresh poster go on the site (both languages), and the id in Play.
 - [ ] **Promo video from a real session** (shelved by Alex 2026-11-30
       until just before the mobile release): three treatments and rough
       audio cuts made from his 2026-11-29 session, local only, in

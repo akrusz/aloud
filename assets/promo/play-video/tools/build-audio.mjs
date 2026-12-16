@@ -31,12 +31,9 @@ const flag = (name, fallback) => {
 const FPS = 30;
 const RATE = 48000;
 
-/** The dev's side of the 2026-10-07 sit ("Save my speech clips"). Personal, so
- *  it stays in app data and never lands in the repo. */
-const CLIPS_DIR = flag(
-    'clips',
-    join(homedir(), 'Library/Application Support/app.aloud.meditation/stt-clips/aloud-stt-clips-2026-10-08-06-07-45')
-);
+/** The dev's side of real sits ("Save my speech clips"). Personal, so it stays
+ *  in app data and never lands in the repo. */
+const CLIPS_ROOT = flag('clips', join(homedir(), 'Library/Application Support/app.aloud.meditation/stt-clips'));
 const HARPER_DIR = join(BUILD_DIR, 'audition', 'harper');
 const AUDIO_DIR = join(BUILD_DIR, 'audio');
 const CLIP_OUT = join(AUDIO_DIR, 'clips');
@@ -54,13 +51,15 @@ const HARPER_TAKES = {
 };
 
 /** Silence between a line and the reply, on top of the clips' own. */
-const GAP = { f0_e1: 0.6, e1_f1: 0.5, e3_e4: 0.8 };
+const GAP = { f0_e1: 0.6, e1_f1: 0.5 };
+/** Silence between the pieces of an excerpt cut from several places. */
+const JOIN = 0.55;
 /** Where the first line's clip starts: the opening sound has the first ~3s
  *  (the default's body is over by 2s; its tail runs under f0). */
 const FIRST_VOICE = 2.5;
 /** How long each silent caption holds. */
 const HOLD = {
-    c1: 3.0,
+    c1: 4.2,
     c2: 1.4, c3: 1.4, c4: 1.7,
     c7: 1.9, c8: 1.9, c9: 1.9, c10: 1.9,
     c11: 2.1, c12: 2.4,
@@ -99,7 +98,7 @@ const LEVEL = {
     timer: 0.22,
     /** The deep bowl under 7's last caption, into 8. */
     back: 0.22,
-    /** And once more between the two closing excerpts, as their bed. */
+    /** And once more in the first pause of the closing words, as their bed. */
     bed: 0.16,
     close: 0.5,
 };
@@ -359,20 +358,37 @@ mkdirSync(CLIP_OUT, { recursive: true });
 /** id -> { path, gainDb } for every spoken line the script still has. */
 const clips = {};
 
-for (const [id, cut] of Object.entries(excerpts)) {
+for (const [id, cuts] of Object.entries(excerpts)) {
     if (!lines[id]) continue;
-    const src = need(join(CLIPS_DIR, `${cut.clip}.wav`), 'the sit capture; pass --clips <dir> if it moved');
+    // Each piece is cut and faded on its own; the join is levelled as one, so
+    // the pieces keep their loudness against each other.
+    const pieces = cuts.map((cut, i) => {
+        const src = need(join(CLIPS_ROOT, `aloud-stt-clips-${cut.clip}.wav`), 'the sit capture; pass --clips <stt-clips dir> if it moved');
+        const trim = cut.out === null ? ['-ss', String(cut.in)] : ['-ss', String(cut.in), '-to', String(cut.out)];
+        const path = join(CLIP_OUT, `${id}.cut${i}.wav`);
+        ffmpeg(['-loglevel', 'error', '-i', src, ...trim, '-c:a', 'pcm_s16le', path]);
+        return { path, length: pcm(path).length / RATE };
+    });
     const out = join(CLIP_OUT, `${id}.wav`);
-    const trim = cut.out === null ? ['-ss', String(cut.in)] : ['-ss', String(cut.in), '-to', String(cut.out)];
-    const raw = join(CLIP_OUT, `${id}.cut.wav`);
-    ffmpeg(['-loglevel', 'error', '-i', src, ...trim, '-c:a', 'pcm_s16le', raw]);
-    const length = pcm(raw).length / RATE;
+    const joins = [];
+    let offset = 0;
+    const faded = pieces.map(({ length }, i) => {
+        const last = i === pieces.length - 1;
+        offset += length + (last ? 0 : JOIN);
+        if (!last) joins.push(offset - JOIN);
+        return (
+            `[${i}:a]afade=t=in:d=0.03,afade=t=out:st=${(length - 0.05).toFixed(3)}:d=0.05` +
+            `${last ? '' : `,apad=pad_dur=${JOIN}`}[p${i}]`
+        );
+    });
     ffmpeg([
-        '-loglevel', 'error', '-i', raw,
-        '-af', `afade=t=in:d=0.03,afade=t=out:st=${(length - 0.05).toFixed(3)}:d=0.05,${EXCERPT_FILTER}`,
-        '-ar', String(RATE), '-ac', '1', '-c:a', 'pcm_s16le', out,
+        '-loglevel', 'error',
+        ...pieces.flatMap(({ path }) => ['-i', path]),
+        '-filter_complex',
+        `${faded.join(';')};${pieces.map((_, i) => `[p${i}]`).join('')}concat=n=${pieces.length}:v=0:a=1,${EXCERPT_FILTER}[out]`,
+        '-map', '[out]', '-ar', String(RATE), '-ac', '1', '-c:a', 'pcm_s16le', out,
     ]);
-    clips[id] = { path: out, gainDb: 0 };
+    clips[id] = { path: out, gainDb: 0, joins };
 }
 
 for (const [id, takes] of Object.entries(HARPER_TAKES)) {
@@ -559,7 +575,7 @@ t = beat('tune', t, (at) => {
         say('v1', end + 0.2);
         timeline.marks.timerLands = round(timeline.lines.v1.voiceEnd + 0.3);
         sound('rin-timer', NOTING_RIN, timeline.marks.timerLands, LEVEL.timer);
-        end = timeline.marks.timerLands + 1.5;
+        end = timeline.marks.timerLands + 2.1;
     }
     return end;
 });
@@ -576,16 +592,14 @@ t = beat('different', t, (at) => {
     return end;
 });
 
-// 8. why it exists: the dev's own words over the orb.
+// 8. what it's like: the dev's own words over the orb.
 t = beat('why', t, (at) => {
-    const said = ['e3', 'e4'].filter(has);
-    if (said.length === 0) return at;
-    let end = at + 0.5;
-    said.forEach((id, i) => {
-        if (i) sound('bowl-bed', BOWL_DEEP, end + GAP.e3_e4 / 2, LEVEL.bed);
-        end = say(id, end + (i ? GAP.e3_e4 : 0));
-    });
-    return timeline.lines[said.at(-1)].voiceEnd + 0.6;
+    if (!has('e5')) return at;
+    const start = at + 0.5;
+    say('e5', start);
+    const [pause] = clips.e5.joins;
+    if (pause) sound('bowl-bed', BOWL_DEEP, start + pause, LEVEL.bed);
+    return timeline.lines.e5.voiceEnd + 0.9;
 });
 
 // 9. end card.
