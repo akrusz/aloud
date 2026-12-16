@@ -206,7 +206,7 @@ describe('site-page.md, rendered', () => {
     it('draws the along-the-way section only when the copy has one', () => {
         expect(html).not.toContain('class="along"');
         const withIt = build(COPY.replace('## Donate', '## Along the way\n\n**Noticed.**\n\n- One thing.\n\n## Donate'));
-        expect(withIt).toContain('<div class="along">\n      <p><strong>Noticed.</strong></p>\n      <ul>\n        <li>One thing.</li>\n      </ul>\n    </div>\n    <div class="donate">');
+        expect(withIt).toContain('<div class="along">\n      <p><strong>Noticed.</strong></p>\n      <ul>\n        <li>One thing.</li>\n      </ul>\n    </div>\n    <div class="donate" id="donate">');
     });
 
     it('fills every placeholder and leaves the notes out', () => {

@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>tips for speaking aloud · aloud.</title>
+  <title>Tips for meditating aloud · aloud.</title>
   <meta name="description" content="How to meditate by talking: a few tips for your first sessions with aloud, whether or not you've meditated before.">
 
-  <meta property="og:title" content="tips for speaking aloud · aloud.">
+  <meta property="og:title" content="Tips for speaking aloud · aloud.">
   <meta property="og:description" content="How to meditate by talking: a few tips for your first sessions with aloud, whether or not you've meditated before.">
   <meta property="og:site_name" content="aloud.">
   <meta property="og:locale" content="en_US">
@@ -18,7 +18,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="aloud. Tips for meditating out loud, the first few shown as cards.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="tips for speaking aloud · aloud.">
+  <meta name="twitter:title" content="Tips for speaking aloud · aloud.">
   <meta name="twitter:description" content="How to meditate by talking: a few tips for your first sessions with aloud, whether or not you've meditated before.">
   <meta name="twitter:image" content="https://aloud.rest/assets/aloud-how-to-share.png">
   <meta name="twitter:site" content="@alexkrusz">
@@ -60,31 +60,15 @@
     .legal li { margin-bottom: 0.6rem; }
     .legal strong { color: var(--text-primary); }
     .legal .lead { font-size: 1.1rem; color: var(--text-primary); }
-    .legal .ex { --user-bg: light-dark(#f6e9b5, #2b2312); --facilitator-bg: light-dark(#f6e3da, #2e1720); --bead-gold: light-dark(#edb003, #e8b820);
-      display: flex; flex-direction: column; gap: 0.45rem; margin: 0 0 1.3rem; }
-    .legal .ex p { position: relative; margin: 0; padding: 0.6rem 0.95rem; border-radius: 14px / 9px; max-width: 84%; color: var(--text-primary); }
-    .legal .ex p.me { background: var(--user-bg); margin-left: auto; }
-    .legal .ex p.aloud { background: var(--facilitator-bg); margin-left: 1.5rem; }
-    /* The orb beside aloud's lines: the app's small orb mark. */
-    .legal .ex p.aloud::before { content: ''; position: absolute; left: -1.5rem; top: 0.95em; width: 0.8rem; height: 0.8rem; border-radius: 50%;
-      background: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 52%, #ed7326 70%, #e71f75 86%);
-      box-shadow: 0 0 6px var(--accent-glow); }
-    .legal .ex .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    /* Three beads between exchanges, so a run of excerpts does not read as one conversation. */
-    .legal .ex + .ex::before { content: ''; display: block; align-self: center; flex: none; width: 44px; height: 8px; margin: 0.15rem 0 1.2rem;
-      background:
-        radial-gradient(circle, var(--bead-gold) 3.5px, transparent 4px) 0 50% / 8px 8px no-repeat,
-        radial-gradient(circle, var(--orb-orange) 3.5px, transparent 4px) 50% 50% / 8px 8px no-repeat,
-        radial-gradient(circle, var(--accent) 3.5px, transparent 4px) 100% 50% / 8px 8px no-repeat; }
   </style>
 </head>
 <body>
 
   <nav class="nav">
     <a class="nav-brand" href="../">aloud.</a>
-    <a class="nav-link" href="../app/">web app</a>
-    <a class="nav-link" href="https://krusz.net" target="_blank" rel="noopener">krusz.net</a>
-    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">github</a>
+    <a class="nav-link" href="../app/">Web app</a>
+    <a class="nav-link" href="../how-to/">How to</a>
+    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">GitHub</a>
     <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light / dark"></button>
   </nav>
 
@@ -109,21 +93,21 @@
 
     <h2>Some examples of what it can sound like</h2>
     <p>A few exchanges from my own sessions, as the app heard them.</p>
-    <div class="ex">
+    <div class="bubbles">
       <p class="me"><span class="who">me:</span> Yeah, I'm just settling in, holding nothing too loosely. I mean, hold nothing too tightly.</p>
       <p class="aloud"><span class="who">aloud:</span> Both versions sound pretty good, honestly. As you settle, is there anywhere in your body that's already loosening its grip on its own?</p>
     </div>
-    <div class="ex">
+    <div class="bubbles">
       <p class="aloud"><span class="who">aloud:</span> What's that gurgling and moving like from the inside, and is any of it kind of nice?</p>
       <p class="me"><span class="who">me:</span> Yeah, there's definitely some energy bound up in there. I'm not sure about nice, but there's something.</p>
       <p class="aloud"><span class="who">aloud:</span> Fair enough, it doesn't have to be nice to be interesting.</p>
     </div>
-    <div class="ex">
+    <div class="bubbles">
       <p class="aloud"><span class="who">aloud:</span> What's the tingle in that right hand actually like, fizzy, buzzy, warm?</p>
       <p class="me"><span class="who">me:</span> A little bit of a vibratory quality to it.</p>
       <p class="aloud"><span class="who">aloud:</span> A little vibration in the right hand. Is it steady, or does it pulse or shimmer a bit as you feel it?</p>
     </div>
-    <div class="ex">
+    <div class="bubbles">
       <p class="me"><span class="who">me:</span> I'd like to give myself maybe like four minutes to just pay attention. Can you check in with me in like four minutes?</p>
       <p class="aloud"><span class="who">aloud:</span> Sure, I'll check in with you in about four minutes.</p>
     </div>

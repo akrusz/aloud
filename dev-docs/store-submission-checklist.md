@@ -15,7 +15,7 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
   two ahead of Play's (two re-releases bumped it without a build), which is
   harmless.
 - **Beta bonus is on** (`ALOUD_BETA_BONUS_CLIENT_IDS` set on Fly, `bb4k`), at
-  10 credits since 2026-11-21. Android and iOS each have their own amount
+  5 credits, on top of a signup grant of 15 (Alex, 2026-12-15). Android and iOS each have their own amount
   (admin panel → Free credits), so Android's can end at production while
   iOS's stays through TestFlight.
 - **iOS**: external TestFlight, joined from the link on
@@ -118,8 +118,9 @@ done.
 - [ ] Promote to production, roll out (another review, a few days; public
       reviews open here). On the production track's Countries / regions tab,
       check the same five, the EEA and the UK are off (see "Both stores").
-- [ ] Then the site's platform line, the README (no mobile mention yet) and the
-      store links.
+- [ ] Then take Android off `docs/mobile-beta/` (Alex, 2026-12-15), leaving it
+      the iPhone beta page, and add mobile to the README. The home page
+      already links Play.
 
 **From the Play policy read on 2026-11-27** (an audit of 2.22.0 against the
 policy pages as they stood that day; it has passed review twice as it is, so

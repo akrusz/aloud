@@ -3,7 +3,7 @@ const items = Array.from(document.querySelectorAll(".faq-item"));
 
 function sync() {
   const allOpen = items.every((item) => item.open);
-  toggle.textContent = allOpen ? "collapse all" : "expand all";
+  toggle.textContent = allOpen ? "Collapse all" : "Expand all";
   toggle.setAttribute("aria-expanded", String(allOpen));
 }
 
@@ -21,3 +21,16 @@ if (toggle && items.length) {
   });
   items.forEach((item) => item.addEventListener("toggle", sync));
 }
+
+// A link to one question (#parts-work) opens it, whether it's clicked on this
+// page or arrives in the URL.
+function openLinked(hash) {
+  const item = hash.length > 1 && document.getElementById(hash.slice(1));
+  if (item && item.matches(".faq-item")) item.open = true;
+}
+document.addEventListener("click", (e) => {
+  const link = e.target.closest('a[href^="#"]');
+  if (link) openLinked(link.hash);
+});
+window.addEventListener("hashchange", () => openLinked(location.hash));
+openLinked(location.hash);

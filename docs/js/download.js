@@ -19,7 +19,9 @@ const PLATFORM_PATTERNS = {
 
 function detectPlatform() {
   const ua = navigator.userAgent;
-  if (/Mac|iPhone|iPad/.test(ua)) return 'macos';
+  if (/iPhone|iPad/.test(ua))     return null;
+  if (/Android/.test(ua))         return 'android'; // before Linux: its UA says both
+  if (/Mac/.test(ua))             return 'macos';
   if (/Windows/.test(ua))         return 'windows';
   if (/Linux|X11/.test(ua))       return 'linux';
   return null;
@@ -62,7 +64,7 @@ function applyAssets(version, assets) {
 }
 
 function applyFallback() {
-  setVersion('latest');
+  setVersion('Latest');
   ['macos', 'windows', 'linux'].forEach(p => {
     const card = document.getElementById(`dl-${p}`);
     if (card) card.href = FALLBACK;
@@ -92,7 +94,7 @@ if (ethBtn) {
   ethBtn.addEventListener('click', () => {
     navigator.clipboard.writeText('krusz.eth').then(() => {
       const original = ethBtn.textContent;
-      ethBtn.textContent = 'copied!';
+      ethBtn.textContent = 'Copied!';
       setTimeout(() => { ethBtn.textContent = original; }, 1500);
     }).catch(err => console.warn('copy failed:', err));
   });

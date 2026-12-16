@@ -23,7 +23,13 @@ check each of these still reflects reality:
 - **`docs/index.html`** - hero copy, the modes section, provider list, the
   hero tagline/pun, **OG/Twitter metadata** (title, description, image - the
   meta description carries its own tagline, so it drifts from the hero), and the
-  mobile-status platform line ("Android and iOS are in beta").
+  platform line (which platforms, and "iOS (beta)"). The cloud card and
+  the "How do I start" question say what the free credits cover ("a couple good sessions", for the 15 the admin panel
+  has set) and the price ("about $1/hr"): check them against the signup grant,
+  the default model and voice (`pricing/estimate.ts`) and the packs
+  (`billing/stripe.ts`). The "why AI?" FAQ repeats the first claim of
+  `ts/evals/site-page.md`. The exchange under "why out loud?" is also on
+  `how-to/`.
 - **`docs/privacy/index.html`** - data-flow descriptions, provider examples,
   on-device claims, "last updated" date. "Who runs each aloud cloud model" is a
   table of every hosted facilitator, speech model and voice by who runs it,

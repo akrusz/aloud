@@ -55,6 +55,22 @@
      orb, not against the page. */
   --mark-keyline:  #1a0f06;
 
+  /* The orb: nine flat bands, the gradient sampled at even steps from the light
+     (up and left of the middle) to the magenta at the lower right edge, and a
+     halo of three flat rings in that same magenta (dev-docs/style.md, "The orb").
+     The same as the app's (ts/ui/src/app-base.css). Each band's edge is
+     blended over a pixel, since CSS leaves a hard stop jagged. */
+  --orb-fill: radial-gradient(circle at 44.7% 44.7%,
+      #fff4c0 calc(8.39% - 0.5px),
+      #fbf3a6 calc(8.39% + 0.5px) calc(16.78% - 0.5px),
+      #f8f289 calc(16.78% + 0.5px) calc(25.17% - 0.5px),
+      #f7e766 calc(25.17% + 0.5px) calc(33.57% - 0.5px),
+      #f5db37 calc(33.57% + 0.5px) calc(41.96% - 0.5px),
+      #fbc613 calc(41.96% + 0.5px) calc(50.35% - 0.5px),
+      #fba715 calc(50.35% + 0.5px) calc(58.74% - 0.5px),
+      #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
+      #e71f75 calc(67.13% + 0.5px));
+
   /* Two content widths, so the page keeps two edges instead of five. Grids
      and the screenshot fill the section (.section's 880px less its padding);
      single cards and the FAQ sit on this narrower reading measure. */
@@ -194,6 +210,33 @@ code {
   }
 }
 
+/* The home page opens with the wordmark on the orb, so its nav leaves the logo
+   out. As the page scrolls, that wordmark shrinks toward the top left corner
+   (js/hero.js) and this one, fixed there, takes over when it arrives. Only
+   where the gutter beside the 880px sections has room for it: narrower, it
+   would cover the text. */
+.nav-home {
+  justify-content: flex-end;
+  /* The height the logo gave it, which lines the links up with the toggle. */
+  min-height: 4.8rem;
+}
+.nav-home .nav-brand { display: none; }
+@media (max-width: 488px) {
+  .nav-home { justify-content: flex-start; padding-right: 4rem; }
+}
+@media (min-width: 1160px) {
+  .nav-home .nav-brand {
+    display: inline-block;
+    position: fixed;
+    top: 1.5rem;
+    left: 1.5rem;
+    margin: 0;
+    z-index: 100;
+    visibility: hidden;
+  }
+  .nav-home .nav-brand.docked { visibility: visible; }
+}
+
 /* ===== hero ===== */
 .hero {
   max-width: 760px;
@@ -216,13 +259,13 @@ code {
    sticker slapped over the glow, which is both the stronger image and ~7rem
    of hero height back. The orb keeps the flow (it sets the block's height);
    the title is lifted out of it and centred on top.
-   The bottom margin clears the glow's falloff (halos reach ~160px out), so
-   the tagline doesn't sit inside it. */
+   The bottom margin clears the halo, which reaches about 62px out at the top
+   of a breath. */
 .hero-mark {
   position: relative;
   display: flex;
   justify-content: center;
-  margin-bottom: 3.5rem;
+  margin-bottom: 4rem;
 }
 .hero-title {
   position: absolute;
@@ -250,16 +293,22 @@ code {
 /* The first letters are the orb's own yellows, so over it the mark gains a dark
    keyline outside its maroon outline - four zero-blur drop-shadows, each
    applied to the accumulated result, so the diagonals fill in - and a soft
-   shadow underneath lifts it off the glow. */
+   shadow underneath lifts it off the glow. Both fade as the mark leaves for
+   the corner: js/hero.js runs --dock from 0 (on the orb) to 1 (docked), with
+   the sideways distance in --dock-x and the final size in --dock-scale. */
 .hero-title .brand-mark {
   --mark-h: 1.35em;
+  --key: calc(1.5px * (1 - var(--dock, 0)));
+  transform: translateX(calc(var(--dock, 0) * var(--dock-x, 0px)))
+    scale(calc(1 - var(--dock, 0) * (1 - var(--dock-scale, 1))));
   filter:
-    drop-shadow(1.5px 0 0 var(--mark-keyline))
-    drop-shadow(-1.5px 0 0 var(--mark-keyline))
-    drop-shadow(0 1.5px 0 var(--mark-keyline))
-    drop-shadow(0 -1.5px 0 var(--mark-keyline))
-    drop-shadow(0 4px 10px rgba(26, 15, 6, 0.45));
+    drop-shadow(var(--key) 0 0 var(--mark-keyline))
+    drop-shadow(calc(-1 * var(--key)) 0 0 var(--mark-keyline))
+    drop-shadow(0 var(--key) 0 var(--mark-keyline))
+    drop-shadow(0 calc(-1 * var(--key)) 0 var(--mark-keyline))
+    drop-shadow(0 4px 10px rgba(26, 15, 6, calc(0.45 * (1 - var(--dock, 0)))));
 }
+.hero-title.docked .brand-mark { opacity: 0; pointer-events: none; }
 
 .hero-tagline {
   font-size: 1.20rem;
@@ -294,43 +343,27 @@ code {
   font-size: 0.9rem;
   margin-top: 1rem;
 }
-.hero-soon {
-  font-style: italic;
-  margin-top: 0.15rem;
-  font-size: 0.95rem;
-}
-
-/* ===== orb =====
-   Same radial gradient as the app's .orb / .orb-kasina (style.md).
-   Three stacked box-shadow halos: orange inner, pink mid, pink outer. */
+/* ===== orb ===== */
 /* Bare orb, no mark over it - the 404 page. */
 .orb-wrap {
   display: flex;
   justify-content: center;
-  margin-bottom: 1rem;
+  margin: 2.5rem 0 5rem;
 }
 .orb {
   position: relative;
   width: 180px;
   height: 180px;
   border-radius: 50%;
-  background: radial-gradient(circle at 45% 45% in oklab,
-      #fff4c0 0%,
-      #f8f288 18%,
-      #f5d820 38%,
-      #ffb805 49%,
-      #ed7326 65%,
-      #e71f75 71%,
-      #870a3e 76%);
-  box-shadow:
-    0 0 60px var(--accent-glow),
-    0 0 100px rgba(231, 31, 117, 0.32),
-    0 0 160px rgba(231, 31, 117, 0.22);
+  background: var(--orb-fill);
+  box-shadow: 0 0 0 18px var(--halo-1), 0 0 0 34px var(--halo-2), 0 0 0 50px var(--halo-3);
+  --halo-1: rgba(231, 31, 117, 0.16);
+  --halo-2: rgba(231, 31, 117, 0.10);
+  --halo-3: rgba(231, 31, 117, 0.07);
   animation: breathe 6s ease-in-out infinite;
 }
 @keyframes breathe {
-  0%, 100% { transform: scale(1);    box-shadow: 0 0 60px var(--accent-glow), 0 0 100px rgba(231, 31, 117, 0.32), 0 0 160px rgba(231, 31, 117, 0.22); }
-  50%      { transform: scale(1.04); box-shadow: 0 0 80px var(--accent-glow), 0 0 130px rgba(231, 31, 117, 0.40), 0 0 200px rgba(231, 31, 117, 0.28); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 20px var(--halo-1), 0 0 0 38px var(--halo-2), 0 0 0 56px var(--halo-3); }
 }
 
 /* Three ripples on load, then the orb settles into its breathing - the app's
@@ -541,37 +574,54 @@ code {
   max-width: 600px;
 }
 
+/* ===== why out loud ===== */
+.section-why { padding-bottom: 2rem; }
+.section-why .section-lead { margin-bottom: 1.75rem; text-wrap: balance; }
+.why-body { max-width: var(--measure); margin: 0 auto; }
+.why-body > p { margin: 0 0 1rem; }
+.why-body .bubbles { margin: 1.75rem 0 1.25rem; }
+.why-body .why-more { text-align: center; margin-bottom: 0; }
+
+/* ===== session excerpts ===== */
+/* The app's bubbles, on the home page and how-to/. The bubbles are matched by
+   class, not as `p`, so a page's own `.legal p` doesn't win over them. */
+.bubbles { --user-bg: light-dark(#f6e9b5, #2b2312); --facilitator-bg: light-dark(#f6e3da, #2e1720); --bead-gold: light-dark(#edb003, #e8b820);
+  display: flex; flex-direction: column; gap: 0.45rem; margin: 0 0 1.3rem; }
+.bubbles > .me,
+.bubbles > .aloud { position: relative; margin: 0; padding: 0.6rem 0.95rem; border-radius: 14px / 9px; max-width: 84%; line-height: 1.6; color: var(--text-primary); }
+.bubbles > .me { background: var(--user-bg); margin-left: auto; }
+.bubbles > .aloud { background: var(--facilitator-bg); margin-left: 1.5rem; }
+/* The orb beside aloud's lines: the app's small orb mark. */
+.bubbles > .aloud::before { content: ''; position: absolute; left: -1.5rem; top: 0.95em; width: 0.8rem; height: 0.8rem; border-radius: 50%;
+  background: var(--orb-fill);
+  box-shadow: 0 0 0 2px rgba(231, 31, 117, 0.18); }
+.bubbles .who { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Three beads between exchanges, so a run of excerpts does not read as one conversation. */
+.bubbles + .bubbles::before { content: ''; display: block; align-self: center; flex: none; width: 44px; height: 8px; margin: 0.15rem 0 1.2rem;
+  background:
+    radial-gradient(circle, var(--bead-gold) 3.5px, transparent 4px) 0 50% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--orb-orange) 3.5px, transparent 4px) 50% 50% / 8px 8px no-repeat,
+    radial-gradient(circle, var(--accent) 3.5px, transparent 4px) 100% 50% / 8px 8px no-repeat; }
+
 /* ===== modes ===== */
+.section-practice { padding-top: 2.25rem; padding-bottom: 3rem; }
 .modes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
 }
-/* Exploration spans the pair below it, so both rows share one pair of edges.
-   At that width its prose would run ~95 characters a line, so it splits:
-   what it is on the left, the "Why?" beside it. */
-.modes .mode-card:first-child {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  column-gap: 2.25rem;
-  align-content: start;
-}
-.modes .mode-card:first-child > * { grid-column: 1; }
-.modes .mode-card:first-child > .support {
-  grid-column: 2;
-  grid-row: 2 / span 2;
-}
-.modes .mode-card:first-child > p:nth-of-type(2) { margin-bottom: 0; }
+/* The aside under the cards, said by the orb in one of its bubbles. */
+.modes-note { margin: 2.25rem 0 0; align-items: center; }
+.modes-note > .aloud { max-width: none; }
 /* Each card wears one band of the orb gradient - yellow, orange, pink - as a
    hand-cut sticker: squashed corners (every corner uneven the same way) and a
    solid offset shadow in its band color. */
 .mode-card {
   background: var(--bg-secondary);
   border: 2px solid var(--card-band, var(--border));
-  border-radius: 26px / 15px;
-  padding: 1.75rem;
-  box-shadow: 6px 6px 0 var(--card-band, var(--border));
+  border-radius: 24px / 14px;
+  padding: 1.15rem 1.2rem 1.25rem;
+  box-shadow: 5px 5px 0 var(--card-band, var(--border));
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .mode-card:hover {
@@ -599,18 +649,15 @@ code {
   .settle-in { animation: none; }
 }
 .mode-card h3 {
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.4rem;
   font-size: 1.25rem;
   color: var(--accent);
 }
-.mode-card p { margin: 0 0 0.75rem; color: var(--text-primary); }
-.mode-card p.support { color: var(--text-secondary); }
+.mode-card p { margin: 0 0 0.75rem; color: var(--text-primary); line-height: 1.5; text-wrap: pretty; }
 .mode-card p:last-child { margin-bottom: 0; }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .modes { grid-template-columns: 1fr; }
-  .modes .mode-card:first-child { display: block; }
-  .modes .mode-card:first-child > p:nth-of-type(2) { margin-bottom: 0.75rem; }
 }
 
 /* ===== screenshot ===== */
@@ -1049,10 +1096,10 @@ code {
 
 /* ===== aloud cloud ===== */
 /* Warm card, same family as the tip card (bg-card, a picture in a corner).
-   Sits under "bring your own model" with half the usual gap, so the two read
-   as a pair: bring your own, or let us host. */
-.section-models { padding-bottom: 2rem; }
-.section-cloud { padding: 0 1.5rem 1.5rem; }
+   Sits above "or use your favorite models" with half the usual gap, so the
+   two read as a pair: let us host, or bring your own. */
+.section-models { padding-top: 2rem; padding-bottom: 2rem; }
+.section-cloud { padding: 1.5rem 1.5rem 2rem; }
 .cloud-card {
   max-width: var(--measure);
   margin: 0 auto;
@@ -1148,14 +1195,14 @@ code {
 .cloud-fine a:hover { color: var(--accent-text); border-bottom-color: var(--accent-text); }
 
 @media (max-width: 720px) {
-  .section-cloud { padding: 0 1rem 1.5rem; }
+  .section-cloud { padding: 1rem 1rem 2rem; }
   .cloud-card { padding: 1.25rem 1.25rem; }
   .cloud-card::before { right: -8px; bottom: 6px; width: 100px; height: 65px; }
   .cloud-title { font-size: 1.2rem; }
 }
 
 /* ===== download ===== */
-.section-download { background: var(--bg-secondary); max-width: none; padding: 2rem 1.5rem 3rem; position: relative; }
+.section-download { background: var(--bg-secondary); max-width: none; padding: 2rem 1.5rem 2.25rem; position: relative; }
 /* Scalloped top edge - semicircle bumps of the band color rising into the
    section above, so the download band reads as a cut-paper strip. */
 .section-download::before {
@@ -1188,21 +1235,23 @@ code {
 .download-grid {
   display: grid;
   /* minmax(0, ...), not 1fr: a plain 1fr floors each track at min-content, and
-     the longest release filename (the .AppImage) is wide enough that between
-     ~740 and ~890px the three tracks outgrew the container and pushed Linux off
-     the right edge. Zero-min tracks shrink; the filename wraps instead. */
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 2rem auto;
+     the longest release filename (the .AppImage) can outgrow its track and push
+     a card off the right edge. Zero-min tracks shrink; the filename wraps
+     instead. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+  margin: 1.5rem auto;
 }
+/* The reading measure, like the tip card above. */
+.section-download > .download-grid { max-width: var(--measure); }
 .download-card {
   background: var(--bg-surface);
   border: 2px solid var(--border);
-  border-radius: 22px / 13px;
-  padding: 1.5rem;
+  border-radius: 18px / 11px;
+  padding: 0.7rem 1rem 0.75rem;
   text-align: center;
   color: var(--text-primary);
-  box-shadow: 5px 5px 0 var(--border);
+  box-shadow: 4px 4px 0 var(--border);
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 .download-card:hover {
@@ -1213,20 +1262,20 @@ code {
 }
 .download-card[data-detected="true"] {
   border-color: var(--accent);
-  box-shadow: 5px 5px 0 var(--brand-stroke);
+  box-shadow: 4px 4px 0 var(--brand-stroke);
 }
 .download-os {
-  font-size: 1.3rem;
+  font-size: 1.15rem;
+  line-height: 1.4;
   font-weight: 600;
-  margin-bottom: 0.25rem;
 }
 .download-file {
   color: var(--accent-text);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   /* No spaces in a release filename, so only `anywhere` will break it. */
   overflow-wrap: anywhere;
-  font-size: 0.95rem;
-  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+  margin-bottom: 0.15rem;
 }
 .download-note {
   color: var(--text-muted);
@@ -1243,15 +1292,6 @@ code {
   color: var(--text-muted);
   font-size: 0.95rem;
   margin-top: 1.5rem;
-}
-
-/* The band where three cards still fit but only just: trade card padding and a
-   little type size for the filenames' single line, so they wrap mid-token only
-   on the longest one. */
-@media (min-width: 721px) and (max-width: 900px) {
-  .download-card { padding: 1.25rem 0.9rem; }
-  .download-file { font-size: 0.85rem; }
-  .download-note { font-size: 0.8rem; }
 }
 
 @media (max-width: 720px) {
@@ -1366,6 +1406,7 @@ code {
 .section-thanks a:hover { color: var(--accent-text); border-bottom-color: var(--accent-text); }
 
 /* ===== faq ===== */
+.section-faq { padding-top: 2.25rem; padding-bottom: 2.25rem; }
 /* Rules between questions, not a stack of bordered boxes: the one part of
    the page that read as a stock accordion. */
 .faq-list {
@@ -1449,8 +1490,10 @@ code {
   border-bottom: 1px solid transparent;
 }
 .footer-links a:hover { color: var(--accent-text); border-bottom-color: var(--accent-text); }
+.footer-links:has(+ .footer-links) { margin-bottom: 0.35rem; }
+.footer-links-fine { font-size: 0.85rem; }
 .footer-dot { color: var(--text-muted); }
-.footer-fine { margin: 0; font-size: 0.95rem; }
+.footer-fine { margin: 0 0 0.35rem; font-size: 0.95rem; }
 .footer-fine a {
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border);
@@ -1469,14 +1512,13 @@ code {
 
   .hero { padding: 0.5rem 1.5rem 1.25rem; }
   /* Half the height the wordmark used to occupy, given back above the orb. */
-  .hero-mark { margin-top: 1.5rem; margin-bottom: 2.75rem; }
+  .hero-mark { margin-top: 2.25rem; margin-bottom: 4rem; }
   .hero-tagline { margin-bottom: 1rem; }
   .hero-pun { margin-bottom: 1.5rem; }
   .hero-cta { margin-bottom: 1rem; }
   .hero-platforms { margin-top: 0.6rem; }
 
   .modes { gap: 1rem; }
-  .mode-card { padding: 1.35rem; }
   .mode-card p { margin-bottom: 0.6rem; }
 
   .section-shot { padding: 0.75rem 1.25rem; }
@@ -1487,7 +1529,10 @@ code {
   .section-models { padding-bottom: 0.5rem; }
   .section-cloud { padding: 0 1rem 1rem; }
   .section-tip { padding: 1.25rem 1rem 1rem; }
-  .section-download { padding: 1.5rem 1.25rem 2rem; }
+  .section-download { padding: 1.5rem 1.25rem 1.75rem; }
+  .section-why { padding-bottom: 1.25rem; }
+  .section-practice { padding-top: 1.5rem; }
+  .section-faq { padding-top: 1.75rem; padding-bottom: 1.25rem; }
 
   .faq-controls { margin-bottom: 0.75rem; }
   .faq-list { gap: 0.5rem; }
@@ -1495,5 +1540,6 @@ code {
   .section-thanks { padding: 1.5rem 1.5rem 0.5rem; }
   .footer { padding: 1.75rem 1.5rem 2.5rem; }
   .footer-brand { margin-bottom: 0.75rem; }
-  .footer-links { margin-bottom: 0.75rem; }
+  .footer-links { gap: 0.3rem; font-size: 0.85rem; }
+  .footer-links-fine { margin-bottom: 0.75rem; }
 }

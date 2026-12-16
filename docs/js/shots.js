@@ -24,33 +24,33 @@
   var SHOTS = [
     {
       fan: true,
-      caption: 'mobile apps - ',
-      link: { text: 'try now', href: 'mobile-beta/' }
+      caption: 'Mobile apps - ',
+      link: { text: 'Try now', href: 'mobile-beta/' }
     },
     {
       name: 'session',
       peek: true,
       themeSpot: true,
-      caption: 'an exploration session',
+      caption: 'An exploration session',
       alt: "an exploration session in aloud: what the meditator said and the facilitator's short questions"
     },
     {
       name: 'easy',
       themeSpot: true,
-      caption: 'easy setup: pick one and begin',
+      caption: 'Easy setup: pick one and begin',
       alt: "aloud's easy setup screen: six presets to pick from, the timer and voice, and a begin button"
     },
     {
       name: 'screen',
       themeSpot: true,
-      caption: 'make your own: customize your sessions',
+      caption: 'Make your own: customize your sessions',
       alt: "aloud's full setup screen: the three modes, an optional intention, and the focuses and vibes to mix and match"
     },
     {
       // Gazing turns the app dark in either theme, so one picture serves both.
       name: 'kasina',
       darkOnly: true,
-      caption: 'cozy embers, if you prefer eyes open',
+      caption: 'Cozy embers, if you prefer eyes open',
       alt: 'a session gazing at the orb: it glows in the middle of a darkened screen, with dozens of embers floating around it'
     }
   ];

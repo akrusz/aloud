@@ -13,13 +13,14 @@ docs/
   terms/          ← terms of service (hand-written)
   delete-account/ ← how to delete an account + what it forfeits. Play requires a
                     public URL for this, reachable without installing the app.
-  mobile-beta/    ← how to join the Android + iPhone betas. Not linked from
-                    the site yet; shared directly.
+  mobile-beta/    ← how to join the Android + iPhone betas. Linked from the
+                    home page's hero.
   support/        ← contact + mic permissions; the stores' support URL.
   hard-sessions/  ← what to do after a session that went badly, and where to turn.
                     The app's About box links it (HARD_SESSIONS_URL, legal-links.ts).
   how-to/         ← how to speak in a session, for people new to it. Linked from the
-                    FAQ ("why out loud?"), the footer, support/ and mobile-beta/.
+                    nav of every page, the home page ("why out loud?"),
+                    the footer, support/ and mobile-beta/.
   voice-commands/ ← what can be said: in any session, the judge's voice commands,
                     and on the setup screen.
                     Linked from how-to/, the FAQ, the footer and support/.
@@ -38,7 +39,8 @@ docs/
   js/shots.js     ← screenshot carousel: owns every picture's src (slide × theme, and the
                     corner peeks in the other theme)
   js/faq.js       ← FAQ expand/collapse-all control
-  js/hero.js, js/settle.js ← hero ripple replay, card settle-in entrance
+  js/hero.js      ← hero ripple replay; the wordmark shrinking into the corner on scroll
+  js/settle.js    ← card settle-in entrance
   js/film.js      ← the promo video, click-to-load: nothing comes from YouTube until play
   assets/
     aloud.png               ← icon
