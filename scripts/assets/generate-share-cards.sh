@@ -65,6 +65,9 @@ render_marked "$ROOT/assets/share-card.svg"        1200 "$ROOT/docs/assets/aloud
 [ "$ONLY" = site ] && exit 0
 render_marked "$ROOT/assets/store/feature-graphic.svg" 1024 "$ROOT/assets/store/play-feature-graphic-1024x500.png"
 render_marked "$ROOT/assets/store/video-thumbnail.svg" 1280 "$ROOT/assets/store/video-thumbnail-1280x720.png"
+# And as a JPEG, for an upload form that turns the PNG down.
+sips -s format jpeg -s formatOptions 95 "$ROOT/assets/store/video-thumbnail-1280x720.png" --out "$ROOT/assets/store/video-thumbnail-1280x720.jpg" >/dev/null
+echo "→ $ROOT/assets/store/video-thumbnail-1280x720.jpg"
 
 # fc-list matches the family itself: piped into grep -q, pipefail fails the pipe
 # with SIGPIPE whenever grep stops early, and the font reads as missing.
