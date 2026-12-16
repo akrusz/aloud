@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <!-- The Chinese twin of docs/voice-commands/index.html: an edit to either
+       page needs the same edit to the other. The phrases quoted here are ones
+       the app hears in a 中文 session or setup screen (setup-command.ts,
+       begin-command.ts, setup-pick.ts, mute-command.ts, end-command.ts,
+       return-command.ts, voice-command-specs.ts); check a new one there. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>可以说什么 · aloud.</title>
+  <meta name="description" content="所有可以用声音向 aloud 提出的请求：什么时候都管用的、语音指令，以及引导者自己会处理的。">
+
+  <meta property="og:title" content="可以说什么 · aloud.">
+  <meta property="og:description" content="所有可以用声音向 aloud 提出的请求：什么时候都管用的、语音指令，以及引导者自己会处理的。">
+  <meta property="og:site_name" content="aloud.">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aloud.rest/zh/voice-commands/">
+  <meta property="og:image" content="https://aloud.rest/assets/aloud-voice-commands-share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="aloud. 可以说什么，图中是 talk slower、set a timer for ten minutes 等英文语音指令。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="可以说什么 · aloud.">
+  <meta name="twitter:description" content="所有可以用声音向 aloud 提出的请求：什么时候都管用的、语音指令，以及引导者自己会处理的。">
+  <meta name="twitter:image" content="https://aloud.rest/assets/aloud-voice-commands-share.png">
+  <meta name="twitter:site" content="@alexkrusz">
+  <meta name="twitter:creator" content="@alexkrusz">
+
+  <link rel="canonical" href="https://aloud.rest/zh/voice-commands/">
+  <link rel="alternate" hreflang="en" href="https://aloud.rest/voice-commands/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://aloud.rest/zh/voice-commands/">
+  <link rel="alternate" hreflang="x-default" href="https://aloud.rest/voice-commands/">
+  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
+
+  <link rel="icon" type="image/png" href="../../assets/aloud.png">
+  <link rel="apple-touch-icon" href="../../assets/aloud.png">
+
+  <link rel="preload" href="../../assets/wordmark.svg" as="image" type="image/svg+xml">
+
+  <link rel="stylesheet" href="../../css/style.css">
+
+  <!-- Theme bootstrap: see ../../index.html. -->
+  <script>
+    (function() {
+      var TTL = 4 * 60 * 60 * 1000;
+      try {
+        var raw = localStorage.getItem('aloud-site-theme');
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.value && saved.ts && (Date.now() - saved.ts < TTL)) {
+            document.documentElement.setAttribute('data-theme', saved.value);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    .legal { max-width: 720px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .legal h1 { font-size: 2.25rem; margin: 0 0 1.5rem; color: var(--text-primary); }
+    .legal h2 { font-size: 1.35rem; margin: 2.25rem 0 0.6rem; color: var(--text-primary); }
+    .legal p, .legal li { color: var(--text-secondary); line-height: 1.6; }
+    .legal ul { padding-left: 1.25rem; margin: 0.4rem 0 1rem; }
+    .legal li { margin-bottom: 0.4rem; }
+    .legal strong { color: var(--text-primary); }
+    .legal .lead { font-size: 1.1rem; color: var(--text-primary); }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <a class="nav-brand" href="../">aloud.</a>
+    <a class="nav-link" href="../../app/">网页版</a>
+    <a class="nav-link" href="../how-to/">入门</a>
+    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">GitHub</a>
+    <a class="nav-link nav-lang" href="../../voice-commands/" lang="en" hreflang="en">English</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" title="切换浅色 / 深色" aria-label="切换浅色 / 深色"></button>
+  </nav>
+  <p class="wip-badge">翻译仍在完善中<span lang="en">Translation work in progress</span></p>
+
+  <main class="legal">
+    <h1>语音指令和请求</h1>
+
+    <p class="lead">aloud 只靠声音操作，所以你想让应用做的事，大多都可以直接说出来。有一些在每次冥想里都管用，其余的是语音指令。用 aloud cloud 时，语音指令始终开启；用你自己的密钥或本地模型时，要你自己打开才会生效。</p>
+
+    <h2>在任何一次冥想里</h2>
+    <p>就算关掉了语音指令，这些也总是管用。</p>
+    <ul>
+      <li><strong>“让我安静几分钟。”</strong>引导者会问你要不要它安静下来，你说好之后，它就一句话也不说，直到你叫它回来。想让它回来时，说“我回来了”。</li>
+      <li><strong>问候：</strong>“五分钟后问候我一下”、“多来问候我”。</li>
+      <li><strong>怎么引导：</strong>“少问我一点问题”、“说短一点”、“多关注身体”。</li>
+      <li><strong>它之前说过的话：</strong>“你前面说的是什么？”</li>
+      <li><strong>“静音”</strong>单独说出来，会立刻关掉麦克风。要再打开，就点一下麦克风，因为这时应用已经听不到你了。</li>
+      <li><strong>“结束冥想”</strong>，用声音结束这次冥想。应用会跟你确认，你回答“好”或“不”就行。</li>
+    </ul>
+    <p>安静下来靠的是<strong>只听模式</strong>，在“设置 → 高级”里，默认开启；请求问候需要把问候设为<strong>智能</strong>，这也是默认的。标记冥想里没有引导者，所以在那里，能说的只有“静音”和“结束冥想”。</p>
+    <p>引导者本身没法控制应用：它不能设置计时，也不能换声音。这些要靠语音指令。</p>
+
+    <h2>语音指令</h2>
+    <p>这些用来控制应用：计时、节奏、屏幕。一个小型分类模型（TypeSafe 的 Jev）会读你说的话，判断它是不是一条指令，所以怎么措辞都比较灵活。</p>
+    <p><strong>什么时候开启？</strong>用 aloud cloud 冥想时始终开启。用你自己的密钥或本地模型时，默认关闭，要在“设置 → 高级”里打开<strong>语音指令</strong>。它需要一个免费的 aloud cloud 账户，但不消耗积分。在桌面版里，你也可以改填自己的 TypeSafe 密钥，这样会直接发给 TypeSafe。</p>
+    <ul>
+      <li><strong>说话快慢：</strong>“说慢一点”、“说快一点”。</li>
+      <li><strong>等你多久：</strong>“回应快一点”、“多等一会儿”。</li>
+      <li><strong>计时：</strong>“计时十分钟”、“再加五分钟”、“取消计时”、“还剩多少时间？”</li>
+      <li><strong>重复：</strong>“再说一遍”。</li>
+      <li><strong>声音：</strong>“关掉麦克风”、“关掉语音”、“打开语音”。</li>
+      <li><strong>屏幕：</strong>“隐藏时钟”、“显示时钟”、“显示光球”、“隐藏光球”、“关掉余烬”、“深色模式”、“浅色模式”。</li>
+      <li><strong>结束：</strong>“不保存，直接结束”、“保存并结束”。</li>
+      <li><strong>帮助：</strong>“我可以说什么？”</li>
+    </ul>
+    <p>怎么说都行。一次说两件事也可以：“说慢一点，隐藏时钟”。</p>
+    <p><strong>会发送什么。</strong>你说的简短的话会以文字形式发给分类模型，有时会附上最近几句作为上下文。你的音频不会被发送。详情见<a href="../../privacy/">隐私政策（英文）</a>。</p>
+
+    <h2>冥想开始前</h2>
+    <p>只要在设置里打开了<strong>在设置页面用语音操作</strong>，设置页面也会听你说。电脑上默认开启；手机上默认关闭，点一下“开始冥想”旁边的麦克风就能打开。</p>
+    <ul>
+      <li><strong>开始：</strong>“开始”，或者一口气说完：“开始一个二十分钟的体会冥想”。</li>
+      <li><strong>模式和时长：</strong>“标记”、“二十分钟”、“不要计时”。</li>
+      <li><strong>焦点和氛围：</strong>“轻松有玩心”、“加上开阔”、“去掉内在部分”。</li>
+      <li><strong>引导、问候和回应长度：</strong>“多一点引导”、“少引导我一点”、“多一点问候”、“回应短一点”。</li>
+      <li><strong>意图和特别要求：</strong>“我的意图是休息”、“加一个特别要求：节奏慢一点”。</li>
+      <li><strong>声音：</strong>“把声音换成大海”、“打开声音选择”。</li>
+      <li><strong>帮助和关闭麦克风：</strong>“我可以说什么？”、“停止聆听”。</li>
+    </ul>
+    <p>这些都在你的设备上处理。如果开了语音指令，应用匹配不上的话，会交给语音指令的分类模型再判断一次。</p>
+
+    <p>第一次在冥想里开口说话？看看<a href="../how-to/">出声冥想的小建议</a>。</p>
+  </main>
+
+  <script src="../../js/theme.js" defer></script>
+</body>
+</html>

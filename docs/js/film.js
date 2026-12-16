@@ -15,7 +15,7 @@
     var player = document.createElement('iframe');
     player.src = 'https://www.youtube-nocookie.com/embed/' +
       encodeURIComponent(film.dataset.video) + '?autoplay=1&rel=0&playsinline=1';
-    player.title = 'aloud promo video';
+    player.title = /^zh\b/.test(document.documentElement.lang) ? 'aloud 宣传短片' : 'aloud promo video';
     player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     player.referrerPolicy = 'strict-origin-when-cross-origin';
     film.textContent = '';

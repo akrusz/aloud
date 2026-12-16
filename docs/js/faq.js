@@ -3,7 +3,8 @@ const items = Array.from(document.querySelectorAll(".faq-item"));
 
 function sync() {
   const allOpen = items.every((item) => item.open);
-  toggle.textContent = allOpen ? "Collapse all" : "Expand all";
+  const zh = /^zh\b/.test(document.documentElement.lang);
+  toggle.textContent = allOpen ? (zh ? "全部收起" : "Collapse all") : (zh ? "全部展开" : "Expand all");
   toggle.setAttribute("aria-expanded", String(allOpen));
 }
 

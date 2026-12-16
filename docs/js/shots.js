@@ -21,37 +21,44 @@
    (arrows, dots, caption, note, theme spot) hidden until it runs, so no-JS
    gets a picture rather than an empty frame. */
 (function() {
+  // docs/zh/index.html has the same carousel: its words in Chinese, its
+  // pictures and links one folder up (root, below).
+  var zh = /^zh\b/.test(document.documentElement.lang);
   var SHOTS = [
     {
       fan: true,
-      caption: 'Mobile apps - ',
-      link: { text: 'Try now', href: 'mobile-beta/' }
+      caption: zh ? '手机应用 - ' : 'Mobile apps - ',
+      link: { text: zh ? '去试试（英文）' : 'Try now', href: 'mobile-beta/' }
     },
     {
       name: 'session',
       peek: true,
       themeSpot: true,
-      caption: 'An exploration session',
-      alt: "an exploration session in aloud: what the meditator said and the facilitator's short questions"
+      caption: zh ? '一次探索冥想' : 'An exploration session',
+      alt: zh ? 'aloud 里的一次探索冥想：冥想者说的话，和引导者简短的提问'
+        : "an exploration session in aloud: what the meditator said and the facilitator's short questions"
     },
     {
       name: 'easy',
       themeSpot: true,
-      caption: 'Easy setup: pick one and begin',
-      alt: "aloud's easy setup screen: six presets to pick from, the timer and voice, and a begin button"
+      caption: zh ? '简易设置：选一个就开始' : 'Easy setup: pick one and begin',
+      alt: zh ? 'aloud 的简易设置页面：六个预设可选，还有计时、声音和开始按钮'
+        : "aloud's easy setup screen: six presets to pick from, the timer and voice, and a begin button"
     },
     {
       name: 'screen',
       themeSpot: true,
-      caption: 'Make your own: customize your sessions',
-      alt: "aloud's full setup screen: the three modes, an optional intention, and the focuses and vibes to mix and match"
+      caption: zh ? '自己搭配：定制你的冥想' : 'Make your own: customize your sessions',
+      alt: zh ? 'aloud 的完整设置页面：三种模式、可选的意图，以及可以自由搭配的焦点和氛围'
+        : "aloud's full setup screen: the three modes, an optional intention, and the focuses and vibes to mix and match"
     },
     {
       // Gazing turns the app dark in either theme, so one picture serves both.
       name: 'kasina',
       darkOnly: true,
-      caption: 'Cozy embers, if you prefer eyes open',
-      alt: 'a session gazing at the orb: it glows in the middle of a darkened screen, with dozens of embers floating around it'
+      caption: zh ? '想睁着眼睛？还有暖暖的余烬' : 'Cozy embers, if you prefer eyes open',
+      alt: zh ? '凝视光球的冥想：光球在变暗的屏幕中间发光，周围飘着几十颗余烬'
+        : 'a session gazing at the orb: it glows in the middle of a darkened screen, with dozens of embers floating around it'
     }
   ];
 
@@ -71,6 +78,9 @@
   if (!stage || !fan || !img || !peek || !peekImg || !spot || !note || !prev || !next ||
       !caption || !captionText || !count || !dots) return;
   var phones = fan.querySelectorAll('img[data-shot]');
+  // The site's root, relative to this page: whatever leads up to assets/ in
+  // the page's own picture ('' on the home page, '../' on docs/zh/).
+  var root = (img.getAttribute('src') || '').replace(/assets\/[^\/]*$/, '');
 
   var index = 0;
 
@@ -81,7 +91,7 @@
   }
 
   function file(name, dark) {
-    return 'assets/aloud-' + name + '-' + (dark ? 'dark' : 'light') + '.webp';
+    return root + 'assets/aloud-' + name + '-' + (dark ? 'dark' : 'light') + '.webp';
   }
 
   function slideSrc(shot, dark) {
@@ -111,11 +121,13 @@
       img.setAttribute('alt', shot.alt);
       if (shot.peek) setSrc(peekImg, slideSrc(shot, !dark));
     }
-    count.textContent = SHOTS.length > 1 ? (index + 1) + ' of ' + SHOTS.length + ': ' : '';
+    count.textContent = SHOTS.length < 2 ? ''
+      : zh ? '第 ' + (index + 1) + ' 张，共 ' + SHOTS.length + ' 张：'
+      : (index + 1) + ' of ' + SHOTS.length + ': ';
     captionText.textContent = shot.caption;
     if (shot.link) {
       var a = document.createElement('a');
-      a.href = shot.link.href;
+      a.href = root + shot.link.href;
       a.textContent = shot.link.text;
       captionText.appendChild(a);
     }

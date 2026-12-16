@@ -60,6 +60,9 @@ check each of these still reflects reality:
   judge's voice commands, and on the setup screen. Must match
   `dev-docs/voice-commands.md` and the info panel's list
   (`voice-command-hints.ts`), and the settings it names must keep their labels.
+- **`docs/zh/`** - the 中文 twins of five pages: home, how-to, voice-commands,
+  support, hard-sessions. A copy change to one of those English pages makes the
+  same change there (`docs/README.md`, "中文 pages").
 - **`docs/assets/aloud-how-to-share.png`, `aloud-voice-commands-share.png`** -
   the link-preview cards of those two pages, drawn from each page's title and
   first items. `release.sh` redraws them at every release and commits a card

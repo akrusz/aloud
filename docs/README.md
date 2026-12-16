@@ -27,6 +27,8 @@ docs/
   model-evals/    ← how each model does as a facilitator: one table of marks. The
                     FAQ ("why AI?") links it. Built from ts/evals/site-page.md, not
                     edited here: ts/evals/README.md, "The site's model evals page".
+  zh/             ← the 中文 twins of index, how-to/, voice-commands/, support/ and
+                    hard-sessions/ (below, "中文 pages").
   account/        ← redirect to the web app's Account page (/app/account). The
                     Android app names aloud.rest/account in plain text, so it
                     must keep resolving.
@@ -62,6 +64,16 @@ docs/
 What has to stay in sync with the product when it changes (copy, FAQ,
 `/privacy`, `/terms`, screenshots) is listed in
 [pre-release-checklist.md](../dev-docs/pre-release-checklist.md) Part A.
+
+## 中文 pages
+
+`zh/` mirrors five English pages, with the same structure, classes and ids.
+An edit to one of those pages needs the same edit to its twin. Each nav links
+its twin (`中文`, `English`), and both heads carry the `hreflang` alternates.
+Privacy, terms, delete-account, model-evals and mobile-beta stay English, and
+a link to them from `zh/` says （英文）. The JS branches on `<html lang>` for
+the words it writes. The quoted commands on `zh/voice-commands/` are ones the
+zh matchers hear (the comment at the top of that page names them).
 
 ## local preview
 

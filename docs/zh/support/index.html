@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <!-- The Chinese twin of docs/support/index.html: an edit to either page
+       needs the same edit to the other. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>帮助 · aloud.</title>
+  <meta name="description" content="aloud 的帮助：联系方式、麦克风权限和你的账户。">
+
+  <meta property="og:title" content="帮助 · aloud.">
+  <meta property="og:description" content="aloud 的帮助：联系方式、麦克风权限和你的账户。">
+  <meta property="og:site_name" content="aloud.">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://aloud.rest/zh/support/">
+  <meta property="og:image" content="https://aloud.rest/assets/aloud-share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="aloud 的字标，背景是粉、橙、黄三色条纹的日出，配着英文 meditate by talking（边说边冥想）">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="帮助 · aloud.">
+  <meta name="twitter:description" content="aloud 的帮助：联系方式、麦克风权限和你的账户。">
+  <meta name="twitter:image" content="https://aloud.rest/assets/aloud-share.png">
+  <meta name="twitter:site" content="@alexkrusz">
+  <meta name="twitter:creator" content="@alexkrusz">
+
+  <link rel="canonical" href="https://aloud.rest/zh/support/">
+  <link rel="alternate" hreflang="en" href="https://aloud.rest/support/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://aloud.rest/zh/support/">
+  <link rel="alternate" hreflang="x-default" href="https://aloud.rest/support/">
+  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
+
+  <link rel="icon" type="image/png" href="../../assets/aloud.png">
+  <link rel="apple-touch-icon" href="../../assets/aloud.png">
+
+  <link rel="preload" href="../../assets/wordmark.svg" as="image" type="image/svg+xml">
+
+  <link rel="stylesheet" href="../../css/style.css">
+
+  <!-- Theme bootstrap: see ../../index.html. -->
+  <script>
+    (function() {
+      var TTL = 4 * 60 * 60 * 1000;
+      try {
+        var raw = localStorage.getItem('aloud-site-theme');
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.value && saved.ts && (Date.now() - saved.ts < TTL)) {
+            document.documentElement.setAttribute('data-theme', saved.value);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <style>
+    .legal { max-width: 720px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+    .legal h1 { font-size: 2.25rem; margin: 0 0 1.5rem; color: var(--text-primary); }
+    .legal h2 { font-size: 1.35rem; margin: 2.25rem 0 0.6rem; color: var(--text-primary); }
+    .legal p, .legal li { color: var(--text-secondary); line-height: 1.6; }
+    .legal ul { padding-left: 1.25rem; margin: 0.4rem 0 1rem; }
+    .legal li { margin-bottom: 0.4rem; }
+    .legal strong { color: var(--text-primary); }
+    .legal .lead { font-size: 1.1rem; color: var(--text-primary); }
+  </style>
+</head>
+<body>
+
+  <nav class="nav">
+    <a class="nav-brand" href="../">aloud.</a>
+    <a class="nav-link" href="../how-to/">入门</a>
+    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">GitHub</a>
+    <a class="nav-link nav-lang" href="../../support/" lang="en" hreflang="en">English</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" title="切换浅色 / 深色" aria-label="切换浅色 / 深色"></button>
+  </nav>
+  <p class="wip-badge">翻译仍在完善中<span lang="en">Translation work in progress</span></p>
+
+  <main class="legal">
+    <h1>帮助</h1>
+
+    <p class="lead">有问题、发现了 bug，或者想提意见？发邮件到 <a href="mailto:lexkrusz@gmail.com?subject=aloud%20support">lexkrusz@gmail.com</a>。如果有什么看起来不对，附一张截图会很有帮助。</p>
+
+    <h2>它听不到我说话</h2>
+    <p>aloud 只靠声音操作，所以需要麦克风。</p>
+    <ul>
+      <li><strong>iPhone 和 iPad</strong>：设置 → aloud，允许“麦克风”和“语音识别”。</li>
+      <li><strong>Android</strong>：设置 → 应用 → aloud → 权限 → 麦克风。</li>
+      <li><strong>浏览器</strong>：在询问时允许 aloud.rest 使用麦克风，或者在地址栏旁边的网站设置里允许。</li>
+    </ul>
+
+    <h2>不知道该说什么？</h2>
+    <p><a href="../how-to/">出声冥想的小建议</a>，给你头几次冥想参考。还有<a href="../voice-commands/">可以用声音让应用做什么</a>。</p>
+
+    <h2>如果冥想让你难受</h2>
+    <p>如果冥想让你害怕，或者过后一直放不下：<a href="../hard-sessions/">可以怎么做，可以向哪里求助</a>。</p>
+
+    <h2>你的账户</h2>
+    <ul>
+      <li><a href="../../delete-account/">删除账户（英文）</a></li>
+      <li><a href="../../privacy/">隐私政策（英文）</a></li>
+      <li><a href="../../terms/">服务条款（英文）</a></li>
+    </ul>
+  </main>
+
+  <script src="../../js/theme.js" defer></script>
+</body>
+</html>

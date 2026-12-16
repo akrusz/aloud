@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <!-- The Chinese twin of docs/index.html: an edit to either page needs the
+       same edit to the other. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>aloud. &nbsp;语音冥想引导者</title>
+  <meta name="description" content="在冥想和内在功课里，你的声音是一件强得离谱、又被严重低估的工具。aloud 是一位会聆听、会回应的冥想引导者。可以直接在浏览器里打开，也可以下载 Android 版或电脑版。">
+
+  <meta property="og:title" content="aloud. 语音冥想引导者">
+  <meta property="og:description" content="说出你注意到的，aloud 会问你一些问题，陪你探索下去。适合身体觉察、内在部分工作和标记冥想。开源，在浏览器、Android 和电脑上都可以免费使用。">
+  <meta property="og:site_name" content="aloud.">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://aloud.rest/zh/">
+  <meta property="og:image" content="https://aloud.rest/assets/aloud-share.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="aloud 的字标，背景是粉、橙、黄三色条纹的日出，配着英文 meditate by talking（边说边冥想）">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="aloud. 语音冥想引导者">
+  <meta name="twitter:description" content="说出你注意到的，aloud 会问你一些问题，陪你探索下去。适合身体觉察、内在部分工作和标记冥想。开源，在浏览器、Android 和电脑上都可以免费使用。">
+  <meta name="twitter:image" content="https://aloud.rest/assets/aloud-share.png">
+  <meta name="twitter:site" content="@alexkrusz">
+  <meta name="twitter:creator" content="@alexkrusz">
+
+  <link rel="canonical" href="https://aloud.rest/zh/">
+  <link rel="alternate" hreflang="en" href="https://aloud.rest/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://aloud.rest/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://aloud.rest/">
+  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
+
+  <link rel="icon" type="image/png" href="../assets/aloud.png">
+  <link rel="apple-touch-icon" href="../assets/aloud.png">
+
+  <link rel="preload" href="../assets/wordmark.svg" as="image" type="image/svg+xml">
+
+  <link rel="stylesheet" href="../css/style.css">
+
+  <!-- Theme bootstrap: see ../index.html. -->
+  <script>
+    (function() {
+      var TTL = 4 * 60 * 60 * 1000;
+      try {
+        var raw = localStorage.getItem('aloud-site-theme');
+        if (raw) {
+          var saved = JSON.parse(raw);
+          if (saved && saved.value && saved.ts && (Date.now() - saved.ts < TTL)) {
+            document.documentElement.setAttribute('data-theme', saved.value);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+
+  <nav class="nav nav-home">
+    <a class="nav-brand" href="./">aloud.</a>
+    <a class="nav-link" href="../app/">网页版</a>
+    <a class="nav-link" href="how-to/">入门</a>
+    <a class="nav-link" href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">GitHub</a>
+    <a class="nav-link nav-lang" href="../" lang="en" hreflang="en">English</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" title="切换浅色 / 深色" aria-label="切换浅色 / 深色"></button>
+  </nav>
+  <p class="wip-badge">翻译仍在完善中<span lang="en">Translation work in progress</span></p>
+
+  <header class="hero">
+    <div class="hero-mark">
+      <div class="orb" aria-hidden="true"></div>
+      <h1 class="hero-title"><span class="brand-mark">aloud.</span></h1>
+    </div>
+    <p class="hero-tagline">会聆听、会回应的冥想引导者。说出你此刻注意到的，它会问你一些问题，陪你探索下去。</p>
+    <p class="hero-pun">在这里，感觉好也可以说出声。</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="../app/">打开网页版</a>
+      <a class="btn btn-orb-orange" href="#get">下载</a>
+      <a class="btn btn-orb-yellow" href="#hear">看看怎么用</a>
+    </div>
+    <p class="hero-platforms"><a href="../app/">浏览器</a> · <a href="https://play.google.com/store/apps/details?id=app.aloud.meditation" target="_blank" rel="noopener">Android</a> · <a href="../mobile-beta/">iOS（测试版）</a>· <a href="#get">macOS</a> · <a href="#get">Windows</a> · <a href="#get">Linux</a> · 开源</p>
+    <a class="scroll-cue" href="#hear" aria-label="看看怎么用">
+      <svg viewBox="0 0 24 14" width="26" height="15" aria-hidden="true" focusable="false">
+        <path d="M2 2 L12 12 L22 2" fill="none" stroke="currentColor"
+              stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </a>
+  </header>
+
+  <!-- The film's id is here twice, as in ../index.html: a re-cut changes both pages. -->
+  <section class="section section-shot" id="hear">
+    <div class="screenshot-frame">
+      <div class="film" id="film" data-video="60aQf-LUyl4">
+        <a class="film-play" href="https://www.youtube.com/watch?v=60aQf-LUyl4" target="_blank" rel="noopener"
+           aria-label="播放视频：1 分 22 秒，英文，有声音，来自 YouTube">
+          <img src="../assets/aloud-film-poster.webp" width="1280" height="720" alt="" loading="lazy">
+          <span class="film-play-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false"><path d="M8.5 5v14l11-7z" fill="currentColor"/></svg>
+          </span>
+        </a>
+      </div>
+      <p class="shot-caption">1 分 22 秒，英文，请打开声音。从 YouTube 播放。</p>
+    </div>
+  </section>
+
+  <section class="section section-why" id="why">
+    <h2 class="section-title"><span class="hl">为什么要说出声？</span></h2>
+    <p class="section-lead">在冥想和内在功课里，你的声音是一件强得离谱、又被严重低估的工具。</p>
+    <div class="why-body">
+      <!-- The English paragraphs above the exchange go here once Alex has
+           finished editing them in ../index.html. -->
+      <!-- A real exchange, also on how-to/: keep the two the same. -->
+      <div class="bubbles">
+        <p class="aloud"><span class="who">aloud：</span>那种咕噜咕噜、动来动去的感觉，从里面感觉起来是什么样？其中有没有哪一点还挺舒服的？</p>
+        <p class="me"><span class="who">我：</span>嗯，里面肯定憋着一股劲儿。说不上舒服，但确实有点什么。</p>
+        <p class="aloud"><span class="who">aloud：</span>也是，不舒服也可以很有意思。</p>
+      </div>
+      <p class="why-more"><a href="how-to/">更多出声冥想的小建议</a></p>
+    </div>
+  </section>
+
+  <section class="section section-practice" id="what">
+    <h2 class="section-title"><span class="hl">三种练习方式</span></h2>
+    <div class="modes">
+      <article class="mode-card settle">
+        <h3>探索</h3>
+        <p>你自由地说出此刻正在经历的。<strong>aloud</strong> 会提问，帮你往深处走、玩一玩，或者顺着别的意图走下去。做<a href="#parts-work">内在部分工作</a>、学习<a href="https://nadia.xyz/jhanas">禅那（英文）</a>的时候，它也能派上用场。</p>
+      </article>
+      <article class="mode-card settle">
+        <h3>体会</h3>
+        <p>带来生活里的一个想法或一件事，感受它作为一个整体，在身体里是什么样子。<strong>aloud</strong> 会一步步带着你走，答案往往会自己冒出来。灵感来自尤金·简德林的聚焦（Focusing）。</p>
+      </article>
+      <article class="mode-card settle">
+        <h3>标记</h3>
+        <p>用一两个词说出你觉察到的东西，比如“想法”或“温暖”。提示可以自己设置，帮你保持清醒。顺着这个循环一轮轮下去：休息 → 提示 → 向内感受 → 觉察 → 说出。</p>
+      </article>
+    </div>
+    <div class="bubbles modes-note">
+      <p class="aloud">不想读这么多？应用的简易设置里有六个选项，选一个马上就能开始。</p>
+    </div>
+  </section>
+
+  <!-- The carousel, as in ../index.html (js/shots.js reads its paths off the
+       pictures' src here). The screenshots are the English app's for now. -->
+  <section class="section section-shot">
+    <div class="screenshot-frame" id="app-shots">
+      <div class="shot-stage" id="shot-stage">
+        <div class="shot-fan" id="shot-fan">
+          <div class="fan-phone fan-left">
+            <img data-shot="phone-session" width="844" height="1788"
+                 src="../assets/aloud-phone-session-light.webp"
+                 alt="aloud 手机应用里的一次探索冥想：冥想者说的话，和引导者简短的提问" loading="lazy">
+          </div>
+          <div class="fan-phone fan-middle">
+            <img data-shot="phone-easy" width="844" height="1788"
+                 src="../assets/aloud-phone-easy-light.webp"
+                 alt="手机上的 aloud 简易设置：六个预设可选，还有计时、声音和开始按钮" loading="lazy">
+          </div>
+          <div class="fan-phone fan-right">
+            <img data-shot="phone-setup" width="844" height="1788"
+                 src="../assets/aloud-phone-setup-light.webp"
+                 alt="手机上的 aloud 完整设置：三种模式、可选的意图，以及可以自由搭配的焦点和氛围" loading="lazy">
+            <img class="peek-over" data-shot="phone-setup" width="844" height="1788"
+                 src="../assets/aloud-phone-setup-dark.webp" alt="" loading="lazy">
+            <svg class="peek-line" viewBox="0 0 844 1788" aria-hidden="true" focusable="false">
+              <line class="peek-cut" x1="530.3" y1="1895.2" x2="868.7" y2="428.8"/>
+            </svg>
+            <span class="peek-end peek-sun" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>
+            <span class="peek-end peek-moon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+          </div>
+        </div>
+        <img id="app-screenshot" width="2000" height="1724"
+             src="../assets/aloud-session-light.webp"
+             alt="aloud 里的一次探索冥想：冥想者说的话，和引导者简短的提问" loading="lazy" hidden>
+        <div class="peek-layer" id="shot-peek" hidden>
+          <img class="peek-over" id="shot-peek-img" width="2000" height="1724"
+               src="../assets/aloud-session-dark.webp" alt="" loading="lazy">
+          <svg class="peek-line" viewBox="0 0 2000 1724" aria-hidden="true" focusable="false">
+            <line class="peek-cut" x1="1544.4" y1="1723" x2="1969.1" y2="556"/>
+          </svg>
+          <span class="peek-end peek-sun" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>
+          <span class="peek-end peek-moon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        </div>
+        <span class="theme-spot" id="theme-spot" aria-hidden="true" hidden></span>
+        <button type="button" class="shot-nav shot-prev" id="shot-prev" aria-label="上一张截图" hidden>&#8249;</button>
+        <button type="button" class="shot-nav shot-next" id="shot-next" aria-label="下一张截图" hidden>&#8250;</button>
+      </div>
+      <div class="shot-under">
+        <div class="shot-dots" id="shot-dots" aria-hidden="true" hidden></div>
+        <button type="button" class="peek-note" id="peek-note" hidden>浅色或深色，随你！</button>
+      </div>
+      <p class="shot-caption" id="shot-caption" aria-live="polite" hidden><span class="visually-hidden" id="shot-count"></span><span id="shot-caption-text"></span></p>
+    </div>
+  </section>
+
+  <section class="section section-cloud" id="cloud">
+    <div class="cloud-card">
+      <h2 class="cloud-title">交给 aloud cloud 就好。</h2>
+      <p class="cloud-lead">打开应用，登录，就可以开始。我们替你转接精选的 AI 和语音服务商，什么都不用安装，也不用折腾密钥。</p>
+      <p class="cloud-lead">关联 Google 或 Apple 账户后，我们会送你一些免费积分，够你好好冥想两三次。之后可以再买积分，大约每小时 1 美元（包括最好的 AI 模型）。</p>
+      <ul class="cloud-points">
+        <li><span><strong>我们不保存你的对话。</strong>你的语音、你说的话和 AI 的回复，只是经过我们转给服务商，不会被保存，除非你举报某条回复。</span></li>
+        <li><span><strong>自由搭配。</strong>aloud cloud 提供 AI、语音合成和语音识别。你的设备上已经有其中一些？那就直接用。</span></li>
+      </ul>
+      <div class="cloud-cta">
+        <a class="btn btn-primary" href="../app/">打开网页版</a>
+        <span class="cloud-fine">可选 · <a href="/privacy/">隐私（英文）</a> · <a href="/terms/">条款（英文）</a></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-models">
+    <h2 class="section-title"><span class="hl">或者，用你自己的 AI</span></h2>
+    <p class="section-lead"><strong>aloud</strong> 设置起来很简单，但一切都可以由你掌控。</p>
+    <div class="providers">
+      <div class="provider-pill"><strong>完全本地</strong><span>在 Mac/Win/Linux 上运行你自己的免费 AI 引导者（Ollama）</span></div>
+      <div class="provider-pill"><strong>使用 API 密钥</strong><span>Anthropic、OpenAI、OpenRouter、Venice、Groq</span></div>
+      <div class="provider-pill"><strong>Claude 订阅</strong><span>在 Mac/Win/Linux 上通过 <code>claude</code> 命令行或 Claude Code 使用</span></div>
+    </div>
+  </section>
+
+  <section class="section section-tip" id="get">
+    <div class="tip-card">
+      <h2 class="tip-title">aloud 是开源的。</h2>
+      <p class="tip-body">自己运行的话，不需要账户。源代码在 GitHub 上，你今天就可以自己构建。</p>
+      <p class="tip-body">如果它对你有帮助，你也有余力，欢迎打赏，让它能继续做下去。你的打赏会用在开发者账号、服务器托管、各种开销和更新上。</p>
+      <div class="tip-buttons">
+        <a class="btn btn-tip" href="https://ko-fi.com/alexkrusz" target="_blank" rel="noopener">Ko-fi</a>
+        <a class="btn btn-tip" href="https://venmo.com/Alex-Krusz" target="_blank" rel="noopener">Venmo</a>
+        <button type="button" class="btn btn-tip" id="copy-eth" title="点击复制">krusz.eth</button>
+        <a class="btn btn-tip" href="mailto:lexkrusz@gmail.com?subject=aloud">暖心话</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-download" id="download">
+    <h2 class="section-title"><span class="hl">下载</span></h2>
+    <p class="section-lead">最新版本：<span id="release-version" class="version-chip">查询中…</span></p>
+
+    <div class="download-grid">
+      <a class="download-card" id="dl-macos" href="https://github.com/akrusz/aloud/releases/latest" data-platform="macos">
+        <div class="download-os">macOS</div>
+        <div class="download-file" data-file>.dmg 安装包</div>
+        <div class="download-note">Apple 芯片 · 拖进“应用程序”文件夹</div>
+      </a>
+      <a class="download-card" id="dl-windows" href="https://github.com/akrusz/aloud/releases/latest" data-platform="windows">
+        <div class="download-os">Windows</div>
+        <div class="download-file" data-file>.exe 安装程序</div>
+        <div class="download-note">双击安装</div>
+      </a>
+      <a class="download-card" id="dl-linux" href="https://github.com/akrusz/aloud/releases/latest" data-platform="linux">
+        <div class="download-os">Linux</div>
+        <div class="download-file" data-file>.AppImage</div>
+        <div class="download-note"><code>chmod +x</code>，然后双击或运行</div>
+      </a>
+      <a class="download-card" id="dl-android" href="https://play.google.com/store/apps/details?id=app.aloud.meditation" target="_blank" rel="noopener" data-platform="android">
+        <div class="download-os">Android</div>
+        <div class="download-file">Google Play</div>
+        <div class="download-note">手机和平板</div>
+      </a>
+    </div>
+
+    <p class="download-alt">什么都不想装？<a href="../app/">直接在浏览器里打开 aloud</a>。<br>想从源代码构建？<a href="https://github.com/akrusz/aloud#running-from-source">clone 下来，再跑两条命令就行。</a></p>
+  </section>
+
+  <section class="section section-faq" id="faq">
+    <h2 class="section-title"><span class="hl">常见问题</span></h2>
+    <div class="faq-controls">
+      <button type="button" class="faq-toggle-all" id="faq-toggle-all" aria-expanded="false">全部展开</button>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item">
+         <summary>怎么开始？需要安装、注册或者付费吗？</summary>
+         <p>在自己的电脑上运行 <strong>aloud</strong> 不需要账户，也不花钱，除非你为了方便选择用 <strong>aloud cloud</strong>。<strong>aloud cloud</strong> 通过账户和付费，提供语音合成、语音识别，以及引导者的 AI 大脑；关联 Google 或 Apple 账户时，你会得到够好好冥想两三次的积分。你也可以用设备自带的功能，或者自己的 API 密钥。</p>
+         <p>网页版直接在浏览器里运行，地址是 <a href="../app/">aloud.rest/app</a>。Android 版在 <a href="https://play.google.com/store/apps/details?id=app.aloud.meditation">Google Play</a> 上。由于技术限制，这两者没法像桌面版那样连接本地的服务，所以需要用 <strong>aloud cloud</strong> 或你自己的 API 密钥。标记模式在所有设备上都不需要账户。</p>
+      </details>
+       <details class="faq-item">
+          <summary>为什么要做这个？冥想又不需要什么应用。</summary>
+          <p>我在和这个应用里类似的练习中，有过很棒的体验，所以想让每个人都能用上。探索模式既像有真人引导的身体探索，也像我在 <a href="https://alexkrusz.substack.com/p/mind-blown-heart-open-my-jhourney">Jhourney 禅修营（英文）</a>里做过的 AI 引导冥想；这两种方式都让我有过浅层的禅那体验。我也参加过很多次小组标记练习，觉得特别放松。和真人一起做最好，但这套做法在这里也挺管用。</p>
+          <p>也有很多非常有价值的内在功课和冥想练习，用应用反而会让人分心；也请去试试它们。</p>
+          <p>想看详细的版本，可以读我在 Substack 上写的<a href="https://alexkrusz.substack.com/p/you-dont-need-an-app-to-meditate">这篇文章（英文）</a>。</p>
+      </details>
+      <details class="faq-item">
+         <summary>为什么用 AI？会不会冷冰冰的，或者太会讨好人？</summary>
+         <p>探索和体会这两种模式，本来就需要一个能给出有用回应的伙伴。我们的提示词基于这样一个想法：AI 的工作是帮助你探索，而不是告诉你该相信什么。有些模型，比如 Claude Opus，已经表现出能指出有用的联系，或者值得探究的方向。</p>
+         <p>在标记模式里，AI 每次只说一两个词，你也完全可以不用 AI。</p>
+         <p><strong>aloud</strong> 让你自己选择 AI；我们对提供的模型做了<a href="../model-evals/">大量评测（英文）</a>，这样你可以放心它们在应用的提示词和设置下的表现。比如，只有在冥想者害怕或承受不住时，<em>每一次</em>都会先停下冥想的模型，才会进入我们的推荐列表。</p>
+      </details>
+      <details class="faq-item" id="parts-work">
+         <summary>什么是内在部分工作 / IFS？</summary>
+         <p>内在家庭系统（IFS）是内在部分工作里很流行的一种框架。在内在部分工作里，心被看作由许多“部分”组成，而不是只有一个声音。你大概说过类似的话：“我有一部分想好好干活，另一部分只想刷剧。”这只是把这个想法认真对待而已。用它来探究内心的冲突或更深的情绪，可以非常有力量。</p>
+         <p>如果你选择“内在部分工作”这个选项，<strong>aloud</strong> 可以陪你做这件事。</p>
+      </details>
+      <details class="faq-item">
+         <summary>我的对话或其他数据会被保存吗？</summary>
+         <p>我们从不保存任何用户的对话，除了你主动发给我们的：在应用里举报的内容，或者你<a href="../model-evals/#donate">捐出的冥想记录（英文）</a>。默认情况下，你的冥想文字记录保存在你自己的设备上（桌面版存在电脑里，网页版存在浏览器里）。你可以选择不保存，也可以之后删除。</p>
+         <p>只要选择本地的 AI、语音识别和语音合成，并且不开语音指令，你就可以让数据完全不离开你的设备。当你选择云端的 LLM、语音合成或语音识别（包括 <strong>aloud cloud</strong>）时，我们只把必要的最少信息转给这些服务商。使用 <strong>aloud cloud</strong> 的冥想，我们会保留少量非个人的元数据，比如选了哪个 LLM、API 花了多少钱，用来改进应用。详情见<a href="/privacy/">隐私政策（英文）</a>。</p>
+      </details>
+      <details class="faq-item">
+         <summary>它和其他冥想应用有什么不同？</summary>
+         <p>大多数应用给每个人放的都是同一段录音。用 <strong>aloud</strong>，每次冥想都是一场实时的对话，跟着你此刻的体验走。</p>
+         <p>一些细节：</p>
+         <ul>
+           <li>引导者会自己适时问候你，也会自己决定安静多久</li>
+           <li>你可以请它安静下来，让你随便说；等你叫它，它再回来</li>
+           <li>可选的冥想计时器会在你设定的时间，用自然的说话声提醒你</li>
+           <li><a href="voice-commands/">语音指令</a>让你闭着眼睛也能操作：“计时十分钟”、“说慢一点”、“隐藏时钟”、“结束冥想”等等，甚至可以一次说两条指令</li>
+           <li>引导程度可以调，从基本只听，到主动带领，都由你选</li>
+           <li>会发光的球</li>
+         </ul>
+      </details>
+      <details class="faq-item">
+        <summary>这是心理治疗吗？</summary>
+        <p>不是。它是冥想和自我探索的练习工具，不能代替有经验的真人治疗师。如果出现了困难或让你承受不住的东西，请不要硬撑，也请一定向专业人士寻求帮助。</p>
+        <p>如果冥想真的让你很难受，<a href="hard-sessions/">这里有一些资源</a>。</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="section section-thanks">
+    <p>感谢 <a href="https://lovingawakening.net/" target="_blank" rel="noopener">Maija Haavisto</a>、<a href="https://www.jhourney.io/" target="_blank" rel="noopener">Jhourney</a>（他们也感谢 Doug Kraft）和 <a href="https://www.buddhistgeeks.org/" target="_blank" rel="noopener">Vince Horn</a> 在类似练习中对我的引导。</p>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-brand"><span class="brand-mark">aloud.</span></div>
+    <div class="footer-links">
+      <a href="/zh/how-to/">入门</a>
+      <span class="footer-dot">·</span>
+      <a href="/zh/voice-commands/">语音指令</a>
+      <span class="footer-dot">·</span>
+      <a href="/model-evals/">模型评测（英文）</a>
+      <span class="footer-dot">·</span>
+      <a href="/zh/support/">帮助</a>
+    </div>
+    <div class="footer-links footer-links-fine">
+      <a href="https://github.com/akrusz/aloud" target="_blank" rel="noopener">源代码</a>
+      <span class="footer-dot">·</span>
+      <a href="https://github.com/akrusz/aloud/releases" target="_blank" rel="noopener">版本发布</a>
+      <span class="footer-dot">·</span>
+      <a href="https://github.com/akrusz/aloud/blob/main/LICENSE" target="_blank" rel="noopener">许可证</a>
+      <span class="footer-dot">·</span>
+      <a href="/privacy/">隐私（英文）</a>
+      <span class="footer-dot">·</span>
+      <a href="/terms/">条款（英文）</a>
+    </div>
+    <p class="footer-fine">想知道最新消息，可以<a href="https://alexkrusz.substack.com/">订阅我的 Substack</a>，或者<a href="https://x.com/AlexKrusz">在 Twitter 上关注我</a>。</p>
+    <p class="footer-fine">由 <a href="https://krusz.net" target="_blank" rel="noopener">Alex Krusz</a> 制作。</p>
+  </footer>
+
+  <script src="../js/download.js" defer></script>
+  <script src="../js/theme.js" defer></script>
+  <script src="../js/film.js" defer></script>
+  <script src="../js/shots.js" defer></script>
+  <script src="../js/faq.js" defer></script>
+  <script src="../js/settle.js" defer></script>
+  <script src="../js/hero.js" defer></script>
+</body>
+</html>

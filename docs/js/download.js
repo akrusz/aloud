@@ -64,7 +64,7 @@ function applyAssets(version, assets) {
 }
 
 function applyFallback() {
-  setVersion('Latest');
+  setVersion(/^zh\b/.test(document.documentElement.lang) ? '最新' : 'Latest');
   ['macos', 'windows', 'linux'].forEach(p => {
     const card = document.getElementById(`dl-${p}`);
     if (card) card.href = FALLBACK;
@@ -94,7 +94,7 @@ if (ethBtn) {
   ethBtn.addEventListener('click', () => {
     navigator.clipboard.writeText('krusz.eth').then(() => {
       const original = ethBtn.textContent;
-      ethBtn.textContent = 'Copied!';
+      ethBtn.textContent = /^zh\b/.test(document.documentElement.lang) ? '已复制！' : 'Copied!';
       setTimeout(() => { ethBtn.textContent = original; }, 1500);
     }).catch(err => console.warn('copy failed:', err));
   });
