@@ -86,7 +86,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'pleasant',
         name: 'Playful & pleasant',
-        line: 'See what feels nice right now. Helpful for jhanas.',
+        line: 'See what feels nice. Helpful for jhanas.',
         voice: {
             // "Playful" by itself is the card here, the vibe on the form.
             en: ['playful and pleasant', 'playful pleasant', 'playful', 'something pleasant', 'find something pleasant', 'pleasant'],
@@ -113,7 +113,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'on-my-mind',
         name: 'Something on my mind',
-        line: 'Focus on it and listen to your own body’s wisdom.',
+        line: 'Focus on it and listen to your body’s wisdom.',
         voice: {
             en: [
                 'something on my mind', "something's on my mind", "there's something on my mind", "i've got something on my mind",
@@ -127,7 +127,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'parts-work',
         name: 'Parts work',
-        line: 'Meet your inner parts with compassion.',
+        line: 'Meet the many sides of yourself with care.',
         voice: {
             // IFS too: the people this card is for often know it by that name.
             en: ['parts work', 'parts', 'inner parts', 'ifs', 'i f s', 'internal family systems'],
