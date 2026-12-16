@@ -356,14 +356,14 @@ code {
   height: 180px;
   border-radius: 50%;
   background: var(--orb-fill);
-  box-shadow: 0 0 0 18px var(--halo-1), 0 0 0 34px var(--halo-2), 0 0 0 50px var(--halo-3);
+  box-shadow: 0 0 0 14px var(--halo-1), 0 0 0 31px var(--halo-2), 0 0 0 50px var(--halo-3);
   --halo-1: rgba(231, 31, 117, 0.16);
   --halo-2: rgba(231, 31, 117, 0.10);
   --halo-3: rgba(231, 31, 117, 0.07);
   animation: breathe 6s ease-in-out infinite;
 }
 @keyframes breathe {
-  50% { transform: scale(1.04); box-shadow: 0 0 0 20px var(--halo-1), 0 0 0 38px var(--halo-2), 0 0 0 56px var(--halo-3); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 16px var(--halo-1), 0 0 0 35px var(--halo-2), 0 0 0 56px var(--halo-3); }
 }
 
 /* Three ripples on load, then the orb settles into its breathing - the app's

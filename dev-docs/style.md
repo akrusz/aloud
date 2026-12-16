@@ -104,7 +104,9 @@ Every orb is the same one: the app's (`.orb`, in the nav and large for gazing as
 
 It is **nine flat bands**, to go with the flat lettering. They are the gradient below, sampled at even steps from the light to the magenta: the center is at 44.7% 44.7%, up and left of the middle (0.15 of the radius), each band takes the color at its inner edge, so the center is exactly the cream, and the last one is exactly the magenta, a sliver at the lower right (0.1 of the radius at its thickest). Each edge is blended over a pixel with `calc(… ± 0.5px)`, because CSS leaves a hard stop jagged.
 
-**The halo is always the magenta** (`rgba(231, 31, 117, …)`), never yellow or orange: three flat rings reaching 0.1, 0.19 and 0.28 of the orb's width past its edge, at 0.16, 0.10 and 0.07. They are stacked `box-shadow`s with spread and no blur, so they overlap and step down outward. The card mark has only the inner two, to stay clear of the card's words.
+**The halo is always the magenta** (`rgba(231, 31, 117, …)`), never yellow or orange: three flat rings reaching 0.08, 0.17 and 0.28 of the orb's width past its edge, each a little wider than the one inside it, at 0.16, 0.10 and 0.07. They are stacked `box-shadow`s with spread and no blur, so they overlap and step down outward. The card mark has only the inner two, to stay clear of the card's words.
+
+**Smooth, for whoever finds it.** In the app, a single tap on the orb while gazing at it swaps the bands for the gradient unbroken and the rings for a soft magenta glow, on every orb, and keeps the pick (`ts/ui/src/orb-look.ts`). It isn't mentioned in the app and isn't one of the eggs. The rainbow starts smooth each time, and a tap gives it bands.
 
 ### The gradient
 
@@ -131,7 +133,7 @@ The cream is intentionally not pure white, so on dark backgrounds it doesn't rea
 
 The app icon's plum (`#5c0d33`) is a separate color, close to the maroon.
 
-The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, a soft highlight there, and a grey rim shade toward the edge. It is smooth, not banded. All three layers hold still and the hue rotation carries the color.
+The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, a soft highlight there, and a grey rim shade toward the edge. It starts smooth, not banded. All three layers hold still and the hue rotation carries the color.
 
 There is one orb on screen at a time: the top bar's, the session's breathing one, or, while the setup screen shows its preset cards, the picked card's mark. When its home changes it flies there (`orb-flight.ts`). While the app speaks (`orb-voice.ts` sets `html[data-app-speaking]`), thin pink rings leave that orb one after another, quieter than the three-ripple hello that goes with the signature sound (`orb-pulse.ts`); under reduced motion, one still ring. Rings, not a glow: a glow pulled the eye (Alex's pick).
 

@@ -1,5 +1,6 @@
 import './style.css';
 import { bootApp } from './app.js';
+import { initOrbLook } from './orb-look.js';
 import { applyTheme, initThemeToggle, resolveTheme, watchSystemTheme } from './theme.js';
 import { recolorEmbers } from './embers.js';
 import { initAbout } from './about.js';
@@ -99,6 +100,7 @@ if (isTauri()) {
 }
 
 // Apply theme before the app renders so the FOUC is invisible.
+initOrbLook();
 applyTheme(resolveTheme());
 // The page has its real colours from here, so fades may run (app-base.css,
 // [data-booting]). The layout read settles those colours first.

@@ -2,7 +2,8 @@
  * Kasina gazing mode, shared by the exploration and noting session views. The
  * orb leaves the nav to become a 140px center gaze object (.orb-kasina),
  * draggable anywhere, with a shake or 4 quick clicks toggling the rainbow easter
- * egg. Clicking outside (or re-toggling) exits. Forces dark theme while gazing.
+ * egg, and a single one the orb's bands (orb-look.ts). Clicking outside (or
+ * re-toggling) exits. Forces dark theme while gazing.
  *
  * The window/document listeners (drag, outside-click) outlive the view's own
  * elements, so they must be removed on teardown or they leak across sessions.
@@ -11,6 +12,7 @@
 
 import { markEggFound } from './eggs.js';
 import { setRainbow } from './embers.js';
+import { createOrbTaps, toggleOrbLook } from './orb-look.js';
 
 export interface KasinaOptions {
     /** The breathing orb (id="orb"), nav-anchored at rest. */
@@ -48,6 +50,9 @@ export function orbSpotIn(
 const LOOK_SHIFT_MS = 1050;
 const LOOK_RINGS_MS = 2900;
 const RAINBOW_TURN_MS = 3000;
+
+/** A press that stays within this of where it landed is a tap, not a drag. */
+const DRAG_SLOP_PX = 6;
 
 /** A shake of the dragged orb: how far each stroke has to go (px), how many
  *  times it has to turn back, and how long the whole of it may take. A turn
@@ -101,9 +106,11 @@ export function initKasinaMode(opts: KasinaOptions): void {
     const sessionContainer = root.querySelector<HTMLElement>('.session-container');
     const docOpts = { signal };
 
-    let orbClickTimes: number[] = [];
     let orbDragStartX = 0;
     let orbDragStartY = 0;
+    /** Where the press under way landed. */
+    let pressX = 0;
+    let pressY = 0;
     const shake = createDragShake();
     let orbRainbow = false;
     let prevTheme: string | null = null;
@@ -148,6 +155,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
         settleLook(true);
         orb.classList.remove('orb-rainbow');
         if (orbRainbow) {
+            orb.classList.remove('orb-rainbow-bands');
             orb.classList.add('orb-to-rainbow');
         } else {
             orb.style.setProperty('--orb-hue-at', hue);
@@ -171,6 +179,26 @@ export function initKasinaMode(opts: KasinaOptions): void {
         if (orbRainbow) markEggFound('orb');
         rainbowCooldownUntil = now + 2000;
     }
+
+    /** A single tap: bands to smooth or back, the old look fading out over the
+     *  new one. The rainbow has bands of its own, not kept: it always starts
+     *  smooth. */
+    function toggleBands(): void {
+        if (!toggle.checked || shiftTimer) return;
+        const was = getComputedStyle(orb);
+        const old = document.createElement('span');
+        old.className = 'orb-look-fade';
+        old.style.background = was.backgroundImage;
+        old.style.boxShadow = was.boxShadow;
+        if (orbRainbow) orb.classList.toggle('orb-rainbow-bands');
+        else toggleOrbLook();
+        orb.append(old);
+        old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-in-out' }).onfinish = () =>
+            old.remove();
+    }
+
+    const taps = createOrbTaps(toggleBands, () => toggleRainbow(Date.now()));
+    signal.addEventListener('abort', () => taps.reset());
 
     // Grow-on-hover/press affordance for the nav orb (.orb-grown,
     // app-base.css). Latched: once a grow/shrink transition starts, intent
@@ -206,7 +234,8 @@ export function initKasinaMode(opts: KasinaOptions): void {
     orb.addEventListener('pointerup', () => setGrow(false));
     orb.addEventListener('pointercancel', () => setGrow(false));
 
-    // Nav orb click enters kasina; 4 quick clicks while gazing toggles rainbow.
+    // Nav orb click enters kasina; while gazing, a single click toggles the
+    // bands and 4 quick ones the rainbow.
     // The click that ends a drag is suppressed.
     orb.addEventListener('click', (e) => {
         if (orbMoved) {
@@ -219,22 +248,13 @@ export function initKasinaMode(opts: KasinaOptions): void {
             toggle.dispatchEvent(new Event('change'));
             return;
         }
-        if (toggle.checked) {
-            const nowClick = Date.now();
-            orbClickTimes.push(nowClick);
-            while (orbClickTimes.length && nowClick - orbClickTimes[0]! > 1500) {
-                orbClickTimes.shift();
-            }
-            if (orbClickTimes.length >= 4) {
-                toggleRainbow(nowClick);
-                orbClickTimes = [];
-            }
-        }
+        if (toggle.checked) taps.tap();
     });
 
     // FLIP animation: snapshot the orb's position/appearance either side of the
     // layout change, then animate the delta so it glides between nav and center.
     toggle.addEventListener('change', () => {
+        taps.reset();
         const cs = getComputedStyle(orb);
         const startOpacity = cs.opacity;
         const startFilter = cs.filter;
@@ -259,7 +279,8 @@ export function initKasinaMode(opts: KasinaOptions): void {
                 document.documentElement.setAttribute('data-theme', 'dark');
             }
         } else {
-            orb.classList.remove('orb-kasina', 'orb-rainbow');
+            orb.classList.remove('orb-kasina', 'orb-rainbow', 'orb-rainbow-bands');
+            orb.querySelectorAll('.orb-look-fade').forEach((old) => old.remove());
             const wasRainbow = orbRainbow;
             orbRainbow = false;
             settleLook(true);
@@ -327,19 +348,26 @@ export function initKasinaMode(opts: KasinaOptions): void {
         if (!toggle.checked) return;
         orbDragging = true;
         orbMoved = false;
+        pressX = clientX;
+        pressY = clientY;
+        // Placed by its centre: the rect is the pulse's size at this moment,
+        // and its corner would move the orb a little at every press.
         const rect = orb.getBoundingClientRect();
+        const left = rect.left + (rect.width - orb.offsetWidth) / 2;
+        const top = rect.top + (rect.height - orb.offsetHeight) / 2;
         orb.style.inset = 'auto';
         orb.style.margin = '0';
-        orb.style.left = `${rect.left}px`;
-        orb.style.top = `${rect.top}px`;
+        orb.style.left = `${left}px`;
+        orb.style.top = `${top}px`;
         orb.style.cursor = 'grabbing';
-        orbDragStartX = clientX - rect.left;
-        orbDragStartY = clientY - rect.top;
+        orbDragStartX = clientX - left;
+        orbDragStartY = clientY - top;
         shake.reset();
     }
 
     function moveOrbDrag(clientX: number, clientY: number): void {
         if (!orbDragging) return;
+        if (!orbMoved && Math.hypot(clientX - pressX, clientY - pressY) < DRAG_SLOP_PX) return;
         orbMoved = true;
         orb.style.left = `${clientX - orbDragStartX}px`;
         orb.style.top = `${clientY - orbDragStartY}px`;
@@ -396,7 +424,17 @@ export function initKasinaMode(opts: KasinaOptions): void {
         },
         docOpts
     );
-    document.addEventListener('touchend', endOrbDrag, docOpts);
+    document.addEventListener(
+        'touchend',
+        () => {
+            // touchstart's preventDefault means no click follows a touch, so
+            // its tap is counted here and there is no click to suppress.
+            if (orbDragging && !orbMoved) taps.tap();
+            endOrbDrag();
+            orbMoved = false;
+        },
+        docOpts
+    );
 
     // Click outside the orb (beyond its halo) exits kasina.
     document.addEventListener(

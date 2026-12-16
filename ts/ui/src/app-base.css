@@ -1791,7 +1791,9 @@ input[type="range"].slider-stops {
 .setup-card input[type="radio"]:checked {
     border-color: transparent;
     background: var(--orb-fill) border-box;
-    box-shadow: 0 0 0 1.6px var(--orb-halo-1), 0 0 0 3px var(--orb-halo-2);
+    box-shadow:
+        0 0 calc(16px * var(--orb-halo-blur-1)) calc(16px * var(--orb-halo-reach-1)) var(--orb-halo-1),
+        0 0 calc(16px * var(--orb-halo-blur-2)) calc(16px * var(--orb-halo-reach-2)) var(--orb-halo-2);
 }
 
 /* One orb on screen (orb-flight.ts): while the cards show it is the picked
@@ -1841,14 +1843,14 @@ html[data-orb-owed] #navCenter .nav-session-info {
 .orb-flight-nav {
     background: var(--orb-fill);
     box-shadow:
-        0 0 0 calc(var(--orb-side) * 0.1) var(--orb-halo-1),
-        0 0 0 calc(var(--orb-side) * 0.19) var(--orb-halo-2),
-        0 0 0 calc(var(--orb-side) * 0.28) var(--orb-halo-3);
+        0 0 calc(var(--orb-side) * var(--orb-halo-blur-1)) calc(var(--orb-side) * var(--orb-halo-reach-1)) var(--orb-halo-1),
+        0 0 calc(var(--orb-side) * var(--orb-halo-blur-2)) calc(var(--orb-side) * var(--orb-halo-reach-2)) var(--orb-halo-2),
+        0 0 calc(var(--orb-side) * var(--orb-halo-blur-3)) calc(var(--orb-side) * var(--orb-halo-reach-3)) var(--orb-halo-3);
 }
 
 .orb-flight-mark {
     background: var(--orb-fill);
-    box-shadow: 0 0 0 calc(var(--orb-side) * 0.1) var(--orb-halo-1), 0 0 0 calc(var(--orb-side) * 0.19) var(--orb-halo-2);
+    box-shadow: 0 0 calc(var(--orb-side) * var(--orb-halo-blur-1)) calc(var(--orb-side) * var(--orb-halo-reach-1)) var(--orb-halo-1), 0 0 calc(var(--orb-side) * var(--orb-halo-blur-2)) calc(var(--orb-side) * var(--orb-halo-reach-2)) var(--orb-halo-2);
 }
 
 .setup-card-text {
@@ -4128,6 +4130,28 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     --orb-halo-1: rgba(231, 31, 117, 0.16);
     --orb-halo-2: rgba(231, 31, 117, 0.10);
     --orb-halo-3: rgba(231, 31, 117, 0.07);
+    /* Each ring's reach past the edge and its blur, in orb widths. */
+    --orb-halo-reach-1: 0.08;
+    --orb-halo-reach-2: 0.17;
+    --orb-halo-reach-3: 0.28;
+    --orb-halo-blur-1: 0;
+    --orb-halo-blur-2: 0;
+    --orb-halo-blur-3: 0;
+}
+
+/* Smooth, for whoever tapped it so (orb-look.ts): the same gradient unbroken,
+   and the halo a glow. */
+html[data-orb-look='smooth'] {
+    --orb-fill: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%);
+    --orb-halo-1: rgba(231, 31, 117, 0.34);
+    --orb-halo-2: rgba(231, 31, 117, 0.30);
+    --orb-halo-3: rgba(231, 31, 117, 0.16);
+    --orb-halo-reach-1: 0;
+    --orb-halo-reach-2: 0;
+    --orb-halo-reach-3: 0;
+    --orb-halo-blur-1: 0.43;
+    --orb-halo-blur-2: 0.86;
+    --orb-halo-blur-3: 1.43;
 }
 
 .orb {
@@ -4136,9 +4160,9 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     border-radius: 50%;
     background: var(--orb-fill);
     box-shadow:
-        0 0 0 calc(var(--orb-size, 48px) * 0.1) var(--orb-halo-1),
-        0 0 0 calc(var(--orb-size, 48px) * 0.19) var(--orb-halo-2),
-        0 0 0 calc(var(--orb-size, 48px) * 0.28) var(--orb-halo-3);
+        0 0 calc(var(--orb-size, 48px) * var(--orb-halo-blur-1)) calc(var(--orb-size, 48px) * var(--orb-halo-reach-1)) var(--orb-halo-1),
+        0 0 calc(var(--orb-size, 48px) * var(--orb-halo-blur-2)) calc(var(--orb-size, 48px) * var(--orb-halo-reach-2)) var(--orb-halo-2),
+        0 0 calc(var(--orb-size, 48px) * var(--orb-halo-blur-3)) calc(var(--orb-size, 48px) * var(--orb-halo-reach-3)) var(--orb-halo-3);
     filter: saturate(var(--orb-saturation)) brightness(var(--orb-brightness));
     transition: --orb-saturation 3s ease;
 }
@@ -4292,6 +4316,32 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
         0 0 60px rgba(200, 160, 220, 0.35),
         0 0 120px rgba(168, 230, 207, 0.2),
         0 0 200px rgba(196, 180, 240, 0.12);
+}
+
+/* The rainbow in bands, a tap away (kasina.ts toggleBands). */
+.orb-rainbow-bands {
+    --orb-rainbow-look: radial-gradient(circle at 44.7% 44.7%,
+        #f798ba calc(8.39% - 0.5px),
+        #f5a4a1 calc(8.39% + 0.5px) calc(16.78% - 0.5px),
+        #f5b68f calc(16.78% + 0.5px) calc(25.17% - 0.5px),
+        #f5d58f calc(25.17% + 0.5px) calc(33.57% - 0.5px),
+        #dbe5a4 calc(33.57% + 0.5px) calc(41.96% - 0.5px),
+        #a4e6c6 calc(41.96% + 0.5px) calc(50.35% - 0.5px),
+        #96e1de calc(50.35% + 0.5px) calc(58.74% - 0.5px),
+        #97d7f0 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
+        #b2b7f0 calc(67.13% + 0.5px));
+    --orb-rainbow-glow:
+        0 0 0 11.2px rgba(200, 160, 220, 0.2),
+        0 0 0 23.8px rgba(168, 210, 220, 0.12),
+        0 0 0 39.2px rgba(196, 180, 240, 0.08);
+}
+
+/* The look just left, fading out over the new one. */
+.orb-look-fade {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
 }
 
 .orb-rainbow {
