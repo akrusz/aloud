@@ -270,8 +270,10 @@ function stepCardHTML(to: SetupStep, name: string, line: string, at: number): st
 function orbCardHTML(to: SetupStep, name: string, line: string): string {
     return `
         <button type="button" class="orb-card" data-go="${to}" aria-expanded="false" aria-describedby="orb-line-${to}">
-            <span class="orb-card-name">${escapeHtml(t(name))}</span>
-            <span class="orb-card-more"><span class="orb-card-line" id="orb-line-${to}">${escapeHtml(t(line))}</span>${CHEVRON_RIGHT}</span>
+            <span class="orb-disc">
+                <span class="orb-card-name">${escapeHtml(t(name))}${CHEVRON_RIGHT}</span>
+                <span class="orb-card-line" id="orb-line-${to}">${escapeHtml(t(line))}</span>
+            </span>
         </button>`;
 }
 

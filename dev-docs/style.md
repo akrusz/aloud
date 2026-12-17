@@ -176,7 +176,7 @@ The setup steps' first page ("Exploration") has the Play feature graphic's sun u
 
 ## The first step's orbs and the welcome
 
-The first step's three choices are discs in gold, orange and pink (`.orb-card` in `app-base.css`), each with two thin darker rims and a soft halo in its colour, over the sunrise. They sit in a triangle; a tap grows one to 72% of the width with its line in it, and the other two shrink out of its way. Text inside stops growing with the text size where the disc does (`cqw`).
+The first step's three choices are discs in gold, orange and pink (`.orb-card` in `app-base.css`), each the canonical orb on its own stretch of the colours: a wide flat middle for the words, five bands to the edge, the light from the same side, and the flat three-ring halo, under all three. Over the sunrise. They sit in a triangle; a tap grows one to 72% of the width with its line in it, and the other two shrink out of its way. Text inside stops growing with the text size where the disc does (`cqw`).
 
 A new install opens on the welcome (`ui/src/welcome.ts`): the wordmark, one line and "Get started" over a full-width sunrise. Once per device, only before a first session; "Show the tour and tips again" in Settings brings it back.
 

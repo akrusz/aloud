@@ -1899,8 +1899,10 @@ input[type="range"].slider-stops {
 .setup-cards.setup-orbs {
     display: block;
     container-type: inline-size;
-    /* Within a low window too, the bars and the heading being 17rem. */
-    width: min(100%, 24rem, max(15rem, (100dvh - 17rem) / 0.9));
+    /* Within a low window too, the bars and the heading being 18rem. */
+    width: min(100%, 24rem, max(15rem, (100dvh - 18rem) / 0.9));
+    /* Room for an open orb's halo under the heading. */
+    top: 0.9rem;
     margin: 0 auto;
 }
 
@@ -1911,10 +1913,6 @@ input[type="range"].slider-stops {
 }
 
 .orb-card {
-    --orb-1: #ffd23e;
-    --orb-2: #fbbf1f;
-    --orb-3: #f5ae12;
-    --orb-ink: #3b1a02;
     position: absolute;
     left: calc((var(--x) - var(--d) / 2) * 1cqw);
     top: calc((var(--y) - var(--d) / 2) * 1cqw);
@@ -1923,34 +1921,81 @@ input[type="range"].slider-stops {
     padding: 0;
     border: none;
     border-radius: 50%;
-    background: radial-gradient(circle closest-side, var(--orb-1) calc(87% - 0.5px), var(--orb-2) calc(87% + 0.5px) calc(94% - 0.5px), var(--orb-3) calc(94% + 0.5px));
-    box-shadow: 0 0 2.6rem color-mix(in srgb, var(--orb-2) 32%, transparent);
+    background: none;
     color: var(--orb-ink);
     font-family: var(--font);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     cursor: pointer;
     transition: left 380ms, top 380ms, width 380ms, height 380ms;
     transition-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1);
 }
 
-.orb-card[data-go="presets"] { --x: 50; --y: 24; --d: 47; }
-.orb-card[data-go="focus"] { --x: 25.5; --y: 66; --d: 47; }
-.orb-card[data-go="types"] { --x: 74.5; --y: 66; --d: 47; }
+/* The orb's flat halo, under all three discs. */
+.orb-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 calc(var(--d) * 0.035cqw) color-mix(in srgb, var(--orb-halo) 20%, transparent),
+        0 0 0 calc(var(--d) * 0.085cqw) color-mix(in srgb, var(--orb-halo) 12%, transparent),
+        0 0 0 calc(var(--d) * 0.15cqw) color-mix(in srgb, var(--orb-halo) 7%, transparent);
+}
 
+/* The orb (--orb-fill), each with its own stretch of the colours: a wide flat
+   middle for the words, then its bands, lit from the same side. It clips the
+   line, which is wider than an orb still growing: let out, it widened the
+   page and shook it. */
+.orb-disc {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 47% 47%,
+        var(--orb-1) calc(44% - 0.5px),
+        var(--orb-2) calc(44% + 0.5px) calc(48.5% - 0.5px),
+        var(--orb-3) calc(48.5% + 0.5px) calc(53% - 0.5px),
+        var(--orb-4) calc(53% + 0.5px) calc(57.5% - 0.5px),
+        var(--orb-5) calc(57.5% + 0.5px) calc(62% - 0.5px),
+        var(--orb-6) calc(62% + 0.5px));
+}
+
+.orb-card[data-go="presets"] {
+    --x: 50; --y: 23.5; --d: 45;
+    --orb-1: #fbe04a;
+    --orb-2: #fbd430;
+    --orb-3: #fbc613;
+    --orb-4: #fbb614;
+    --orb-5: #fba715;
+    --orb-6: #f6931c;
+    --orb-halo: #fba715;
+    --orb-ink: #870a3e;
+}
 .orb-card[data-go="focus"] {
-    --orb-1: #f58a3f;
-    --orb-2: #ea7226;
-    --orb-3: #de661b;
-    --orb-ink: #2d0e02;
+    --x: 25; --y: 66; --d: 45;
+    --orb-1: #fba43a;
+    --orb-2: #f7922d;
+    --orb-3: #f18123;
+    --orb-4: #ee6835;
+    --orb-5: #ea4c4f;
+    --orb-6: #e7336a;
+    --orb-halo: #ee5a40;
+    --orb-ink: #5c0629;
 }
 .orb-card[data-go="types"] {
-    --orb-1: #cf1763;
-    --orb-2: #b50f54;
-    --orb-3: #9d0c49;
-    --orb-ink: #fff;
+    --x: 75; --y: 66; --d: 45;
+    --orb-1: #d81a6a;
+    --orb-2: #c81462;
+    --orb-3: #b51058;
+    --orb-4: #a00d4d;
+    --orb-5: #8b0a42;
+    --orb-6: #760837;
+    --orb-halo: #e71f75;
+    --orb-ink: #fff4d6;
 }
 
 .setup-orbs[data-open="presets"] .orb-card { --x: 19; --y: 75; --d: 29; }
@@ -1964,39 +2009,42 @@ input[type="range"].slider-stops {
 .setup-orbs[data-open="types"] .orb-card[data-go="types"] { --x: 64; --y: 52; --d: 72; }
 
 .orb-card-name {
+    display: flex;
+    align-items: center;
     font-family: var(--font-display);
-    font-size: min(1.4rem, 7cqw);
+    font-size: min(1.65rem, 8.2cqw);
     font-weight: 600;
     line-height: 1.2;
     transition: font-size 380ms cubic-bezier(0.25, 0.8, 0.3, 1);
 }
 
 .setup-orbs[data-open] .orb-card[aria-expanded="false"] .orb-card-name {
-    font-size: min(1.05rem, 5.2cqw);
+    font-size: min(1.1rem, 5.4cqw);
 }
 
-.orb-card-more {
+.orb-card-line {
     display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.6cqw;
-    width: 56cqw;
+    flex-shrink: 0;
+    width: 52cqw;
     margin-top: 0.3rem;
     font-size: min(1.07rem, 5.3cqw);
     line-height: 1.35;
     text-wrap: balance;
 }
 
-.orb-card[aria-expanded="true"] .orb-card-more {
-    display: flex;
-}
-
 .orb-card .step-card-go {
-    margin: 0;
+    display: none;
+    width: 0.4em;
+    height: 0.66em;
+    margin: 0.08em 0 0 0.35em;
     stroke: currentColor;
 }
 
-.orb-card:active {
+.orb-card[aria-expanded="true"] :is(.orb-card-line, .step-card-go) {
+    display: block;
+}
+
+.orb-card:active .orb-disc {
     filter: brightness(1.06);
 }
 
@@ -2007,11 +2055,11 @@ input[type="range"].slider-stops {
 
 @media (prefers-reduced-motion: no-preference) {
     .orb-card {
-        animation: orbArrive 520ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+        animation: orbArrive 520ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
     }
     .orb-card:nth-child(2) { animation-delay: 80ms; }
     .orb-card:nth-child(3) { animation-delay: 160ms; }
-    .orb-card[aria-expanded="true"] .orb-card-more {
+    .orb-card[aria-expanded="true"] .orb-card-line {
         animation: orbLine 260ms ease-out 140ms both;
     }
 }
