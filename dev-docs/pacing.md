@@ -243,6 +243,10 @@ only:
   and every later request still extends the first. The two are one turn: a
   barge-in, "Read responses aloud" off, a failing voice and the clocks treat
   them as they treat the opener alone.
+- The rest of the introduction (`FIRST_REPLY_LEAD`, beside it) waits for the
+  first reply and is its first words: `ledBy` in `ui/src/streaming-tts.ts` puts
+  it at the head of the model's text, so the two are cut, shown and logged as
+  one. It is dropped for someone the trouble check flags.
 - The default smart wait is `FIRST_SIT_CHECKIN_WAIT_SEC`, not the guidance
   level's or the check-in pace's (`PromptConfig.checkinWaitSec`;
   `PromptBuilder.checkinWaitSeconds` feeds both the bias fragment and the

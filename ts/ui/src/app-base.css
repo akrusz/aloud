@@ -175,6 +175,7 @@ html[data-platform="android"] {
     --bg-primary: #c9e6f2;
     --bg-secondary: #eaf6fb;
     --bg-bar: #9ccde4;
+    --bg-foot: #fff0cf;
     --bg-card: #d3eaf4;
     --bg-input: #ffffff;
     --bg-note: #f7fcfe;
@@ -247,7 +248,15 @@ html[data-platform="android"] {
         #add6ea calc(84vmax + 0.5px) 200%);
 }
 
-/* A little deeper for small words on the bars' blue. */
+/* Words and lines on the cream. */
+[data-theme="light"] :is(.bottom-nav, .settings-footer) {
+    --text-secondary: #5d4636;
+}
+[data-theme="light"] :is(.bottom-nav, .settings-footer, .setup-footer) {
+    border-color: #ecd29a;
+}
+
+/* A little deeper for small words on the bar's blue. */
 [data-theme="light"] .nav {
     --accent-text: #8f0c43;
 }
@@ -1996,11 +2005,12 @@ input[type="range"].slider-stops {
     pointer-events: none;
 }
 
-.hill[data-go="presets"] { --hill: #e5a823; --hill-ink: #6d0c34; }
-.hill[data-go="focus"] { --hill: #d4652b; --hill-ink: #3a0319; }
-.hill[data-go="types"] { --hill: #951650; --hill-ink: #fff4d6; }
-[data-theme="light"] .hill[data-go="presets"] { --hill: #ffc21a; }
-[data-theme="light"] .hill[data-go="focus"] { --hill: #f47a2a; }
+.hill { --hill-ink: #fff4d6; }
+.hill[data-go="presets"] { --hill: #d4652b; }
+.hill[data-go="focus"] { --hill: #a8213f; }
+.hill[data-go="types"] { --hill: #6d0d3a; }
+[data-theme="light"] .hill[data-go="presets"] { --hill: #ffc21a; --hill-ink: #6d0c34; }
+[data-theme="light"] .hill[data-go="focus"] { --hill: #f47a2a; --hill-ink: #3a0319; }
 [data-theme="light"] .hill[data-go="types"] { --hill: #b7155a; }
 
 .hill-shape {
@@ -2045,7 +2055,7 @@ input[type="range"].slider-stops {
 }
 
 .hill-line {
-    font-size: 1rem;
+    font-size: 1.1rem;
     line-height: 1.35;
     text-wrap: balance;
 }

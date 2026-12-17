@@ -337,7 +337,7 @@ describe.each([
 
     it.each([
         ['heard whole', undefined],
-        ['cut in the introduction', (intro: string) => intro.split('. ')[0]! + '.'],
+        ['cut in the introduction', (intro: string) => intro.split('. ')[0]!.replace(/\.?$/, '.')],
     ] as const)('every request extends the one before it (%s)', async (_, heard) => {
         const { bodies } = await runFirst(heard);
         expect(bodies.length).toBe(3);
@@ -358,8 +358,8 @@ describe.each([
     it('shows one facilitator message first, the introduction and then the opener, as heard', async () => {
         const whole = await runFirst();
         expect(spokenExchanges(whole.log)[0]).toMatchObject({ role: 'assistant', content: `${whole.intro} ${OPENER}` });
-        const cut = await runFirst((intro) => intro.split('. ')[0]! + '.');
-        const firstSentence = firstSession ? "Here's how this works." : whole.intro.split('. ')[0]! + '.';
+        const cut = await runFirst((intro) => intro.split('. ')[0]!.replace(/\.?$/, '.'));
+        const firstSentence = whole.intro.split('. ')[0]!.replace(/\.?$/, '.');
         expect(spokenExchanges(cut.log)[0]).toMatchObject({ role: 'assistant', content: firstSentence });
         expect(spokenExchanges(cut.log)[1]).toMatchObject({ role: 'user', content: 'There is a tightness in my chest.' });
     });

@@ -6,6 +6,7 @@
  */
 
 import {
+    FIRST_REPLY_LEAD,
     PromptBuilder,
     appControlsChangeNote,
     COMMAND_ANSWER_NOTE,
@@ -106,6 +107,7 @@ import type { SttEngine, TtsEngine, TtsOptions } from '../../../src/platform/ind
 import { isNonSpeechOnly } from '../../../src/platform/index.js';
 import {
     heardInOrder,
+    ledBy,
     speakLine,
     streamCompletionWithChunkedTts,
     type StreamCompletionResult,
@@ -2703,6 +2705,10 @@ export async function mountSessionView(
         enterHold();
     }
 
+    /** Said at the head of a first session's first reply, then ''. */
+    let firstReplyLead =
+        setup.firstSit && !continueFrom ? FIRST_REPLY_LEAD[sessionLanguageOf(sessionLanguage)] : '';
+
     async function respondTo(
         userText: string,
         /** `troubled`: the trouble check's verdict when the caller already has
@@ -2862,11 +2868,15 @@ export async function mountSessionView(
             ) => {
                 const messages = session.getContextMessages();
                 const signal = gated?.signal ?? myFullAbort.signal;
+                // Not to someone frightened, then or later.
+                if (troubled) firstReplyLead = '';
+                let led = false;
+                const answering = firstReplyLead ? ledBy(provider, firstReplyLead, () => (led = true)) : provider;
                 return facilitationRequest(
                     messages,
                     system,
                     () =>
-                        streamCompletionWithChunkedTts(provider, tts, messages, {
+                        streamCompletionWithChunkedTts(answering, tts, messages, {
                             system,
                             ttsOptions: { rate: setup.ttsRate },
                             wholeReply: replyWhole(),
@@ -2875,6 +2885,7 @@ export async function mountSessionView(
                             ttsSignal: myTtsAbort.signal,
                             ...(gated && { speakGate: gated.speakGate }),
                             onSpeakStart: (sentence) => {
+                                if (led) firstReplyLead = '';
                                 if (!superseded()) {
                                     clearSlowResponseStatus();
                                     setStatus(t('Speaking…'));

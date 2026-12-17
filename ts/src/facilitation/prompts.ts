@@ -761,10 +761,18 @@ const ZH_OPENER_REMINDER = 'Say it in Simplified Chinese.';
  * facilitator's first message, so a reword here is the whole edit.
  */
 export const FIRST_SESSION_INTRO: Readonly<Record<SessionLanguage, string>> = {
-    en:
-        "Here's how this works. You say out loud whatever you're noticing, and I'll listen and respond. " +
-        "Close your eyes if that feels okay. Pauses are fine, and you don't have to make anything happen.",
-    'zh-CN': '先说一下怎么进行。你注意到什么，就把它说出来，我会听着，也会回应你。如果觉得可以，就闭上眼睛。中间停顿没关系，你也不用刻意让什么发生。',
+    en: "You say out loud whatever you're noticing, and I'll listen and respond.",
+    'zh-CN': '你注意到什么，就把它说出来，我会听着，也会回应你。',
+};
+
+/**
+ * The rest of a first session's introduction, at the head of the first reply
+ * (views/session.ts respondTo), so the opening is not all instructions. Alex's
+ * English, Claude's 中文.
+ */
+export const FIRST_REPLY_LEAD: Readonly<Record<SessionLanguage, string>> = {
+    en: 'Feel free to talk at any time, or go quiet if you like. You can close your eyes if that feels okay.',
+    'zh-CN': '想说话的时候随时可以说，想安静一会儿也可以。如果觉得可以，就闭上眼睛。',
 };
 
 /** Leads the opener prompt once the meditator has heard `intro`

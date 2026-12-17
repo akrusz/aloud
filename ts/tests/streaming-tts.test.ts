@@ -4,11 +4,12 @@ import {
     MAX_WHOLE_REPLY_CHARS,
     WHOLE_REPLY_WAIT_MS,
     heardInOrder,
+    ledBy,
     speakLine,
     streamCompletionWithChunkedTts,
     splitOffSentences,
 } from '../ui/src/streaming-tts.js';
-import { FIRST_SESSION_INTRO } from '../src/facilitation/prompts.js';
+import { FIRST_REPLY_LEAD, FIRST_SESSION_INTRO } from '../src/facilitation/prompts.js';
 import {
     type LLMProvider,
     type CompletionOptions,
@@ -1296,11 +1297,11 @@ describe("the model's reasoning, kept from the voice mid-stream", () => {
 // A first session's introduction (views/session.ts speakOpener): a fixed line
 // spoken like a reply, with the opener generated meanwhile and gated on it.
 describe('speakLine ahead of a reply', () => {
-    const INTRO = FIRST_SESSION_INTRO.en;
+    const INTRO = `${FIRST_SESSION_INTRO.en} ${FIRST_REPLY_LEAD.en}`;
     const INTRO_CHUNKS = [
-        "Here's how this works. You say out loud whatever you're noticing, and I'll listen and respond.",
-        'Close your eyes if that feels okay.',
-        "Pauses are fine, and you don't have to make anything happen.",
+        "You say out loud whatever you're noticing, and I'll listen and respond.",
+        'Feel free to talk at any time, or go quiet if you like.',
+        'You can close your eyes if that feels okay.',
     ];
     const reply = ['Let your attention land wherever it wants to. ', 'What do you notice?'];
     const REPLY = 'Let your attention land wherever it wants to. What do you notice?';
@@ -1390,5 +1391,32 @@ describe('speakLine ahead of a reply', () => {
             text: `${INTRO} Let your attention land wherever it wants to.`,
             cut: true,
         });
+    });
+});
+
+describe('ledBy', () => {
+    const LINE = FIRST_REPLY_LEAD.en;
+    const ask = async (deltas: string[]): Promise<{ text: string; led: boolean; spoken: string[] }> => {
+        let led = false;
+        const tts = new RecordingTts();
+        const provider = ledBy(new FakeStreamingProvider(deltas), LINE, () => (led = true));
+        const result = await streamCompletionWithChunkedTts(provider, tts, [{ role: 'user', content: 'hi' }]);
+        await result.ttsDone;
+        return { text: result.text, led, spoken: tts.spoken };
+    };
+
+    it('puts the line at the head of the reply, as one text', async () => {
+        const { text, led, spoken } = await ask(['Warm ', 'hands. ', 'What else?']);
+        expect(text).toBe(`${LINE} Warm hands. What else?`);
+        expect(spoken.join(' ')).toBe(text);
+        expect(led).toBe(true);
+    });
+
+    it('stays out of a blank answer, and of one that opens on a signal', async () => {
+        for (const deltas of [['', ' '], ['[WAIT:8m]']]) {
+            const { text, led } = await ask(deltas);
+            expect(text).not.toContain(LINE);
+            expect(led).toBe(false);
+        }
     });
 });

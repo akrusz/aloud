@@ -6,6 +6,8 @@
  * - the session opens with a fixed introduction to how it works
  *   (FIRST_SESSION_INTRO, spoken in views/session.ts speakOpener), then the
  *   mode's usual opener, told what was just said (buildOpenerPrompt's `intro`),
+ * - the rest of the introduction waits for the first reply, and leads it
+ *   (FIRST_REPLY_LEAD),
  * - silences get checked on sooner, since a quiet newcomer is more likely
  *   unsure than settled.
  *
