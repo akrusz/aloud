@@ -16,9 +16,6 @@ which ones it carried go beside it on the exchange as `signals` (`['HOLD']`,
 `turnSignalNames` in `modes.ts`), saved with the session and never sent to a
 model. They are what the reply carried, whether or not the app acted on it.
 
-With silence mode off in settings, `HOLD_SIGNAL_FRAGMENT` leaves the system
-prompt, so the facilitator can't promise a silence the app won't deliver.
-
 ## The token is a bid
 
 Small models emit `[HOLD]` far too eagerly, so the token only makes the

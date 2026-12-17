@@ -1,33 +1,45 @@
 /**
  * The setup screen in steps (meditation-pal-xzzn): one question at a time, for
- * someone who has never meditated. Exploration takes three (what to pay
- * attention to, a vibe, the rest), and from its first step "More meditation
- * types" leads to the other two modes, a step each. Settings' full setup
- * screen (AppSettings.fullSetup) shows the whole form on one page instead.
+ * someone who has never meditated. The first step (`start`) is three cards:
+ * "Recommended Explorations", the presets (core setup-presets.ts), one to pick
+ * and Begin under them; "Custom Exploration", which is Exploration in three
+ * steps (what to pay attention to, a vibe, the rest); and "Other meditation
+ * types", a step with a card to each of the other modes, a step each.
+ * Settings' full setup screen (AppSettings.fullSetup) shows the whole form on
+ * one page instead.
  *
  * A way through the form, not a second form: views/setup.ts renders the one
  * form (renderSetupHTML) with each part tagged by the steps it shows on
  * (`data-on`), and app-base.css hides the rest by the step on the view's
  * wrapper (`data-step`). Every change goes through the form's own setters, by
- * tap or by voice, so what shows is the live setup. Each step belongs to a
- * mode (stepMode), and going to a step selects that mode; each mode keeps its
- * own fields.
+ * tap or by voice, so what shows is the live setup. A step of cards (`start`,
+ * `presets`, `types`) belongs to no mode, and going there changes nothing, but
+ * for the presets, which open with the last one picked (presets.ts);
+ * going to any other selects its mode (stepMode). Each mode keeps its own
+ * fields.
  */
 
 import type { SessionClockMode } from './app-settings.js';
-import { parseTourCommand } from '../../src/facilitation/index.js';
+import {
+    parseTourCommand,
+    SETUP_PRESETS,
+    type SetupPresetPick,
+} from '../../src/facilitation/index.js';
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { trackOverlay } from './overlay-stack.js';
 import { defaultSetup, type MeditationType, type SessionSetup } from './settings.js';
-import { sweepAttrs } from './sweep.js';
+import { mountSunrise, sunriseHTML } from './setup-sunrise.js';
+import { sweepAt, sweepAttrs } from './sweep.js';
 
-export type SetupStep = 'focus' | 'vibe' | 'finish' | 'types' | 'felt_sense' | 'noting';
+export type SetupStep = 'start' | 'presets' | 'types' | 'focus' | 'vibe' | 'finish' | 'felt_sense' | 'noting';
 
-/** Exploration's steps in order, one progress dot each. */
+/** Exploration's steps in order. */
 export const EXPLORATION_STEPS: readonly SetupStep[] = ['focus', 'vibe', 'finish'];
 
-export function stepMode(step: SetupStep): MeditationType {
+/** The mode a step belongs to, or null for a step of cards, which has none. */
+export function stepMode(step: SetupStep): MeditationType | null {
+    if (step === 'start' || step === 'presets' || step === 'types') return null;
     return step === 'felt_sense' || step === 'noting' ? step : 'exploration';
 }
 
@@ -42,10 +54,9 @@ export function beginStep(mode: MeditationType): SetupStep {
 }
 
 /** The step a mode selected from `current` lands on: `current` itself when
- *  it is one of that mode's own steps. "More meditation types" is no
- *  Exploration step of its own, so a mode named there leaves it. */
+ *  it is one of that mode's own steps. */
 export function stepForMode(current: SetupStep, mode: MeditationType): SetupStep {
-    return current !== 'types' && stepMode(current) === mode ? current : modeStep(mode);
+    return stepMode(current) === mode ? current : modeStep(mode);
 }
 
 /** The step with `mode`'s intention field, or null for a mode with none. */
@@ -59,9 +70,11 @@ export function nextStep(step: SetupStep): SetupStep | null {
 }
 
 const BACK: Readonly<Partial<Record<SetupStep, SetupStep>>> = {
+    presets: 'start',
+    types: 'start',
+    focus: 'start',
     vibe: 'focus',
     finish: 'vibe',
-    types: 'focus',
     felt_sense: 'types',
     noting: 'types',
 };
@@ -71,24 +84,35 @@ const BACK: Readonly<Partial<Record<SetupStep, SetupStep>>> = {
 export function backStep(step: SetupStep, held: MeditationType | null): SetupStep | null {
     const back = BACK[step] ?? null;
     if (back === null || held === null) return back;
-    return back !== 'types' && stepMode(back) === held ? back : null;
+    return stepMode(back) === held ? back : null;
 }
 
-/** The step the screen opens on: Exploration's first, or with a History
- *  "Continue" holding a mode, that mode's last. */
+/** The step the screen opens on: the first, or with a History "Continue"
+ *  holding a mode, that mode's last. */
 export function openingStep(held: MeditationType | null): SetupStep {
-    return held === null ? 'focus' : beginStep(held);
+    return held === null ? 'start' : beginStep(held);
 }
 
-/** Which of Exploration's three dots `step` is, or null off them. */
-export function progressAt(step: SetupStep): number | null {
-    const at = EXPLORATION_STEPS.indexOf(step);
-    return at >= 0 ? at : null;
+/** The setup as it stands. */
+export interface LiveSetup {
+    mode: MeditationType;
+    /** The preset last picked, by id. */
+    selected: string | null;
+    /** It is what a session begun now would run on (presets.ts). */
+    preset: boolean;
+}
+
+/** What a session begun now would be, for the first step's "Begin now". */
+export function liveName(live: LiveSetup): string {
+    if (live.mode !== 'exploration') return live.mode === 'noting' ? 'Noting' : 'Felt Sense';
+    const preset = live.preset ? SETUP_PRESETS.find((p) => p.id === live.selected) : undefined;
+    return preset?.name ?? 'Custom Exploration';
 }
 
 export interface StepFooter {
-    /** The button in Begin's place. */
-    primary: 'next' | 'begin' | null;
+    /** The button in Begin's place: none on a step of cards, which are the
+     *  way on, until a preset is picked. */
+    primary: 'next' | 'begin' | 'none';
     /** "Begin now" where the estimate goes, for someone who has begun a
      *  session before and can skip the rest. */
     beginNow: boolean;
@@ -96,9 +120,10 @@ export interface StepFooter {
     estimate: boolean;
 }
 
-export function stepFooter(step: SetupStep, firstRun: boolean): StepFooter {
+/** `picked`: the setup is a preset's. */
+export function stepFooter(step: SetupStep, firstRun: boolean, picked = false): StepFooter {
+    if (stepMode(step) === null && !(step === 'presets' && picked)) return { primary: 'none', beginNow: step === 'start' && !firstRun, estimate: false };
     if (step === 'focus' || step === 'vibe') return { primary: 'next', beginNow: !firstRun, estimate: false };
-    if (step === 'types') return { primary: null, beginNow: false, estimate: false };
     return { primary: 'begin', beginNow: false, estimate: true };
 }
 
@@ -107,37 +132,6 @@ export function stepFooter(step: SetupStep, firstRun: boolean): StepFooter {
 export function stepCommand(heard: string): 'next' | 'back' | null {
     const command = parseTourCommand(heard);
     return command?.kind === 'next' || command?.kind === 'back' ? command.kind : null;
-}
-
-export interface ProviderOption {
-    value: string;
-    /** It can run as it is: no mark from provider-markers.ts
-     *  computeProviderMarker (keyless, not installed, not running). */
-    usable: boolean;
-}
-
-export interface ProviderPickState {
-    stepped: boolean;
-    /** The providers offered here, the provider select's options. */
-    options: readonly ProviderOption[];
-    selected: string;
-    /** The session would call a model (settings.ts sessionNeedsLlm). */
-    needsLlm: boolean;
-}
-
-/**
- * Whether the provider and model pickers show. On the full form, the provider
- * only when there is a choice, and the model always. In steps, only when
- * there is something to decide: two providers or more that can run, or a
- * selected one that can't. Phones and the web with no keys of their own have
- * aloud cloud alone, and see neither. Nor does a noting circle with no AI.
- */
-export function providerPickers(s: ProviderPickState): { provider: boolean; model: boolean } {
-    if (!s.stepped) return { provider: s.options.length > 1, model: true };
-    if (!s.needsLlm) return { provider: false, model: false };
-    const usable = s.options.filter((o) => o.usable);
-    const shown = usable.length > 1 || !usable.some((o) => o.value === s.selected);
-    return { provider: shown, model: shown };
 }
 
 // ---- the timer rocker and the voice chip -----------------------------------
@@ -207,10 +201,12 @@ export function isUntouchedSetup(setup: Readonly<SessionSetup>): boolean {
 const CHEVRON_LEFT =
     '<svg viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false">' +
     '<path d="M12 2 L2 12 L12 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
-/** Three chevrons, each coloured by app-base.css (.step-card-go). */
-const CHEVRONS_RIGHT =
-    '<svg class="step-card-go" viewBox="0 0 31 24" width="21" height="16" aria-hidden="true" focusable="false" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M2 2 L12 12 L2 22"></path><path d="M10.5 2 L20.5 12 L10.5 22"></path><path d="M19 2 L29 12 L19 22"></path></svg>';
+const PLAY =
+    '<svg viewBox="0 0 12 14" width="10" height="12" aria-hidden="true" focusable="false"><path d="M1.5 1.5 L10.5 7 L1.5 12.5 Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path></svg>';
+/** Coloured by app-base.css (.step-card-go). */
+const CHEVRON_RIGHT =
+    '<svg class="step-card-go" viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M2 2 L12 12 L2 22"></path></svg>';
 
 /** The two other modes' lines, on their cards and under their headings. */
 const FELT_SENSE_LINE = 'Stay with one thing on your mind, and find words for how it feels in your body.';
@@ -225,26 +221,24 @@ function head(step: SetupStep, title: string, line: string | null, quiet = false
     </div>`;
 }
 
-/** Back, the progress dots, and each step's heading, ahead of the form. */
+/** Back, in the footer. */
+export function backHTML(): string {
+    return `<button type="button" class="setup-step-back hidden" id="setup-step-back">${CHEVRON_LEFT}<span>${t('Back')}</span></button>`;
+}
+
+/** Each step's heading, ahead of the form. */
 export function stepHeadsHTML(firstRun: boolean): string {
-    const dots = EXPLORATION_STEPS.map((_, i) => `<span ${sweepAttrs(i / (EXPLORATION_STEPS.length - 1))}></span>`).join('');
     const sound = firstRun
-        ? `<p class="setup-step-hint setup-step-sound" data-on="finish felt_sense noting">${t('Be sure your sound is on.')}</p>`
+        ? `<p class="setup-step-hint setup-step-sound" data-on="presets finish felt_sense noting">${t('Be sure your sound is on.')}</p>`
         : '';
     return `
-    <div class="setup-step-nav">
-        <button type="button" class="setup-step-back hidden" id="setup-step-back">${CHEVRON_LEFT}<span>${t('Back')}</span></button>
-        <div class="setup-step-dots" role="img">${dots}</div>
-    </div>
-    ${head(
-        'focus',
-        'Exploration',
-        "Meditate by talking. Say what you're experiencing in the moment, and an AI facilitator asks questions to help you go deeper, play, or follow an intention."
-    )}
+    ${head('start', 'Choose a meditation', 'Talk out loud with an AI facilitator, who listens and responds.')}
+    ${head('presets', 'Recommended Explorations', null)}
+    ${head('types', 'Other meditation types', null)}
+    ${head('focus', 'Exploration', null)}
     ${head('vibe', 'Choose a vibe', 'Pick any, or none.', true)}
     ${head('finish', 'Final touches', 'All optional. You can just begin.', true)}
-    ${head('types', 'More meditation types', null)}
-    ${head('felt_sense', 'Felt sense', FELT_SENSE_LINE)}
+    ${head('felt_sense', 'Felt Sense', FELT_SENSE_LINE)}
     ${head('noting', 'Noting', NOTING_LINE)}
     ${sound}`;
 }
@@ -258,24 +252,40 @@ export function focusAskHTML(): string {
     </div>`;
 }
 
-export function moreTypesHTML(): string {
-    return `<button type="button" class="setup-more-types" id="setup-more-types" data-on="focus">${t('More meditation types')}</button>`;
+function cardTextHTML(name: string, line: string): string {
+    return `<span class="step-card-text"><span class="step-card-name">${escapeHtml(t(name))}</span><span class="step-card-line">${escapeHtml(t(line))}</span></span>`;
 }
 
+/** A card that goes to a step. */
 function stepCardHTML(to: SetupStep, name: string, line: string, at: number): string {
     return `
         <button type="button" class="step-card" data-go="${to}" ${sweepAttrs(at)}>
-            <span class="step-card-text"><span class="step-card-name">${escapeHtml(t(name))}</span><span class="step-card-line">${escapeHtml(t(line))}</span></span>
-            ${CHEVRONS_RIGHT}
+            ${cardTextHTML(name, line)}
+            ${CHEVRON_RIGHT}
         </button>`;
 }
 
-/** "More meditation types": a card to each other mode, in its own colour
- *  (felt sense orange, noting gold). They go, they don't pick. */
-export function typesHTML(): string {
+/** The steps of cards: the presets pick, the rest go. Each is a run of the sweep
+ *  from gold to pink, but the other modes keep their own colours (felt sense
+ *  orange, noting gold). The first step's sunrise comes with its cards
+ *  (setup-sunrise.ts). */
+export function cardsHTML(): string {
+    const presets = SETUP_PRESETS.map(
+        (preset, i) => `
+        <button type="button" class="step-card" data-preset="${escapeHtml(preset.id)}" aria-pressed="false" ${sweepAttrs(sweepAt(i, SETUP_PRESETS.length))}>
+            ${cardTextHTML(preset.name, preset.line)}
+        </button>`
+    ).join('');
     return `
-    <div class="setup-types" data-on="types">
-        ${stepCardHTML('felt_sense', 'Felt sense', FELT_SENSE_LINE, 0.5)}
+    ${sunriseHTML()}
+    <div class="setup-cards" data-on="start">
+        ${stepCardHTML('presets', 'Recommended Explorations', 'Our favorite presets let you start meditating right away', 0)}
+        ${stepCardHTML('focus', 'Custom Exploration', 'Build your own session with three easy steps', 0.5)}
+        ${stepCardHTML('types', 'Other meditation types', 'Felt Sense and Noting modes', 1)}
+    </div>
+    <div class="setup-cards" data-on="presets">${presets}</div>
+    <div class="setup-cards" data-on="types">
+        ${stepCardHTML('felt_sense', 'Felt Sense', FELT_SENSE_LINE, 0.5)}
         ${stepCardHTML('noting', 'Noting', NOTING_LINE, 0)}
     </div>`;
 }
@@ -283,7 +293,7 @@ export function typesHTML(): string {
 /** The timer rocker and the voice chip, on each step with Begin. */
 export function chipsHTML(): string {
     return `
-    <div class="setup-chips" data-on="finish felt_sense noting">
+    <div class="setup-chips" data-on="presets finish felt_sense noting">
         <div class="setup-length" role="group" aria-label="${escapeHtml(t('Session length'))}">
             <button type="button" class="setup-length-btn" data-step="-1" aria-label="${escapeHtml(t('Decrease'))}">&minus;</button>
             <button type="button" class="setup-length-value"></button>
@@ -291,7 +301,7 @@ export function chipsHTML(): string {
         </div>
         <button type="button" class="setup-chip setup-voice-chip"><span></span></button>
     </div>
-    <div class="no-voices-banner inline hidden" role="alert" data-no-voices data-on="finish felt_sense noting">
+    <div class="no-voices-banner inline hidden" role="alert" data-no-voices data-on="presets finish felt_sense noting">
         <p>${t('No speech voices found.')} <a href="#" data-nav="settings" data-nav-anchor="settings-tts">${t('Set up TTS in Settings')}</a>.</p>
     </div>`;
 }
@@ -303,6 +313,12 @@ export interface SetupStepsHooks {
     /** As a mode tab tap would (views/setup.ts selectMode). False while a
      *  continuation holds another mode. */
     selectMode(mode: MeditationType): boolean;
+    /** Pick a preset, in Exploration. */
+    usePreset(id: string): void;
+    /** The person's own exploration again, not a preset. */
+    ownExploration(): void;
+    /** The setup as it stands. */
+    live(): LiveSetup;
     clock(): ClockState;
     /** The view's own setTimer and clearTimer: the timer and its minutes. */
     setTimer(minutes: number): void;
@@ -325,18 +341,21 @@ export interface SetupStepsHandle {
     /** Go to a step as a tap would, its mode with it. False where it can't:
      *  a continuation holding another mode. */
     go(step: SetupStep): boolean;
+    /** A card said aloud, as a tap on it. False while a continuation holds a
+     *  mode, or for any card but a preset off the steps of cards. */
+    choose(pick: SetupPresetPick): boolean;
     next(): boolean;
     back(): boolean;
     /** The mode changed some other way (said aloud, a resume): its step. */
     followMode(mode: MeditationType): void;
     /** A History "Continue" holds `mode` (null: none). Taking hold, it opens
-     *  that mode's last step; while it lasts, Back stays inside the mode and
-     *  "More meditation types" is gone. */
+     *  that mode's last step; while it lasts, Back stays inside the mode, so
+     *  the first step is out of reach. */
     hold(mode: MeditationType | null): void;
-    /** Back to the first step, in Exploration, as a tap on Session or the
-     *  wordmark asks. Not while a continuation holds the mode. */
+    /** Back to the first step, as a tap on Session or the wordmark asks. Not
+     *  while a continuation holds the mode. */
     toStart(): void;
-    /** Read the timer and the voice again. */
+    /** Read the timer, the voice and the setup again. */
     paint(): void;
 }
 
@@ -345,15 +364,18 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
     const view = root.querySelector<HTMLElement>('.setup-view');
     const footer = root.querySelector<HTMLElement>('.setup-footer');
     const backBtn = root.querySelector<HTMLButtonElement>('#setup-step-back');
-    const dots = root.querySelector<HTMLElement>('.setup-step-dots');
-    if (!view || !footer || !backBtn || !dots) return null;
-    const nav = root.querySelector<HTMLElement>('.setup-step-nav');
-    const moreTypes = root.querySelector<HTMLElement>('#setup-more-types');
+    if (!view || !footer || !backBtn) return null;
+    const cards = [...root.querySelectorAll<HTMLButtonElement>('.step-card[data-go]')];
+    const presetCards = [...root.querySelectorAll<HTMLButtonElement>('.step-card[data-preset]')];
+    const beginNow = root.querySelector<HTMLButtonElement>('#setup-begin-now');
     const lengthValue = root.querySelector<HTMLButtonElement>('.setup-length-value');
     const voiceChip = root.querySelector<HTMLButtonElement>('.setup-voice-chip');
 
     let current = opts.step;
     let held: MeditationType | null = null;
+    const startCards = root.querySelector<HTMLElement>('.setup-cards[data-on="start"]');
+    const sun = startCards ? mountSunrise(root, startCards, footer, () => current === 'start') : null;
+
     // A step being gone to selects its mode, and the view tells followMode
     // of the change: that one is this step's, not a mode said aloud.
     let going = false;
@@ -377,46 +399,79 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
     function paintNav(): void {
         const hasBack = backStep(current, held) !== null;
         backBtn!.classList.toggle('hidden', !hasBack);
-        const at = progressAt(current);
-        dots!.classList.toggle('hidden', at === null);
-        if (at !== null) dots!.setAttribute('aria-label', t('Step {n} of {count}', { n: at + 1, count: EXPLORATION_STEPS.length }));
-        [...dots!.children].forEach((dot, i) => {
-            dot.classList.toggle('is-current', i === at);
-            dot.classList.toggle('is-done', at !== null && i < at);
-        });
-        nav?.classList.toggle('hidden', !hasBack && at === null);
-        moreTypes?.classList.toggle('hidden', held !== null);
         syncBackPress(hasBack);
     }
 
-    function show(step: SetupStep, moved: boolean): void {
-        current = step;
-        view!.dataset['step'] = step;
-        const f = stepFooter(step, opts.firstRun);
-        footer!.dataset['primary'] = f.primary ?? 'none';
+    function markPicked(): void {
+        const { preset, selected } = hooks.live();
+        for (const card of presetCards) {
+            const on = preset && card.dataset['preset'] === selected;
+            card.classList.toggle('is-picked', on);
+            card.setAttribute('aria-pressed', String(on));
+        }
+    }
+
+    function paintFooter(): void {
+        const f = stepFooter(current, opts.firstRun, hooks.live().preset);
+        footer!.dataset['primary'] = f.primary;
         footer!.toggleAttribute('data-begin-now', f.beginNow);
         footer!.toggleAttribute('data-no-estimate', !f.estimate);
+        if (!beginNow) return;
+        // The first step shows nothing of the setup, so there the button is
+        // named for what it begins.
+        const name = current === 'start' ? t(liveName(hooks.live())) : null;
+        beginNow.innerHTML = name === null ? escapeHtml(t('Begin now')) : `${PLAY}<span>${escapeHtml(name)}</span>`;
+        if (name === null) beginNow.removeAttribute('aria-label');
+        else beginNow.setAttribute('aria-label', t('Begin now: {name}', { name }));
+    }
+
+    function show(step: SetupStep, moved: boolean): void {
+        if (view!.dataset['step'] === 'start' && step !== 'start') sun?.set();
+        current = step;
+        view!.dataset['step'] = step;
         paintNav();
         hooks.shown(step);
         paint();
+        if (moved) window.scrollTo({ top: 0 });
+        sun?.place();
         if (!moved) return;
-        window.scrollTo({ top: 0 });
         view!.querySelector<HTMLElement>(`.setup-step-head[data-on="${step}"] h1`)?.focus({ preventScroll: true });
     }
 
     function go(step: SetupStep): boolean {
-        if (held !== null && stepMode(step) !== held) return false;
-        const was = current;
-        going = true;
-        current = step;
-        const selected = hooks.selectMode(stepMode(step));
-        going = false;
-        if (!selected) {
-            current = was;
-            return false;
+        const mode = stepMode(step);
+        if (held !== null && mode !== held) return false;
+        // The presets open with the last one picked, ready to begin.
+        const { selected } = hooks.live();
+        if (step === 'presets' && selected !== null) return choosePreset(selected);
+        if (mode !== null) {
+            const was = current;
+            going = true;
+            current = step;
+            const selected = hooks.selectMode(mode);
+            if (selected && mode === 'exploration') hooks.ownExploration();
+            going = false;
+            if (!selected) {
+                current = was;
+                return false;
+            }
         }
         show(step, true);
         return true;
+    }
+
+    function choosePreset(id: string): boolean {
+        if (held !== null) return false;
+        going = true;
+        hooks.usePreset(id);
+        going = false;
+        if (current !== 'presets') show('presets', true);
+        return true;
+    }
+
+    function choose(pick: SetupPresetPick): boolean {
+        if (pick.kind === 'preset') return choosePreset(pick.id);
+        return stepMode(current) === null && go(pick.kind === 'build' ? 'focus' : pick.kind);
     }
 
     function next(): boolean {
@@ -437,6 +492,8 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         }
         const label = voiceChip?.querySelector('span');
         if (label) label.textContent = voiceChipText(hooks.voice());
+        markPicked();
+        paintFooter();
     }
 
     function setLength(minutes: number | null): void {
@@ -447,13 +504,12 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
 
     root.querySelector('#setup-next-btn')?.addEventListener('click', () => next());
     backBtn.addEventListener('click', () => back());
-    moreTypes?.addEventListener('click', () => go('types'));
-    root.querySelectorAll<HTMLButtonElement>('.step-card[data-go]').forEach((card) => {
+    for (const card of cards) {
         card.addEventListener('click', () => {
-            const to = card.dataset['go'];
-            if (to === 'felt_sense' || to === 'noting') go(to);
+            go(card.dataset['go'] as SetupStep);
         });
-    });
+    }
+    for (const card of presetCards) card.addEventListener('click', () => choosePreset(card.dataset['preset']!));
     root.querySelectorAll<HTMLButtonElement>('.setup-length-btn').forEach((btn) => {
         const dir = btn.dataset['step'] === '1' ? 1 : -1;
         btn.addEventListener('click', () => setLength(stepLength(timerLength(hooks.clock()), dir)));
@@ -470,6 +526,7 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
     return {
         step: () => current,
         go,
+        choose,
         next,
         back,
         followMode(mode) {
@@ -483,13 +540,14 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
             if (mode !== null && current !== beginStep(mode)) {
                 going = true;
                 const selected = hooks.selectMode(mode);
+                if (selected && mode === 'exploration') hooks.ownExploration();
                 going = false;
                 if (selected) return show(beginStep(mode), false);
             }
             paintNav();
         },
         toStart() {
-            if (held === null) go('focus');
+            if (held === null) go('start');
         },
         paint,
     };

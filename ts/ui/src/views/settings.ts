@@ -1,11 +1,11 @@
 /**
- * Settings view: LLM provider + BYOK keys, sessions (what the stepped setup
- * screen leaves out), language & speech recognition, text-to-speech, look and feel (the session's opening and closing sound,
- * display), pacing, session history, a collapsed Advanced shelf for expert
- * toggles, updates, and a dev-mode-only Developer section.
+ * Settings view: voice and language, the AI model (the one place a session's
+ * provider and model are chosen) with BYOK keys, sessions (what the stepped
+ * setup screen leaves out), appearance, privacy and history, a collapsed
+ * Advanced shelf for expert toggles, updates, and a dev-mode-only Developer
+ * section.
  *
- * Every control auto-applies and persists (the display controls under Look and
- * Feel are the exception - see wireDisplaySection). Keys persist into the same
+ * Every control auto-applies and persists. Keys persist into the same
  * api-keys store the setup view reads.
  */
 
@@ -14,6 +14,7 @@ import {
     type ThemeMode,
     type TtsEngineChoice,
     type SttEngineChoice,
+    DEFAULT_APP_SETTINGS,
     LANGUAGES,
     applyChromeSettings,
     loadAppSettings,
@@ -30,7 +31,6 @@ import {
     loadSetup,
     patchSetup,
     providerNeedsKey,
-    unsetSetupFields,
     type Provider,
     type SessionSetup,
 } from '../settings.js';
@@ -119,7 +119,6 @@ import { resetAndStart as resetSettingsTour, type TourOptions } from '../tour/se
 import { confirmDialog, alertDialog } from '../dialog.js';
 import {
     TYPESAFE_KEY_HINT,
-    VOICE_COMMANDS_ALWAYS_ON,
     VOICE_COMMANDS_CONSENT,
     VOICE_COMMANDS_NEEDS_ACCOUNT,
     VOICE_COMMANDS_OWN_KEY,
@@ -138,6 +137,7 @@ import {
     resolveSignatureSound,
 } from '../signature-sound.js';
 import { onBackdropClick } from '../modal-backdrop.js';
+import { applyTheme, resolveTheme, updateThemeIcon } from '../theme.js';
 
 export interface SettingsViewHandle {
     show(): Promise<void>;
@@ -152,11 +152,6 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     let scoredVoices: ScoredVoice[] = [];
     let sessionPrefs = pickSessionPrefs(await loadSetup());
 
-    // The display controls are the one group that doesn't auto-apply: their
-    // changes sit here (and in the preview pane) until "Apply" - see
-    // wireDisplaySection.
-    const pendingChrome = pickChrome(settings);
-
     // Backs the ⚙/✱ markers and the status hint, from /app/v1/providers plus
     // the BYOK key store (see provider-markers.ts).
     let providerStatus: ProviderStatusMap | null = null;
@@ -164,7 +159,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
     /**
      * Serialized view of everything Undo reverts: the Sessions section's part
-     * of the setup, and AppSettings except ttsEngine ("Manage TTS Engines"
+     * of the setup, and AppSettings except ttsEngine (the desktop engine menu
      * picks which engine to configure, not a change worth undoing).
      */
     function undoSnapshot(): string {
@@ -182,8 +177,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     let storedAtEntry = await storedAppSettingFields();
 
     // A debounced tick acknowledges each settled change, since there's no Save
-    // button. Quiet during mount/refresh (self-repair persists aren't the user
-    // saving anything) and during Display Apply, which has its own flash.
+    // button. Quiet during mount/refresh: self-repair persists aren't the user
+    // saving anything.
     let announceSaves = false;
     let savedTickTimer: number | undefined;
 
@@ -211,15 +206,14 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         if (undoBtn) undoBtn.disabled = !isUndoable();
     }
 
-    function isDisplayDirty(): boolean {
-        return (Object.keys(pendingChrome) as Array<keyof ChromePrefs>).some(
-            (k) => pendingChrome[k] !== settings[k]
-        );
-    }
-
-    function updateApplyDisplayState(): void {
-        const applyBtn = root.querySelector<HTMLButtonElement>('#s-apply-display');
-        if (applyBtn) applyBtn.disabled = !isDisplayDirty();
+    /** Text size and theme on the live page. 'auto' is resolved here too:
+     *  applyChromeSettings only drops the sticky pick, which would leave the
+     *  last explicit theme showing until a reload. */
+    function applyChrome(): void {
+        applyChromeSettings(settings);
+        if (settings.themeMode === 'auto') applyTheme(resolveTheme());
+        const toggle = document.querySelector<HTMLElement>('[data-theme-toggle]');
+        if (toggle) updateThemeIcon(toggle);
     }
 
     async function refresh(): Promise<void> {
@@ -238,14 +232,16 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     }
 
     function wire(): void {
+        // First: its self-repair of a provider this build can't offer is
+        // what the others read.
         wireProviderSection();
-        wireSessionsSection();
         wireLanguageSection();
         wireTtsSection();
-        wireDisplaySection();
-        wirePacingSection();
-        wireSessionLogsSection();
+        wireVoiceControl();
+        wireSessionsSection();
+        wireAppearanceSection();
         wirePrivacySection();
+        wireAdvancedToggles();
         wireUpdatesSection();
         wireAdvancedReveal();
         wireResetGroup();
@@ -281,18 +277,12 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             void refreshApiKeyRows();
             void modelPicker.refresh(settings.defaultProvider);
             syncOllamaSection();
-            updateNonstreamVisibility();
+            updateClaudeProxyNote();
+            syncPausePreset();
             void syncVoiceCommandsRow();
             // Markers don't change on a mere selection, but the status hint
             // tracks the newly-selected provider.
             updateProviderStatusHint();
-        });
-
-        // The setup screen's own pick wins over this default (loadSetup) and may
-        // not be on show there, so a choice made here takes its place. The DOM
-        // event, not the picker's callback, which also fires as a list loads.
-        root.querySelector('.provider-row')?.addEventListener('change', () => {
-            void unsetSetupFields(['provider', 'model']);
         });
 
         // Same /app/v1/models/<provider> backing as setup; falls back to a text
@@ -357,14 +347,19 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         });
     }
 
+    /** The provider menu shows when there is a choice, or when the one
+     *  provider there is can't run (its ⚙/✱ marker), so the reason is on
+     *  screen beside it. With one usable provider only the model shows. */
+    function syncProviderPickerShown(): void {
+        const sel = root.querySelector<HTMLSelectElement>('#s-provider');
+        if (!sel) return;
+        const { suffix } = computeProviderMarker(settings.defaultProvider, providerStatus, keyPresent);
+        root.querySelector('#s-provider-group')?.classList.toggle('hidden', sel.options.length < 2 && !suffix);
+    }
+
     // ---- Sessions ------------------------------------------------------
 
     function wireSessionsSection(): void {
-        const full = root.querySelector<HTMLInputElement>('#s-full-setup');
-        full?.addEventListener('change', () => {
-            settings.fullSetup = full.checked;
-            persist();
-        });
         const setPrefs = (patch: Partial<SessionPrefs>): void => {
             Object.assign(sessionPrefs, patch);
             void patchSetup(patch);
@@ -375,6 +370,57 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         const requests = root.querySelector<HTMLTextAreaElement>('#s-special-requests');
         if (requests) requests.value = sessionPrefs.customInstructions;
         requests?.addEventListener('input', () => setPrefs({ customInstructions: requests.value }));
+
+        // One pick sets both pairs; the session uses the one its provider
+        // needs (views/session.ts).
+        const pause = root.querySelector<HTMLSelectElement>('#s-pause-preset');
+        pause?.addEventListener('change', () => {
+            const preset = PAUSE_PRESETS[pause.value as PausePresetKey];
+            settings.silenceBaseMs = preset.streaming.baseMs;
+            settings.silenceMaxMs = preset.streaming.maxMs;
+            settings.nonStreamingSilenceBaseMs = preset.nonStreaming.baseMs;
+            settings.nonStreamingSilenceMaxMs = preset.nonStreaming.maxMs;
+            persist();
+        });
+
+        const checkins = root.querySelector<HTMLSelectElement>('#s-checkins');
+        checkins?.addEventListener('change', () => {
+            const v = checkins.value;
+            if (v === 'smart' || v === 'none') {
+                settings.checkinTiming = v;
+            } else {
+                settings.checkinTiming = 'simple';
+                settings.silenceCheckinSec = Number(v);
+            }
+            persist();
+        });
+
+        bindCheckbox('s-show-session-clock', 'showSessionClock');
+
+        // It plays only from its preview buttons.
+        const soundSel = root.querySelector<HTMLSelectElement>('#s-signature-sound')!;
+        const soundBtns = (['open', 'close'] as const).map(
+            (half) => [half, root.querySelector<HTMLButtonElement>(`#s-signature-${half}`)!] as const
+        );
+        const paintSoundBtns = (): void => {
+            for (const [, btn] of soundBtns) btn.disabled = soundSel.value === 'none';
+        };
+        paintSoundBtns();
+        soundSel.addEventListener('change', () => {
+            settings.signatureSound = resolveSignatureSound(soundSel.value);
+            persist();
+            paintSoundBtns();
+        });
+        for (const [half, btn] of soundBtns) {
+            btn.addEventListener('click', () => previewSignatureSound(settings.signatureSound, half));
+        }
+    }
+
+    /** The pause menu names the pair the selected provider uses, so its
+     *  labels and its pick follow a provider change. */
+    function syncPausePreset(): void {
+        const pause = root.querySelector<HTMLSelectElement>('#s-pause-preset');
+        if (pause) pause.innerHTML = pauseOptionsHTML(settings);
     }
 
     /**
@@ -394,9 +440,9 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
     /**
      * Annotate the <option>s with ⚙/✱ from cached status and refresh the hint.
-     * Pure DOM + cached state, so it's safe after a menu rebuild. Unlike
-     * setup's applyProviderIndicators it does NOT reorder or auto-select: a
-     * settings default shouldn't change out from under the user.
+     * Pure DOM + cached state, so it's safe after a menu rebuild. It does NOT
+     * reorder or auto-select: a settings default shouldn't change out from
+     * under the user.
      */
     function applyProviderMarkers(): void {
         const sel = root.querySelector<HTMLSelectElement>('#s-provider');
@@ -411,6 +457,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             }
         }
         updateProviderStatusHint();
+        syncProviderPickerShown();
     }
 
     /**
@@ -647,11 +694,12 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         hintEl.textContent = t(hints[resolveSttChoice(settings.sttEngine, isWebMode())]);
     }
 
-    /** Model size only matters for on-device Whisper; hide it for
-     *  browser/hosted STT (the setup voice control below it moves up). */
+    /** Model size only matters for on-device Whisper. `.slot-hidden`
+     *  (style.css) keeps its column at wide widths, so Speech recognition
+     *  beside it stays at half width as the engine changes. */
     function updateWhisperVisibility(): void {
         root.querySelector<HTMLElement>('#s-whisper-model-group')?.classList.toggle(
-            'hidden',
+            'slot-hidden',
             resolveSttChoice(settings.sttEngine, isWebMode()) !== 'whisper'
         );
     }
@@ -663,12 +711,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         const micPickApplies = pcmSttChosen(settings);
         root.querySelector<HTMLElement>('#s-stt-speculation-group')?.classList.toggle('hidden', !micPickApplies);
         const canEnumerate = !!navigator.mediaDevices?.enumerateDevices;
-        // `.slot-hidden` (style.css) keeps the column's empty slot at wide
-        // widths so its row-mate (Language) stays at half width rather than
-        // stretching to the full row as you toggle STT, and collapses to
-        // display:none once the row stacks.
-        root.querySelector<HTMLElement>('#s-mic-device-group')?.classList.toggle(
-            'slot-hidden',
+        root.querySelector<HTMLElement>('#s-mic-device-row')?.classList.toggle(
+            'hidden',
             !micPickApplies || !canEnumerate
         );
     }
@@ -885,7 +929,13 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     // ---- TTS section ---------------------------------------------------
 
     function wireTtsSection(): void {
-        const engineSel = root.querySelector<HTMLSelectElement>('#s-tts-engine')!;
+        const voiceBtn = root.querySelector<HTMLButtonElement>('#s-voice-btn')!;
+        updateVoiceButtonLabel(voiceBtn);
+        voiceBtn.addEventListener('click', () => openVoiceModal(voiceBtn));
+
+        // Desktop only (renderTtsEngineControls).
+        const engineSel = root.querySelector<HTMLSelectElement>('#s-tts-engine');
+        if (!engineSel) return;
         engineSel.value = settings.ttsEngine;
         // A stored engine this platform doesn't offer (e.g. 'macos' persisted
         // before the list was platform-gated) leaves the select blank - snap
@@ -896,9 +946,9 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             settings.ttsEngine = engineSel.value as TtsEngineChoice;
             persist();
         }
-        // Browser speechSynthesis with zero voices (typical in the Android
-        // WebView) is a dead engine - drop the option once the async voice
-        // list settles, snapping the selection off it if needed.
+        // Browser speechSynthesis with zero voices is a dead engine - drop
+        // the option once the async voice list settles, snapping the
+        // selection off it if needed.
         void browserVoicesSettled().then((voices) => {
             if (voices.length > 0) return;
             engineSel.querySelector('option[value="browser"]')?.remove();
@@ -915,12 +965,6 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             updateTtsEngineHint();
         });
         updateTtsEngineHint();
-
-        const voiceBtn = root.querySelector<HTMLButtonElement>('#s-voice-btn')!;
-        updateVoiceButtonLabel(voiceBtn);
-        voiceBtn.addEventListener('click', () => openVoiceModal(voiceBtn));
-
-        wireInfoToggle('tts-info-btn', 'tts-info-panel');
     }
 
     function updateTtsEngineHint(): void {
@@ -1086,228 +1130,112 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         const releaseKeys = wirePickerModalKeys(modal, close);
     }
 
-    // ---- Display -------------------------------------------------------
+    // ---- Appearance ----------------------------------------------------
 
-    function wireDisplaySection(): void {
-        // The sound auto-applies like the rest of Settings (nothing on screen
-        // moves). It plays only from its preview buttons.
-        const soundSel = root.querySelector<HTMLSelectElement>('#s-signature-sound')!;
-        const soundBtns = (['open', 'close'] as const).map(
-            (half) => [half, root.querySelector<HTMLButtonElement>(`#s-signature-${half}`)!] as const
-        );
-        const paintSoundBtns = (): void => {
-            for (const [, btn] of soundBtns) btn.disabled = soundSel.value === 'none';
-        };
-        paintSoundBtns();
-        soundSel.addEventListener('change', () => {
-            settings.signatureSound = resolveSignatureSound(soundSel.value);
-            persist();
-            paintSoundBtns();
-        });
-        for (const [half, btn] of soundBtns) {
-            btn.addEventListener('click', () => previewSignatureSound(settings.signatureSound, half));
-        }
-
-        // Preview-only: the slider and theme select update the preview pane and
-        // pendingChrome, and only #s-apply-display touches the live page.
-        // Applying a size change mid-drag would yank the whole UI around, so
-        // unlike every other setting these don't auto-apply.
-        const textScale = root.querySelector<HTMLInputElement>('#s-text-scale')!;
-        const textScaleLabel = root.querySelector<HTMLElement>('#s-text-scale-label')!;
-        const previewInner = root.querySelector<HTMLElement>('#text-scale-preview-inner');
-        const previewBox = root.querySelector<HTMLElement>('#text-scale-preview');
-        const applyBtn = root.querySelector<HTMLButtonElement>('#s-apply-display');
-        const appliedEl = root.querySelector<HTMLElement>('#display-applied');
-        textScale.value = String(pendingChrome.textScale);
-        // The platform base size (18px desktop, 15px phone layout) times the
-        // PENDING scale: the live root font (base × applied scale) with the
-        // applied scale divided out. Left to CSS, not computed to px here: the
-        // base changes when a resized window crosses the phone breakpoint, and
-        // a px snapshot would keep the old one.
-        const paintTextScale = (): void => {
-            textScaleLabel.textContent = `${Math.round(pendingChrome.textScale * 100)}%`;
-            if (!previewInner) return;
-            previewInner.style.fontSize = `calc(1rem * ${pendingChrome.textScale} / var(--text-scale, 1))`;
-        };
-        paintTextScale();
-        textScale.addEventListener('input', () => {
-            pendingChrome.textScale = Number(textScale.value);
-            paintTextScale();
-            updateApplyDisplayState();
-        });
-
+    function wireAppearanceSection(): void {
         const themeSel = root.querySelector<HTMLSelectElement>('#s-theme-mode')!;
-        themeSel.value = pendingChrome.themeMode;
-        const paintPreviewTheme = (): void =>
-            previewBox?.setAttribute('data-theme', resolvePreviewTheme(pendingChrome.themeMode));
-        paintPreviewTheme();
+        themeSel.value = settings.themeMode;
         themeSel.addEventListener('change', () => {
-            pendingChrome.themeMode = themeSel.value as ThemeMode;
-            paintPreviewTheme();
-            updateApplyDisplayState();
-        });
-
-        // After applying there's nothing pending (this button disables), but the
-        // settings now differ from the entry snapshot, so Undo lights up via
-        // persist() → updateUndoState().
-        applyBtn?.addEventListener('click', () => {
-            Object.assign(settings, pendingChrome);
-            applyChromeSettings(settings);
-            // The "Applied" flash below is this button's acknowledgment; the
-            // auto-save tick on top would be a double signal.
-            const announce = announceSaves;
-            announceSaves = false;
+            settings.themeMode = themeSel.value as ThemeMode;
+            applyChrome();
             persist();
-            announceSaves = announce;
-            updateApplyDisplayState();
-            if (appliedEl) {
-                appliedEl.classList.remove('hidden');
-                setTimeout(() => appliedEl.classList.add('hidden'), 1200);
-            }
         });
-        updateApplyDisplayState();
 
-        // A display preference, so it rides the same preview-then-Apply flow as
-        // text scale/theme. Only meaningful signed in.
-        const balanceToggle = root.querySelector<HTMLInputElement>('#s-show-session-balance');
-        const balancePreview = root.querySelector<HTMLElement>('#preview-balance-field');
-        if (balanceToggle) {
-            balanceToggle.checked = pendingChrome.showSessionBalance;
-            balancePreview?.classList.toggle('hidden', !pendingChrome.showSessionBalance);
-            balanceToggle.addEventListener('change', () => {
-                pendingChrome.showSessionBalance = balanceToggle.checked;
-                balancePreview?.classList.toggle('hidden', !balanceToggle.checked);
-                updateApplyDisplayState();
-            });
-        }
-
-        // Hides the readout only. The clock's mode and any timer length are set
-        // by tapping it (or the setup screen's Session Clock button), and a
-        // hidden clock still runs its timer.
-        const clockToggle = root.querySelector<HTMLInputElement>('#s-show-session-clock');
-        if (clockToggle) {
-            clockToggle.checked = pendingChrome.showSessionClock;
-            clockToggle.addEventListener('change', () => {
-                pendingChrome.showSessionClock = clockToggle.checked;
-                updateApplyDisplayState();
-            });
-        }
+        // The page is sized in rem, so each step of this slider moves the
+        // slider too. Every step puts it back where it was on screen, the
+        // scroll taking the vertical shift and a translate the sideways one
+        // (rem padding): a track sliding under a dragging finger would read
+        // the same finger as another value, and the size would flicker
+        // between two stops. The page keeps its tallest height meanwhile:
+        // Appearance sits near the end, and a page shrinking under the scroll
+        // would clamp it and carry the slider down. All of it is dropped when
+        // the drag ends. Scroll anchoring is off meanwhile, or it would
+        // correct twice.
+        const slider = root.querySelector<HTMLInputElement>('#s-text-scale')!;
+        const label = root.querySelector<HTMLElement>('#s-text-scale-label')!;
+        const control = slider.closest<HTMLElement>('.text-scale-control')!;
+        const page = document.documentElement;
+        let shiftX = 0;
+        let holdHeight = 0;
+        const settle = (): void => {
+            shiftX = 0;
+            holdHeight = 0;
+            control.style.translate = '';
+            page.style.overflowAnchor = '';
+            page.style.minHeight = '';
+        };
+        slider.addEventListener('input', () => {
+            const before = slider.getBoundingClientRect();
+            page.style.overflowAnchor = 'none';
+            holdHeight = Math.max(holdHeight, page.scrollHeight);
+            page.style.minHeight = `${holdHeight}px`;
+            settings.textScale = Number(slider.value);
+            label.textContent = `${Math.round(settings.textScale * 100)}%`;
+            page.classList.add('text-scale-live');
+            applyChrome();
+            const after = slider.getBoundingClientRect();
+            page.classList.remove('text-scale-live');
+            shiftX += before.left - after.left;
+            control.style.translate = `${shiftX}px 0`;
+            window.scrollBy(0, after.top - before.top);
+            persist();
+        });
+        slider.addEventListener('pointerdown', () => {
+            window.addEventListener('pointerup', settle, { once: true });
+            window.addEventListener('pointercancel', settle, { once: true });
+        });
+        // A key press ends with change. Not blur: WebKit fires none when a
+        // view swap removes the focused slider, and the height would stay.
+        slider.addEventListener('change', () => {
+            if (!slider.matches(':active')) settle();
+        });
     }
 
-    function resolvePreviewTheme(mode: ThemeMode): 'dark' | 'light' {
-        if (mode === 'dark' || mode === 'light') return mode;
-        // Auto: match the FOUC logic the index.html script uses.
-        if (window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light';
-        if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
-        const hour = new Date().getHours();
-        return hour >= 7 && hour < 19 ? 'light' : 'dark';
-    }
+    // ---- Voice control -------------------------------------------------
 
-    // ---- Pacing --------------------------------------------------------
-
-    /** One line for whoever is looking: aloud cloud has it regardless (checked,
-     *  locked), everyone else is choosing whether their words may go through
-     *  our server, and signed out there is nothing to choose yet. The stored
-     *  opt-in is never touched here, only how the box is shown. */
+    /** Spoken commands in a session: always on with aloud cloud, so the box
+     *  shows only for the other providers, where it is a choice whether their
+     *  words may go through our server (and signed out there is nothing to
+     *  choose yet). The stored opt-in is never touched here, only how the box
+     *  is shown. */
     async function syncVoiceCommandsRow(): Promise<void> {
+        const group = root.querySelector<HTMLElement>('#s-voice-commands-group');
         const box = root.querySelector<HTMLInputElement>('#s-voice-commands');
         const hint = root.querySelector<HTMLElement>('#s-voice-commands-hint');
-        if (!box || !hint) return;
+        if (!group || !box || !hint) return;
         const hosted = settings.defaultProvider === 'aloud';
-        const ownKey = !hosted && (await ownJudgeKey()) !== null;
-        const signedIn = hosted || (await canReachJudge());
-        box.disabled = hosted || ownKey || !signedIn;
-        box.checked =
-            hosted || ownKey || (signedIn && settings.voiceCommandsViaCloud && (await cloudConsentGiven()));
-        if (hosted) hint.textContent = t(VOICE_COMMANDS_ALWAYS_ON);
-        else if (ownKey) hint.textContent = t(VOICE_COMMANDS_OWN_KEY);
+        group.classList.toggle('hidden', hosted);
+        if (hosted) return;
+        const ownKey = (await ownJudgeKey()) !== null;
+        const signedIn = await canReachJudge();
+        box.disabled = ownKey || !signedIn;
+        box.checked = ownKey || (signedIn && settings.voiceCommandsViaCloud && (await cloudConsentGiven()));
+        if (ownKey) hint.textContent = t(VOICE_COMMANDS_OWN_KEY);
         else if (signedIn) hint.innerHTML = `${t(VOICE_COMMANDS_CONSENT)}<br>${privacyPolicyLink()}`;
         else
             hint.innerHTML = `${t(VOICE_COMMANDS_CONSENT)}<br><a href="#" data-nav="account">${t(VOICE_COMMANDS_NEEDS_ACCOUNT)}</a> ${privacyPolicyLink()}`;
     }
 
-    /** The non-streaming pause pair is Claude-subscription plumbing; showing
-     *  it to everyone else is pure noise. Render gates it; this keeps it live
-     *  when the default provider changes without a re-render. */
-    function updateNonstreamVisibility(): void {
-        root.querySelector<HTMLElement>('#s-nonstream-group')?.classList.toggle(
-            'hidden',
-            settings.defaultProvider !== 'claude_proxy'
-        );
+    /** The Claude subscription's note follows the provider without a re-render. */
+    function updateClaudeProxyNote(): void {
         root.querySelector<HTMLElement>('#s-claude-proxy-note')?.classList.toggle(
             'hidden',
             settings.defaultProvider !== 'claude_proxy'
         );
     }
 
-    function wirePacingSection(): void {
-        // The named-stop preset and the Advanced steppers edit the SAME pair,
-        // so each side reflects the other: a stepper tweak flips the preset to
-        // "Custom (…)", a preset pick rewrites the stepper values.
-        const presetSel = root.querySelector<HTMLSelectElement>('#s-pause-preset');
-        const syncPausePreset = (): void => {
-            if (!presetSel) return;
-            presetSel.querySelector('option[value="custom"]')?.remove();
-            const match = matchPausePreset(settings);
-            if (match) {
-                presetSel.value = match;
-            } else {
-                presetSel.insertAdjacentHTML(
-                    'beforeend',
-                    `<option value="custom">${customPauseLabel(settings)}</option>`
-                );
-                presetSel.value = 'custom';
-            }
-        };
-        presetSel?.addEventListener('change', () => {
-            const pick = PAUSE_PRESETS[presetSel.value as PausePresetKey] as
-                | (typeof PAUSE_PRESETS)[PausePresetKey]
-                | undefined;
-            if (!pick) return; // "custom" is a state, not a command
-            settings.silenceBaseMs = pick.baseMs;
-            settings.silenceMaxMs = pick.maxMs;
-            const baseInput = root.querySelector<HTMLInputElement>('#s-silence-base');
-            const maxInput = root.querySelector<HTMLInputElement>('#s-silence-max');
-            if (baseInput) baseInput.value = String(pick.baseMs / 1000);
-            if (maxInput) maxInput.value = String(pick.maxMs / 1000);
-            persist();
-            syncPausePreset(); // drops a stale Custom entry
-        });
-
-        bindStepper('s-silence-base', 'silenceBaseMs', 1000, syncPausePreset);
-        bindStepper('s-silence-max', 'silenceMaxMs', 1000, syncPausePreset);
-        bindStepper('s-nonstream-base', 'nonStreamingSilenceBaseMs', 1000);
-        bindStepper('s-nonstream-max', 'nonStreamingSilenceMaxMs', 1000);
-        bindStepper('s-silence-sec', 'silenceCheckinSec', 1);
-
-        // The interval stepper only means anything for 'simple', so it greys
-        // out otherwise.
-        const checkinWrap = root
-            .querySelector<HTMLInputElement>('#s-silence-sec')
-            ?.closest<HTMLElement>('.stepper');
-        const syncCheckinStepper = (): void => {
-            if (!checkinWrap) return;
-            const on = settings.checkinTiming === 'simple';
-            checkinWrap.classList.toggle('is-disabled', !on);
-            checkinWrap
-                .querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')
-                .forEach((el) => {
-                    el.disabled = !on;
-                });
-        };
-        syncCheckinStepper();
-        for (const radio of root.querySelectorAll<HTMLInputElement>(
-            'input[name="s-checkin-mode"]'
-        )) {
-            radio.addEventListener('change', () => {
-                if (!radio.checked) return;
-                settings.checkinTiming = radio.value as AppSettings['checkinTiming'];
-                persist();
-                syncCheckinStepper();
-            });
-        }
+    function wireVoiceControl(): void {
         bindCheckbox('s-stt-speculation', 'sttSpeculation');
         bindCheckbox('s-setup-voice', 'setupVoice');
+        // preventDefault also keeps the click from toggling the checkbox the
+        // link sits inside.
+        root.querySelector('#s-voice-commands-examples')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            void showVoiceCommandExamples({
+                savesByDefault: settings.saveSessionLogs,
+                smartCheckIns: settings.checkinTiming === 'smart',
+            });
+        });
         const voiceCommands = root.querySelector<HTMLInputElement>('#s-voice-commands');
         if (voiceCommands) {
             voiceCommands.addEventListener('change', async () => {
@@ -1320,23 +1248,16 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                 persist();
                 syncCloudConsentRow();
             });
-            // preventDefault also keeps the click from toggling the checkbox
-            // the link sits inside.
-            root.querySelector('#s-voice-commands-examples')?.addEventListener('click', (e) => {
-                e.preventDefault();
-                void showVoiceCommandExamples({
-                    savesByDefault: settings.saveSessionLogs,
-                    smartCheckIns: settings.checkinTiming === 'smart',
-                });
-            });
             void syncVoiceCommandsRow();
         }
-        bindCheckbox('s-silence-mode-enabled', 'silenceModeEnabled');
     }
 
-    /** Settings → Privacy: aloud cloud's consent (cloud-consent.ts). Ticked
-     *  asks with the same sheet as a first use; unticked withdraws at once. */
+    /** Session logs, the phone backup, and aloud cloud's consent
+     *  (cloud-consent.ts). Ticked asks with the same sheet as a first use;
+     *  unticked withdraws at once. */
     function wirePrivacySection(): void {
+        bindCheckbox('s-save-session-logs', 'saveSessionLogs');
+        bindCheckbox('s-device-backup', 'deviceBackup');
         const box = root.querySelector<HTMLInputElement>('#s-cloud-consent');
         if (!box) return;
         syncCloudConsentRow();
@@ -1355,9 +1276,11 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         if (box) void cloudConsentGiven().then((given) => (box.checked = given));
     }
 
-    function wireSessionLogsSection(): void {
-        bindCheckbox('s-save-session-logs', 'saveSessionLogs');
-        bindCheckbox('s-device-backup', 'deviceBackup');
+    /** Advanced's own toggles; the controls it holds for other sections
+     *  (speech recognition, voice commands, own keys) are wired there. */
+    function wireAdvancedToggles(): void {
+        bindCheckbox('s-full-setup', 'fullSetup');
+        bindCheckbox('s-show-session-balance', 'showSessionBalance');
         bindCheckbox('s-resume-from-summary', 'resumeFromSummary');
         bindCheckbox('s-keep-model-off-shortlist', 'keepModelOffShortlist');
         bindCheckbox('s-auto-quit', 'autoQuitAfterSilence');
@@ -1374,21 +1297,6 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         box.addEventListener('change', () => {
             settings[key] = box.checked;
             persist();
-        });
-    }
-
-    /** A stepper mirroring one numeric setting, shown in units of `scale`
-     *  (1000 displays a millisecond setting in seconds); stores rounded. */
-    function bindStepper(
-        id: string,
-        key: NumericSettingKey,
-        scale: number,
-        after?: () => void
-    ): void {
-        wireStepper(id, settings[key] / scale, (v) => {
-            settings[key] = Math.round(v * scale);
-            persist();
-            after?.();
         });
     }
 
@@ -1559,7 +1467,6 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                     );
                     Object.assign(settings, await loadAppSettings());
                     sessionPrefs = pickSessionPrefs(await loadSetup());
-                    Object.assign(pendingChrome, pickChrome(settings));
                     const scrollY = window.scrollY;
                     await refresh();
                     // After the redraw, whose self-repairs (a provider this
@@ -1569,7 +1476,6 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                     setAdvancedShown(true);
                     window.scrollTo(0, scrollY);
                     updateUndoState();
-                    updateApplyDisplayState();
                     if (failed === null) showSuccessToast(done);
                     else showErrorToast(t('Could not reset: {message}', { message: failed }));
                 })();
@@ -1581,9 +1487,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
     function wireFooter(): void {
         // Everything auto-applies, so the bottom button is Undo: revert the
-        // whole settings object to the entry snapshot. Applied Display changes
-        // are part of that diff and revert too; un-applied preview tweaks reset
-        // as the view re-renders.
+        // whole settings object to the entry snapshot, text size and theme
+        // included.
         const undoBtn = root.querySelector<HTMLButtonElement>('#s-undo');
         const revertedEl = root.querySelector<HTMLElement>('#settings-saved');
         undoBtn?.addEventListener('click', (e) => {
@@ -1593,8 +1498,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             // s omits ttsEngine, so Object.assign leaves the current engine
             // selection untouched (engine changes aren't undoable).
             Object.assign(settings, restored.s);
-            Object.assign(pendingChrome, pickChrome(settings));
-            applyChromeSettings(settings);
+            applyChrome();
             // Writes to the settings run in the order asked (app-settings.ts).
             void saveAppSettings(settings);
             sessionPrefs = restored.prefs;
@@ -1605,10 +1509,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                 setTimeout(() => revertedEl.classList.add('hidden'), 1200);
             }
             // Re-render from the restored settings so every control snaps back.
-            void refresh().then(() => {
-                updateUndoState();
-                updateApplyDisplayState();
-            });
+            void refresh().then(updateUndoState);
         });
         updateUndoState();
 
@@ -1698,9 +1599,9 @@ function pasteShortcut(): string {
 }
 
 /**
- * Engine-specific hint below the TTS dropdown. On a Mac with macOS TTS it
- * carries the "Download Premium voices" CTA, the main route to good voices
- * on Apple Silicon.
+ * Engine-specific hint below the desktop app's TTS engine menu. On a Mac with
+ * macOS TTS it carries the "Download Premium voices" CTA, the main route to
+ * good voices on Apple Silicon.
  */
 export function ttsEngineHintHtml(engine: TtsEngineChoice): string {
     const openSettingsLink = isDesktopSync()
@@ -1711,10 +1612,7 @@ export function ttsEngineHintHtml(engine: TtsEngineChoice): string {
         macos:
             t('Built-in macOS voices. Zero latency, works offline.') +
             (isMacPlatform() ? openSettingsLink : ''),
-        // Its second sentence is desktop advice, and it is one catalog entry.
-        browser: isCapacitor()
-            ? ''
-            : t("Uses your browser's built-in speech synthesis. On Windows, Edge and the desktop app include high-quality natural voices."),
+        browser: t("Uses your browser's built-in speech synthesis. On Windows, Edge and the desktop app include high-quality natural voices."),
         piper:
             t('Fast local neural TTS. Download voice models (~60–100 MB each) from the voice picker.') +
             ` <a href="https://rhasspy.github.io/piper-samples/" target="_blank" rel="noopener">${t('Listen to samples')}</a>`,
@@ -1738,24 +1636,6 @@ export function settingsTourOptions(): TourOptions {
 type BooleanSettingKey = {
     [K in keyof AppSettings]: AppSettings[K] extends boolean ? K : never;
 }[keyof AppSettings];
-type NumericSettingKey = {
-    [K in keyof AppSettings]: AppSettings[K] extends number ? K : never;
-}[keyof AppSettings];
-
-/** The Display settings that preview before "Apply" instead of auto-applying. */
-type ChromePrefs = Pick<
-    AppSettings,
-    'textScale' | 'themeMode' | 'showSessionBalance' | 'showSessionClock'
->;
-
-function pickChrome(s: AppSettings): ChromePrefs {
-    return {
-        textScale: s.textScale,
-        themeMode: s.themeMode,
-        showSessionBalance: s.showSessionBalance,
-        showSessionClock: s.showSessionClock,
-    };
-}
 
 // ---------------------------------------------------------------------------
 // Rendering
@@ -1772,7 +1652,7 @@ function optionsHTML(opts: ReadonlyArray<readonly [string, string]>, selected: s
         .join('');
 }
 
-/** The default-provider menu: only providers this environment can reach.
+/** The provider menu: only providers this environment can reach.
  *  Capabilities are cached at app boot and read false while unresolved, so a
  *  source stays hidden until the next render; in practice the probe finishes
  *  before first paint. */
@@ -1799,14 +1679,11 @@ function renderHTML(s: AppSettings, prefs: SessionPrefs): string {
         <h1 class="settings-title">${t('Settings')}</h1>
 
         <form id="settings-form" class="setup-form">
-            ${renderLanguageSection(s)}
+            ${renderVoiceSection(s)}
             ${renderProviderSection(s)}
             ${renderSessionsSection(s, prefs)}
-            ${renderTtsSection(s)}
-            ${renderDisplaySection(s)}
-            ${renderPacingSection(s)}
-            ${renderSessionLogsSection(s)}
-            ${renderPrivacySection()}
+            ${renderAppearanceSection(s)}
+            ${renderPrivacySection(s)}
             ${renderAdvancedSettingsSection(s)}
             ${
                 // The auto-updater only applies to desktop / self-host builds.
@@ -1845,8 +1722,8 @@ function renderHTML(s: AppSettings, prefs: SessionPrefs): string {
     })}`;
 }
 
-/** The LLM section's "?" panel. The Claude subscription and Ollama run only in
- *  the desktop app, so the phone apps leave them out. */
+/** The AI model section's "?" panel. The Claude subscription and Ollama run
+ *  only in the desktop app, so the phone apps leave them out. */
 export function llmInfoPanelHtml(): string {
     const desktopOnly = isCapacitor()
         ? ''
@@ -1860,6 +1737,10 @@ export function llmInfoPanelHtml(): string {
         </div>`;
 }
 
+/** The one place a session's provider and model are chosen (loadSetup reads
+ *  them from here). The provider menu shows only when there is a choice
+ *  (syncProviderPickerShown); the setup screen's notice about a missing key
+ *  or a stopped Ollama links to this section. */
 function renderProviderSection(s: AppSettings): string {
     const keyRows = ALL_PROVIDERS.filter((p) => p.needsKey)
         .map(
@@ -1875,18 +1756,17 @@ function renderProviderSection(s: AppSettings): string {
         .join('');
 
     return `
-    <section class="settings-section">
-        <h2>${t('LLM Provider')} <button type="button" class="info-btn" id="llm-info-btn" aria-label="${t('LLM provider info')}">?</button></h2>
+    <section class="settings-section" id="settings-llm">
+        <h2>${t('AI model')} <button type="button" class="info-btn" id="llm-info-btn" aria-label="${t('LLM provider info')}">?</button></h2>
         ${llmInfoPanelHtml()}
-        <p class="settings-desc">${t('Choose how aloud connects to a language model.')}</p>
 
         <div class="form-row provider-row">
-            <div class="form-group form-group-half">
-                <label for="s-provider">${t('Default AI Provider')}</label>
+            <div class="form-group form-group-half" id="s-provider-group">
+                <label for="s-provider">${t('Provider')}</label>
                 <select id="s-provider" name="provider">${providerOptionsHTML(s)}</select>
             </div>
             <div class="form-group form-group-half">
-                <label>${t('Default Model')}</label>
+                <label>${t('Model')}</label>
                 <div id="s-model-slot"></div>
             </div>
         </div>
@@ -1904,24 +1784,88 @@ function renderProviderSection(s: AppSettings): string {
     </section>`;
 }
 
+/** Named stops for the pause before a turn is submitted: people think "it
+ *  cuts me off" or "it waits too long", not in milliseconds. One pick sets
+ *  both pairs: the streaming one, and the shorter one a provider that
+ *  doesn't stream (the Claude subscription) uses to cut latency
+ *  (AppSettings.nonStreamingSilenceBaseMs). Relaxed is the shipped default.
+ *  Quick and Spacious are rungs of the spoken "reply sooner" / "wait longer"
+ *  ladder (PAUSE_LADDER in voice-command.ts). */
+const PAUSE_PRESETS = {
+    quick: {
+        label: 'Quick',
+        streaming: { baseMs: 2000, maxMs: 3500 },
+        nonStreaming: { baseMs: 2000, maxMs: 3500 },
+    },
+    relaxed: {
+        label: 'Relaxed',
+        streaming: { baseMs: DEFAULT_APP_SETTINGS.silenceBaseMs, maxMs: DEFAULT_APP_SETTINGS.silenceMaxMs },
+        nonStreaming: {
+            baseMs: DEFAULT_APP_SETTINGS.nonStreamingSilenceBaseMs,
+            maxMs: DEFAULT_APP_SETTINGS.nonStreamingSilenceMaxMs,
+        },
+    },
+    spacious: {
+        label: 'Spacious',
+        streaming: { baseMs: 5000, maxMs: 8000 },
+        nonStreaming: { baseMs: 4000, maxMs: 6500 },
+    },
+} as const;
+type PausePresetKey = keyof typeof PAUSE_PRESETS;
+
+/** The pause menu, for the pair the selected provider uses. A stored pair
+ *  between stops (a spoken "wait longer" can land on one) reads as the stop
+ *  at or below it, or Quick below them all. */
+function pauseOptionsHTML(s: AppSettings): string {
+    const pair = s.defaultProvider === 'claude_proxy' ? 'nonStreaming' : 'streaming';
+    const base = pair === 'streaming' ? s.silenceBaseMs : s.nonStreamingSilenceBaseMs;
+    const presets = Object.entries(PAUSE_PRESETS) as [PausePresetKey, (typeof PAUSE_PRESETS)[PausePresetKey]][];
+    const shown = presets.filter(([, p]) => p[pair].baseMs <= base).pop()?.[0] ?? 'quick';
+    return optionsHTML(
+        presets.map(([key, p]) => [key, `${t(p.label)} (${p[pair].baseMs / 1000}s)`] as const),
+        shown
+    );
+}
+
+/** The fixed check-in intervals offered, in minutes. */
+const CHECKIN_STOPS_MIN = [1, 2, 3, 5, 10, 15, 20, 30];
+
+/** Smart, Off, then the fixed intervals; a stored interval that is not a
+ *  stop is listed too, as itself, so it stays chosen. */
+function checkinOptionsHTML(s: AppSettings): string {
+    const every = (sec: number): string =>
+        sec % 60 === 0 ? t('Every {n} min', { n: sec / 60 }) : t('Every {n} seconds', { n: sec });
+    const intervals = CHECKIN_STOPS_MIN.map((m) => m * 60);
+    if (!intervals.includes(s.silenceCheckinSec)) {
+        intervals.push(s.silenceCheckinSec);
+        intervals.sort((a, b) => a - b);
+    }
+    const selected = s.checkinTiming === 'simple' ? String(s.silenceCheckinSec) : s.checkinTiming;
+    return optionsHTML(
+        [
+            ['smart', t('Smart')],
+            ['none', t('Off')],
+            ...intervals.map((sec) => [String(sec), every(sec)] as const),
+        ],
+        selected
+    );
+}
+
 function renderSessionsSection(s: AppSettings, prefs: SessionPrefs): string {
     const lengths = optionsHTML(
         Object.entries(VERBOSITY_LABELS).map(([v, label]) => [v, t(label)] as const),
         prefs.verbosity
     );
+    const soundOpts = optionsHTML(
+        SIGNATURE_SOUNDS.map(([v, label]) => [v, t(label)] as const),
+        resolveSignatureSound(s.signatureSound)
+    );
     return `
     <section class="settings-section" id="settings-sessions">
         <h2>${t('Sessions')}</h2>
-        <div class="form-group">
-            <label class="checkbox-label">
-                <input type="checkbox" id="s-full-setup"${s.fullSetup ? ' checked' : ''}>
-                <span>${t('Full setup screen')}</span>
-            </label>
-            <span class="form-hint">${t('Every option on one page, instead of step by step.')}</span>
-        </div>
         <div class="form-row">
             <div class="form-group form-group-half">
-                <label for="s-verbosity">${t('Response Length')}</label>
+                <label for="s-verbosity">${t('Response length')}</label>
                 <select id="s-verbosity">${lengths}</select>
             </div>
             <div class="form-group form-group-half">
@@ -1930,6 +1874,37 @@ function renderSessionsSection(s: AppSettings, prefs: SessionPrefs): string {
             </div>
         </div>
         <span class="form-hint">${t('Response length and special requests are for Exploration.')}</span>
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="s-pause-preset">${t('Pause before responding')}</label>
+                <select id="s-pause-preset">${pauseOptionsHTML(s)}</select>
+                <span class="form-hint">${t('How long a pause in your speech ends your turn.')}</span>
+            </div>
+            <!-- An anchor (the setup screen's "check-in Settings" link). -->
+            <div class="form-group form-group-half" id="settings-checkins">
+                <label for="s-checkins">${t('Check-ins during silence')}</label>
+                <select id="s-checkins">${checkinOptionsHTML(s)}</select>
+                <span class="form-hint">${t('For Exploration. Smart lets the facilitator choose when.')}</span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="s-show-session-clock"${s.showSessionClock ? ' checked' : ''}>
+                <span>${t('Show the clock during sessions')}</span>
+            </label>
+            <span class="form-hint">${t('Timers speak up when finished, even if hidden.')}</span>
+        </div>
+        <div class="form-group">
+            <label for="s-signature-sound">${t('Opening and closing sound')}</label>
+            <div class="signature-sound-control">
+                <select id="s-signature-sound">${soundOpts}</select>
+                <span class="signature-sound-preview">
+                    <span class="signature-sound-preview-label">${t('Preview')}</span>
+                    <button type="button" class="btn btn-small btn-secondary" id="s-signature-open">${t('Opening')}</button>
+                    <button type="button" class="btn btn-small btn-secondary" id="s-signature-close">${t('Closing')}</button>
+                </span>
+            </div>
+        </div>
     </section>`;
 }
 
@@ -1950,8 +1925,10 @@ function renderByokOptIn(s: AppSettings): string {
             </div>`;
 }
 
-function renderLanguageSection(s: AppSettings): string {
-    const langOptions = optionsHTML(LANGUAGES, s.language);
+/** Speech recognition and, beside it, the Whisper model it may need: in
+ *  Voice and language in the desktop app, which installs and runs Whisper,
+ *  and under Advanced everywhere else. */
+function renderSttControls(s: AppSettings): string {
     // Mode-aware sources: Whisper is local-only, browser speech appears when
     // the API exists, hosted is always offered. The value is the resolved
     // choice; there's no "automatic" entry.
@@ -1960,92 +1937,40 @@ function renderLanguageSection(s: AppSettings): string {
         sttEngineOptions(isWebMode()).map(({ value, label }) => [value, t(label)] as const),
         sttSelected
     );
-
-    // Two half-width rows: Language | Microphone, then Speech Recognition |
-    // Whisper Model over the setup screen's voice control. The mic column
-    // (only when the STT source captures through us) starts/toggles
-    // slot-hidden - the empty slot keeps its row-mate at half width on wide
-    // layouts, and collapses once the row stacks (narrow/mobile). The Whisper
-    // model (local Whisper only) just hides: its column always has the voice
-    // control in it.
     return `
-    <section class="settings-section">
-        <h2>${escapeHtml(t('Language & Speech Recognition'))}</h2>
         <div class="form-row">
-            <div class="form-group">
-                <!-- "(A/文)" on the control's label so someone who can't read
-                     the UI's language can still find it; this section leads
-                     the page for the same reason. -->
-                <label for="s-language">${t('Language')} (A/文)</label>
-                <select id="s-language" name="language">${langOptions}</select>
-                <span class="form-hint">${t('The language you and the facilitator speak in sessions.')}</span>
-            </div>
-            <div class="form-group slot-hidden" id="s-mic-device-group">
-                <label for="s-mic-device">${t('Microphone')}</label>
-                <select id="s-mic-device" name="mic_device">
-                    <option value="">${t('System default')}</option>
-                </select>
-                <span class="form-hint">${
-                    // On a phone a Bluetooth headset is on its call link with
-                    // any mic, so the warning would point at the wrong thing.
-                    isCapacitor()
-                        ? t('Which mic aloud listens to.')
-                        : t('Using a wireless mic may reduce sound quality.')
-                }</span>
-            </div>
-        </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label for="s-stt-engine">${t('Speech Recognition')}</label>
+            <div class="form-group form-group-half">
+                <label for="s-stt-engine">${t('Speech recognition')}</label>
                 <select id="s-stt-engine" name="stt_engine">${sttOptions}</select>
                 <span class="form-hint" id="s-stt-engine-hint"></span>
             </div>
-            <!-- The column beside it: the Whisper model (local Whisper only),
-                 then the setup screen's voice control, which moves up into
-                 the model's place when it is hidden. -->
-            <div class="form-group" id="s-stt-side">
-                <div class="form-group${sttSelected === 'whisper' ? '' : ' hidden'}" id="s-whisper-model-group">
-                    <label for="s-whisper-model">${t('Whisper Model')}</label>
-                    <select id="s-whisper-model" name="whisper_model">
-                        <option value="tiny">${t('Tiny (fastest)')}</option>
-                        <option value="base">${t('Base (recommended)')}</option>
-                        <option value="small">${t('Small')}</option>
-                        <option value="medium">${t('Medium')}</option>
-                        <option value="large">${t('Large (most accurate)')}</option>
-                    </select>
-                    <span class="form-hint">${t('Larger = more accurate but slower. Downloads on use.')}</span>
-                    <div class="whisper-model-actions">
-                        <button type="button" class="btn btn-small btn-secondary hidden" id="s-whisper-model-action"></button>
-                        <span class="form-hint hidden" id="s-whisper-model-status"></span>
-                    </div>
-                </div>
-                <div class="form-group" id="s-setup-voice-group">
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="s-setup-voice"${s.setupVoice ? ' checked' : ''}>
-                        <span>${t('Voice control on the setup screen')}</span>
-                    </label>
-                    <span class="form-hint">${t('Speak naturally on the setup screen to configure or begin a session. The mic may go to sleep if idle.')}</span>
+            <div class="form-group form-group-half${sttSelected === 'whisper' ? '' : ' slot-hidden'}" id="s-whisper-model-group">
+                <label for="s-whisper-model">${t('Whisper model')}</label>
+                <select id="s-whisper-model" name="whisper_model">
+                    <option value="tiny">${t('Tiny (fastest)')}</option>
+                    <option value="base">${t('Base (recommended)')}</option>
+                    <option value="small">${t('Small')}</option>
+                    <option value="medium">${t('Medium')}</option>
+                    <option value="large">${t('Large (most accurate)')}</option>
+                </select>
+                <span class="form-hint">${t('Larger = more accurate but slower. Downloads on use.')}</span>
+                <div class="whisper-model-actions">
+                    <button type="button" class="btn btn-small btn-secondary hidden" id="s-whisper-model-action"></button>
+                    <span class="form-hint hidden" id="s-whisper-model-status"></span>
                 </div>
             </div>
-        </div>
-    </section>`;
+        </div>`;
 }
 
-/** The engine selector. Inlined in the TTS section on
- *  desktop (where the selector manages real installs); shelved under Advanced
- *  on web (renderAdvancedSettingsSection). One source, so ids/wiring match. */
+/** The desktop app's TTS engine menu, which manages real installs (Piper
+ *  voices, macOS voice settings). Elsewhere the engine would only swap its
+ *  hint, so it isn't offered. */
 function renderTtsEngineControls(s: AppSettings): string {
-    // aloud cloud is on every platform; macOS `say` and Piper live in the
-    // desktop shell's loopback backend - offering them anywhere else (web,
-    // phone) gives a silent voice. Mirrors sttEngineOptions' platform gating.
+    // macOS `say` and Piper live in the desktop shell's loopback backend.
     const engines: ReadonlyArray<[TtsEngineChoice, string]> = [
         ['cloud', 'aloud cloud'],
-        ...(isTauri()
-            ? ([
-                  ['macos', "macOS (built-in 'say')"],
-                  ['piper', 'Piper (local neural TTS)'],
-              ] as ReadonlyArray<[TtsEngineChoice, string]>)
-            : []),
+        ['macos', "macOS (built-in 'say')"],
+        ['piper', 'Piper (local neural TTS)'],
         ['browser', 'Browser (speechSynthesis)'],
     ];
     const opts = optionsHTML(
@@ -2053,59 +1978,63 @@ function renderTtsEngineControls(s: AppSettings): string {
         s.ttsEngine
     );
     return `
-            <div class="form-group form-group-half" id="s-tts-engine-group">
-                <label for="s-tts-engine">${t('Manage TTS Engines')}</label>
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="s-tts-engine">${t('Voice engine')}</label>
                 <select id="s-tts-engine" name="tts_engine">${opts}</select>
                 <span class="form-hint" id="s-tts-engine-hint"></span>
-            </div>`;
+            </div>
+            <div class="form-group form-group-half slot-hidden" aria-hidden="true"></div>
+        </div>`;
 }
 
-function renderTtsSection(s: AppSettings): string {
-    // Web: no local engines to install or manage, so the one decision that
-    // matters - the voice - is the whole section. The engine selector lives
-    // under Advanced (renderAdvancedSettingsSection).
-    if (isWebMode()) {
-        return `
-    <section class="settings-section" id="settings-tts">
-        <h2>${t('Text-to-Speech')}</h2>
-        <!-- Plain form-row, NOT form-row-tts: its order rules place
-             #s-voice-group after the (unordered) spacer, i.e. after a blank
-             half-row. With one real child there's nothing to order. -->
-        <div class="form-row">
-            <div class="form-group form-group-half" id="s-voice-group">
-                <label>${t('Manage Voices')}</label>
-                <button type="button" id="s-voice-btn" class="setup-voice-btn">${t('Choose voice')}</button>
-            </div>
-            <!-- Empty slot: a lone flex child stretches to the full row.
-                 Collapses when the row stacks (mobile). -->
-            <div class="form-group form-group-half slot-hidden" aria-hidden="true"></div>
-        </div>
-    </section>`;
-    }
+/** Leads the page so someone who can't read the UI's language finds the
+ *  language first; its "(A/文)" is for them too. The id is the no-voices
+ *  banners' anchor. */
+function renderVoiceSection(s: AppSettings): string {
+    const langOptions = optionsHTML(LANGUAGES, s.language);
     return `
     <section class="settings-section" id="settings-tts">
-        <h2>${t('Text-to-Speech')} <button type="button" class="info-btn" id="tts-info-btn" aria-label="${t('TTS engine info')}">?</button></h2>
-        <div class="info-panel hidden" id="tts-info-panel">
-            <p><strong>aloud cloud</strong> - ${t('Natural hosted voices, metered from your credit balance. No setup.')}</p>
-            ${
-                isTauri()
-                    ? `<p><strong>macOS</strong> - ${t('Built-in system voices. Zero latency, works offline.')}</p>
-            <p><strong>Piper</strong> - ${t('Fast local neural TTS, ~60–100 MB per voice.')}</p>`
-                    : ''
-            }
-            <p><strong>${t('Browser')}</strong> - ${t("Uses your browser's speechSynthesis. No install needed.")}</p>
-        </div>
-        <div class="form-row form-row-tts">
-            ${renderTtsEngineControls(s)}
+        <h2>${t('Voice and language')}</h2>
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="s-language">${t('Language')} (A/文)</label>
+                <select id="s-language" name="language">${langOptions}</select>
+                <span class="form-hint">${t('The language you and the facilitator speak in sessions.')}</span>
+            </div>
             <div class="form-group form-group-half" id="s-voice-group">
-                <label>${t('Manage Voices')}</label>
+                <label for="s-voice-btn">${t('Voice')}</label>
                 <button type="button" id="s-voice-btn" class="setup-voice-btn">${t('Choose voice')}</button>
             </div>
+        </div>
+        <!-- Only while the STT source captures through us
+             (updateMicDeviceVisibility). -->
+        <div class="form-row${pcmSttChosen(s) ? '' : ' hidden'}" id="s-mic-device-row">
+            <div class="form-group form-group-half">
+                <label for="s-mic-device">${t('Microphone')}</label>
+                <select id="s-mic-device" name="mic_device">
+                    <option value="">${t('System default')}</option>
+                </select>
+                ${
+                    // On a phone a Bluetooth headset is on its call link with
+                    // any mic, so the warning would point at the wrong thing.
+                    isCapacitor() ? '' : `<span class="form-hint">${t('Using a wireless mic may reduce sound quality.')}</span>`
+                }
+            </div>
+            <div class="form-group form-group-half slot-hidden" aria-hidden="true"></div>
+        </div>
+        ${isTauri() ? renderSttControls(s) + renderTtsEngineControls(s) : ''}
+        <div class="form-group" id="s-setup-voice-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="s-setup-voice"${s.setupVoice ? ' checked' : ''}>
+                <span>${t('Voice control on the setup screen')} · <a href="#" id="s-voice-commands-examples">${t('What can I say?')}</a></span>
+            </label>
+            <span class="form-hint">${t('Set up and begin a session by speaking. The mic may sleep when idle.')}</span>
         </div>
     </section>`;
 }
 
-function renderDisplaySection(s: AppSettings): string {
+function renderAppearanceSection(s: AppSettings): string {
     const themes: ReadonlyArray<[ThemeMode, string]> = [
         ['auto', 'Auto (follow system)'],
         ['dark', 'Always dark'],
@@ -2115,89 +2044,19 @@ function renderDisplaySection(s: AppSettings): string {
         themes.map(([v, label]) => [v, t(label)] as const),
         s.themeMode
     );
-    const soundOpts = optionsHTML(
-        SIGNATURE_SOUNDS.map(([v, label]) => [v, t(label)] as const),
-        resolveSignatureSound(s.signatureSound)
-    );
     return `
     <section class="settings-section">
-        <h2>${t('Look and Feel')}</h2>
-        <div class="form-group">
-            <label for="s-signature-sound">${t('Opening and Closing Sound')}</label>
-            <div class="signature-sound-control">
-                <select id="s-signature-sound">${soundOpts}</select>
-                <span class="signature-sound-preview">
-                    <span class="signature-sound-preview-label">${t('Preview')}</span>
-                    <button type="button" class="btn btn-small btn-secondary" id="s-signature-open">${t('Opening')}</button>
-                    <button type="button" class="btn btn-small btn-secondary" id="s-signature-close">${t('Closing')}</button>
-                </span>
+        <h2>${t('Appearance')}</h2>
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="s-theme-mode">${t('Theme')}</label>
+                <select id="s-theme-mode">${themeOpts}</select>
             </div>
-            <span class="form-hint">${t('Plays as a session begins and ends.')}</span>
-        </div>
-        <div class="display-layout" id="text-scale-group">
-            <div class="display-controls">
-                <div class="form-group">
-                    <label>${t('Text Size')}</label>
-                    <div class="text-scale-control">
-                        <input type="range" id="s-text-scale" class="slider-stops" min="0.8" max="1.4" step="0.05" value="${s.textScale}">
-                        <span class="text-scale-value" id="s-text-scale-label">${Math.round(s.textScale * 100)}%</span>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="s-theme-mode">${t('Theme')}</label>
-                    <select id="s-theme-mode">${themeOpts}</select>
-                </div>
-                <div class="form-group">
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="s-show-session-balance"${s.showSessionBalance ? ' checked' : ''}>
-                        <span>${t('Show live balance during sessions that use credits')}</span>
-                    </label>
-                </div>
-                <div class="form-group">
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="s-show-session-clock"${s.showSessionClock ? ' checked' : ''}>
-                        <span>${t('Show the clock during sessions')}</span>
-                    </label>
-                    <span class="form-hint">${t('Timers speak up when finished, even if hidden.')}</span>
-                </div>
-                <div class="display-apply-row">
-                    <button type="button" id="s-apply-display" class="btn btn-primary" disabled>${t('Apply display changes')}</button>
-                    <span class="settings-saved hidden" id="display-applied">${t('Applied')}</span>
-                </div>
-            </div>
-            <div class="display-preview">
-                <div class="text-scale-preview" id="text-scale-preview">
-                    <div class="text-scale-preview-inner" id="text-scale-preview-inner">
-                        <p class="preview-label">${t('Style Preview')}</p>
-                        <p class="preview-heading">${t('Header Text')}</p>
-                        <p class="preview-body">${t('This is what regular text will look like.')}</p>
-                        <p class="preview-small">${t('This is how small text will appear.')}</p>
-                        <div class="preview-field">
-                            <label class="preview-field-label">${t('Dropdown')}</label>
-                            <select class="preview-select" tabindex="-1">
-                                <option>${t('Option {n}', { n: 1 })}</option>
-                                <option>${t('Option {n}', { n: 2 })}</option>
-                                <option>${t('Option {n}', { n: 3 })}</option>
-                            </select>
-                        </div>
-                        <div class="preview-field">
-                            <label class="preview-field-label">${t('Slider')}</label>
-                            <input type="range" class="preview-range slider-stops" min="0" max="10" value="7" tabindex="-1">
-                        </div>
-                        <div class="preview-field">
-                            <label class="checkbox-label preview-checkbox">
-                                <input type="checkbox" checked tabindex="-1">
-                                <span>${t('Checkbox')}</span>
-                            </label>
-                        </div>
-                        <div class="preview-field${s.showSessionBalance ? '' : ' hidden'}" id="preview-balance-field">
-                            <span class="preview-pill">18☁</span>
-                        </div>
-                        <div class="preview-field preview-btn-row">
-                            <button type="button" class="btn btn-small btn-primary preview-btn" tabindex="-1">${t('Button {n}', { n: 1 })}</button>
-                            <button type="button" class="btn btn-small btn-secondary preview-btn" tabindex="-1">${t('Button {n}', { n: 2 })}</button>
-                        </div>
-                    </div>
+            <div class="form-group form-group-half">
+                <label for="s-text-scale">${t('Text size')}</label>
+                <div class="text-scale-control">
+                    <input type="range" id="s-text-scale" class="slider-stops" min="0.8" max="1.4" step="0.05" value="${s.textScale}">
+                    <span class="text-scale-value" id="s-text-scale-label">${Math.round(s.textScale * 100)}%</span>
                 </div>
             </div>
         </div>
@@ -2213,157 +2072,44 @@ function stepperHTML(id: string, value: number, min: number, max: number, step: 
         </div>`;
 }
 
-function pauseGroupHTML(prefix: string, base: number, max: number): string {
+/** Session logs and the phone backup always; aloud cloud's consent wherever
+ *  it can be used and is asked (cloud-consent.ts consentAskedHere). */
+function renderPrivacySection(s: AppSettings): string {
+    const consent = consentAskedHere() && (isCloudBuild() || capabilitiesSync().cloud);
     return `
-        <div class="form-row">
-            <div class="form-group form-group-half">
-                <label>${t('Minimum Pause (s)')}</label>
-                ${stepperHTML(`${prefix}-base`, base, 1, 15, 0.5)}
-                <span class="form-hint">${t('Pause before your speech is submitted.')}</span>
-            </div>
-            <div class="form-group form-group-half">
-                <label>${t('Extended Pause (s)')}</label>
-                ${stepperHTML(`${prefix}-max`, max, 1, 20, 0.5)}
-                <span class="form-hint">${t('Pause tolerance after longer speech.')}</span>
-            </div>
-        </div>`;
-}
-
-/** Named stops for the pause-before-submit pair. Robin thinks "it cuts me
- *  off" / "it waits too long", not in milliseconds; the exact steppers live
- *  under Advanced. 'relaxed' is the shipped default pair. */
-const PAUSE_PRESETS = {
-    quick: { label: 'Quick', baseMs: 2000, maxMs: 3500 },
-    relaxed: { label: 'Relaxed', baseMs: 3000, maxMs: 5000 },
-    spacious: { label: 'Spacious', baseMs: 5000, maxMs: 8000 },
-} as const;
-type PausePresetKey = keyof typeof PAUSE_PRESETS;
-
-function matchPausePreset(s: AppSettings): PausePresetKey | null {
-    for (const [key, p] of Object.entries(PAUSE_PRESETS) as [
-        PausePresetKey,
-        (typeof PAUSE_PRESETS)[PausePresetKey],
-    ][]) {
-        if (s.silenceBaseMs === p.baseMs && s.silenceMaxMs === p.maxMs) return key;
-    }
-    return null;
-}
-
-function customPauseLabel(s: AppSettings): string {
-    return t('Custom ({base}s / {max}s)', {
-        base: s.silenceBaseMs / 1000,
-        max: s.silenceMaxMs / 1000,
-    });
-}
-
-function renderPacingSection(s: AppSettings): string {
-    const active = matchPausePreset(s);
-    const presetOpts =
-        (Object.entries(PAUSE_PRESETS) as [PausePresetKey, (typeof PAUSE_PRESETS)[PausePresetKey]][])
-            .map(
-                ([key, p]) =>
-                    `<option value="${key}"${key === active ? ' selected' : ''}>${t(p.label)} (${p.baseMs / 1000}s)</option>`
-            )
-            .join('') +
-        (active ? '' : `<option value="custom" selected>${customPauseLabel(s)}</option>`);
-    return `
-    <section class="settings-section">
-        <h2>${t('Pacing')}</h2>
-        <div class="form-row">
-            <div class="form-group form-group-half">
-                <label for="s-pause-preset">${t('Pause before responding')}</label>
-                <select id="s-pause-preset">${presetOpts}</select>
-                <span class="form-hint">${t('How long a pause in your speech ends your turn. Exact values under Advanced.')}</span>
-            </div>
-            <!-- Empty slot: keeps the select at half width on wide layouts
-                 (a lone flex child stretches to the full row); collapses once
-                 the row stacks. Same trick as the mic/whisper columns. -->
-            <div class="form-group form-group-half slot-hidden" aria-hidden="true"></div>
-        </div>
-        <h3 class="pacing-subhead" id="settings-checkins">${t('Check-Ins After Silence (Exploration Mode)')}</h3>
-        <div class="form-row">
-            <div class="form-group" id="s-checkin-timing-group">
-                <div class="radio-group">
-                    <label class="radio-label">
-                        <input type="radio" name="s-checkin-mode" value="none"${s.checkinTiming === 'none' ? ' checked' : ''}>
-                        <span>${t('Off')}</span>
-                    </label>
-                    <div class="radio-inline">
-                        <label class="radio-label">
-                            <input type="radio" name="s-checkin-mode" value="simple"${s.checkinTiming === 'simple' ? ' checked' : ''}>
-                            <span>${t('Every')}</span>
-                            ${stepperHTML('s-silence-sec', s.silenceCheckinSec, 30, 3600, 30)}
-                            <span>${t('seconds')}</span>
-                        </label>
-                    </div>
-                    <label class="radio-label">
-                        <input type="radio" name="s-checkin-mode" value="smart"${s.checkinTiming === 'smart' ? ' checked' : ''}>
-                        <span>${t('Smart')}</span>
-                    </label>
-                </div>
-                <span class="form-hint">${t('Whether the facilitator speaks up during silence. "Every" checks in on a fixed interval; Smart lets the AI pick the timing, following the session\'s guidance level.')}</span>
-            </div>
-        </div>
-        <div class="form-row">
-            <div class="form-group form-group-half">
-                <label class="checkbox-label">
-                    <input type="checkbox" id="s-auto-quit"${s.autoQuitAfterSilence ? ' checked' : ''}>
-                    <span>${t('Auto-save and quit after silence (min)')}</span>
-                </label>
-                ${stepperHTML('s-auto-quit-min', s.autoQuitSilenceMin, 10, 300, 5)}
-                <span class="form-hint">${t('An open session keeps listening and checking in, which can slowly consume cloud credits if in use.')}</span>
-            </div>
-        </div>
-    </section>`;
-}
-
-function renderSessionLogsSection(s: AppSettings): string {
-    return `
-    <section class="settings-section">
-        <h2>${t('Session History')}</h2>
-        <div class="form-row">
-          <div class="form-group">
-              <label class="checkbox-label">
-                  <input type="checkbox" id="s-save-session-logs"${s.saveSessionLogs ? ' checked' : ''}>
-                  <span>${t('Save session logs (locally)')}</span>
-              </label>
-              <span class="form-hint">${t("A local transcript of each session, autosaved every turn. When off, nothing's saved unless you save it from the end dialog.")}</span>
-          </div>
+    <section class="settings-section" id="settings-privacy">
+        <h2>${t('Privacy and history')}</h2>
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="s-save-session-logs"${s.saveSessionLogs ? ' checked' : ''}>
+                <span>${t('Save session logs (locally)')}</span>
+            </label>
+            <span class="form-hint">${t("A local transcript of each session, autosaved every turn. When off, nothing's saved unless you save it from the end dialog.")}</span>
         </div>
         ${
             // Only the apps have a backup to keep sessions out of
             // (DeviceBackupAgent.java, ios-kv.ts).
             capacitorPlatform() !== 'web'
-                ? `<div class="form-row">
-          <div class="form-group">
-              <label class="checkbox-label">
-                  <input type="checkbox" id="s-device-backup"${s.deviceBackup ? ' checked' : ''}>
-                  <span>${capacitorPlatform() === 'ios' ? t('Back up to iCloud') : t('Back up to Google')}</span>
-              </label>
-              <span class="form-hint">${t('Saved sessions and settings, so a new phone gets them. Off (default): they stay on this phone.')}</span>
-          </div>
+                ? `<div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="s-device-backup"${s.deviceBackup ? ' checked' : ''}>
+                <span>${capacitorPlatform() === 'ios' ? t('Back up to iCloud') : t('Back up to Google')}</span>
+            </label>
+            <span class="form-hint">${t('Saved sessions and settings, so a new phone gets them. Off (default): they stay on this phone.')}</span>
         </div>`
                 : ''
         }
-    </section>`;
-}
-
-/** Shown wherever aloud cloud can be used and its consent is asked
- *  (cloud-consent.ts consentAskedHere). */
-function renderPrivacySection(): string {
-    if (!consentAskedHere() || (!isCloudBuild() && !capabilitiesSync().cloud)) return '';
-    return `
-    <section class="settings-section" id="settings-privacy">
-        <h2>${t('Privacy')}</h2>
-        <div class="form-row">
-          <div class="form-group">
-              <label class="checkbox-label">
-                  <input type="checkbox" id="s-cloud-consent">
-                  <span>${t('Allow aloud cloud to use AI services')}</span>
-              </label>
-              <span class="form-hint">${t('aloud cloud passes your audio and words to the service providers that run each part. Off, nothing is sent until you agree again.')} ${privacyPolicyLink()}</span>
-          </div>
-        </div>
+        ${
+            consent
+                ? `<div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="s-cloud-consent">
+                <span>${t('Allow aloud cloud to use AI services')}</span>
+            </label>
+            <span class="form-hint">${t('aloud cloud passes your audio and words to the service providers that run each part. Off, nothing is sent until you agree again.')} ${privacyPolicyLink()}</span>
+        </div>`
+                : ''
+        }
     </section>`;
 }
 
@@ -2376,11 +2122,9 @@ function pcmSttChosen(s: AppSettings): boolean {
 }
 
 /**
- * Collapsed shelf for the rarely-touched expert controls, so the main page
- * stays readable: the exact pause steppers behind the Pacing preset, the web
- * build's TTS engine selector (no install work to manage there, unlike
- * desktop), and the expert toggles. Controls keep their ids: their section's
- * wiring finds them here just the same.
+ * Collapsed shelf for the rarely-touched controls, so the main page stays
+ * short. Controls keep their ids: their section's wiring finds them here just
+ * the same.
  */
 function renderAdvancedSettingsSection(s: AppSettings): string {
     return `
@@ -2389,38 +2133,30 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
         <button type="button" class="btn btn-secondary settings-advanced-toggle" id="s-advanced-toggle"
             aria-expanded="false" aria-controls="s-advanced-body">${t('Show advanced settings')}</button>
         <div class="settings-advanced-body hidden" id="s-advanced-body">
-            <h3 class="pacing-subhead">${t('Pause before submitting user response')}</h3>
-            ${pauseGroupHTML('s-silence', s.silenceBaseMs / 1000, s.silenceMaxMs / 1000)}
-            <!-- The non-streaming pair applies to exactly one provider (the
-                 Claude subscription can't speak until fully generated), so it
-                 only shows while that provider is the default. Kept in the DOM
-                 so the steppers stay wired across toggles. -->
-            <div id="s-nonstream-group"${s.defaultProvider === 'claude_proxy' ? '' : ' class="hidden"'}>
-                <h3 class="pacing-subhead">${t('Pause before submitting (Anthropic subscription)')}</h3>
-                <p class="form-hint pacing-subhead-note">${t("This provider doesn't stream, so a shorter pause cuts latency.")}</p>
-                ${pauseGroupHTML('s-nonstream', s.nonStreamingSilenceBaseMs / 1000, s.nonStreamingSilenceMaxMs / 1000)}
-            </div>
-            ${
-                // Web-only shelf residents: the BYOK opt-in and the TTS engine
-                // selector, which on web only swaps hints. Desktop's selector
-                // does real management (Piper installs, macOS voice settings) and stays in the TTS section.
-                isWebMode()
-                    ? `${renderByokOptIn(s)}
-            <div class="form-row form-row-tts">${renderTtsEngineControls(s)}
-                <!-- Empty slot: without a row-mate the selector stretches to
-                     full width. Dropped by CSS while the ElevenLabs key row is
-                     showing, since that's the real row-mate. -->
-                <div class="form-group form-group-half slot-hidden" id="s-tts-engine-slot" aria-hidden="true"></div>
-            </div>`
-                    : ''
-            }
+            ${isTauri() ? '' : renderSttControls(s)}
             <div class="form-row">
                 <div class="form-group form-group-half">
                     <label class="checkbox-label">
-                        <input type="checkbox" id="s-silence-mode-enabled"${s.silenceModeEnabled ? ' checked' : ''}>
-                        <span>${t('Enable just-listen mode')}</span>
+                        <input type="checkbox" id="s-full-setup"${s.fullSetup ? ' checked' : ''}>
+                        <span>${t('Full setup screen')}</span>
                     </label>
-                    <span class="form-hint">${t('If requested, the facilitator goes silent until you ask it back.')}</span>
+                    <span class="form-hint">${t('Every option on one page, instead of step by step.')}</span>
+                </div>
+                <div class="form-group form-group-half">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="s-show-session-balance"${s.showSessionBalance ? ' checked' : ''}>
+                        <span>${t('Show live balance during sessions that use credits')}</span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group form-group-half">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="s-auto-quit"${s.autoQuitAfterSilence ? ' checked' : ''}>
+                        <span>${t('Auto-save and quit after silence (min)')}</span>
+                    </label>
+                    ${stepperHTML('s-auto-quit-min', s.autoQuitSilenceMin, 10, 300, 5)}
+                    <span class="form-hint">${t('An open session keeps listening and checking in, which can slowly consume cloud credits if in use.')}</span>
                 </div>
                 <div class="form-group form-group-half">
                     <label class="checkbox-label">
@@ -2430,13 +2166,14 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
                     <span class="form-hint">${t('Save tokens when resuming long sessions by sending the facilitator a recap plus your recent turns instead of the whole transcript. You always see the complete history.')}</span>
                 </div>
             </div>
+            ${isWebMode() ? renderByokOptIn(s) : ''}
             <div class="form-row">
-                <div class="form-group form-group-half">
-                    <!-- State and hint are painted by syncVoiceCommandsRow: they
-                         depend on the provider and on being signed in. -->
+                <!-- Hidden with aloud cloud, where commands are always on;
+                     state and hint are painted by syncVoiceCommandsRow. -->
+                <div class="form-group form-group-half${s.defaultProvider === 'aloud' ? ' hidden' : ''}" id="s-voice-commands-group">
                     <label class="checkbox-label">
                         <input type="checkbox" id="s-voice-commands">
-                        <span>${t('Voice commands')} · <a href="#" id="s-voice-commands-examples">${t('What can I say?')}</a></span>
+                        <span>${t('Voice commands')}</span>
                     </label>
                     <span class="form-hint" id="s-voice-commands-hint"></span>
                     ${
@@ -2461,7 +2198,7 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
                 </div>
             </div>
             <div class="form-row${pcmSttChosen(s) ? '' : ' hidden'}" id="s-stt-speculation-group">
-                <div class="form-group form-group-half">
+                <div class="form-group">
                     <label class="checkbox-label">
                         <input type="checkbox" id="s-stt-speculation"${s.sttSpeculation ? ' checked' : ''}>
                         <span>${t('Transcribe during speech pauses')}</span>

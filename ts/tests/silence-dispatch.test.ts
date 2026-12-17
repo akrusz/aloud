@@ -10,7 +10,6 @@ import {
 const idle: SilenceDispatchState = {
     silenceMode: false,
     awaitingHoldConfirm: false,
-    silenceModeEnabled: true,
     msSinceHoldEnded: Number.POSITIVE_INFINITY,
 };
 
@@ -61,13 +60,6 @@ describe('routeUtterance', () => {
     it('prefers a pending confirm over the re-entry window', () => {
         const state = { ...idle, awaitingHoldConfirm: true, msSinceHoldEnded: 1_000 };
         expect(routeUtterance(state)).toBe('hold-confirm');
-    });
-
-    // With the setting off there is nothing to go back to, so the extra
-    // classifier call would be pure latency.
-    it('skips the re-entry check when silence mode is disabled', () => {
-        const state = { ...idle, silenceModeEnabled: false, msSinceHoldEnded: 1_000 };
-        expect(routeUtterance(state)).toBe('normal');
     });
 
     it('honours a caller-supplied window', () => {

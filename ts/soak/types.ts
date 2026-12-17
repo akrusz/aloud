@@ -62,7 +62,6 @@ export interface Scenario {
     verbosity?: Verbosity;
     intention?: string;
     checkinTiming?: 'fixed' | 'smart' | 'none';
-    silenceModeEnabled?: boolean;
     /** Fixed-timing check-in interval, seconds. */
     silenceCheckinSec?: number;
     timerMin?: number;

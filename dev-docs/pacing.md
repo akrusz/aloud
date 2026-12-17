@@ -26,7 +26,9 @@ wait restarts (`PacingController.onCheckinDeferred`), and the next due
 check-in asks again. Each one counts toward the streak cap below.
 
 The one setting is **timing** (`checkinTiming`): Off, a fixed interval, or
-"smart". Every event asks for a line outright. On a fixed interval it offers no
+"smart". Settings offers it as one menu with intervals from 1 to 30 minutes
+(`checkinOptionsHTML`); a stored interval between those stops is listed as it
+is. Every event asks for a line outright. On a fixed interval it offers no
 `[PASS]` (`offerPass`): someone who picked one expects to hear something each
 time. On smart timing it does, for a meditator who asked for silence or for
 space, and the
@@ -189,20 +191,38 @@ The embers follow the countdown too, going out over its last two minutes:
 ## The setup steps and a first session
 
 The setup screen is one form, shown in steps (`ui/src/setup-steps.ts`) unless
-Settings asks for the full setup screen (`AppSettings.fullSetup`). Exploration
-takes three steps: what to pay attention to (its focus cards), a vibe, then
-the rest (intention, guidance, the timer rocker and the voice chip, and the
-provider and model only where there is a choice, `providerPickers`). "More
-meditation types" on the first step leads to felt sense and noting, a step
-each. A step belongs to a mode (`stepMode`), and going to it selects that
-mode; each mode keeps its own fields. The steps always open on Exploration's
-first, whatever mode was used last, except after a History "Continue", which
-holds its mode and opens on that mode's last step (`hold`, `openingStep`).
-Someone who has begun a session before (`isFirstRun` in
-`tour/index-guide.ts`) gets "Begin now" on the first two steps
-(`stepFooter`). A fresh install's first look sets a 10 minute timer
-(`FIRST_LENGTH_MINUTES`) so Begin alone works. The tour starts only from
-"Take the full tour" on the full setup screen.
+Settings asks for the full setup screen (`AppSettings.fullSetup`). The first
+step (`start`) is three cards. "Recommended Explorations" opens the presets
+(`presets`, from `SETUP_PRESETS` in `src/facilitation/setup-presets.ts`), one
+to pick, over the timer, the voice and Begin, which shows once one is picked.
+The pick is kept (`SessionSetup.selectedPreset`) and selected again the next
+time. It never changes the person's own choices: while `presetInUse` is on,
+`withPreset` (`ui/src/presets.ts`) puts the preset's focuses, vibes and
+guidance, and no intention, on the copy the session begins on, and any step of
+Custom Exploration turns it off. "Custom Exploration" takes Exploration's three
+steps: what to pay attention to (its focus cards), a vibe, then the rest
+(intention, guidance, the timer rocker and the voice chip). "Other meditation
+types" opens a step with a card each for felt sense and noting (`types`),
+which are a step each. A step of cards belongs to no mode, so going to it
+changes nothing, but for a kept preset, which is in use again; going to any other selects its mode (`stepMode`), and each
+mode keeps its own fields. The steps open on the first, except after a History "Continue", which holds its mode and opens
+on that mode's last step (`hold`, `openingStep`). Someone who has begun a
+session before (`isFirstRun` in `tour/index-guide.ts`) gets "Begin now" on the
+first step and Exploration's first two (`stepFooter`); on the first it begins
+the setup as it stands and is named for it (a play mark and "Unwind", `liveName`). A fresh install's first look sets a 10 minute timer
+(`FIRST_LENGTH_MINUTES`) so Begin alone works. The tour starts only from "Take
+the full tour" on the full setup screen.
+
+The AI provider and model are chosen in Settings alone: `loadSetup` copies
+them from the app settings whatever an older setup stored, and a save drops
+the copy (`MIRRORED_FIELDS` in `ui/src/settings.ts`). The setup screen reads
+the model the way Settings' picker settles it (`resolveModel` in
+`ui/src/model-picker.ts`), for the estimate and a model named aloud, which
+changes the Settings default. On desktop the app's default provider, Ollama,
+when it isn't installed and nobody chose it, is replaced in Settings by the
+first that can run (`fallBackFromMissingProvider`). A provider that can't run
+otherwise (no API key, Ollama stopped, a chosen one missing) blocks Begin with
+a notice that says why and links to Settings (`paintProviderNotice`).
 
 A first session is the first one begun from the steps, in exploration or
 felt sense (`firstSitFromSteps` in `ui/src/first-sit.ts`; a noting circle has
@@ -226,6 +246,19 @@ only:
   level's or the check-in pace's (`PromptConfig.checkinWaitSec`;
   `PromptBuilder.checkinWaitSeconds` feeds both the bias fragment and the
   pacing seed).
+
+Apart from that, the first session of felt sense, of noting and of each
+preset but Freeform, from either setup screen, opens with what that kind of
+session is about (`SESSION_INTROS` in `src/facilitation/session-intros.ts`).
+Which kind is `sessionIntroFor` on the setup as the session begins: the mode,
+else the preset it matches (`matchSetupPreset`). It rides the same way as the
+first-session introduction, after it when both are due (`openingIntro`), and
+is recorded on this device once it starts to be heard, or shown with the voice
+off (`introToPlay` and `markIntroHeard` in `ui/src/first-sit.ts`). Saved
+sessions of felt sense or noting count as having heard theirs, read once per
+device. A noting circle hears only its own, from the narrator, in
+place of the static opener. Never on a resume;
+the tips reset plays them all again.
 
 The steps' rocker, labelled "Timer", sets only the timer and its minutes, as
 a length said aloud does (`setTimer` and `clearTimer` on `SetupForm`): off is

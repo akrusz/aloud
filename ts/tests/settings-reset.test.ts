@@ -117,6 +117,7 @@ const KV: Record<string, string> = {
     'aloud-tour-dismissed': '1',
     'aloud-narrator-notice-seen': '1',
     'aloud-setup-voice-hints': '3',
+    'aloud-intros-heard': '["felt_sense","unwind"]',
     'server:token': 'tok',
     'apikey:openai': 'sk-mine',
     ageTier: 'child',
@@ -226,6 +227,7 @@ const SETUP_CLEARED = [
 const TIPS_CLEARED = [
     'kv:aloud-client-id',
     'kv:aloud-index-guide-done',
+    'kv:aloud-intros-heard',
     'kv:aloud-narrator-notice-seen',
     'kv:aloud-setup-voice-hints',
     'kv:aloud-tour-dismissed',
@@ -276,6 +278,13 @@ describe.each([
         await resetTourAndTips();
         const { isFirstRun } = await import('../ui/src/tour/index-guide.js');
         expect(await isFirstRun()).toBe(true);
+    });
+
+    it('tour and tips: every introduction heard again, history notwithstanding', async () => {
+        const { resetTourAndTips } = await launch();
+        await resetTourAndTips();
+        const { INTROS_HEARD_KEY } = await import('../ui/src/first-sit.js');
+        expect((native ? prefs : local).get(`aloud:${INTROS_HEARD_KEY}`)).toBe('[]');
     });
 
     it('all three leave sign-in, keys, history, the age tier and the rest alone', async () => {

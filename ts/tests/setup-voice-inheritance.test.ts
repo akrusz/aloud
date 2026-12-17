@@ -54,7 +54,7 @@ describe('loadSetup voice/rate inheritance', () => {
         expect(setup.intention).toBe('keep me');
     });
 
-    it('provider/model are still per-session overridable (persisted wins)', async () => {
+    it('provider/model come from Settings too, over what an older setup stored', async () => {
         store.set(
             'aloud:app:settings',
             JSON.stringify({ defaultProvider: 'ollama', defaultModel: 'app-model' })
@@ -66,8 +66,8 @@ describe('loadSetup voice/rate inheritance', () => {
 
         const setup = await settings.loadSetup();
 
-        expect(setup.provider).toBe('anthropic');
-        expect(setup.model).toBe('session-model');
+        expect(setup.provider).toBe('ollama');
+        expect(setup.model).toBe('app-model');
     });
 
     it('a fresh setup (no persisted session) inherits the app default voice', async () => {

@@ -20,8 +20,6 @@ export interface SilenceDispatchState {
     silenceMode: boolean;
     /** The facilitator asked "shall I be quiet?" and is awaiting the answer. */
     awaitingHoldConfirm: boolean;
-    /** AppSettings.silenceModeEnabled: off means [HOLD] is ignored entirely. */
-    silenceModeEnabled: boolean;
     /** Since the last hold ended. Infinity (or any large value) if never. */
     msSinceHoldEnded: number;
 }
@@ -42,6 +40,6 @@ export function routeUtterance(
 ): UtteranceRoute {
     if (state.silenceMode) return 'silence';
     if (state.awaitingHoldConfirm) return 'hold-confirm';
-    if (state.silenceModeEnabled && state.msSinceHoldEnded < graceMs) return 'rehold';
+    if (state.msSinceHoldEnded < graceMs) return 'rehold';
     return 'normal';
 }

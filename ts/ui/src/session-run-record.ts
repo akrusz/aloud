@@ -83,7 +83,6 @@ export type ConversationRunSettings = {
     /** Smart timing's wait before the model's first [WAIT]; null off smart. */
     checkinWaitSec: number | null;
     silenceCheckinSec: number;
-    silenceMode: boolean;
     responseDelayMs: number;
     /** The pause-before-submit window, provider-aware (non-streaming). */
     silenceBaseMs: number;
@@ -124,7 +123,6 @@ export function conversationRunSettings(i: ConversationRunInputs): ConversationR
         checkinTiming: i.checkinTiming,
         checkinWaitSec: i.checkinWaitSec,
         silenceCheckinSec: appSettings.silenceCheckinSec,
-        silenceMode: appSettings.silenceModeEnabled,
         responseDelayMs: appSettings.responseDelayMs,
         silenceBaseMs: i.silenceBaseMs,
         silenceMaxMs: i.silenceMaxMs,

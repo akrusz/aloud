@@ -297,9 +297,16 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a command's ans
  * while the opener is asked for, the opener instruction quotes it, and the log
  * keeps it at the head of the facilitator's first message, cut to what was
  * heard like any reply. The soak harness runs no first sessions, so this drives
- * the log as the view does, in felt sense for its phase note.
+ * the log as the view does, in felt sense for its phase note. Felt sense's own
+ * introduction (session-intros.ts) rides the same way, after the first
+ * session's or alone.
  */
-describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a first session's introduction (%s)", (model) => {
+describe.each([
+    ['claude-opus-5-5', "a first session's", true, null],
+    ['claude-haiku-4-5-20251001', "a first session's", true, null],
+    ['claude-opus-5-5', "a first session's and felt sense's", true, 'felt_sense'],
+    ['claude-haiku-4-5-20251001', "felt sense's own", false, 'felt_sense'],
+] as const)('%s: %s introduction', (model, _name, firstSession, kind) => {
     const OPENER = 'When you feel ready, let your attention settle into the middle of your body.';
 
     /** `heard`: what a barge-in left of the first message, if one came. */
@@ -314,7 +321,7 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a first session
         const session = new SessionManager({ clock: createFakeClock(1_000_000).clock });
         session.startSession(FELT_SENSE_MODE.id);
         session.queueSystemNote(stager.phaseNote(), 'phase');
-        const intro = builder.firstSessionIntro();
+        const intro = builder.openingIntro(firstSession, kind);
         session.addControlMessage('user', builder.buildOpenerPrompt('', { intro }), 'opener');
         const { text } = await provider.complete(session.getContextMessages(), { system });
         const full = `${intro} ${text}`;
@@ -352,7 +359,8 @@ describe.each(['claude-opus-5-5', 'claude-haiku-4-5-20251001'])("a first session
         const whole = await runFirst();
         expect(spokenExchanges(whole.log)[0]).toMatchObject({ role: 'assistant', content: `${whole.intro} ${OPENER}` });
         const cut = await runFirst((intro) => intro.split('. ')[0]! + '.');
-        expect(spokenExchanges(cut.log)[0]).toMatchObject({ role: 'assistant', content: "Here's how this works." });
+        const firstSentence = firstSession ? "Here's how this works." : 'This is Felt Sense practice.';
+        expect(spokenExchanges(cut.log)[0]).toMatchObject({ role: 'assistant', content: firstSentence });
         expect(spokenExchanges(cut.log)[1]).toMatchObject({ role: 'user', content: 'There is a tightness in my chest.' });
     });
 });

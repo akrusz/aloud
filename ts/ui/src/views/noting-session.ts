@@ -17,6 +17,7 @@ import {
     pickTimerFallback,
     timerApproachLeadSec,
     NOTING_STATIC_OPENERS,
+    SESSION_INTROS,
     sessionLanguageOf,
     isMuteCommand,
     isEndCommand,
@@ -51,11 +52,12 @@ import { isWebMode } from '../app-mode.js';
 import { narratorSilencedForCloud } from '../cloud-gate.js';
 import { reportCloudIncident, isCloudTtsError } from '../cloud-incidents.js';
 import { isCapacitor } from '../is-desktop.js';
-import { sessionStore } from '../state.js';
+import { sessionStore, sharedKv } from '../state.js';
 import { sessionAutosave } from '../session-autosave.js';
 import { downloadSttClips } from '../stt-clip-recorder.js';
 import { downloadSessionFile } from '../session-file-log.js';
 import { markSessionStarted } from '../tour/index-guide.js';
+import { introToPlay, markIntroHeard } from '../first-sit.js';
 import { acquireWakeLock, releaseWakeLock } from '../wakelock.js';
 import { playClosing, playOpening, resolveSignatureSound } from '../signature-sound.js';
 import { navOrbPainted } from '../orb-pulse.js';
@@ -121,6 +123,8 @@ export async function mountNotingSessionView(
     // Mark the user as no-longer-new so the setup-page tour stops auto-popping
     // on later boots (fire-and-forget).
     void markSessionStarted();
+    // Noting's introduction, if this device has not heard it (first-sit.ts).
+    const introKind = introToPlay(setup, { kv: sharedKv, sessions: sessionStore });
 
     // A circle of fixed phrases and sounds calls no model, and the opener is
     // static, so don't build a provider for one: on mobile the only provider is
@@ -157,7 +161,7 @@ export async function mountNotingSessionView(
     if (navCenter) {
         navCenter.innerHTML = `
             <div class="nav-session-info">
-                <div class="orb orb-breathing orb-nav" id="orb"></div>
+                <div class="orb-drop"><div class="orb orb-breathing orb-nav" id="orb"></div></div>
                 <button type="button" class="session-hamburger" id="sessionHamburger" aria-label="${t('Session menu')}" aria-haspopup="true" aria-controls="mobileMoreSheet" data-mobile-more-open>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
                 </button>
@@ -816,9 +820,14 @@ export async function mountNotingSessionView(
     // few ways to say this…").
     async function speakOpener(): Promise<void> {
         if (torn) return;
-        const text = localizePool(NOTING_STATIC_OPENERS, notingLanguage)[0]!;
+        const kind = await introKind;
+        if (torn) return;
+        const text = kind
+            ? SESSION_INTROS[kind][notingLanguage]
+            : localizePool(NOTING_STATIC_OPENERS, notingLanguage)[0]!;
         session.addAssistantMessage(text, 'Facilitator');
         appendMessage('facilitator', text, t('Facilitator'));
+        if (kind) void markIntroHeard(kind, sharedKv);
         setStatus(narratorSilenced ? '' : t('Speaking…'));
         await speakNarrator(text);
     }

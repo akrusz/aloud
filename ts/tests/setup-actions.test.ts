@@ -5,9 +5,9 @@ import { applySetupAction, applySetupActions, type SetupForm } from '../ui/src/s
 
 /** A setup form with no screen behind it. `smart`: the app's check-in
  *  timing, which ties Exploration's check-ins to the guidance. */
-function form(start: Partial<{ mode: BeginMode; locked: boolean; smart: boolean }> = {}) {
+function form(start: Partial<{ mode: BeginMode | null; locked: boolean; smart: boolean }> = {}) {
     const state = {
-        mode: start.mode ?? ('exploration' as BeginMode),
+        mode: start.mode === undefined ? ('exploration' as BeginMode) : start.mode,
         timer: null as number | null,
         clockShown: true,
         clockMode: 'elapsed' as 'elapsed' | 'wall',
@@ -65,6 +65,20 @@ describe('applySetupAction', () => {
         const { f, state } = form({ locked: true });
         expect(applySetupAction(f, { kind: 'mode', mode: 'noting' })).toEqual({ kind: 'unavailable' });
         expect(state.mode).toBe('exploration');
+    });
+
+    it('changes no mode\'s settings on a step of cards, unless the request names the mode', () => {
+        const { f, state } = form({ mode: null });
+        expect(applySetupAction(f, { kind: 'quality', quality: 'playful', on: true })).toEqual({ kind: 'elsewhere', mode: 'exploration' });
+        expect(applySetupAction(f, { kind: 'intention', text: 'rest' })).toEqual({ kind: 'elsewhere', mode: 'exploration' });
+        expect(applySetupAction(f, { kind: 'checkins', on: false })).toEqual({ kind: 'elsewhere', mode: 'felt_sense' });
+        expect(applySetupAction(f, { kind: 'length', minutes: 20 })).toEqual({ kind: 'length', minutes: 20 });
+        expect(state).toMatchObject({ qualities: [], intention: '', checkins: true });
+        applySetupActions(f, [
+            { kind: 'quality', quality: 'playful', on: true },
+            { kind: 'mode', mode: 'exploration' },
+        ]);
+        expect(state).toMatchObject({ mode: 'exploration', qualities: ['playful'] });
     });
 
     it('reports the timer as clamped', () => {

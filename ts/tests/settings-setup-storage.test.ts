@@ -41,7 +41,7 @@ vi.mock('../ui/src/is-desktop.js', async (importOriginal) => {
 } as Storage;
 
 import { patchAppSettings } from '../ui/src/app-settings.js';
-import { loadSetup, patchSetup, saveSetup, unsetSetupFields } from '../ui/src/settings.js';
+import { loadSetup, patchSetup, saveSetup } from '../ui/src/settings.js';
 
 beforeEach(() => {
     prefs.clear();
@@ -78,12 +78,14 @@ describe('session setup storage', () => {
         });
     });
 
-    it('follows a model picked on the Settings page once the setup screen\'s own is dropped', async () => {
-        native = false;
-        await saveSetup({ ...(await loadSetup()), provider: 'aloud', model: 'picked-on-setup' });
+    it('takes the provider and model from the Settings page, whatever an older setup stored', async () => {
+        native = true;
+        prefs.set('aloud:preview:setup', JSON.stringify({ provider: 'groq', model: 'picked-on-setup' }));
         await patchAppSettings({ defaultProvider: 'aloud', defaultModel: 'picked-in-settings' });
-        expect((await loadSetup()).model).toBe('picked-on-setup');
-        await unsetSetupFields(['provider', 'model']);
-        expect((await loadSetup()).model).toBe('picked-in-settings');
+        expect(await loadSetup()).toMatchObject({ provider: 'aloud', model: 'picked-in-settings' });
+        // The next save drops the stale copy.
+        await saveSetup({ ...(await loadSetup()), meditationType: 'noting' });
+        expect(JSON.parse(prefs.get('aloud:preview:setup')!)).not.toHaveProperty('provider');
+        expect(JSON.parse(prefs.get('aloud:preview:setup')!)).not.toHaveProperty('model');
     });
 });

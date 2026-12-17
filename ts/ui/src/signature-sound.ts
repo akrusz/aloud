@@ -1,7 +1,7 @@
 /**
  * aloud's signature sound: a short original sound that opens a session and a
  * sibling that closes it. Several pairs ship as presets, picked in Settings
- * ("Look and Feel", AppSettings.signatureSound). The files in
+ * (Sessions, AppSettings.signatureSound). The files in
  * public/audio/signature/ are written by
  * assets/promo/signature-candidates/app_copies.py, 4 dB under the candidates
  * so they sit under the voice; its README says which candidate each preset is.

@@ -328,9 +328,7 @@ function waitForCondition(test: () => boolean, cb: () => void): void {
 // ---- Step 2: Voice ----
 
 function getVoiceSection(): HTMLElement | null {
-    // Anchor on the voice button, not the engine select: on web the select
-    // renders inside the collapsed Advanced shelf, so it would spotlight (and
-    // scroll to) a hidden control in the wrong section.
+    // Anchor on the voice button: the engine select is the desktop app's only.
     const btn = document.getElementById('s-voice-btn');
     return btn ? btn.closest<HTMLElement>('.settings-section') : null;
 }
@@ -406,8 +404,9 @@ function chooseVoice(value: string): void {
     }
 
     if (value === 'cloud') {
-        // The engine select only labels the manage-voices UI, the voice picked
-        // is what speaks (views/settings.ts wireTtsSection). Keep it in step.
+        // The desktop app's engine select only labels the manage-voices UI,
+        // the voice picked is what speaks (views/settings.ts wireTtsSection).
+        // Keep it in step.
         const engine = document.getElementById('s-tts-engine') as HTMLSelectElement | null;
         if (engine && engine.value !== 'cloud') {
             engine.value = 'cloud';

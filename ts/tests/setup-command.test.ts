@@ -9,6 +9,7 @@ import {
     soundKey,
     type SetupAction,
 } from '../src/facilitation/setup-command.js';
+import { parseSetupPreset } from '../src/facilitation/setup-command-presets.js';
 
 function expectAll(cases: Array<[string, SetupAction[] | null]>): void {
     for (const [text, want] of cases) expect(parseSetupCommand(text), text).toEqual(want);
@@ -1069,10 +1070,10 @@ describe('setupVocabulary', () => {
         expect(setupVocabulary('zh').prompt).toBeNull();
     });
 
-    it('names only things the parser reads', () => {
+    it('names only things the parser reads, or the presets do (setup-command-presets.ts)', () => {
         for (const phrase of setupVocabulary('en').phrases) {
             if (phrase === 'vibes' || phrase === 'focus' || phrase === 'my intention is') continue;
-            expect(parseSetupCommand(phrase), phrase).not.toBeNull();
+            expect(parseSetupCommand(phrase) ?? parseSetupPreset(phrase, true), phrase).not.toBeNull();
         }
     });
 });

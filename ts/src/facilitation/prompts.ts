@@ -24,6 +24,7 @@ import {
     ZH_QUALITY_OPENERS,
     type SessionLanguage,
 } from './language.js';
+import { SESSION_INTROS, type SessionIntroId } from './session-intros.js';
 
 export type Verbosity = 'low' | 'medium' | 'high';
 export type Focus = 'body_sensations' | 'emotions' | 'inner_parts' | 'open_awareness';
@@ -50,9 +51,6 @@ export interface PromptConfig {
      *  level implies (defaultWaitSeconds). Null everywhere but a first session,
      *  where a quiet meditator is more likely unsure than settled. */
     checkinWaitSec: number | null;
-    /** Silence mode: teach the model the [HOLD] signal (HOLD_SIGNAL_FRAGMENT).
-     *  On by default; mirrors AppSettings.silenceModeEnabled. */
-    holdSignal: boolean;
     /** How the meditator reaches the app's own controls (APP_CONTROLS_FRAGMENT):
      *  spoken commands where a judge hears them, the screen everywhere else. */
     appControls: 'voice' | 'screen';
@@ -75,7 +73,6 @@ export const defaultPromptConfig: PromptConfig = {
     customInstructions: '',
     waitSignal: false,
     checkinWaitSec: null,
-    holdSignal: true,
     appControls: 'screen',
     language: 'en',
     voiceNote: '',
@@ -757,7 +754,8 @@ const ZH_OPENER_REMINDER = 'Say it in Simplified Chinese.';
 
 /**
  * Spoken ahead of the opener of a first session (ui/src/first-sit.ts), in the
- * session's voice, while the opener is asked for. The English is Alex's
+ * session's voice, while the opener is asked for, and followed by the mode's
+ * or preset's own introduction if it has one (session-intros.ts). The English is Alex's
  * wording; the 中文 is Claude's draft. The opener prompt quotes it
  * (buildOpenerPrompt's `intro`) and the log keeps it at the head of the
  * facilitator's first message, so a reword here is the whole edit.
@@ -811,17 +809,6 @@ export class PromptBuilder {
         const composes = this.mode?.composes;
         const parts: string[] = [this.mode?.basePrompt ?? BASE_SYSTEM_PROMPT];
 
-        // Silence mode off: take the [HOLD] instructions back out (gg50), or
-        // the model still bids "Would you like me to be quiet for a bit?" and
-        // the client drops the bid, leaving the facilitator talking through a
-        // silence it agreed to. Cut from the base prompt rather than composed
-        // in: the fragment reads in place among the other voice rules, and the
-        // on path - the default - has to stay byte-identical or every session
-        // pays a prompt-cache miss.
-        if (!this.config.holdSignal) {
-            parts[0] = parts[0]!.replace(`${HOLD_SIGNAL_FRAGMENT}\n\n`, '');
-        }
-
         if (stageSection) parts.push(stageSection);
 
         // The preamble only makes sense when the sections it describes follow;
@@ -870,7 +857,7 @@ export class PromptBuilder {
 
         // After every composed dimension so no later section can read as
         // superseding it; the en path pushes nothing and stays byte-identical
-        // (prompt-cache prefix, same rule as the holdSignal cut above).
+        // (prompt-cache prefix).
         if (this.config.language === 'zh-CN') {
             parts.push(ZH_LANGUAGE_FRAGMENT);
         }
@@ -924,7 +911,7 @@ export class PromptBuilder {
      *
      * @param intention The meditator's stated intention, if any.
      * @param options.intro What the app has just spoken ahead of the opener
-     *   (firstSessionIntro), if anything.
+     *   (openingIntro), if anything.
      */
     buildOpenerPrompt(intention = '', options: { intro?: string } = {}): string {
         const lead = options.intro ? [introHeardNote(options.intro)] : [];
@@ -983,9 +970,14 @@ export class PromptBuilder {
         return parts.join(' ');
     }
 
-    /** The first-session introduction in the session's language. */
-    firstSessionIntro(): string {
-        return FIRST_SESSION_INTRO[this.config.language];
+    /** What is spoken ahead of the opener, in the session's language, as one:
+     *  a first session's introduction, then `kind`'s own (session-intros.ts).
+     *  '' for neither. */
+    openingIntro(firstSession: boolean, kind: SessionIntroId | null = null): string {
+        const lang = this.config.language;
+        return [firstSession ? FIRST_SESSION_INTRO[lang] : '', kind ? SESSION_INTROS[kind][lang] : '']
+            .filter(Boolean)
+            .join(' ');
     }
 
     /** Pick the line spoken while dropping straight back into a silence. */

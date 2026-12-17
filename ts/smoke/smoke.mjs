@@ -1,9 +1,9 @@
 /**
  * The web app as a first-time visitor meets it, signed out: it boots onto the
- * setup screen's first step, Next twice reaches Begin, the aloud cloud
- * catalogs load, Begin asks for consent to aloud
- * cloud and then for sign-in, Settings opens, and a session on an own key
- * starts and reaches Listening. Each check names what broke.
+ * setup screen's first step, Custom Exploration and Next twice reach Begin, the
+ * aloud cloud catalogs load, Begin asks for consent to aloud cloud and then
+ * for sign-in, Settings opens, and a session on an own key, begun from a
+ * preset, starts and reaches Listening. Each check names what broke.
  *
  *   node ts/smoke/smoke.mjs                       # production, https://aloud.rest/app/
  *   node ts/smoke/smoke.mjs --url <app> --cloud <aloud cloud origin>
@@ -126,24 +126,26 @@ async function firstVisit(browser) {
     const boot = await step(async () => {
         await page.goto(APP.href, { waitUntil: 'domcontentloaded' });
         try {
-            await page.locator('#setup-next-btn').waitFor({ state: 'visible', timeout: 30_000 });
+            await page.locator('[data-go="focus"]').waitFor({ state: 'visible', timeout: 30_000 });
         } catch {
             // Blank, or another screen in its place (the update or age block).
             const shown = (await page.locator('body').innerText({ timeout: 1000 }).catch(() => '')).replace(/\s+/g, ' ').trim();
             return [`the setup screen never rendered; the page shows: "${shown.slice(0, 160)}"`];
         }
         try {
-            await page.locator('.setup-view[data-step="focus"]').waitFor({ timeout: 10_000 });
+            await page.locator('.setup-view[data-step="start"]').waitFor({ timeout: 10_000 });
         } catch {
             return ['the setup screen did not open on its first step'];
         }
-        // Next twice: what to pay attention to, a vibe, then Begin.
+        // Custom Exploration, then Next twice: what to pay attention to, a vibe,
+        // then Begin.
         try {
+            await page.locator('[data-go="focus"]').click({ timeout: 10_000 });
             await page.locator('#setup-next-btn').click({ timeout: 10_000 });
             await page.locator('#setup-next-btn').click({ timeout: 10_000 });
             await page.locator('#begin-btn').waitFor({ state: 'visible', timeout: 10_000 });
         } catch {
-            return ['Next twice did not reach Begin'];
+            return ['Custom Exploration and Next twice did not reach Begin'];
         }
         try {
             await page.waitForFunction(() => document.querySelector('#begin-btn')?.disabled === false, undefined, { timeout: 25_000 });
@@ -157,7 +159,7 @@ async function firstVisit(browser) {
             return [`the voice chip never named a voice: "${await page.locator('.setup-voice-chip').textContent()}"`];
         }
     });
-    check('boot: the setup screen opens on its first step, and Next twice reaches Begin, ready to start', [...boot, ...drain()]);
+    check('boot: the setup screen opens on its first step, and Custom Exploration and Next twice reach Begin, ready to start', [...boot, ...drain()]);
 
     const catalogs = [];
     for (const [name, path] of Object.entries(CATALOGS)) {
@@ -217,7 +219,6 @@ async function session(browser) {
         const set = (k, v) => localStorage.setItem('aloud:' + k, typeof v === 'string' ? v : JSON.stringify(v));
         set('app:settings', { enableByok: true, defaultProvider: 'openai', defaultModel: 'gpt-5-nano',
             sttEngine: 'web-speech', ttsEngine: 'browser', defaultVoice: 'browser:Samantha', setupVoice: false });
-        set('preview:setup', { provider: 'openai', model: 'gpt-5-nano' });
         set('apikey:openai', 'sk-smoke-placeholder');
         set('aloud-index-guide-done', '1');
     })();`;
@@ -246,9 +247,9 @@ async function session(browser) {
         } catch {
             return ['Begin never became pressable'];
         }
-        // A first visit: the setup screen's first step, and Next twice to Begin.
-        await page.locator('#setup-next-btn').click({ timeout: 10_000 });
-        await page.locator('#setup-next-btn').click({ timeout: 10_000 });
+        // A first visit: a preset picked brings up Begin.
+        await page.locator('[data-go="presets"]').click({ timeout: 10_000 });
+        await page.locator('[data-preset="freeform"]').click({ timeout: 10_000 });
         const before = await page.evaluate(() => ({ stt: window.__stt.started, mic: window.__micStreams }));
         await page.locator('#begin-btn').click({ timeout: 10_000 });
         try {

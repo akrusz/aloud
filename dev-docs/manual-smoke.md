@@ -85,6 +85,10 @@ Failure states, in a dev build, via `?nomic=` (see `ui/src/mic-check.ts`):
 
 - [ ] `?nomic=denied` → setup shows the no-mic banner and **Begin is disabled**.
 - [ ] `?nomic=no-device` → same, with the no-device wording.
+- [ ] **The provider is Settings'.** In Settings pick Ollama with it stopped:
+      the setup screen says why on every step, Begin is disabled, and the
+      link lands on Settings' AI model section. Start Ollama, go back to the
+      setup screen, and it is gone.
 
 ## 2. Browser
 
@@ -97,8 +101,7 @@ Failure states, in a dev build, via `?nomic=` (see `ui/src/mic-check.ts`):
 - [ ] **A non-secure origin** (hit the dev server by LAN IP over http) explains
       itself rather than failing silently.
 - [ ] **A sitting with no hands after the first touch.** Voice control on the
-      setup screen is on by default (Settings → Language & Speech
-      Recognition); use a BYOK or local provider with voice commands off. On
+      setup screen is on by default (Settings → Voice and language); use a BYOK or local provider with voice commands off. On
       setup the mic beside Begin is lit; say "begin", say a sentence, say "end
       the session", answer "yes", and it is lit again on setup. Talk about
       something else on setup and nothing starts. Tap the mic and it goes
@@ -308,8 +311,14 @@ On the steps (not Settings' full setup screen):
     Go back.                                 → the step before
     Noting.                                  → the noting step
     Exploration.                             → Exploration's first step
+    (first step) Custom Exploration.          → Exploration's first step
+    (first step) Presets.                    → the presets
+    (first step) Other types.                → felt sense and noting
+    Let's do kindness and love.              → the presets, with it picked, nothing said
+    (presets) Parts.                         → the Parts work preset
+    (vibe step) Playful.                     → the vibe flips, the step stays
+    (vibe step) Playful and pleasant.        → the preset
     My intention is to rest.                 → the step with the intention field
-    Playful.                                 → the vibe flips, the step stays
     Special requests.                        → asked, nothing opens
 
 Beginning:
@@ -348,6 +357,8 @@ Must do nothing (✗):
     停止聆听。
     下一步。                                 → the next step
     返回。                                   → the step before
+    慈心。                                   → the preset
+    自己搭配。                               → (first step) Exploration's first step
     开始。
     ✗ 今天天气不错。
 
@@ -417,6 +428,11 @@ Android build is enough for most of it - see [mobile.md](mobile.md).
 - [ ] **A session survives being killed.** Developer options → "Don't keep
       activities", background mid-session, return: the resume banner offers the
       sit back (`meditation-pal-v73p`).
+- [ ] **The setup steps fit the phone.** At the phone's own text size, the
+      first step and the presets show whole with nothing to scroll, and so does a noting circle of four
+      with every row closed. Tapping a participant opens it and closes any
+      other; a vibe card opens its line when ticked. Measured headless only
+      (Chrome at 360x780 and up, 2026-12-16).
 - [ ] **Signed-out noting works.** Clear app data. Setup → noting → Begin with
       the default circle (one sound participant). Expect **no sign-in modal**, a
       full circle, and a saved session with no cloud call. Then add an AI

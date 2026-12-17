@@ -142,7 +142,7 @@ these are exposure rather than known blocks):
       Management, Relaxation, Mental Acuity", not "Mental and Behavioral
       Health", and note the answer under "Privacy answers on file".
 - [ ] **Device backup** (`meditation-pal-0j8r`): Android's backup now
-      carries nothing of ours unless Settings → Session History turns it on,
+      carries nothing of ours unless Settings → Privacy and history turns it on,
       and then only sessions and settings, never the token or own keys
       ([mobile.md](mobile.md#device-backup)). Owed: a bmgr pass on the phone
       (steps there), and the privacy and delete-account lines shipping with
@@ -168,7 +168,7 @@ these are exposure rather than known blocks):
 - [ ] **The consent sheet (`pa59`)**: on the first Begin after the update,
       "Before you use aloud cloud" shows. "Not now": nothing starts. Begin
       again, "Agree": the session starts as usual, and the next Begin asks
-      nothing. Then Settings → Privacy: untick it, and Begin asks again.
+      nothing. Then Settings → Privacy and history: untick it, and Begin asks again.
 - [ ] **The AI report (`3xit`)**, once the server is deployed: in a
       session, ⓘ → "Report AI content" lists the facilitator's last lines; a
       tap shows "Sent. Thanks for letting us know." and the line appears in
@@ -180,7 +180,7 @@ these are exposure rather than known blocks):
       links open; × closes it and it does not come back that session. In
       another session leave it open and end by voice: it is still there on
       the setup screen.
-- [ ] **The backup switch (`0j8r`)**: Settings → Session History shows
+- [ ] **The backup switch (`0j8r`)**: Settings → Privacy and history shows
       "Back up to Google", off. Then the bmgr pass in
       [mobile.md](mobile.md#device-backup), off and on.
 - [ ] **Length and first words**: 30 minutes; speak a few seconds after the
@@ -204,7 +204,7 @@ these are exposure rather than known blocks):
       iPhone 14 is expected by about 2026-12-18.
 - [ ] **Device backup on an iPhone** (`meditation-pal-0j8r`): the iOS app now
       keeps the sign-in and own keys in the Keychain (this device only) and
-      the rest in files kept out of backups unless Settings → Session History
+      the rest in files kept out of backups unless Settings → Privacy and history
       → "Back up to iCloud" is on ([mobile.md](mobile.md#ios)). The Simulator
       showed the move, the flags and a kill mid-move; it can't run a backup.
       On an iPhone whose contents can be erased, in this order:
@@ -332,7 +332,7 @@ these are exposure rather than known blocks):
       to an AI vendor, and the privacy page's third-party paragraph must
       affirm equal protection. The likeliest rejection after the packs. The
       mic purpose string in `Info.plist` is reworded in the same pass.
-      Built: the sheet and Settings → Privacy (`cloud-consent.ts`), copy
+      Built: the sheet and Settings → Privacy and history (`cloud-consent.ts`), copy
       approved 2026-12-14; the purpose string; and the iOS app leaves out the
       Inworld voices, Grok and Kimi (`hidden-options.ts`), which shortens the
       sheet's list. Left: the policy paragraph, waiting on TypeSafe's answer

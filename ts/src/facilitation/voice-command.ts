@@ -379,9 +379,10 @@ export function steppedRate(current: number, direction: 'slower' | 'faster'): nu
 
 // ---- reply timing -----------------------------------------------------------
 // "Respond more quickly" / "wait longer before responding" move the
-// pause-before-submit pair (AppSettings.silenceBaseMs/MaxMs) one rung. The
-// Settings presets (Quick / Relaxed / Spacious) are rungs 1, 2 and 4, so a voice
-// change usually lands on a named stop there rather than "Custom".
+// pause-before-submit pair (AppSettings.silenceBaseMs/MaxMs, or the
+// non-streaming pair) one rung. Settings' Quick / Relaxed / Spacious are rungs
+// 1, 2 and 4 of the streaming pair; between them Settings shows the stop at or
+// below (pauseOptionsHTML in views/settings.ts).
 
 export interface PauseWindow {
     baseMs: number;

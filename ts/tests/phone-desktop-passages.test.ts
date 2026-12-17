@@ -1,8 +1,8 @@
 /**
  * The phone apps leave out the passages that describe another platform, which
  * a store reviewer on an iPhone or iPad can reach through Settings: the setup
- * guide's voice step, the TTS engine hint under Advanced, and the LLM "?"
- * panel. An iPad's web view says MacIntel, so "a Mac" excludes the apps.
+ * guide's voice step and the LLM "?" panel. An iPad's web view says MacIntel,
+ * so "a Mac" excludes the apps.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -38,7 +38,7 @@ vi.mock('../ui/src/is-desktop.js', async (importOriginal) => {
 });
 
 import { voiceChoicesHtml } from '../ui/src/tour/settings-tour.js';
-import { llmInfoPanelHtml, settingsTourOptions, ttsEngineHintHtml } from '../ui/src/views/settings.js';
+import { llmInfoPanelHtml, settingsTourOptions } from '../ui/src/views/settings.js';
 
 const WINDOWS_LINE = 'On Windows, Edge and the desktop app include high-quality natural voices.';
 
@@ -77,18 +77,6 @@ describe('the setup guide in the phone apps', () => {
         expect(voiceChoicesHtml(settingsTourOptions())).toContain('Premium macOS voices');
         onPlatform('Win32');
         expect(voiceChoicesHtml(settingsTourOptions())).toContain(WINDOWS_LINE);
-    });
-});
-
-describe('the TTS engine hint', () => {
-    it('drops the browser engine hint in the phone apps, whose one entry names Windows', () => {
-        build.capacitor = true;
-        expect(ttsEngineHintHtml('browser')).toBe('');
-        expect(ttsEngineHintHtml('cloud')).not.toBe('');
-    });
-
-    it('keeps it elsewhere', () => {
-        expect(ttsEngineHintHtml('browser')).toContain(WINDOWS_LINE);
     });
 });
 

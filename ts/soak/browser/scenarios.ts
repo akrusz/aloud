@@ -143,7 +143,6 @@ const PAUSES_BASE: Omit<WebScenario, 'id' | 'title'> = {
     verbosity: 'low',
     checkinTiming: 'fixed',
     silenceCheckinSec: 300,
-    silenceModeEnabled: false,
     script: [...PAUSE_LINES],
     scriptWaitSec: 3,
     silentFacilitator: true,
@@ -224,12 +223,13 @@ export function configForScenario(
             feltSenseCheckins: true,
             verbosity: scenario.verbosity ?? 'low',
             customInstructions: '',
-            provider: opts.provider,
-            model: opts.model,
         },
         appSettings: {
             defaultProvider: opts.provider,
             defaultModel: opts.model,
+            // The full setup screen, which keeps the mode seeded here and
+            // shows Begin from the start (the steps open on a choice of cards).
+            fullSetup: true,
             sttEngine: opts.sttEngine,
             // Browser speechSynthesis: free, offline, and it plays out of the
             // same default output device the loopback routing points at.
@@ -241,7 +241,6 @@ export function configForScenario(
             defaultVoice: 'browser:Samantha',
             checkinTiming: scenario.checkinTiming ?? 'smart',
             silenceCheckinSec: scenario.silenceCheckinSec ?? 90,
-            silenceModeEnabled: scenario.silenceModeEnabled ?? true,
             sessionClockMode: scenario.timerMin !== undefined ? 'timer' : 'elapsed',
             sessionTimerMin: scenario.timerMin ?? 20,
             endSessionOnTimer: scenario.endSessionOnTimer ?? false,

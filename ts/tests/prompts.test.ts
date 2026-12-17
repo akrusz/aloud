@@ -6,7 +6,6 @@ import {
     DIRECTIVENESS_ADDITIONS,
     FIRST_SESSION_INTRO,
     FOCUS_PROMPTS,
-    HOLD_SIGNAL_FRAGMENT,
     PromptBuilder,
     QUALITY_PROMPTS,
     STEPPING_OUT_FRAGMENT,
@@ -16,6 +15,7 @@ import {
 } from '../src/facilitation/prompts.js';
 import { listModes } from '../src/facilitation/modes.js';
 import { FELT_SENSE_MODE } from '../src/facilitation/felt-sense.js';
+import { SESSION_INTROS } from '../src/facilitation/session-intros.js';
 
 const DETERMINISTIC_RNG = () => 0; // always picks the first element
 
@@ -91,18 +91,6 @@ describe('PromptBuilder.buildSystemPrompt', () => {
         }
     });
 
-    // Off, the client ignores a [HOLD] bid, so the model must not make one:
-    // otherwise it promises silence it can't deliver (gg50).
-    it('drops the [HOLD] fragment when holdSignal is off, in every mode', () => {
-        expect(new PromptBuilder().buildSystemPrompt()).toContain(HOLD_SIGNAL_FRAGMENT);
-        for (const mode of listModes()) {
-            const prompt = new PromptBuilder({ config: { holdSignal: false }, mode }).buildSystemPrompt();
-            expect(prompt).not.toContain(HOLD_SIGNAL_FRAGMENT);
-            expect(prompt).not.toContain('[HOLD]');
-            expect(prompt.trim().length).toBeGreaterThan(0);
-        }
-    });
-
     it('tells the model it cannot work the app, and where the meditator can', () => {
         const voice = new PromptBuilder({ config: { appControls: 'voice' } }).buildSystemPrompt();
         const screen = new PromptBuilder().buildSystemPrompt();
@@ -112,12 +100,6 @@ describe('PromptBuilder.buildSystemPrompt', () => {
         expect(screen).toContain('never say or imply that you did');
         expect(screen).toContain('are on screen');
         expect(screen).not.toContain('short spoken commands');
-    });
-
-    it('leaves the prompt byte-identical when holdSignal is on', () => {
-        expect(new PromptBuilder({ config: { holdSignal: true } }).buildSystemPrompt()).toBe(
-            new PromptBuilder().buildSystemPrompt()
-        );
     });
 
     it('biases the [WAIT] default by guidance level (12m/6m/3m/90s/45s)', () => {
@@ -260,7 +242,7 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
     it('ends a 中文 session\'s opener prompt on the language, and leaves English alone', () => {
         const zh = new PromptBuilder({ config: { language: 'zh-CN', focuses: ['emotions'] } });
         expect(zh.buildOpenerPrompt()).toMatch(/Say it in Simplified Chinese\.$/);
-        expect(zh.buildOpenerPrompt('', { intro: zh.firstSessionIntro() })).toMatch(/Say it in Simplified Chinese\.$/);
+        expect(zh.buildOpenerPrompt('', { intro: zh.openingIntro(true) })).toMatch(/Say it in Simplified Chinese\.$/);
         const en = new PromptBuilder({ config: { focuses: ['emotions'] } });
         expect(en.buildOpenerPrompt()).not.toContain('Chinese');
         expect(zh.buildOpenerPrompt().replace(' Say it in Simplified Chinese.', '')).toBe(en.buildOpenerPrompt());
@@ -276,7 +258,7 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
         it('leads the exploration opener with the introduction, and changes nothing else', () => {
             const builder = new PromptBuilder({ config: { focuses: ['emotions'], directiveness: 4 } });
             const usual = builder.buildOpenerPrompt('settle');
-            const intro = builder.firstSessionIntro();
+            const intro = builder.openingIntro(true);
             expect(intro).toBe(FIRST_SESSION_INTRO.en);
             expect(builder.buildOpenerPrompt('settle', { intro })).toBe(lead(intro) + usual);
             expect(usual).not.toContain('introduction');
@@ -292,10 +274,31 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
 
         it('quotes the 中文 introduction in a 中文 session, still ending on the language', () => {
             const zh = new PromptBuilder({ config: { language: 'zh-CN' } });
-            expect(zh.firstSessionIntro()).toBe(FIRST_SESSION_INTRO['zh-CN']);
-            const first = zh.buildOpenerPrompt('', { intro: zh.firstSessionIntro() });
+            expect(zh.openingIntro(true)).toBe(FIRST_SESSION_INTRO['zh-CN']);
+            const first = zh.buildOpenerPrompt('', { intro: zh.openingIntro(true) });
             expect(first.startsWith(lead(FIRST_SESSION_INTRO['zh-CN']))).toBe(true);
             expect(first).toMatch(/Say it in Simplified Chinese\.$/);
+        });
+
+        // The first session of a mode or preset (session-intros.ts) hears its
+        // own introduction, after FIRST_SESSION_INTRO in a first session.
+        it("is FIRST_SESSION_INTRO, then the kind's own, as one, or either alone", () => {
+            const en = new PromptBuilder();
+            expect(en.openingIntro(true, 'unwind')).toBe(`${FIRST_SESSION_INTRO.en} ${SESSION_INTROS.unwind.en}`);
+            expect(en.openingIntro(false, 'unwind')).toBe(SESSION_INTROS.unwind.en);
+            expect(en.openingIntro(false, null)).toBe('');
+            const zh = new PromptBuilder({ config: { language: 'zh-CN' } });
+            expect(zh.openingIntro(false, 'parts-work')).toBe(SESSION_INTROS['parts-work']['zh-CN']);
+            expect(zh.openingIntro(true, 'kindness')).toBe(`${FIRST_SESSION_INTRO['zh-CN']} ${SESSION_INTROS.kindness['zh-CN']}`);
+        });
+
+        it('quotes the whole of a joined introduction, and the opener after it is the usual one', () => {
+            const feltSense = (): PromptBuilder => new PromptBuilder({ mode: FELT_SENSE_MODE, random: DETERMINISTIC_RNG });
+            const usual = feltSense().buildOpenerPrompt();
+            const intro = feltSense().openingIntro(true, 'felt_sense');
+            expect(feltSense().buildOpenerPrompt('', { intro })).toBe(lead(intro) + usual);
+            const own = feltSense().openingIntro(false, 'felt_sense');
+            expect(feltSense().buildOpenerPrompt('', { intro: own })).toBe(lead(SESSION_INTROS.felt_sense.en) + usual);
         });
     });
 });

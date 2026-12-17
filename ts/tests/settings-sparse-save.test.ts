@@ -200,10 +200,12 @@ describe.each([
         expect([next.provider, next.model]).toEqual(['openai', 'gpt-a']);
     });
 
-    it('a setup provider of its own is stored and wins', async () => {
+    it("a setup provider of its own is not stored: Settings' is the one", async () => {
+        kv().set('aloud:app:settings', JSON.stringify({ defaultProvider: 'anthropic', defaultModel: 'claude-a' }));
         const { loadSetup, saveSetup } = await launch();
         await saveSetup({ ...(await loadSetup()), provider: 'groq', model: 'llama' });
-        expect(stored('preview:setup')).toEqual({ provider: 'groq', model: 'llama' });
+        expect(stored('preview:setup')).toBeNull();
+        expect(await loadSetup()).toMatchObject({ provider: 'anthropic', model: 'claude-a' });
     });
 });
 
@@ -328,7 +330,9 @@ describe.each([
         const app = stored('app:settings')!;
         expect(app).not.toHaveProperty('sessionClockMode');
         expect(app).not.toHaveProperty('sessionTimerMin');
-        expect(stored('preview:setup')).toEqual({ provider: 'openai', model: 'gpt-6', voice: 'aloud:Ethan', ttsRate: 120 });
+        // The picks it kept were copies of Settings' (MIRRORED_FIELDS), which
+        // a save drops.
+        expect(stored('preview:setup')).toEqual({});
     });
 
     it('brings back nothing the tour reset cleared', async () => {

@@ -1,10 +1,10 @@
 /**
  * Setup view - pre-session configuration.
  *
- * One form: three mode tabs (exploration / felt sense / noting) over a shared
- * provider + model + speech-recognition row, a voice picker, and Begin. It
- * shows in steps (setup-steps.ts) unless Settings asks for it whole
- * (AppSettings.fullSetup).
+ * One form: three mode tabs (exploration / felt sense / noting), speech
+ * recognition, a voice picker, and Begin. It shows in steps (setup-steps.ts)
+ * unless Settings asks for it whole (AppSettings.fullSetup). The AI provider
+ * and model are Settings' alone (settings.ts loadSetup).
  */
 
 import type { Focus, Quality, Verbosity } from '../../../src/facilitation/index.js';
@@ -12,7 +12,6 @@ import type { Focus, Quality, Verbosity } from '../../../src/facilitation/index.
 import {
     type SessionSetup,
     type MeditationType,
-    type Provider,
     type NotingParticipantConfig,
     type NotingReactive,
     type NotingSound,
@@ -64,7 +63,7 @@ import { getRetreatCovered } from '../cloud-coverage.js';
 import { getKnownBalance, subscribeBalance } from '../cloud-balance.js';
 import { cloudsPillFace, lowBalanceAside, lowBalanceLine, lowBalanceMinutes } from '../low-balance.js';
 import { createTtsForVoice } from '../adapters/tts-picker.js';
-import { mountModelPicker, cloudUtilityCreditsPerHour } from '../model-picker.js';
+import { cloudUtilityCreditsPerHour, noteModelPick, resolveModel, type ModelOption } from '../model-picker.js';
 import {
     sttEngineOptions,
     sttChoiceForMode,
@@ -94,6 +93,7 @@ import {
     leavesAsk,
     parseSetupCommand,
     parseSetupPick,
+    parseSetupPreset,
     looksLikePartOfLine,
     looksLikeSpokenTail,
     modelSetLine,
@@ -148,13 +148,19 @@ import {
     computeProviderMarker,
     fetchKeyPresence,
     fetchProviderStatus,
-    stripMarker,
     type ProviderStatusMap,
 } from '../provider-markers.js';
 import { alertDialog } from '../dialog.js';
 import { escapeHtml } from '../escape-html.js';
 import { wireCloudsExplainer } from '../clouds-explainer.js';
-import { loadAppSettings, patchAppSettings, unsetAppSettings, type AppSettings, type SttEngineChoice } from '../app-settings.js';
+import {
+    loadAppSettings,
+    patchAppSettings,
+    storedAppSettingFields,
+    unsetAppSettings,
+    type AppSettings,
+    type SttEngineChoice,
+} from '../app-settings.js';
 import { clampTimerMinutes, clockModeLabel, showSessionClockModal } from '../session-clock.js';
 import { canPlayUntouched } from '../audio-unlock.js';
 import { playChime, playCue, primeSounds } from '../sound-player.js';
@@ -167,18 +173,20 @@ import {
     type TourVoice,
 } from '../tour/index-guide.js';
 import { firstSitFromSteps } from '../first-sit.js';
+import { presetInUse, selectedPreset, withPreset } from '../presets.js';
 import {
     chipsHTML,
     FIRST_LENGTH_MINUTES,
     focusAskHTML,
     intentionStep,
     isUntouchedSetup,
-    moreTypesHTML,
+    backHTML,
     mountSetupSteps,
-    providerPickers,
+    openingStep,
+    cardsHTML,
+    stepMode,
     stepCommand,
     stepHeadsHTML,
-    typesHTML,
     type SetupStep,
     type SetupStepsHandle,
 } from '../setup-steps.js';
@@ -303,16 +311,13 @@ export async function mountSetupView(
     const appSettings = await loadAppSettings();
     const firstRun = await isFirstRun();
     // The form in steps (setup-steps.ts), unless Settings asks for it whole.
-    // Settled before the first render. The steps always open on Exploration,
-    // whatever mode was used last; a History "Continue" moves them on to its
-    // own (initPendingContinue).
+    // Settled before the first render. The steps open on their first, which
+    // belongs to no mode, so the setup stays as it was last used; a History
+    // "Continue" moves them on to its own mode (initPendingContinue).
     const stepped = !appSettings.fullSetup;
+    // The whole form shows the person's own choices, so it begins on them.
+    if (!stepped) setup.presetInUse = false;
     let steps: SetupStepsHandle | null = null;
-    if (stepped && setup.meditationType !== 'exploration') {
-        setup.meditationType = 'exploration';
-        setup.intention = setup.intentionByMode.exploration ?? '';
-        void saveSetup(setup);
-    }
     // The "All of the above" egg on this render's Exploration cards.
     let rankEgg: RankRun | null = null;
     // BYOK visibility: always in local mode; opt-in in web mode.
@@ -320,12 +325,11 @@ export async function mountSetupView(
         webMode: isWebMode(),
         allowByok: appSettings.enableByok,
     };
-    // The shared app default is 'ollama' (desktop-only), which in web mode would
-    // mount the local-model picker with an "Install Ollama" empty state.
-    // applyProviderIndicators reorders available-first later but can't rescue us
-    // when NO provider is available (cloud momentarily unreachable), so resolve
-    // a web-valid provider up front.
+    // The shared app default is 'ollama' (desktop-only), which a browser can't
+    // run: there, one that can, in memory (Settings settles its own the same
+    // way when it opens). On desktop, fallBackFromMissingProvider.
     setup.provider = resolveSetupProvider(setup.provider, capabilitiesSync(), byokOpts);
+    if (setup.provider !== appSettings.defaultProvider) setup.model = '';
     // Edits the app-level pick for the active tab's mode (noting keeps its own,
     // sttSettingKey), same as the Voice control. The select itself is built in
     // renderSetupHTML.
@@ -496,7 +500,7 @@ export async function mountSetupView(
                     const resumed = state;
                     pendingContinue = null;
                     clearContinueStorage();
-                    beginFromSetup(setup, resumed);
+                    beginFromSetup(withPreset(setup), resumed);
                 },
                 onStartFresh: () => dropPendingContinue(),
             });
@@ -536,6 +540,8 @@ export async function mountSetupView(
 
     function persist(): void {
         void saveSetup(setup);
+        // The first step marks the card that is the setup as it stands.
+        steps?.paint();
     }
 
     // ---- the form's changes, by click or by voice (setup-actions.ts) ------
@@ -609,6 +615,13 @@ export async function mountSetupView(
     /** `mode`'s own field: exploration's intention and felt sense's
      *  "something to sit with" are different inputs. setup.intention mirrors
      *  the ACTIVE mode's, so sessions and prompts downstream stay single-field. */
+    /** The person's own exploration again, not a preset. */
+    function ownExploration(): void {
+        if (!setup.presetInUse) return;
+        setup.presetInUse = false;
+        persist();
+    }
+
     function setIntention(mode: MeditationType, text: string, from?: HTMLTextAreaElement): void {
         setup.intentionByMode[mode] = text;
         if (setup.meditationType === mode) setup.intention = text;
@@ -729,8 +742,11 @@ export async function mountSetupView(
     }
 
     const setupForm: SetupForm = {
-        mode: () => setup.meditationType,
-        selectMode,
+        mode: () => (steps && stepMode(steps.step()) === null ? null : setup.meditationType),
+        selectMode: (mode) => {
+            if (mode === 'exploration') ownExploration();
+            return selectMode(mode);
+        },
         // The same thing a timer set by voice inside a session does
         // (SessionClock.setTimer): it becomes the timer, for this session and
         // as the default after it.
@@ -819,9 +835,11 @@ export async function mountSetupView(
         return scoredVoices.find((v) => v.name === name) ?? null;
     }
 
-    // Selected hosted model's credits/hr for the estimate. Wired to the model
-    // picker once it mounts; 0 until then / for free providers.
-    let getModelRate: () => number = () => 0;
+    // The model this setup runs, read the way Settings' picker settles it
+    // (readModel): its credits/hr for the estimate, 0 until then and for a
+    // free provider, and the list a model named aloud is picked from.
+    let modelRate = 0;
+    let modelOptions: ModelOption[] = [];
     // Whether a cloud narrator voice would actually be read in an AI-free
     // noting circle (signed in with credits, aloud cloud not turned down).
     // Learned after /me; when false the narrator leg is 0, matching the
@@ -829,9 +847,6 @@ export async function mountSetupView(
     let narratorBillable = true;
     // The estimate the footer pill shows, 0 while it is hidden.
     let estimateRate = 0;
-    // Wired to the mounted picker so the cloud-reachability watcher can repopulate it
-    // once aloud cloud is up.
-    let refreshModelPicker: (provider: string) => void = () => {};
     // Cloud-wake watcher unsubscribe (web/mobile only). Called on hide so a
     // pending wait doesn't fire into a torn-down view.
     let cloudUnwatch: (() => void) | null = null;
@@ -899,7 +914,7 @@ export async function mountSetupView(
             mode: setup.meditationType,
             ai: needsLLM(),
             hostedModel: setup.provider === 'aloud',
-            modelRate: getModelRate(),
+            modelRate,
             sttRate: cloudSttCreditsPerHour(sttChoice as SttEngineChoice),
             voiceRate: findVoice(stripVoicePrefix(setup.voice))?.creditsPerHour ?? 0,
             narratorBillable,
@@ -1061,9 +1076,9 @@ export async function mountSetupView(
     }
 
     function render(): void {
-        const step = steps?.step() ?? 'focus';
+        const step = steps?.step() ?? openingStep(null);
         steps = null;
-        root.innerHTML = renderSetupHTML(byokOpts, sttSetupChoice(), { stepped, firstRun });
+        root.innerHTML = renderSetupHTML(sttSetupChoice(), { stepped, firstRun });
         wireTabBar();
         wireInfoButtons();
         wireNotingPanel();
@@ -1153,34 +1168,7 @@ export async function mountSetupView(
             });
         });
 
-        const providerSel = root.querySelector<HTMLSelectElement>('#provider')!;
-        providerSel.value = setup.provider;
-        providerSel.addEventListener('change', () => {
-            setup.provider = providerSel.value as Provider;
-            persist();
-            void modelPicker.refresh(setup.provider);
-            updateProviderHint();
-            updateBeginButton();
-            syncProviderPickers();
-            // Zero/restore the LLM leg now; the model's actual rate folds in via
-            // the picker's onChange once the new provider's models load.
-            updateSessionEstimate();
-        });
-        // Fetches /app/v1/models/<provider>; falls back to a free-form text
-        // input when the endpoint isn't available.
-        const modelContainer = root.querySelector<HTMLElement>('#model-picker-slot')!;
-        const modelPicker = mountModelPicker(
-            modelContainer,
-            setup.provider,
-            setup.model,
-            (value) => {
-                setup.model = value;
-                persist();
-                updateSessionEstimate();
-            }
-        );
-        getModelRate = () => modelPicker.getRate();
-        refreshModelPicker = (p) => void modelPicker.refresh(p);
+        readModel();
 
         // App-level (like the default voice), so saving here mirrors Settings;
         // under the Noting tab it's noting's own pick.
@@ -1195,7 +1183,6 @@ export async function mountSetupView(
             updateSessionEstimate();
         });
 
-        // API key entry itself lives in Settings, not here.
         void refreshProviderAvailability();
 
         // One button per tab panel, all opening the same picker modal.
@@ -1279,6 +1266,18 @@ export async function mountSetupView(
             root,
             {
                 selectMode,
+                usePreset: (id) => {
+                    setup.selectedPreset = id;
+                    setup.presetInUse = true;
+                    persist();
+                    selectMode('exploration');
+                },
+                ownExploration: () => ownExploration(),
+                live: () => ({
+                    mode: setup.meditationType,
+                    selected: selectedPreset(setup)?.id ?? null,
+                    preset: presetInUse(setup) !== null,
+                }),
                 clock: () => ({ mode: appSettings.sessionClockMode, timerMin: appSettings.sessionTimerMin }),
                 setTimer: (minutes) => void setupForm.setTimer(minutes),
                 clearTimer: () => setupForm.clearTimer(),
@@ -1294,43 +1293,36 @@ export async function mountSetupView(
         );
     }
 
-    /** The provider and model pickers, shown where there is a choice to make
-     *  (setup-steps.ts providerPickers). Hidden, the model picker stays in
-     *  the page: picks said aloud and the estimate read it. */
-    function syncProviderPickers(): void {
-        const providerSel = root.querySelector<HTMLSelectElement>('#provider');
-        if (!providerSel) return;
-        const shown = providerPickers({
-            stepped,
-            // Marked at all (⚙ or ✱) is not ready to run as it is.
-            options: [...providerSel.options].map((o) => ({
-                value: o.value,
-                usable: computeProviderMarker(o.value, providerStatus, keyPresent).suffix === '',
-            })),
-            selected: setup.provider,
-            needsLlm: needsLLM(),
+    /** Read the model this setup runs (model-picker.ts resolveModel): the
+     *  Settings pick, followed as Settings' picker follows it. In memory: it
+     *  is Settings' to store. */
+    let modelReads = 0;
+    function readModel(): void {
+        const reading = ++modelReads;
+        void resolveModel(setup.provider, setup.model, setup.language === 'zh').then((resolved) => {
+            if (reading !== modelReads || !isLiveMount()) return;
+            modelOptions = resolved?.options ?? [];
+            modelRate = resolved?.creditsPerHour ?? 0;
+            if (resolved) setup.model = resolved.value;
+            updateSessionEstimate();
         });
-        root.querySelector('#ai-provider-group')?.classList.toggle('hidden', !shown.provider);
-        root.querySelector('#ai-model-group')?.classList.toggle('hidden', !shown.model);
-        // The row's third, speech recognition, is the full form's.
-        if (stepped) root.querySelector('#ai-shared-row')?.classList.toggle('hidden', !shown.provider && !shown.model);
     }
 
     // Provider status from /app/v1/providers - see provider-markers.ts.
     let providerStatus: ProviderStatusMap | null = null;
-    // Which BYOK providers have a key stored. A keyless API provider is marked
-    // ⚙: it can't run without one.
+    // Which BYOK providers have a key stored. A keyless API provider can't
+    // run without one.
     let keyPresent: Record<string, boolean> = {};
 
     async function refreshProviderAvailability(): Promise<void> {
         keyPresent = await fetchKeyPresence();
-        // Backend not reachable: leave status unknown. The key-presence ⚙ marks
-        // still apply, and the session view surfaces a real error if a
-        // provider call fails later.
+        // Backend not reachable: leave status unknown. The key checks still
+        // apply, and the session view surfaces a real error if a provider
+        // call fails later.
         providerStatus = (await fetchProviderStatus()) ?? providerStatus;
-        applyProviderIndicators();
-        updateProviderHint();
-        syncProviderPickers();
+        if (!isLiveMount()) return;
+        await fallBackFromMissingProvider();
+        updateBeginButton();
         scheduleCloudWatch();
     }
 
@@ -1582,7 +1574,9 @@ export async function mountSetupView(
         if (!micEl || micEl.classList.contains('hidden') || !bar) return;
         const micBox = micEl.getBoundingClientRect();
         const barBox = bar.getBoundingClientRect();
-        const room = micBox.left - barBox.left - VOICE_NOTE_GAP_PX - VOICE_NOTE_EDGE_PX;
+        // Back, in the steps, stands at the bar's left.
+        const back = bar.querySelector('.setup-step-back:not(.hidden)')?.getBoundingClientRect();
+        const room = micBox.left - (back?.right ?? barBox.left) - VOICE_NOTE_GAP_PX - VOICE_NOTE_EDGE_PX;
         if (room < VOICE_NOTE_MIN_ROOM_PX) return;
         el.style.setProperty('--note-right', `${barBox.right - micBox.left + VOICE_NOTE_GAP_PX}px`);
         el.style.setProperty('--note-top', `${micBox.top + micBox.height / 2 - barBox.top}px`);
@@ -1676,15 +1670,11 @@ export async function mountSetupView(
 
     /** What the voice and model lists hold right now, for a pick by name. */
     function pickContext(): Parameters<typeof parseSetupPick>[1] {
-        const select = root.querySelector<HTMLSelectElement>('#model-select');
         const usable = scoredVoices.filter((v) => !(v.needsDownload && !v.downloaded));
         return {
             // Voices of the session's language first: "the first listed wins".
             voices: [...usable.filter((v) => !v.langMismatch), ...usable.filter((v) => v.langMismatch)].map((v) => v.name),
-            models:
-                select && !select.disabled && needsLLM()
-                    ? [...select.options].filter((o) => o.value).map((o) => ({ value: o.value, label: o.textContent ?? '' }))
-                    : [],
+            models: needsLLM() ? modelOptions.map((o) => ({ value: o.value, label: o.label })) : [],
             pickerOpen: openVoicePicker !== null,
         };
     }
@@ -1708,13 +1698,17 @@ export async function mountSetupView(
             return showVoiceNote(t('Say a name to pick a voice, or "preview" and a name.'), true);
         }
         if (pick.kind === 'model') {
-            const select = root.querySelector<HTMLSelectElement>('#model-select');
-            const option = select ? [...select.options].find((o) => o.value === pick.value) : undefined;
-            if (!select || !option) return;
-            select.value = pick.value;
-            // The picker's own handler: the same path as choosing it by hand.
-            select.dispatchEvent(new Event('change'));
-            return sayLines([modelSetLine(option.textContent ?? '', appSettings.language)]);
+            const option = modelOptions.find((o) => o.value === pick.value);
+            if (!option) return;
+            // Settings holds the model, so the request changes it there, the
+            // provider it runs on with it.
+            setup.model = option.value;
+            modelRate = option.creditsPerHour ?? 0;
+            noteModelPick(setup.provider, option.value, modelOptions);
+            Object.assign(appSettings, { defaultProvider: setup.provider, defaultModel: option.value });
+            void saveAppPatch({ defaultProvider: setup.provider, defaultModel: option.value });
+            updateSessionEstimate();
+            return sayLines([modelSetLine(option.label, appSettings.language)]);
         }
         if (pick.preview) {
             showVoiceNote(t('Previewing {name}', { name: voiceLabel(pick.name) }), true);
@@ -1795,6 +1789,10 @@ export async function mountSetupView(
             await applyPick(pick);
             return true;
         }
+        // A card by name, as a tap on it: the step it opens is the
+        // answer, with nothing said (core setup-command-presets.ts).
+        const preset = steps && !openVoicePicker ? parseSetupPreset(text, stepMode(steps.step()) === null) : null;
+        if (preset && steps!.choose(preset)) return true;
         const actions = parseSetupCommand(text) ?? (await judgedSetupCommand(text));
         if (!isLiveMount() || beginning) return false;
         if (!actions) {
@@ -2197,7 +2195,8 @@ export async function mountSetupView(
         }
         // A first session begun from the steps (first-sit.ts, which says
         // which modes take one).
-        beginFromSetup(firstRun && stepped ? firstSitFromSteps(setup) : setup, queued);
+        const run = withPreset(setup);
+        beginFromSetup(firstRun && stepped ? firstSitFromSteps(run) : run, queued);
     }
 
     /** "Begin a twenty minute felt sense session": make the two choices the
@@ -2367,6 +2366,7 @@ export async function mountSetupView(
         beginBtn.textContent = t(beginning ? 'Starting…' : 'Begin Session');
         const beginNowBtn = root.querySelector<HTMLButtonElement>('#setup-begin-now');
         if (beginNowBtn) beginNowBtn.disabled = disabled;
+        paintProviderNotice();
         void syncVoiceStart();
     }
 
@@ -2394,94 +2394,77 @@ export async function mountSetupView(
         updateBeginButton();
     }
 
-    /**
-     * Gray out the Provider + Model pickers when no AI will run (a noting circle
-     * of only fixed phrases / sounds). They stay legible so the user still sees
-     * what would be used. Mirrors the needsLLM() gate on Begin.
-     */
+    /** Noting's note on what it spends, for a circle with an AI in it. */
     function updateAiNotes(): void {
-        const active = needsLLM();
-        root.querySelector<HTMLElement>('#ai-provider-group')?.classList.toggle('ai-group-disabled', !active);
-        root.querySelector<HTMLElement>('#ai-model-group')?.classList.toggle('ai-group-disabled', !active);
-        // Only noting can lack an AI; exploration/felt sense always use the
-        // model, so never explain its absence there.
-        const showAiNote = !active && setup.meditationType === 'noting';
-        root.querySelector<HTMLElement>('#ai-inactive-note')?.classList.toggle('hidden', !showAiNote);
-
-        // Noting uses less AI credits since much less talking
-        const showSpendNote = active && setup.meditationType === 'noting';
+        const showSpendNote = needsLLM() && setup.meditationType === 'noting';
         root.querySelector<HTMLElement>('#noting-spend-note')?.classList.toggle('hidden', !showSpendNote);
-        syncProviderPickers();
     }
 
     /**
-     * Annotate provider <option>s with ✱ (installed but not running, e.g.
-     * Ollama stopped) or ⚙ (not configured at all), reorder available-first,
-     * float claude_proxy to the top when it works, and select the saved
-     * provider if available, else the first available one.
+     * The app's default provider (Ollama) isn't on this machine, and nobody
+     * chose it in Settings: the first that can run takes its place, in
+     * Settings too, so what Settings shows is what runs. The subscription
+     * first where it works. A provider someone chose, or one that is there
+     * but can't run now (no API key, Ollama stopped), stays, and the notice
+     * says why (paintProviderNotice).
      */
-    function applyProviderIndicators(): void {
-        const providerSel = root.querySelector<HTMLSelectElement>('#provider');
-        if (!providerSel) return;
-        const available: HTMLOptionElement[] = [];
-        const unavailable: HTMLOptionElement[] = [];
-        for (const opt of Array.from(providerSel.options)) {
-            const { suffix, unavailable: isUnavailable } = computeProviderMarker(
-                opt.value,
-                providerStatus,
-                keyPresent
-            );
-            opt.textContent = stripMarker(opt.textContent ?? '') + suffix;
-            // ✱ stays selectable; only ⚙ drops to the unavailable group.
-            if (isUnavailable) unavailable.push(opt);
-            else available.push(opt);
-        }
-        available.sort((a, b) => (a.value === 'claude_proxy' ? -1 : b.value === 'claude_proxy' ? 1 : 0));
-        for (const opt of [...available, ...unavailable]) providerSel.appendChild(opt);
-
-        // Fall back to the first available provider so a fresh user isn't
-        // stranded on an unavailable default with no nudge toward a working one.
-        const savedAvailable = available.some((o) => o.value === setup.provider);
-        const target = savedAvailable ? setup.provider : (available[0]?.value ?? setup.provider);
-        if (target !== setup.provider) {
-            // Reuse the change handler so the model picker, hint, and Begin gate
-            // all refresh.
-            providerSel.value = target;
-            providerSel.dispatchEvent(new Event('change'));
-            return;
-        }
-        if (providerSel.value !== target) providerSel.value = target;
-        updateProviderHint();
-        updateBeginButton();
+    async function fallBackFromMissingProvider(): Promise<void> {
+        const missing = (provider: string): boolean => {
+            const marker = computeProviderMarker(provider, providerStatus, keyPresent);
+            return marker.unavailable && !(providerNeedsKey(provider as typeof setup.provider) && keyPresent[provider] === false);
+        };
+        if (!missing(setup.provider) || (await storedAppSettingFields()).has('defaultProvider')) return;
+        const usable = ALL_PROVIDERS.filter(
+            (p) => isProviderAvailable(p, capabilitiesSync(), byokOpts) && !computeProviderMarker(p.value, providerStatus, keyPresent).unavailable
+        ).sort((a, b) => Number(b.value === 'claude_proxy') - Number(a.value === 'claude_proxy'));
+        const target = usable[0]?.value;
+        if (!target) return;
+        setup.provider = target;
+        setup.model = '';
+        Object.assign(appSettings, { defaultProvider: target, defaultModel: '' });
+        await saveAppPatch({ defaultProvider: target });
+        await unsetAppFields(['defaultModel']);
+        readModel();
+        updateSessionEstimate();
     }
 
-    function updateProviderHint(): void {
-        const hintEl = root.querySelector<HTMLElement>('#provider-hint');
-        if (!hintEl) return;
-        // aloud cloud unreachable is usually a transient miss, so show a calm
-        // "connecting" note rather than an error while the background poll
-        // waits for it to answer.
+    /** What stands between this setup and its AI provider, for the notice:
+     *  why, and whether Settings, where the provider is chosen, is the fix.
+     *  Null when nothing does, or no AI will run. */
+    function providerProblem(): { text: string; link: string | null } | null {
+        if (!needsLLM()) return null;
+        // aloud cloud unreachable is usually a transient miss, so a calm
+        // "connecting" note while the background poll waits for it.
         if (setup.provider === 'aloud' && byokOpts.webMode && !capabilitiesSync().cloud) {
-            hintEl.textContent = t('Connecting to aloud cloud…');
-            hintEl.classList.remove('hidden');
-            return;
+            return { text: t('Connecting to aloud cloud…'), link: null };
         }
-        // Same override as the ⚙/Begin gate: a directly-probed running Ollama
-        // shows no hint even when the app backend reported it absent, so the
-        // install box doesn't linger.
-        const info =
-            setup.provider === 'ollama' && capabilitiesSync().ollama
-                ? { available: true }
-                : providerStatus?.[setup.provider];
-        if (info && !info.available && info.hint) {
-            // Text, as Settings renders the same field: the hint comes from
-            // the backend (/app/v1/providers), which on web and mobile is a
-            // remote server, and it carries no markup.
-            hintEl.textContent = info.hint;
-            hintEl.classList.remove('hidden');
-        } else {
-            hintEl.classList.add('hidden');
+        // The company's name alone: "OpenAI", not the menu's "OpenAI (API Key)".
+        const label = (ALL_PROVIDERS.find((p) => p.value === setup.provider)?.label ?? setup.provider).replace(/\s*\(.*\)$/, '');
+        if (providerNeedsKey(setup.provider) && keyPresent[setup.provider] === false) {
+            return { text: t('{provider} needs an API key.', { provider: label }), link: t('Add one in Settings') };
         }
+        // A directly-probed running Ollama is usable even when the app
+        // backend reports it absent (providerAvailable).
+        if (setup.provider === 'ollama' && capabilitiesSync().ollama) return null;
+        const info = providerStatus?.[setup.provider];
+        if (!info || info.available) return null;
+        return { text: info.hint || t("{provider} isn't available.", { provider: label }), link: t('AI provider settings') };
+    }
+
+    /** The notice under the form: why Begin can't run on the provider, and
+     *  a link to Settings, as there is no picker here to fix it with. The
+     *  reason is text, as Settings shows it: it comes from the backend
+     *  (/app/v1/providers), a remote server on web and mobile. */
+    function paintProviderNotice(): void {
+        const el = root.querySelector<HTMLElement>('#provider-hint');
+        const text = el?.querySelector<HTMLElement>('.provider-hint-text');
+        const link = el?.querySelector<HTMLElement>('.provider-hint-link');
+        if (!el || !text || !link) return;
+        const problem = providerProblem();
+        el.classList.toggle('hidden', problem === null);
+        text.textContent = problem?.text ?? '';
+        link.textContent = problem?.link ?? '';
+        link.classList.toggle('hidden', !problem?.link);
     }
 
     /**
@@ -2497,7 +2480,7 @@ export async function mountSetupView(
         cloudUnwatch = watchCloudReachable(() => {
             cloudUnwatch = null;
             void refreshProviderAvailability();
-            refreshModelPicker(setup.provider);
+            readModel();
             void loadVoiceCatalog();
         });
     }
@@ -2592,6 +2575,24 @@ export async function mountSetupView(
         if (p.type === 'sound') return t(notingSoundLabel(p.sound));
         return voiceNameFromId(p.voice ?? setup.voice) || t('Participant {n}', { n: index + 1 });
     }
+    /** A participant at a glance, for its row closed: what it says, and when. */
+    function participantSummary(p: NotingParticipantConfig): string {
+        const what =
+            p.type === 'llm' ? t('AI') : p.type === 'sound' ? t('Sound effect') : p.phrase.trim() ? `“${p.phrase.trim()}”` : t('Fixed phrase');
+        const when = p.timing === 'fixed' ? t('{n}s', { n: p.fixedDelaySec || 4 }) : t('Adaptive');
+        return `${what} · ${when}`;
+    }
+
+    // On a phone each participant is one row until tapped, and one opens at
+    // a time, so the circle fits the screen with the rest of the step.
+    const compactCircle = window.matchMedia('(max-width: 767px)');
+    let openParticipant: number | null = null;
+    const onCircleWidth = (): void => {
+        if (!isLiveMount()) return compactCircle.removeEventListener('change', onCircleWidth);
+        renderParticipantList();
+    };
+    compactCircle.addEventListener('change', onCircleWidth);
+
     function newParticipant(type: NotingParticipantConfig['type']): NotingParticipantConfig {
         const timing = 'adaptive' as const;
         const fixedDelaySec = 4;
@@ -2605,20 +2606,31 @@ export async function mountSetupView(
         const listEl = root.querySelector<HTMLElement>('#participant-list');
         if (!listEl) return;
         const ps = setup.notingParticipants ?? [];
+        const compact = compactCircle.matches;
+        if (openParticipant !== null && openParticipant >= ps.length) openParticipant = null;
 
         listEl.innerHTML = ps
             .map((p, i) => {
+                const closed = compact && openParticipant !== i;
+                const label = escapeHtml(participantLabel(p, i));
+                const head = compact
+                    ? `<button type="button" class="participant-toggle" aria-expanded="${!closed}" aria-controls="participant-fields-${i}">
+                            <span class="participant-label">${label}</span>
+                            <span class="participant-summary">${escapeHtml(participantSummary(p))}</span>
+                            ${PARTICIPANT_CHEVRON}
+                        </button>`
+                    : `<span class="participant-label">${label}</span>`;
                 const reactiveIdx = p.type === 'llm' ? Math.max(0, REACTIVE_LEVELS.indexOf(p.reactive)) : 1;
                 const voiceText = p.type !== 'sound' ? voiceNameFromId(p.voice ?? setup.voice) || t('Default') : t('Default');
                 const soundLabel = p.type === 'sound' ? t(notingSoundLabel(p.sound)) : t('Crow');
                 const phraseVal = p.type === 'fixed' ? p.phrase : '';
                 const delayVal = p.fixedDelaySec || 4;
-                return `<div class="participant-row" data-index="${i}" ${sweepAttrs(sweepAt(i, MAX_PARTICIPANTS))}>
+                return `<div class="participant-row${closed ? ' is-closed' : ''}" data-index="${i}" ${sweepAttrs(sweepAt(i, MAX_PARTICIPANTS))}>
                     <div class="participant-row-header">
-                        <span class="participant-label">${escapeHtml(participantLabel(p, i))}</span>
+                        ${head}
                         <button type="button" class="participant-remove" title="${escapeHtml(t('Remove'))}" aria-label="${escapeHtml(t('Remove'))}">&times;</button>
                     </div>
-                    <div class="participant-fields">
+                    <div class="participant-fields${closed ? ' hidden' : ''}" id="participant-fields-${i}">
                         <div class="participant-field">
                             <label>${t('Type')}</label>
                             <select class="participant-type">
@@ -2678,6 +2690,11 @@ export async function mountSetupView(
             const p = ps2[i];
             if (!p) return;
 
+            row.querySelector<HTMLButtonElement>('.participant-toggle')?.addEventListener('click', () => {
+                openParticipant = openParticipant === i ? null : i;
+                renderParticipantList();
+                listEl.querySelector<HTMLButtonElement>(`.participant-row[data-index="${i}"] .participant-toggle`)?.focus();
+            });
             row.querySelector<HTMLSelectElement>('.participant-type')?.addEventListener('change', (e) => {
                 ps2[i] = newParticipant((e.target as HTMLSelectElement).value as NotingParticipantConfig['type']);
                 persist();
@@ -2753,6 +2770,8 @@ export async function mountSetupView(
             });
             row.querySelector<HTMLButtonElement>('.participant-remove')?.addEventListener('click', () => {
                 ps2.splice(i, 1);
+                if (openParticipant === i) openParticipant = null;
+                else if (openParticipant !== null && openParticipant > i) openParticipant--;
                 persist();
                 renderParticipantList();
                 updateAddBtn();
@@ -3032,22 +3051,37 @@ function stopText(value: number, min: number, max: number, low: string, high: st
 
 /** The focus / vibe grids: one checkbox card per option, grouped by `name`,
  *  each at its stop on the sweep (`stops`, one per item). */
+/** The chevron on a card whose words show once it is ticked (the vibes, in
+ *  steps on a phone: app-base.css). */
+const OPENS_CHEVRON =
+    '<svg class="modifier-opens" viewBox="0 0 24 14" width="14" height="9" aria-hidden="true" focusable="false" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M2 2 L12 12 L22 2"></path></svg>';
+
+/** The chevron on a noting participant's row, closed on a phone. */
+const PARTICIPANT_CHEVRON = OPENS_CHEVRON.replace('modifier-opens', 'participant-opens');
+
+/** The cards. The box is named by the card's name and described by its words
+ *  apart, so the words still reach a screen reader where they are hidden
+ *  until the card is ticked (`opens`). */
 function modifierTogglesHTML(
     name: string,
     items: ReadonlyArray<{ value: string; name: string; description: string }>,
-    stops: readonly number[]
+    stops: readonly number[],
+    opens = false
 ): string {
     return items
-        .map(
-            (item, i) => `
+        .map((item, i) => {
+            const id = `${name}-${item.value}`;
+            return `
         <label class="modifier-toggle" ${sweepAttrs(stops[i] ?? 0)}>
-            <input type="checkbox" name="${name}" value="${item.value}">
+            <input type="checkbox" name="${name}" value="${item.value}" aria-labelledby="${id}-name" aria-describedby="${id}-desc">
             <div class="modifier-info">
-                <span class="modifier-name">${escapeHtml(t(item.name))}</span>
-                <span class="modifier-desc">${escapeHtml(t(item.description))}</span>
+                <span class="modifier-name" id="${id}-name">${escapeHtml(t(item.name))}</span>
+                <span class="modifier-desc" id="${id}-desc">${escapeHtml(t(item.description))}</span>
             </div>
-        </label>`
-        )
+            ${opens ? OPENS_CHEVRON : ''}
+        </label>`;
+        })
         .join('');
 }
 
@@ -3079,7 +3113,6 @@ function renderClockButton(key: string): string {
  * continuation banner.
  */
 function renderSetupHTML(
-    byokOpts: ProviderAvailabilityOpts,
     sttSelected: SttEngineChoice,
     { stepped, firstRun }: { stepped: boolean; firstRun: boolean }
 ): string {
@@ -3096,7 +3129,7 @@ function renderSetupHTML(
         ? [FOCUSES.map((_, i) => sweepAt(i, FOCUSES.length)), QUALITIES.map((_, i) => sweepAt(i, QUALITIES.length))]
         : sweepRun([FOCUSES.length, QUALITIES.length]);
     const focusToggles = modifierTogglesHTML('focus', FOCUSES, focusStops);
-    const qualityToggles = modifierTogglesHTML('quality', QUALITIES, qualityStops);
+    const qualityToggles = modifierTogglesHTML('quality', QUALITIES, qualityStops, stepped);
 
     const verbosityOptions = VERBOSITY_OPTIONS.map(
         (v) => `<option value="${v.value}">${escapeHtml(t(v.label))}</option>`
@@ -3109,7 +3142,7 @@ function renderSetupHTML(
         <button type="button" class="continue-banner-close" id="continue-cancel" aria-label="${t('Cancel continuation')}">&times;</button>
     </div>
 
-    ${stepped ? stepHeadsHTML(firstRun) : ''}
+    ${stepped ? stepHeadsHTML(firstRun) + cardsHTML() : ''}
 
     <div class="setup-header full-only">
         <div class="tab-bar">
@@ -3156,7 +3189,6 @@ function renderSetupHTML(
                 </div>
                 <div class="modifier-toggles">${focusToggles}</div>
             </div>
-            ${stepped ? moreTypesHTML() : ''}
 
             <div class="form-group setup-vibe-group" data-on="vibe">
                 <label class="full-only">${t('Vibe')} <button type="button" class="info-btn" data-info="vibe" aria-label="${t('About vibes')}">?</button></label>
@@ -3214,7 +3246,7 @@ function renderSetupHTML(
             </div>
         </div>
 
-        <div class="tab-panel hidden" id="noting-panel">
+        <div class="tab-panel hidden" id="noting-panel" data-on="noting">
             <div class="form-group">
                 <label>${t('Participants')}</label>
                 <div id="participant-list"></div>
@@ -3246,7 +3278,7 @@ function renderSetupHTML(
             </div>
         </div>
 
-        <div class="tab-panel hidden" id="felt-sense-panel">
+        <div class="tab-panel hidden" id="felt-sense-panel" data-on="felt_sense">
             <div class="form-group">
                 <label for="felt-sense-intention">${t('Something to sit with')} <span class="optional">${t('(optional)')}</span></label>
                 <textarea id="felt-sense-intention" rows="2"
@@ -3275,25 +3307,10 @@ function renderSetupHTML(
             </div>
         </div>
 
-        ${stepped ? typesHTML() + chipsHTML() : ''}
+        ${stepped ? chipsHTML() : ''}
 
-        <div class="form-row form-row-thirds" id="ai-shared-row" data-on="finish felt_sense noting">
-            <div class="form-group" id="ai-provider-group">
-                <label for="provider">${t('AI Provider')}</label>
-                <select id="provider">
-                    ${ALL_PROVIDERS.filter((p) => isProviderAvailable(p, capabilitiesSync(), byokOpts))
-                        .map(
-                            (p) =>
-                                `<option value="${p.value}">${escapeHtml(t(p.label))}</option>`
-                        )
-                        .join('')}
-                </select>
-            </div>
-            <div class="form-group" id="ai-model-group">
-                <label for="model-select">${t('Model')}</label>
-                <div id="model-picker-slot"></div>
-            </div>
-            <div class="form-group full-only" id="setup-stt-group">
+        <div class="form-row form-row-thirds full-only">
+            <div class="form-group" id="setup-stt-group">
                 <label for="setup-stt-engine">${t('Speech Recognition')}</label>
                 <select id="setup-stt-engine">${sttSetupOptions}</select>
                 <!-- Phone-only by construction: 'capacitor' is offered nowhere
@@ -3323,9 +3340,11 @@ function renderSetupHTML(
         </div>
         <p class="credit-rate-legend full-only" id="noting-spend-note">${t('Noting mode uses fewer ☁. Participants speak brief labels, not full sentences.')}</p>
 
-        <p id="ai-inactive-note" class="credit-rate-legend hidden full-only">${t("No AI participants in this circle, so the AI model isn't used.")}</p>
-
-        <div id="provider-hint" class="provider-hint hidden"></div>
+        <!-- Why Begin can't run on the AI provider (paintProviderNotice). -->
+        <div id="provider-hint" class="provider-hint hidden" role="status">
+            <span class="provider-hint-text"></span>
+            <a href="#" class="provider-hint-link" data-nav="settings" data-nav-anchor="settings-llm"></a>
+        </div>
 
     </form>
 
@@ -3354,6 +3373,7 @@ function renderSetupHTML(
          bottom; the inner wrapper caps width so Begin doesn't span wide
          screens. -->
     <div class="setup-footer">
+        ${stepped ? backHTML() : ''}
         <div class="setup-footer-inner">
             <!-- The line just spoken in answer to a request made by voice,
                  floated above the bar (out of flow, like the mic). Wraps

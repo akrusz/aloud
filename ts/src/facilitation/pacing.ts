@@ -34,12 +34,6 @@ export interface PacingConfig {
     /** Seconds of total silence before a gentle check-in. */
     silenceCheckinSec: number;
     silenceCheckinsEnabled: boolean;
-    /**
-     * If false, [HOLD] is ignored and the session never enters extended silence
-     * mode (for users who find it unsettling). PacingController does not enforce
-     * this; callers must treat a hold-signaled response as a normal one.
-     */
-    silenceModeEnabled: boolean;
 
     // Client-side VAD tuning, read by STT adapters rather than PacingController.
     // Grouped here so the user has one knob bag.
@@ -65,7 +59,6 @@ export const defaultPacingConfig: PacingConfig = {
     responseDelayMs: 2000,
     silenceCheckinSec: 300,
     silenceCheckinsEnabled: true,
-    silenceModeEnabled: true,
     silenceBaseMs: 3000,
     // Trailing silence a long reflective share gets before submitting.
     // Meditation speech has real mid-thought pauses, so the cap is generous; a

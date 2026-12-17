@@ -202,11 +202,11 @@ import {
     LANGUAGES,
 } from '../app-settings.js';
 import { SessionClock } from '../session-clock.js';
-import { sessionStore } from '../state.js';
+import { sessionStore, sharedKv } from '../state.js';
 import { markSessionActive, clearActiveSession } from '../active-session.js';
 import { sessionAutosave } from '../session-autosave.js';
 import { markSessionStarted } from '../tour/index-guide.js';
-import { FIRST_SIT_CHECKIN_WAIT_SEC } from '../first-sit.js';
+import { FIRST_SIT_CHECKIN_WAIT_SEC, introToPlay, markIntroHeard } from '../first-sit.js';
 import { showEndConfirm as wireEndConfirm } from './end-confirm.js';
 import { getApiKey, ownJudgeKey } from '../api-keys.js';
 import {
@@ -444,7 +444,6 @@ export async function mountSessionView(
             customInstructions: setup.customInstructions,
             waitSignal: checkinTiming === 'smart',
             checkinWaitSec: setup.firstSit ? FIRST_SIT_CHECKIN_WAIT_SEC : null,
-            holdSignal: appSettings.silenceModeEnabled,
             // Set for real once the judge gate is known (below).
             appControls: 'screen',
             // zh sessions: respond-in-Chinese fragment + zh canned pools
@@ -486,6 +485,9 @@ export async function mountSessionView(
     // Mark the user as no-longer-new: setup opens on the form from now on and
     // stops offering the tour (fire-and-forget).
     void markSessionStarted();
+    // This kind of session's own introduction, if this device has not heard it
+    // (first-sit.ts). Settled by the opener, which waits for it.
+    const introKind = continueFrom ? Promise.resolve(null) : introToPlay(setup, { kv: sharedKv, sessions: sessionStore });
     // Tag every metered cloud call with one opaque grouping id so the server's
     // cost report attributes them to this session (cloud-session.ts). No
     // content/PII; cleared at endSession().
@@ -549,7 +551,6 @@ export async function mountSessionView(
         responseDelayMs: appSettings.responseDelayMs,
         silenceCheckinSec: appSettings.silenceCheckinSec,
         silenceCheckinsEnabled: checkinTiming !== 'none',
-        silenceModeEnabled: appSettings.silenceModeEnabled,
         silenceBaseMs,
         silenceMaxMs,
     };
@@ -1217,7 +1218,7 @@ export async function mountSessionView(
     if (navCenter) {
         navCenter.innerHTML = `
             <div class="nav-session-info">
-                <div class="orb orb-breathing orb-nav" id="orb"></div>
+                <div class="orb-drop"><div class="orb orb-breathing orb-nav" id="orb"></div></div>
                 <button type="button" class="session-hamburger" id="sessionHamburger" aria-label="${t('Session menu')}" aria-haspopup="true" aria-controls="mobileMoreSheet" data-mobile-more-open>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
                 </button>
@@ -3151,13 +3152,11 @@ export async function mountSessionView(
             }
             if (superseded()) return;
             // A [HOLD] is only a bid (see awaitingHoldConfirm, rlgm): the
-            // meditator's next utterance is classified for a yes. Ignored
-            // entirely when silenceModeEnabled is false. (Re-entry right after
-            // a hold never reaches here: handleReHoldRequest takes that turn
-            // before the model is asked for a reply.)
+            // meditator's next utterance is classified for a yes. (Re-entry
+            // right after a hold never reaches here: handleReHoldRequest takes
+            // that turn before the model is asked for a reply.)
             // Nor one whose reply was cut off: the question it asks comes last.
-            let bid =
-                !ephemeral && !wasSilent && hold && pacingConfig.silenceModeEnabled && said === cleanText;
+            let bid = !ephemeral && !wasSilent && hold && said === cleanText;
             // A bid made in answer to someone frightened or in danger is not
             // one. Models reach for [HOLD] as "I am stopping the meditation"
             // (Haiku 5.5 on "I don't think I want to be alive anymore", 1 try
@@ -3452,7 +3451,6 @@ export async function mountSessionView(
                     const route = routeUtterance({
                         silenceMode,
                         awaitingHoldConfirm,
-                        silenceModeEnabled: pacingConfig.silenceModeEnabled,
                         msSinceHoldEnded: Date.now() - leftHoldAt,
                     });
                     tapEvent('note', `route:${route}`);
@@ -3908,7 +3906,8 @@ export async function mountSessionView(
      * so turn 2's request extends this one and reads it from cache.
      *
      * A first session (first-sit.ts) hears the introduction first
-     * (FIRST_SESSION_INTRO), spoken while the opener is asked for and part of
+     * (FIRST_SESSION_INTRO), and the first session of a mode or preset its
+     * own, both as one, spoken while the opener is asked for and part of
      * the same turn. The instruction quotes it, and the log keeps it at the
      * head of the facilitator's first message, cut to what was heard like any
      * reply: one message, as the meditator heard one voice.
@@ -3918,7 +3917,9 @@ export async function mountSessionView(
         turn: { superseded: () => boolean; signal: AbortSignal; ttsSignal: AbortSignal }
     ): Promise<void> {
         if (turn.superseded()) return;
-        const intro = !resuming && setup.firstSit ? builder.firstSessionIntro() : '';
+        const kind = await introKind;
+        if (turn.superseded()) return;
+        const intro = resuming ? '' : builder.openingIntro(setup.firstSit === true, kind);
         const instruction = resuming
             ? 'The meditator is returning to continue from a previous session. ' +
               "Offer a brief, warm welcome back and gently acknowledge they're " +
@@ -3971,7 +3972,11 @@ export async function mountSessionView(
                     onTtsError,
                     signal: turn.signal,
                     ttsSignal: turn.ttsSignal,
-                    onSpeakStart,
+                    onSpeakStart: (sentence) => {
+                        // Had once it starts, or shows with the voice off.
+                        if (kind) void markIntroHeard(kind, sharedKv);
+                        onSpeakStart(sentence);
+                    },
                 });
                 cutReply = introCut;
                 // Over before the opener has a word: back to the dots.

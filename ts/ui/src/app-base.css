@@ -84,6 +84,7 @@ html { font-size: 16px; }
     /* The sweep: the orb's gold, orange and pink across the setup screens'
        cards (.modifier-toggle, .step-card; dev-docs/style.md). A picked
        card's wash is its colour's hue at this lightness and chroma. */
+    --sweep-chroma: 0.85;
     --sweep-gold: var(--orb-yellow);
     --sweep-pink: var(--accent);
     --sweep-wash-l: 0.29;
@@ -697,6 +698,13 @@ body[data-session-active] .nav-brand {
     flex: 1;
 }
 
+/* Alone in its row on the full form, a third wide as the rows above. */
+@media (min-width: 768px) {
+    #setup-stt-group {
+        flex: 0 1 calc((100% - 2rem) / 3);
+    }
+}
+
 .setup-voice-btn,
 .setup-clock-btn {
     background: var(--bg-input);
@@ -791,6 +799,79 @@ body[data-session-active] .nav-brand {
     flex-wrap: wrap;
     gap: 0.5rem;
     align-items: stretch;
+}
+
+/* On a phone a participant is one row, its name and what it does, until
+   tapped open (views/setup.ts renderParticipantList); open, it is tighter. */
+.participant-toggle {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    flex: 1;
+    min-width: 0;
+    min-height: 2rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.participant-toggle .participant-label {
+    flex: none;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.participant-summary {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.participant-toggle[aria-expanded="true"] .participant-summary {
+    display: none;
+}
+
+.participant-opens {
+    flex-shrink: 0;
+    align-self: center;
+    margin-left: auto;
+    stroke: var(--band);
+    transition: transform var(--transition);
+}
+
+.participant-toggle[aria-expanded="true"] .participant-opens {
+    transform: rotate(180deg);
+}
+
+@media (max-width: 767px) {
+    .participant-row {
+        padding: 0.4rem 0.4rem 0.6rem 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+    .participant-row.is-closed {
+        padding-bottom: 0.4rem;
+    }
+    .participant-row-header {
+        gap: 0.25rem;
+        margin-bottom: 0.3rem;
+    }
+    .participant-row.is-closed .participant-row-header {
+        margin-bottom: 0;
+    }
+    .participant-row .participant-fields {
+        padding-right: 0.35rem;
+    }
+    .participant-field {
+        gap: 0.15rem;
+    }
 }
 
 .participant-field {
@@ -940,7 +1021,7 @@ body[data-session-active] .nav-brand {
 }
 
 .noting-option {
-    --band: var(--sweep-gold);
+    --band: oklch(from var(--sweep-gold) l calc(c * var(--sweep-chroma)) h);
 }
 
 .noting-option input[type="checkbox"]:checked::after,
@@ -1407,74 +1488,22 @@ input[type="range"].slider-stops {
     pointer-events: none;
 }
 
-/* Radio - same look as the checkbox, but round with a dot. */
-
-.radio-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.radio-inline {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-}
-
-.radio-label {
-    display: flex !important;
-    align-items: center;
-    gap: 0.6rem;
-    cursor: pointer;
-    font-size: 0.9rem !important;
-    color: var(--text-primary) !important;
-}
-
-.radio-label input[type="radio"] {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 18px;
-    height: 18px;
-    border: 2px solid var(--card-dot);
-    border-radius: 50%;
-    background: var(--bg-surface);
-    cursor: pointer;
-    flex-shrink: 0;
-    position: relative;
-}
-
-.radio-label input[type="radio"]:checked {
-    border-color: var(--accent);
-}
-
-.radio-label input[type="radio"]:checked::after {
-    content: '';
-    position: absolute;
-    left: 3px;
-    top: 3px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-}
-
 /* The sweep on the setup screen's cards: each card's colour (--band) is its
    stop from gold (--sweep-at 0) through orange (0.5) to pink (1), set inline
    (sweep.ts sweepAttrs), or here for a card in its mode's colour
    (.checkin-card). A picked card sits on a wash of its hue, which at the gold
    end comes from the orb's own yellow: from the sweep's deeper gold it washed
-   apricot, too near orange's. --rest, the dusty band, is the resting colour
-   of the cards that go to a step (.step-card). Also in the @supports fallback
+   apricot, too near orange's. --sweep-chroma eases the whole run's
+   strength at once. Also in the @supports fallback
    further down. */
 .step-card,
-.setup-step-dots > span,
 .modifier-toggle,
 .participant-row,
 .checkin-card {
     --to-orange: calc(min(var(--sweep-at, 0) * 2, 1) * 100%);
     --to-pink: calc(max(var(--sweep-at, 0) * 2 - 1, 0) * 100%);
-    --band: color-mix(in oklab, color-mix(in oklab, var(--sweep-gold), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink));
-    --rest: oklch(from var(--band) l calc(c * 0.65) h);
+    --mix: color-mix(in oklab, color-mix(in oklab, var(--sweep-gold), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink));
+    --band: oklch(from var(--mix) l calc(c * var(--sweep-chroma)) h);
     --wash: oklch(from color-mix(in oklab, color-mix(in oklab, var(--orb-yellow), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink)) var(--sweep-wash-l) var(--wash-c, var(--sweep-wash-c)) h);
 }
 
@@ -1492,8 +1521,6 @@ input[type="range"].slider-stops {
 }
 
 .modifier-toggle {
-    /* Full colour at rest, unlike the dusty cards that go to a step: with no
-       resting shadow the outline alone carries the run across Focus and Vibe. */
     --edge: var(--band);
     display: flex;
     align-items: flex-start;
@@ -1611,7 +1638,7 @@ input[type="range"].slider-stops {
 }
 
 /* The outline of a chip on the note surface (.setup-length, .setup-chip) and
-   of every unticked checkbox and radio. --border all but vanishes on the dark
+   of every unticked checkbox. --border all but vanishes on the dark
    surfaces, so there the marks are lifted, and the chip outlines a little
    less. */
 :root {
@@ -1635,11 +1662,10 @@ input[type="range"].slider-stops {
     }
 
     .step-card,
-    .setup-step-dots > span,
     .modifier-toggle,
     .participant-row,
     .checkin-card {
-        --rest: var(--band);
+        --band: var(--mix);
         --wash: color-mix(in oklab, var(--band) 18%, var(--bg-note));
     }
 
@@ -1655,10 +1681,12 @@ input[type="range"].slider-stops {
    Begin is disabled, the continuation banner). !important, to win over each
    part's own display, as .hidden does. */
 .setup-view[data-view="steps"] .full-only,
+.setup-view[data-step="start"] [data-on]:not([data-on~="start"]),
+.setup-view[data-step="presets"] [data-on]:not([data-on~="presets"]),
+.setup-view[data-step="types"] [data-on]:not([data-on~="types"]),
 .setup-view[data-step="focus"] [data-on]:not([data-on~="focus"]),
 .setup-view[data-step="vibe"] [data-on]:not([data-on~="vibe"]),
 .setup-view[data-step="finish"] [data-on]:not([data-on~="finish"]),
-.setup-view[data-step="types"] [data-on]:not([data-on~="types"]),
 .setup-view[data-step="felt_sense"] [data-on]:not([data-on~="felt_sense"]),
 .setup-view[data-step="noting"] [data-on]:not([data-on~="noting"]) {
     display: none !important;
@@ -1684,68 +1712,6 @@ input[type="range"].slider-stops {
         opacity: 0;
         transform: translateY(6px);
     }
-}
-
-.setup-step-nav {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 2.2rem;
-    margin-bottom: 0.5rem;
-}
-
-.setup-step-back {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.2rem;
-    background: none;
-    border: none;
-    font: inherit;
-    color: var(--accent-text);
-    cursor: pointer;
-}
-
-@media (hover: hover) {
-    .setup-step-back:hover {
-        text-decoration: underline;
-    }
-}
-
-.setup-step-back:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
-}
-
-/* Exploration's three steps, a dot each in its stop of the sweep: filled up
-   to the one showing, which is a little larger. */
-.setup-step-dots {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-}
-
-.setup-step-dots > span {
-    width: 0.6rem;
-    height: 0.6rem;
-    border: 2px solid var(--band);
-    border-radius: 50%;
-    transition: background var(--transition), transform var(--transition);
-}
-
-.setup-step-dots > .is-done,
-.setup-step-dots > .is-current {
-    background: var(--band);
-}
-
-.setup-step-dots > .is-current {
-    transform: scale(1.3);
 }
 
 .setup-step-head {
@@ -1822,39 +1788,18 @@ input[type="range"].slider-stops {
     }
 }
 
-.setup-more-types {
-    display: block;
-    margin: 0.5rem auto 0;
-    padding: 0.5rem 0.75rem;
-    background: none;
-    border: none;
-    font: inherit;
-    color: var(--accent-text);
-    cursor: pointer;
-}
-
-@media (hover: hover) {
-    .setup-more-types:hover {
-        text-decoration: underline;
-    }
-}
-
-.setup-more-types:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
-}
-
-/* The other modes' cards: they go to a step, so they are never picked.
-   Dusty at rest, outline and shadow (--rest), in full colour on hover. */
-.setup-types {
+/* A step of cards. */
+.setup-cards {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 0.9rem;
 }
 
+/* The cards that go to a step rest on their sticker shadow. A preset is
+   picked, so it rests flat, as the form's cards do. Pressed or picked, every
+   setup card does the one thing: it lifts a pixel onto its wash. */
 .step-card {
-    --edge: var(--rest);
+    --edge: var(--band);
     display: flex;
     align-items: center;
     gap: 0.9rem;
@@ -1868,19 +1813,32 @@ input[type="range"].slider-stops {
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+    transition: background var(--transition), box-shadow var(--transition), transform var(--transition);
 }
 
 @media (hover: hover) {
     .step-card:hover {
-        --edge: var(--band);
+        box-shadow: 3px 3px 0 var(--edge), 0 0 0 1px var(--edge);
+    }
+    .step-card[data-preset]:not(.is-picked, :active):hover {
+        box-shadow: 0 0 0 1px var(--edge);
     }
 }
 
+.step-card[data-preset]:not(.is-picked, :active) {
+    box-shadow: none;
+}
+
+/* The timer and voice under them. */
+.setup-view[data-step="presets"] .setup-container {
+    margin-top: 1rem;
+}
+
+.step-card.is-picked,
 .step-card:active {
-    --edge: var(--band);
-    box-shadow: 1px 1px 0 var(--edge);
-    transform: translate(2px, 2px);
+    background: var(--wash);
+    box-shadow: 3px 3px 0 var(--edge);
+    transform: translate(-1px, -1px);
 }
 
 .step-card:focus-visible {
@@ -1906,15 +1864,212 @@ input[type="range"].slider-stops {
     text-wrap: balance;
 }
 
-/* Chinese breaks at its commas, not mid-phrase. */
-:lang(zh) .step-card-line {
-    word-break: keep-all;
-}
-
 .step-card-go {
     flex-shrink: 0;
     margin-left: auto;
     stroke: var(--band);
+}
+
+/* The first step's sunrise (setup-sunrise.ts; dev-docs/style.md, "The
+   sunrise"): the Play graphic's sun, risen from behind the bottom bar into
+   the room under the cards. The box is the window from the cards' top down
+   to the bar, which cuts it off as the horizon; --sun-w is the picture's
+   width, the Play graphic's 1024 units, and --sun-u one of them. The cards
+   lie over it. While it sets it goes under the page's content (z-index -1,
+   over the body's ground, which the canvas paints), so the next step's
+   parts lie over it too; not before, where it would not take a tap. */
+.setup-cards[data-on="start"] {
+    position: relative;
+    z-index: 1;
+}
+
+/* The Play graphic's colours: the orb's yellow, gold, orange and magenta,
+   the maroon past them, and its rings in the magenta. */
+.setup-sun {
+    --sun-1: #f5d820;
+    --sun-2: #ffb805;
+    --sun-3: #ed7326;
+    --sun-4: #e71f75;
+    --sun-5: #870a3e;
+    --sun-ring: #e71f75;
+    --sun-ring-1: 0.6;
+    --sun-ring-2: 0.4;
+    --sun-ring-3: 0.25;
+    --sun-u: calc(var(--sun-w, 0px) / 1024);
+    position: fixed;
+    top: var(--sun-top, 0px);
+    left: 0;
+    right: 0;
+    bottom: var(--sun-horizon, 0px);
+    display: none;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.setup-view[data-step="start"] .setup-sun,
+.setup-sun.is-setting {
+    display: block;
+}
+
+.setup-view:not([data-step="start"]) .setup-sun {
+    z-index: -1;
+}
+
+/* Hidden, not gone, so its box still follows the window. */
+.setup-sun.is-cramped {
+    visibility: hidden;
+}
+
+/* The picture above the horizon: 440 units up to the rings' top. */
+.sun-art {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: var(--sun-w);
+    height: calc(440 * var(--sun-u));
+    transform: translate(-50%, var(--sun-sink, 0px));
+}
+
+/* A band of the dome: a disc round the same centre as the rings, 480 units
+   under the horizon, and the box only what stands over it. */
+.sun-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(245 * var(--sun-u));
+    margin: 0 calc(-32 * var(--sun-u));
+    background: var(--sun-color);
+    clip-path: circle(calc(var(--r) * var(--sun-u)) at 50% calc(725 * var(--sun-u)));
+}
+
+.sun-band:nth-of-type(5) { --sun-color: var(--sun-5); }
+.sun-band:nth-of-type(6) { --sun-color: var(--sun-4); }
+.sun-band:nth-of-type(7) { --sun-color: var(--sun-3); }
+.sun-band:nth-of-type(8) { --sun-color: var(--sun-2); }
+.sun-band:nth-of-type(9) { --sun-color: var(--sun-1); }
+
+/* A ring of radius --r units round the sun's centre, which is 920 units under
+   the picture's top. Drawn as a gradient on a box as wide as the ring and as
+   tall as the picture, not as a bordered circle: a whole circle that size
+   would be a layer many times the screen while it moves. Each edge is
+   blended over a pixel, as the orb's are. */
+.sun-ring {
+    --c: calc(920 * var(--sun-u));
+    --rr: calc(var(--r) * var(--sun-u));
+    --t: max(1px, calc(4 * var(--sun-u)));
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% - var(--rr));
+    width: calc(2 * var(--rr));
+    background: radial-gradient(circle at 50% var(--c),
+        transparent calc(var(--rr) - var(--t) / 2 - 0.5px),
+        var(--sun-ring) calc(var(--rr) - var(--t) / 2 + 0.5px) calc(var(--rr) + var(--t) / 2 - 0.5px),
+        transparent calc(var(--rr) + var(--t) / 2 + 0.5px));
+    transform-origin: 50% var(--c);
+}
+
+.sun-ring-1 { opacity: var(--sun-ring-1); }
+.sun-ring-2 { opacity: var(--sun-ring-2); }
+.sun-ring-3 { opacity: var(--sun-ring-3); }
+
+/* The dark ground is darker than the Play graphic's, so the rings are a
+   little stronger than its; on the light one they are its own. */
+[data-theme="light"] .setup-sun {
+    --sun-ring-1: 0.5;
+    --sun-ring-2: 0.32;
+    --sun-ring-3: 0.18;
+}
+
+/* While the app speaks, rings leave the dome as they leave the orb. Only on a
+   phone, where this page has no orb; on a wide screen the top bar's does it. */
+.sun-voice {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@media (max-width: 767px), (max-height: 500px) {
+    html[data-app-speaking] .sun-voice {
+        visibility: visible;
+        animation: sunVoice 2.4s ease-out infinite;
+    }
+
+    /* The mic stands on the sun here: its lit tint over the page's own
+       ground, so it looks as it does anywhere else. */
+    .setup-view[data-step="start"] .voice-start-mic.active:not(.waiting) {
+        background: linear-gradient(var(--warm-dim), var(--warm-dim)) var(--bg-primary);
+    }
+}
+
+/* A tap on the dome: the orb's hello, three rings (setup-sunrise.ts). */
+/* Its outermost band takes the tap, and the ones over it let it through. */
+.setup-view[data-step="start"] .sun-band:nth-of-type(5) {
+    pointer-events: auto;
+}
+
+.setup-sun.is-hello .sun-voice {
+    visibility: visible;
+    animation: sunVoice 1.2s ease-out 3;
+}
+
+@keyframes sunVoice {
+    from {
+        transform: scale(1);
+        opacity: 0.7;
+    }
+    to {
+        transform: scale(1.3);
+        opacity: 0;
+    }
+}
+
+/* It comes up as the step opens, a band at a time from the outermost in, the
+   rings after it, each from the dome's edge out to its place; it goes down as the step is left. */
+@media (prefers-reduced-motion: no-preference) {
+    .setup-view[data-step="start"] .sun-band {
+        animation: sunRise 1.1s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+        animation-delay: calc(var(--sun-wait, 0s) + var(--i) * 0.09s);
+    }
+
+    .setup-view[data-step="start"] .sun-ring:not(.sun-voice) {
+        animation: sunRing 1.3s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+        animation-delay: calc(var(--sun-wait, 0s) + 0.75s + (var(--r) - 749) * 0.0016s);
+    }
+
+    .setup-view:not([data-step="start"]) .setup-sun.is-setting .sun-art {
+        animation: sunSet 0.32s cubic-bezier(0.5, 0, 0.75, 0) both;
+    }
+}
+
+@keyframes sunRise {
+    from {
+        translate: 0 100%;
+    }
+}
+
+@keyframes sunRing {
+    from {
+        opacity: 0;
+        transform: scale(calc(725 / var(--r)));
+    }
+}
+
+@keyframes sunSet {
+    to {
+        translate: 0 60%;
+        opacity: 0;
+    }
+}
+
+/* Still: one ring at the dome's edge while the app speaks. */
+@media (prefers-reduced-motion: reduce) {
+    html[data-app-speaking] .sun-voice {
+        animation: none;
+        opacity: 0.5;
+        transform: scale(1.04);
+    }
 }
 
 /* The form's rows, one control wide, and the turn cue's sound beside its
@@ -1937,8 +2092,9 @@ input[type="range"].slider-stops {
 }
 
 /* The footer in steps (setup-steps.ts stepFooter): Next in Begin's place on
-   the first two, "Begin now" in the estimate's for someone who has begun a
-   session before, and the mic alone, centred, on "More meditation types". */
+   Exploration's first two, the mic alone on the first step, whose cards go
+   on, and "Begin now" in the estimate's place for someone who has begun a
+   session before. */
 .setup-footer[data-primary="next"] #begin-btn,
 .setup-footer[data-primary="begin"] #setup-next-btn,
 .setup-footer[data-primary="none"] #begin-btn,
@@ -1947,7 +2103,8 @@ input[type="range"].slider-stops {
     display: none !important;
 }
 
-/* Next keeps its room, so the bar holds its height. */
+/* Next keeps its room, so the bar holds its height, and the mic takes its
+   place. */
 .setup-footer[data-primary="none"] #setup-next-btn {
     visibility: hidden;
 }
@@ -1957,10 +2114,25 @@ input[type="range"].slider-stops {
     transform: translate(50%, -50%);
 }
 
-/* As the estimate's pill (.clouds-help), in its place. */
+/* Back at the column's left edge. "Begin now" in the estimate's place, and
+   both as its pill (.clouds-help). */
+.setup-step-back {
+    left: max(1.5rem, calc(50% - 17rem));
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.setup-begin-now {
+    right: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.setup-step-back,
 .setup-begin-now {
     position: absolute;
-    right: 2rem;
     top: 50%;
     transform: translateY(-50%);
     height: 2.4rem;
@@ -1978,6 +2150,7 @@ input[type="range"].slider-stops {
 }
 
 @media (hover: hover) {
+    .setup-step-back:hover,
     .setup-begin-now:hover:not(:disabled) {
         border-color: var(--text-muted);
         color: var(--text-primary);
@@ -2101,83 +2274,92 @@ input[type="range"].slider-stops {
     }
 }
 
-/* Phones: the first step fits a 390x844 screen whole, with no scroll: under
-   the last part, room for the Begin bar and the nav and no more. */
-@media (max-width: 767px) {
-    .setup-view[data-view="steps"] .setup-container {
-        padding-bottom: calc(4.5rem + var(--safe-bottom-clear));
-    }
-}
-
+/* Phones: each step of picks fits the screen whole at 100% text. No bar: Back
+   and Next float at the sides, with the page showing between them, and what
+   else the bar held goes up where a session has its orb. */
 @media (max-width: 767px), (max-height: 500px) {
-    .setup-step-nav {
-        min-height: 1.8rem;
-        margin-bottom: 0.25rem;
+    .setup-view[data-view="steps"] .setup-container {
+        padding-bottom: calc(2.2rem + max(var(--safe-bottom-clear), 1.5rem));
     }
     .setup-step-head {
-        margin-bottom: 1.25rem;
+        margin-bottom: 0.75rem;
     }
     .setup-step-head h1 {
         font-size: 1.5rem;
-        margin-bottom: 0.4rem;
-    }
-    .setup-view[data-view="steps"] .modifier-toggles {
-        gap: 0.6rem;
-    }
-    .setup-view[data-view="steps"] .modifier-toggle {
-        padding: 0.7rem 0.85rem;
-    }
-    /* As .clouds-help on phones: in the bar's third column. */
-    .setup-begin-now {
-        position: relative;
-        top: auto;
-        right: auto;
-        transform: none;
-        grid-column: 3;
-        justify-self: center;
-        height: 2.2rem;
-        padding: 0 0.7rem;
-        font-size: 0.9rem;
-        margin: 0 -1rem 0 0.7rem;
-    }
-}
-
-/* Short phones, and Android's larger text on taller ones (360x792 at 1.15):
-   Back and the dots go up beside the wordmark and the rest closes up, so
-   "More meditation types" is in sight. */
-@media (max-width: 767px) and (max-height: 800px) {
-    .setup-step-nav {
-        gap: 0.9rem;
-        margin: -3.2rem 0 0.6rem;
-        padding: 0 4rem 0 6.9rem;
-    }
-    .setup-step-back {
-        position: static;
-        transform: none;
-        /* Adds no height, so the heading holds still between steps. */
-        margin-block: -0.6rem;
-    }
-    .setup-step-head {
-        margin-bottom: 0.8rem;
+        margin-bottom: 0.3rem;
     }
     .setup-step-line {
-        font-size: 0.95rem;
+        font-size: 1.07rem;
         line-height: 1.4;
+    }
+    .setup-step-hint {
+        font-size: 1rem;
+    }
+    /* Read at arm's length: a size up from the form's 15px. */
+    .setup-view[data-view="steps"] :is(.modifier-name, .step-card-name) {
+        font-size: 1.14rem;
+    }
+    .setup-view[data-view="steps"] :is(.modifier-desc, .step-card-line) {
+        font-size: 1.07rem;
     }
     .setup-step-ask h2 {
         font-size: 1.05rem;
-    }
-    .setup-view[data-view="steps"] .modifier-info {
-        line-height: 1.35;
     }
     .setup-view[data-view="steps"] .modifier-toggles {
         gap: 0.5rem;
     }
     .setup-view[data-view="steps"] .modifier-toggle {
-        padding-block: 0.45rem;
+        padding: 0.42rem 0.85rem;
     }
-    .setup-more-types {
+    .setup-view[data-view="steps"] .modifier-info {
+        line-height: 1.35;
+    }
+}
+
+/* Upright, the chrome over the page is one row: the heading moves up to it. */
+@media (max-width: 767px) {
+    .setup-view[data-step="start"] .setup-step-head {
+        margin-bottom: 1.25rem;
+    }
+    /* Five to a screen, over the timer, the voice and Begin. */
+    .setup-cards[data-on="presets"] {
+        gap: 0.5rem;
+    }
+    .setup-cards[data-on="presets"] .step-card {
+        padding: 0.45rem 0.9rem;
+    }
+    .setup-cards[data-on="presets"] .step-card-text {
+        gap: 0;
+        line-height: 1.4;
+    }
+    .setup-view[data-step="presets"] .setup-container {
         margin-top: 0;
+    }
+    .setup-view[data-view="steps"] {
+        margin-top: -0.9rem;
+    }
+}
+
+/* The vibes in steps on a phone: a card's words show once it is ticked, and
+   its chevron turns to say so. Its words stay its description for a screen
+   reader (aria-describedby). */
+.modifier-opens {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .setup-view[data-step="vibe"] .modifier-toggle:not(:has(input:checked)) .modifier-desc {
+        display: none;
+    }
+    .setup-view[data-step="vibe"] .modifier-opens {
+        display: block;
+        flex-shrink: 0;
+        margin: 0.45rem 0 0 auto;
+        stroke: var(--band);
+        transition: transform var(--transition);
+    }
+    .setup-view[data-step="vibe"] .modifier-toggle:has(input:checked) .modifier-opens {
+        transform: rotate(180deg);
     }
 }
 
@@ -2475,6 +2657,24 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     45%  { transform: translateY(16px) scale(1.14, 0.86); animation-timing-function: ease-in; }
     52%  { transform: translateY(14px) scale(1, 1); animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1); }
     100% { transform: translateY(0); }
+}
+
+/* From above the screen onto its place, with a squash and two bounces. */
+@keyframes orbDrop {
+    0%   { transform: translateY(-9rem); animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+    40%  { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+    47%  { transform: translateY(0.2rem) scale(1.16, 0.84); animation-timing-function: ease-in; }
+    54%  { transform: translateY(0) scale(1, 1); animation-timing-function: cubic-bezier(0.2, 0.6, 0.35, 1); }
+    69%  { transform: translateY(-1.1rem); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5); }
+    84%  { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+    90%  { transform: translateY(0.08rem) scale(1.06, 0.94); animation-timing-function: ease-in; }
+    100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orb-drop {
+        animation: none !important;
+    }
 }
 
 /* The clock readout. A button since tapping it opens the mode picker, but it
@@ -3860,21 +4060,6 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     margin: 0.5rem 0 0;
     color: var(--text-muted);
     font-size: 0.875rem;
-}
-
-/* The model tier toggle lives inside the #model-picker-slot wrapper, which
-   the .form-group 0.4rem gap doesn't reach - hand it the same spacing. */
-#model-picker-slot .credit-rate-legend {
-    margin-top: 0.4rem;
-}
-
-/* A credit-spending control grayed out because it can't apply in the current
-   mode - e.g. the Provider/Model pickers in a noting circle with no AI
-   participants. Dimmed and non-interactive, but still legible so the user can
-   see what would otherwise be used (an #ai-inactive-note says why). */
-.ai-group-disabled {
-    opacity: 0.5;
-    pointer-events: none;
 }
 
 .voice-row-uninstall {
@@ -5718,23 +5903,6 @@ p.clouds-hint-row {
 
 /* ---- Settings Page ---- */
 
-.settings-welcome {
-    text-align: center;
-    margin-bottom: var(--space-lg);
-}
-
-.settings-welcome h1 {
-    font-size: 1.8rem;
-    font-weight: 600;
-    color: var(--accent);
-    margin-bottom: var(--space-sm);
-}
-
-.settings-welcome p {
-    color: var(--text-secondary);
-    font-size: 0.95rem;
-}
-
 .settings-title {
     font-size: 1.4rem;
     font-weight: 600;
@@ -5767,9 +5935,8 @@ p.clouds-hint-row {
     margin-bottom: var(--space-xs);
 }
 
-/* Sub-group heading within a settings section (e.g. Pacing's Streaming /
-   Non-streaming provider groups; Developer's Simulate failures). */
-.settings-section .pacing-subhead,
+/* Sub-group heading within a settings section (Advanced's Reset,
+   Developer's Simulate failures). */
 .settings-section .settings-subhead {
     font-size: 0.95rem;
     font-weight: 600;
@@ -5891,9 +6058,6 @@ p.clouds-hint-row {
     }
 }
 
-.settings-section .pacing-subhead-note {
-    margin: 0 0 var(--space-xs);
-}
 /* Advanced > Reset: one line of explanation, then the three actions, wrapping
    onto further lines on a narrow screen. */
 .settings-section .settings-reset-note {
@@ -5903,13 +6067,6 @@ p.clouds-hint-row {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-sm);
-}
-/* A row directly under a subhead (or its note) keeps its labels tight - the
-   subhead already provides the separation; the generic .form-group > label
-   space-md below is for groups stacked without one. */
-.settings-section .pacing-subhead + .form-row .form-group > label,
-.settings-section .pacing-subhead-note + .form-row .form-group > label {
-    margin-top: var(--space-xs);
 }
 
 .info-btn {
@@ -5989,12 +6146,6 @@ p.clouds-hint-row {
     background: hsl(from var(--accent-dim) h calc(s * 0.65) l / alpha);
 }
 
-.settings-desc {
-    color: var(--text-muted);
-    font-size: 0.875rem;
-    margin-bottom: 0;
-}
-
 .text-scale-control {
     display: flex;
     align-items: center;
@@ -6039,121 +6190,6 @@ p.clouds-hint-row {
     font-size: 0.875rem;
 }
 
-.display-layout {
-    display: flex;
-    gap: var(--space-lg);
-    margin-top: var(--space-sm);
-}
-
-.display-controls {
-    flex: 0 0 45%;
-    min-width: 0;
-}
-
-.display-controls .form-group {
-    margin-top: var(--space-sm);
-}
-
-.display-controls .form-group:first-child {
-    margin-top: 0;
-}
-
-.display-controls select {
-    max-width: 280px;
-}
-
-.display-preview {
-    flex: 1;
-    display: flex;
-    align-items: flex-start;
-    padding-top: var(--space-sm);
-}
-
-.text-scale-preview {
-    width: 100%;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: var(--space-sm) var(--space-md);
-    background: var(--bg-primary);
-    /* Stated here, not inherited: the box can wear the other theme (below),
-       and inherited text would arrive in the page's colour. */
-    color: var(--text-primary);
-}
-
-.text-scale-preview .preview-heading {
-    font-size: 1.1em;
-    font-weight: 600;
-    margin: 0 0 0.3em;
-    color: var(--text-primary);
-}
-
-.text-scale-preview .preview-body {
-    font-size: 1em;
-    margin: 0 0 0.3em;
-    color: var(--text-primary);
-    line-height: 1.5;
-}
-
-.text-scale-preview .preview-small {
-    font-size: 0.875em;
-    margin: 0;
-    color: var(--text-muted);
-}
-
-.preview-label {
-    font-size: 0.875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-    margin: 0 0 0.4em;
-}
-.preview-field {
-    margin-top: 0.5em;
-}
-.preview-field-label {
-    display: block;
-    font-size: 0.9em;
-    color: var(--text-secondary);
-    margin-bottom: 0.2em;
-}
-.preview-select {
-    width: 100%;
-    font-size: 0.95em;
-}
-/* Typed selector, not a bare `.preview-range`: `input[type=range].slider-stops`
-   sets the default --slider-segs and would out-specify a lone class. */
-input[type="range"].preview-range {
-    width: 100%;
-    /* 0-10 in steps of 1: 11 stops, 10 intervals. */
-    --slider-segs: 10;
-}
-/* !important to beat .checkbox-label's `0.9rem !important`, which would pin
-   this one to the applied scale while the rest follow the slider. */
-.preview-checkbox {
-    font-size: 0.9em !important;
-}
-.preview-btn-row {
-    display: flex;
-    gap: 0.4rem;
-}
-.preview-btn {
-    pointer-events: none;
-    /* Override .btn's `font-size: 0.875rem` so the buttons scale with
-       the preview pane's font-size (set via the slider) instead of
-       sticking to the document root's text-scale. Same em-based
-       sizing the other preview elements use. */
-    font-size: 0.875em;
-    /* Padding in em so the button box scales too - otherwise the
-       button stays the same physical size while the inner glyphs
-       grow/shrink, which looks awkward. */
-    padding: 0.6em 1.2em;
-}
-
-/* The preview box carries its own data-theme (paintPreviewTheme in
-   views/settings.ts), so the plain [data-theme="light"] / [data-theme="dark"]
-   palette blocks above apply to it directly and cascade to its children - no
-   preview-local literals to drift out of sync with the real theme. */
-
 .settings-section .form-group > label {
     display: block;
     margin-top: var(--space-md);
@@ -6165,13 +6201,6 @@ input[type="range"].preview-range {
    margin). Keep just the flex gap inside a stacked row. */
 @media (max-width: 767px) {
     .settings-section .form-row > .form-group:not(:first-child) > label {
-        margin-top: 0;
-    }
-    /* The same for the column beside Speech Recognition, whose fields sit
-       one level down (settings.ts renderLanguageSection): the first one
-       showing, the Whisper model or else the setup voice control. */
-    #s-stt-side > #s-whisper-model-group > label,
-    #s-stt-side > #s-whisper-model-group.hidden + #s-setup-voice-group > label {
         margin-top: 0;
     }
 }
@@ -6204,7 +6233,6 @@ input[type="range"].preview-range {
 }
 
 .settings-section > .form-group:first-of-type > label,
-.settings-section > .settings-desc + .form-group > label,
 .settings-section > .form-row:first-of-type .form-group > label {
     margin-top: var(--space-xs);
 }
@@ -6804,12 +6832,6 @@ input[type="range"].preview-range {
     to { opacity: 1; transform: translateY(0); }
 }
 
-.settings-error {
-    color: var(--danger);
-    font-size: 0.875rem;
-    white-space: nowrap;
-}
-
 .btn-config-path {
     padding: 0.35rem 0.85rem;
     font-family: var(--font);
@@ -6838,21 +6860,6 @@ input[type="range"].preview-range {
 .settings-update-status {
     font-size: 0.9rem;
     color: var(--text-secondary);
-}
-
-.settings-update-result {
-    margin-top: 0.5rem;
-    font-size: 0.875rem;
-    color: var(--text-secondary);
-}
-
-.settings-update-result a {
-    color: var(--accent-text);
-    text-decoration: none;
-}
-
-.settings-update-result a:hover {
-    text-decoration: underline;
 }
 
 /* ---- Onboarding Tour ---- */
@@ -7460,6 +7467,17 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         padding: 0.2rem;
     }
 
+    /* The orb is a session's alone: it drops in as one begins. Elsewhere it
+       keeps its room, so the wordmark doesn't move. */
+    body:not([data-session-active]) #navCenter {
+        visibility: hidden;
+    }
+    /* A wrapper's, not the orb's own: breathing, holding and gazing each
+       restate the orb's animation, and the drop would play again. */
+    .orb-drop {
+        animation: orbDrop 1.1s 0.25s backwards;
+    }
+
     /* In the floating chip the orb grows down-left from its top-right corner,
        holding both its distance to the screen top and the gap to the
        hamburger beside it. Only while grown - transform-origin also anchors
@@ -7651,14 +7669,6 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         padding: 0.6rem 1rem;
         font-size: 0.95rem;
     }
-    /* The style preview's copies of the field and .btn-small sizes above, in
-       em so they follow the Text Size slider rather than the applied scale. */
-    .preview-select {
-        font-size: 1em;
-    }
-    .btn-small.preview-btn {
-        font-size: 0.95em;
-    }
 
     /* History session items: bigger header tap zone and a transcript
        cap relative to viewport so a long session doesn't dominate the
@@ -7668,12 +7678,6 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     }
     .session-transcript {
         max-height: 60vh;
-    }
-
-    /* Settings: tighten the welcome heading (first-run only) so it
-       doesn't push the form down too much on a small viewport. */
-    .settings-welcome h1 {
-        font-size: 1.5rem;
     }
 
     /* Session page: reserve room at the bottom of .main so input
@@ -7782,6 +7786,38 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     .setup-footer .btn-begin {
         padding-top: 0.65rem;
         padding-bottom: 0.65rem;
+    }
+
+    /* The setup steps have no bar, only its buttons (see "Phones: the first
+       two steps" above). */
+    .setup-view[data-view="steps"] .setup-footer {
+        display: flex;
+        padding-inline: max(1rem, var(--safe-left)) max(1rem, var(--safe-right));
+        background: none;
+        border-top-color: transparent;
+        pointer-events: none;
+    }
+    .setup-view[data-view="steps"] .setup-footer > * {
+        pointer-events: auto;
+    }
+    .setup-view[data-view="steps"] .setup-footer-inner {
+        margin: 0 0 0 auto;
+    }
+    .setup-step-back {
+        position: relative;
+        left: auto;
+        top: auto;
+        transform: none;
+        height: 2.6rem;
+    }
+    .setup-view[data-view="steps"] :is(.clouds-help, .setup-begin-now) {
+        position: fixed;
+        top: var(--top-chrome-mid);
+        right: max(0.75rem, var(--safe-right));
+        transform: translateY(-50%);
+        height: 2.2rem;
+        margin: 0;
+        font-size: 0.9rem;
     }
 
     /* Slimmer settings footer: the desktop bar's padding reads chunky
@@ -8165,15 +8201,6 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         justify-content: flex-end;
     }
 
-    /* Look and Feel's display controls: move the style preview below them so
-       neither the controls nor the preview gets squeezed at this width. */
-    .display-layout {
-        flex-direction: column;
-    }
-    .display-controls {
-        flex: 1 1 auto;
-    }
-
     /* Session input row: status text wraps onto 4+ lines around here
        and crowds the timer/buttons next to it. Give the status its own
        row at full width and let the timer + buttons drop to a second
@@ -8358,12 +8385,12 @@ body.keyboard-up .settings-footer {
 @media (pointer: coarse) {
     :where(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
         .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
-        .about-eggs-btn, .setup-step-back, .setup-more-types, .setup-begin-now) {
+        .about-eggs-btn, .setup-step-back, .setup-begin-now) {
         position: relative;
     }
     :is(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
         .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
-        .about-eggs-btn, .setup-step-back, .setup-more-types, .setup-begin-now)::after {
+        .about-eggs-btn, .setup-step-back, .setup-begin-now)::after {
         content: '';
         position: absolute;
         inset: min(0px, calc((100% - 44px) / 2));

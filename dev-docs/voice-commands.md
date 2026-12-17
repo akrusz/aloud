@@ -176,8 +176,8 @@ a held silence, a 中文 session, and a resume after a closing word.
 
 ## Voice on the setup screen
 
-Settings → Language & Speech Recognition → **Voice control on the setup
-screen** (`AppSettings.setupVoice`). On by default at a desk and off on a
+Settings → Voice and language → **Voice control on the setup screen**
+(`AppSettings.setupVoice`), with the "What can I say?" link beside it. On by default at a desk and off on a
 phone (`loadAppSettings`): an open mic there puts Android into call audio,
 which drops Bluetooth to call quality and reaches other apps' sound, before
 anyone has asked for anything. The button beside Begin is the same switch,
@@ -286,7 +286,9 @@ scores fixed asks and extracts no names.
   needs "voice" or a word that asks to hear it, since a name alone is a person
   being called across a room.
 - "Set the model to Opus" picks the first option listed whose name has every
-  word said. It needs the word "model".
+  word said, from the provider's models as Settings lists them, and makes it
+  the Settings default: there is no model picker on the setup screen. It needs
+  the word "model".
 - A name is the whole name, else the first listed that contains what was said
   ("amy" for a Piper voice), else, for one word, the one name that sounds like
   it (`namedIn`).
@@ -302,6 +304,26 @@ said aloud goes to that mode's step (`followMode`), and an intention said or
 asked for to the step with its field (`intentionStep`); anything else is set
 where it lives, answered as on the full form, and the step stays. Special
 requests are not on the steps: asked for, the field is not opened.
+
+A preset's name on any step opens the presets with it picked, with nothing
+said back (`parseSetupPreset` in
+`src/facilitation/setup-command-presets.ts`, tried after a pick by name and
+before the grammar). The words are kept beside each card (`voice` in
+`setup-presets.ts`), and the whole utterance has to be the request, with only
+the words people pick with around it ("let's do kindness", "the unwind one").
+On a step of cards (the first, the presets, the other types) every card word
+counts, "parts" and "playful" included, and the first step's cards open by
+name: "custom" or "build your own", "recommended" or "presets", "other types"
+(`START_CARD_VOICE`). There is one grammar, and the step decides what of
+it applies: the timer, the voice, the cards' names and the mic everywhere, and a
+mode's own settings (focus, vibe, guidance, check-ins, intention) only on that
+mode's steps. On a step of cards they change nothing and the app says whose they
+are (`SetupForm.mode` null, `setup-actions.ts`), unless the request names the
+mode ("playful exploration"), which goes to its steps with the change made. On the others a card's short forms that the grammar reads by themselves
+("playful", "parts", 部分) stay the vibe and the focus, and only its name
+("parts work", 内在部分工作) chooses it. A mode said aloud ("exploration",
+探索, "noting") is the grammar's everywhere. The names are in the phone
+recognizers' phrase lists (`setupPresetPhrases`), not the prompt.
 
 A recognizer writes "two" for "to" and "four" for "for" ("set the focus two
 parts", said in a room on 2026-11-14 and in the synthetic corpus). After a
@@ -1058,8 +1080,10 @@ Defined in `voice-command.ts`, with the asks in `voice-command-specs.ts`:
   "say that again". A request for an earlier line or one part of a line ("the
   line before that", "how did that end?") goes to the model, which has the log.
 - **Reply sooner / wait longer.** One rung on `PAUSE_LADDER`, applied live
-  through the optional `SttEngine.setPauseWindow` and saved to
-  `silenceBaseMs` / `silenceMaxMs`.
+  through the optional `SttEngine.setPauseWindow` and saved to the pair the
+  provider uses (`silenceBaseMs` / `silenceMaxMs`, or the `nonStreaming` pair
+  for one that can't stream). Settings' "Pause before responding" then shows
+  the preset at or below it (`pauseOptionsHTML`).
 - **Mic mute**, naturally phrased (the bare word still takes the
   `isMuteCommand` path first), and **speaker mute / unmute** as a separate pair.
 - **On-screen extras**: show/hide the clock readout (the timer keeps running),
@@ -1149,8 +1173,8 @@ Around that:
 
 ## Opt-in and discovery
 
-The opt-in is one checkbox under Settings → Advanced (locked on for aloud
-cloud), and can also be turned on mid-sit from the info panel's Voice commands
+The opt-in is one checkbox under Settings → Advanced (hidden with aloud
+cloud, where commands are always on), and can also be turned on mid-sit from the info panel's Voice commands
 row, which swaps the judge in live. On desktop the same spot takes a TypeSafe
 API key, which turns commands on by itself for BYOK/local sits (the box shows
 checked and locked); see [silence-mode.md](silence-mode.md#the-judge-jev).

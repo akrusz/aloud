@@ -199,9 +199,8 @@ describe('PacingController — transcription', () => {
 describe('PacingConfig defaults', () => {
     it('accepts a partial config override (other fields fall back to defaults)', () => {
         const { controller } = makeController({
-            config: { silenceModeEnabled: false, silenceCheckinsEnabled: false },
+            config: { silenceCheckinsEnabled: false },
         });
-        expect(controller.config.silenceModeEnabled).toBe(false);
         expect(controller.config.silenceCheckinsEnabled).toBe(false);
         expect(controller.config.responseDelayMs).toBe(defaultPacingConfig.responseDelayMs);
         expect(controller.config.silenceBaseMs).toBe(defaultPacingConfig.silenceBaseMs);

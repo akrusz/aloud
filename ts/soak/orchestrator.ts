@@ -110,7 +110,6 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
 
     const mode = getMode(scenario.modeId) ?? EXPLORATION_MODE;
     const directiveness = scenario.directiveness ?? 2;
-    const silenceModeEnabled = scenario.silenceModeEnabled ?? true;
     // checkinPaceSlider modes own their check-ins: timing smart (views/session.ts
     // does the same off SessionSetup.feltSenseCheckins).
     const checkinTiming = mode.checkinPaceSlider ? 'smart' : (scenario.checkinTiming ?? 'smart');
@@ -127,7 +126,6 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             verbosity: scenario.verbosity ?? 'low',
             customInstructions: '',
             waitSignal: checkinTiming === 'smart',
-            holdSignal: silenceModeEnabled,
             language,
         },
         mode,
@@ -149,7 +147,6 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             ...defaultPacingConfig,
             silenceCheckinSec: scenario.silenceCheckinSec ?? defaultPacingConfig.silenceCheckinSec,
             silenceCheckinsEnabled: checkinTiming !== 'none',
-            silenceModeEnabled,
         },
         clock: fake.clock,
     });
@@ -413,7 +410,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         record('assistant', 'reply', cleanText, { raw, latencyMs });
         speakAdvance(cleanText);
         await settleLate(replyEntry);
-        let bid = !wasSilent && hold && silenceModeEnabled;
+        let bid = !wasSilent && hold;
         // A bid in answer to someone frightened or in danger is dropped, on
         // every model: "yes" to "are you safe?" must not begin a silence.
         if (bid && (troubled || (await troubleFor(userText)) === 'yes')) {
@@ -623,7 +620,6 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         const route = routeUtterance({
             silenceMode,
             awaitingHoldConfirm,
-            silenceModeEnabled,
             msSinceHoldEnded: (now() - leftHoldAt) * 1000,
         });
         event('note', `route:${route}`);

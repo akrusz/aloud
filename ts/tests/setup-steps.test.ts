@@ -1,6 +1,6 @@
 /**
  * The setup screen in steps (ui/src/setup-steps.ts): where each step leads,
- * what its footer holds, when the provider and model pickers show, the words
+ * what its footer holds, what it would begin, the words
  * that move the steps, and the timer rocker and voice chip. The wiring over
  * the form is DOM and is checked by hand and in the smoke run.
  */
@@ -20,11 +20,10 @@ const {
     isUntouchedSetup,
     LENGTH_STOPS,
     lengthLabel,
+    liveName,
     modeStep,
     nextStep,
     openingStep,
-    progressAt,
-    providerPickers,
     stepCommand,
     stepFooter,
     stepForMode,
@@ -38,47 +37,49 @@ const { defaultSetup } = await import('../ui/src/settings.js');
 const setupWith = (over: Partial<SessionSetup>): SessionSetup => ({ ...defaultSetup, ...over });
 
 describe('the way through the steps', () => {
-    it('takes Exploration through three, with Next and a dot each', () => {
+    it('takes Exploration through three, with Next', () => {
         expect(nextStep('focus')).toBe('vibe');
         expect(nextStep('vibe')).toBe('finish');
         expect(nextStep('finish')).toBeNull();
-        expect(['focus', 'vibe', 'finish'].map((step) => progressAt(step as 'focus'))).toEqual([0, 1, 2]);
     });
 
-    it('gives the other modes a step each, through "More meditation types", with no Next or dots', () => {
-        for (const step of ['types', 'felt_sense', 'noting'] as const) {
+    it('gives the other modes a step each, behind their cards, with no Next', () => {
+        for (const step of ['felt_sense', 'noting'] as const) {
             expect(nextStep(step)).toBeNull();
-            expect(progressAt(step)).toBeNull();
+            expect(backStep(step, null)).toBe('types');
         }
-        expect(backStep('felt_sense', null)).toBe('types');
-        expect(backStep('noting', null)).toBe('types');
-        expect(backStep('types', null)).toBe('focus');
+    });
+
+    it('has no Next from a step of cards, which go on', () => {
+        for (const step of ['start', 'presets', 'types'] as const) expect(nextStep(step)).toBeNull();
     });
 
     it('goes back a step, and nowhere from the first', () => {
-        expect(backStep('focus', null)).toBeNull();
+        expect(backStep('start', null)).toBeNull();
+        for (const step of ['focus', 'presets', 'types'] as const) expect(backStep(step, null)).toBe('start');
         expect(backStep('vibe', null)).toBe('focus');
         expect(backStep('finish', null)).toBe('vibe');
     });
 
-    it('puts each step in its mode', () => {
+    it('puts each step in its mode, and a step of cards in none', () => {
+        for (const step of ['start', 'presets', 'types'] as const) expect(stepMode(step)).toBeNull();
         expect(stepMode('focus')).toBe('exploration');
-        expect(stepMode('types')).toBe('exploration');
         expect(stepMode('finish')).toBe('exploration');
         expect(stepMode('felt_sense')).toBe('felt_sense');
         expect(stepMode('noting')).toBe('noting');
     });
 
     it('opens on the first step, and on the held mode\'s last for a History "Continue"', () => {
-        expect(openingStep(null)).toBe('focus');
+        expect(openingStep(null)).toBe('start');
         expect(openingStep('exploration')).toBe('finish');
         expect(openingStep('felt_sense')).toBe('felt_sense');
         expect(openingStep('noting')).toBe('noting');
     });
 
-    it('keeps Back inside the held mode, and off "More meditation types"', () => {
+    it('keeps Back inside the held mode', () => {
         expect(backStep('finish', 'exploration')).toBe('vibe');
         expect(backStep('vibe', 'exploration')).toBe('focus');
+        expect(backStep('focus', 'exploration')).toBeNull();
         expect(backStep('felt_sense', 'felt_sense')).toBeNull();
         expect(backStep('noting', 'noting')).toBeNull();
     });
@@ -87,6 +88,8 @@ describe('the way through the steps', () => {
 describe('a mode named aloud', () => {
     it('lands on its first step', () => {
         expect(modeStep('exploration')).toBe('focus');
+        expect(stepForMode('start', 'exploration')).toBe('focus');
+        expect(stepForMode('start', 'noting')).toBe('noting');
         expect(stepForMode('felt_sense', 'exploration')).toBe('focus');
         expect(stepForMode('focus', 'noting')).toBe('noting');
     });
@@ -95,10 +98,6 @@ describe('a mode named aloud', () => {
         expect(stepForMode('vibe', 'exploration')).toBe('vibe');
         expect(stepForMode('finish', 'exploration')).toBe('finish');
         expect(stepForMode('noting', 'noting')).toBe('noting');
-    });
-
-    it('leaves "More meditation types" for Exploration\'s first step', () => {
-        expect(stepForMode('types', 'exploration')).toBe('focus');
     });
 
     it('has its last step hold Begin and the intention', () => {
@@ -110,9 +109,22 @@ describe('a mode named aloud', () => {
 });
 
 describe('stepFooter', () => {
-    it('has Next on the first two, with "Begin now" for someone who has begun a session before', () => {
+    it('has no Next on the first step, whose cards go on, and "Begin now" there for someone who has begun a session before', () => {
+        expect(stepFooter('start', true)).toEqual({ primary: 'none', beginNow: false, estimate: false });
+        expect(stepFooter('start', false)).toEqual({ primary: 'none', beginNow: true, estimate: false });
+        for (const step of ['presets', 'types'] as const) {
+            expect(stepFooter(step, false)).toEqual({ primary: 'none', beginNow: false, estimate: false });
+        }
+    });
+
+    it("has Next on Exploration's first two, with \"Begin now\" for someone who has begun a session before", () => {
         expect(stepFooter('focus', true)).toEqual({ primary: 'next', beginNow: false, estimate: false });
         expect(stepFooter('vibe', false)).toEqual({ primary: 'next', beginNow: true, estimate: false });
+    });
+
+    it('has Begin under the presets once one is picked', () => {
+        expect(stepFooter('presets', true, true)).toEqual({ primary: 'begin', beginNow: false, estimate: true });
+        expect(stepFooter('start', true, true).primary).toBe('none');
     });
 
     it('has Begin and the estimate where a mode is ready', () => {
@@ -120,55 +132,15 @@ describe('stepFooter', () => {
             expect(stepFooter(step, false)).toEqual({ primary: 'begin', beginNow: false, estimate: true });
         }
     });
-
-    it('has neither on "More meditation types"', () => {
-        expect(stepFooter('types', false)).toEqual({ primary: null, beginNow: false, estimate: false });
-    });
 });
 
-describe('providerPickers', () => {
-    const cloud = { value: 'aloud', usable: true };
-    const claude = { value: 'claude_proxy', usable: true };
-    const keyless = { value: 'openai', usable: false };
-
-    it('on the full form, shows the provider only with a choice, and the model always', () => {
-        expect(providerPickers({ stepped: false, options: [cloud], selected: 'aloud', needsLlm: true })).toEqual({
-            provider: false,
-            model: true,
-        });
-        expect(providerPickers({ stepped: false, options: [cloud, keyless], selected: 'aloud', needsLlm: false })).toEqual({
-            provider: true,
-            model: true,
-        });
-    });
-
-    it('in steps, hides both with one provider that can run, selected', () => {
-        expect(providerPickers({ stepped: true, options: [cloud, keyless], selected: 'aloud', needsLlm: true })).toEqual({
-            provider: false,
-            model: false,
-        });
-    });
-
-    it('in steps, shows both with two that can run, or a selected one that can\'t', () => {
-        expect(providerPickers({ stepped: true, options: [cloud, claude], selected: 'aloud', needsLlm: true })).toEqual({
-            provider: true,
-            model: true,
-        });
-        expect(providerPickers({ stepped: true, options: [cloud, keyless], selected: 'openai', needsLlm: true })).toEqual({
-            provider: true,
-            model: true,
-        });
-        expect(providerPickers({ stepped: true, options: [keyless], selected: 'openai', needsLlm: true })).toEqual({
-            provider: true,
-            model: true,
-        });
-    });
-
-    it('in steps, hides both for a noting circle with no AI', () => {
-        expect(providerPickers({ stepped: true, options: [cloud, claude], selected: 'aloud', needsLlm: false })).toEqual({
-            provider: false,
-            model: false,
-        });
+describe('liveName', () => {
+    it('names what "Begin" on the first step would begin', () => {
+        const explore = { mode: 'exploration' as const, selected: 'unwind', preset: false };
+        expect(liveName({ ...explore, preset: true })).toBe('Unwind');
+        expect(liveName(explore)).toBe('Custom Exploration');
+        expect(liveName({ ...explore, mode: 'felt_sense' })).toBe('Felt Sense');
+        expect(liveName({ ...explore, mode: 'noting' })).toBe('Noting');
     });
 });
 

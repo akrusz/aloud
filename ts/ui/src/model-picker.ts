@@ -91,14 +91,17 @@ export function defaultModelFor(models: readonly ModelOption[], zh: boolean): Mo
     return (zh ? models.find((m) => m.zhDefault && !offShortlist(m, zh)) : undefined) ?? models.find((m) => m.isDefault);
 }
 
-/** The hosted model a session runs: the pick, or where this platform hides
- *  it (hidden-options.ts) the language's default, for a Begin that beat the
- *  setup screen's picker, which moves such a pick itself once its catalog
- *  loads. '' with no catalog, which buildProvider refuses. */
+/** The model a session runs: the pick; a hosted one this platform hides
+ *  (hidden-options.ts), the language's default; with none, what the picker
+ *  would settle on (resolveModel), for a Begin that beat the setup screen's
+ *  own reading of it. '' with no list, which buildProvider refuses. */
 export async function sessionModel(provider: string, model: string, zh: boolean): Promise<string> {
-    if (provider !== 'aloud' || !isHiddenModel(model)) return model;
-    const models = await fetchModels('aloud');
-    return (models && defaultModelFor(models, zh)?.value) ?? '';
+    if (provider === 'aloud' && isHiddenModel(model)) {
+        const models = await fetchModels('aloud');
+        return (models && defaultModelFor(models, zh)?.value) ?? '';
+    }
+    if (model) return model;
+    return (await resolveModel(provider, model, zh))?.value ?? '';
 }
 
 /** Whether a model id from a key's own list names a hosted catalog entry
@@ -563,6 +566,126 @@ async function fetchProviderStatus(): Promise<typeof providerStatusCache | null>
 }
 
 /**
+ * What a picker on `provider`'s `models` shows: the options on view, and the
+ * one selected. That is the saved pick after shortlist follow-through (aloud
+ * cloud, followShortlist), shown even off the shortlist, or unmatched, the
+ * default it promotes: the language's flagged default, else an own key's
+ * best-placed model (ownKeyDefault), else the first. So it always names a
+ * concrete model, never a "(provider default)".
+ */
+function settlePick(
+    provider: string,
+    models: readonly ModelOption[],
+    saved: string,
+    catalog: readonly ModelOption[] | null,
+    zh: boolean
+): { visible: ModelOption[]; value: string } {
+    const expandedHere = (m: ModelOption): boolean => offShortlist(m, zh);
+    let value = saved;
+    if (provider === 'aloud' && deliberatePicks) {
+        // A model back on the shortlist is no longer a deliberate
+        // off-list pick; forget it so a later drop moves its sitters too.
+        let pruned = false;
+        for (const m of models) {
+            if (!expandedHere(m) && deliberatePicks.delete(m.value)) pruned = true;
+        }
+        const kept = deliberatePicks.size;
+        value = followShortlist(value, models, {
+            offShortlist: expandedHere,
+            keepOffShortlist,
+            deliberate: deliberatePicks,
+            languageDefault: defaultModelFor(models, zh),
+        });
+        if (pruned || deliberatePicks.size !== kept) saveDeliberatePicks();
+    }
+    // Curated vs expanded tier (aloud cloud only): expanded models hide
+    // until the user opts in, EXCEPT the currently-selected one - toggling
+    // off must never silently switch an existing choice.
+    const visible =
+        provider === 'aloud' && showAllModels !== true ? models.filter((m) => !expandedHere(m) || m.value === value) : [...models];
+    const promoted =
+        visible.find((m) => m.value === value) ??
+        (zh ? visible.find((m) => m.zhDefault) : undefined) ??
+        visible.find((m) => m.isDefault) ??
+        (provider === 'aloud' ? undefined : ownKeyDefault(provider, visible, catalog, zh)) ??
+        visible[0];
+    return { visible, value: promoted?.value ?? value };
+}
+
+/** A provider's models as a picker offers them, and what settlePick needs
+ *  loaded besides; null when there are none to offer. */
+async function pickerModels(
+    provider: string,
+    saved: string,
+    fetched: ModelOption[] | null
+): Promise<{ models: ModelOption[]; catalog: ModelOption[] | null } | null> {
+    // A saved pick of one then reads as a model that left the catalog, and
+    // moves the way those do.
+    const models = fetched?.filter((m) => !m.utilityOnly) ?? [];
+    if (models.length === 0) return null;
+    // The tier toggle's persisted state must be known before the first
+    // hosted render, or the curated filter would flicker.
+    if (provider === 'aloud') {
+        await Promise.all([loadShowAllModels(), loadShortlistState()]);
+        return { models, catalog: null };
+    }
+    if (!providerNeedsKey(provider as Provider) || models.some((m) => m.value === saved)) return { models, catalog: null };
+    // Nothing saved on an own key: its default follows the hosted
+    // dropdown's order. The catalog is public and asked for without the
+    // key. An own-key setup must not wait on aloud cloud, so a slow answer
+    // is skipped.
+    const catalog = await Promise.race([
+        fetchModels('aloud'),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+    ]);
+    return { models, catalog };
+}
+
+export interface ResolvedModel {
+    value: string;
+    /** Its credits/hr, 0 for a free provider. */
+    creditsPerHour: number;
+    /** What the picker would list, for a model named aloud. */
+    options: ModelOption[];
+}
+
+/**
+ * The model `provider` runs with `saved` picked, read the way a picker would
+ * settle it (settlePick), with no picker on screen: the setup screen's, since
+ * the provider and model are chosen in Settings alone. A subscription model
+ * the account can no longer use falls to its nearest peer, as the picker's
+ * own check moves it. Null when the provider's models can't be listed.
+ */
+export async function resolveModel(provider: string, saved: string, zh: boolean): Promise<ResolvedModel | null> {
+    const loaded = await pickerModels(provider, saved, await fetchModels(provider));
+    if (!loaded) return null;
+    const { visible, value: settled } = settlePick(provider, loaded.models, saved, loaded.catalog, zh);
+    let value = settled;
+    if (provider === 'claude_proxy' && /fable/i.test(value) && (await probeClaudeProxyModel(value)) === 'unavailable') {
+        const fallback = nearestSubscriptionModel(value) ?? 'sonnet';
+        value = (loaded.models.find((m) => m.value === fallback) ?? loaded.models[0])?.value ?? value;
+    }
+    return {
+        value,
+        creditsPerHour: loaded.models.find((m) => m.value === value)?.creditsPerHour ?? 0,
+        // Less the one the account can't use, if that is what moved it.
+        options: value === settled ? visible : visible.filter((m) => m.value !== settled),
+    };
+}
+
+/** A model picked away from a picker (named aloud on the setup screen): kept
+ *  as a deliberate pick when it is off the shortlist, as a pick in the
+ *  picker is. */
+export function noteModelPick(provider: string, value: string, options: readonly ModelOption[]): void {
+    if (provider !== 'aloud' || !deliberatePicks) return;
+    const picked = options.find((m) => m.value === value);
+    if (picked && offShortlist(picked, uiLang() === 'zh')) {
+        deliberatePicks.add(picked.value);
+        saveDeliberatePicks();
+    }
+}
+
+/**
  * Render a <select> of model options for a provider, or an explanatory empty
  * state when none can be listed (see renderUnavailable - no free-text fallback).
  * The returned refresh(provider) re-populates the same DOM slot when the
@@ -588,32 +711,12 @@ export function mountModelPicker(
 
     function renderSelect(provider: string, models: ModelOption[]): void {
         currentModels = models;
-        // Curated vs expanded tier (aloud cloud only): expanded models hide
-        // until the user opts in, EXCEPT the currently-selected one - toggling
-        // off must never silently switch an existing choice.
         const showAll = showAllModels === true;
         const zh = uiLang() === 'zh';
         const expandedHere = (m: ModelOption): boolean => offShortlist(m, zh);
-        if (provider === 'aloud' && deliberatePicks) {
-            // A model back on the shortlist is no longer a deliberate
-            // off-list pick; forget it so a later drop moves its sitters too.
-            let pruned = false;
-            for (const m of models) {
-                if (!expandedHere(m) && deliberatePicks.delete(m.value)) pruned = true;
-            }
-            const kept = deliberatePicks.size;
-            currentValue = followShortlist(currentValue, models, {
-                offShortlist: expandedHere,
-                keepOffShortlist,
-                deliberate: deliberatePicks,
-                languageDefault: defaultModelFor(models, zh),
-            });
-            if (pruned || deliberatePicks.size !== kept) saveDeliberatePicks();
-        }
-        const visible =
-            provider === 'aloud' && !showAll
-                ? models.filter((m) => !expandedHere(m) || m.value === currentValue)
-                : models;
+        const settled = settlePick(provider, models, currentValue, hostedCatalog, zh);
+        const visible = settled.visible;
+        currentValue = settled.value;
         const optionsHTML = visible
             .map((m) => `<option value="${escapeHtml(m.value)}">${escapeHtml(m.label)}</option>`)
             .join('');
@@ -636,22 +739,7 @@ export function mountModelPicker(
                 void setShowAllModels(!showAll);
                 renderSelect(provider, models);
             });
-        // The picker always shows a concrete model name, never a "(provider
-        // default)" placeholder: an unmatched persisted value promotes the
-        // flagged default (aloud cloud marks one), else an own key's
-        // best-placed model (ownKeyDefault), else the first model. Keeps
-        // the displayed model honest about what will actually run.
-        const matched = visible.find((m) => m.value === currentValue);
-        const promoted =
-            matched ??
-            (zh ? visible.find((m) => m.zhDefault) : undefined) ??
-            visible.find((m) => m.isDefault) ??
-            (provider === 'aloud' ? undefined : ownKeyDefault(provider, visible, hostedCatalog, zh)) ??
-            visible[0];
-        if (promoted) {
-            sel.value = promoted.value;
-            currentValue = promoted.value;
-        }
+        if (visible.some((m) => m.value === currentValue)) sel.value = currentValue;
         const updateSlowNote = (): void => {
             slowNote.classList.toggle('hidden', !isSlowModel(currentValue));
         };
@@ -770,28 +858,10 @@ export function mountModelPicker(
                 if (models) break;
             }
         }
-        // A saved pick of one then reads as a model that left the catalog, and
-        // moves the way those do.
-        models = models?.filter((m) => !m.utilityOnly) ?? null;
-        if (models && models.length > 0) {
-            // The tier toggle's persisted state must be known before the first
-            // hosted render, or the curated filter would flicker.
-            if (provider === 'aloud') {
-                await Promise.all([loadShowAllModels(), loadShortlistState()]);
-            } else if (
-                providerNeedsKey(provider as Provider) &&
-                !models.some((m) => m.value === currentValue)
-            ) {
-                // Nothing saved on an own key: its default follows the hosted
-                // dropdown's order. The catalog is public and asked for
-                // without the key. An own-key setup must not wait on aloud
-                // cloud, so a slow answer is skipped.
-                hostedCatalog = await Promise.race([
-                    fetchModels('aloud'),
-                    new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
-                ]);
-            }
-            renderSelect(provider, models);
+        const loaded = await pickerModels(provider, currentValue, models);
+        if (loaded) {
+            hostedCatalog = loaded.catalog;
+            renderSelect(provider, loaded.models);
         } else if (provider === 'ollama') {
             renderOllamaEmpty();
         } else if (provider === 'aloud') {

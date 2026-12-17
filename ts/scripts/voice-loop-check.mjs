@@ -145,22 +145,19 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         localStorage.setItem(P + key, JSON.stringify(Object.assign(base, patch)));
     };
     merge('preview:setup', { meditationType: 'exploration', intention: '', intentionByMode: {}, focuses: [], qualities: [],
-        directiveness: 3, feltSensePace: 3, feltSenseCheckins: true, verbosity: 'low', customInstructions: '',
-        provider: 'openai', model: '${process.env.CHECK_MODEL ?? CHECKED_MODEL}' });
+        directiveness: 3, feltSensePace: 3, feltSenseCheckins: true, verbosity: 'low', customInstructions: '' });
     merge('preview:setup', ${JSON.stringify(setupPatch)});
     merge('app:settings', Object.assign({ defaultProvider: 'openai', defaultModel: '${process.env.CHECK_MODEL ?? CHECKED_MODEL}', sttEngine: 'web-speech',
         ttsEngine: 'browser', defaultVoice: 'browser:Samantha', checkinTiming: 'fixed', silenceCheckinSec: 600,
-        silenceModeEnabled: true, sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
+        sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
         showAllModels: true, enableByok: true, voiceCommandsViaCloud: false, fullSetup: true }, ${JSON.stringify(settings)}));
     localStorage.setItem(P + 'apikey:openai', 'sk-test-not-real');
-    // The full setup screen (fullSetup above), which keeps the mode a check
-    // seeds and shows Begin from the start, where the steps open on
-    // Exploration's first; and a returning visitor, so Begin is no first
-    // session.
+    // The full setup screen (fullSetup above), which shows Begin from the
+    // start, where the steps open on a choice of cards with none; and a
+    // returning visitor, so Begin is no first session.
     localStorage.setItem(P + 'aloud-client-id', '1');
     if (${Boolean(hosted)}) {
         localStorage.setItem(P + 'server:token', 'voice-check');
-        merge('preview:setup', { provider: 'aloud', model: '${HOSTED_MODEL}' });
         merge('app:settings', { defaultProvider: 'aloud', defaultModel: '${HOSTED_MODEL}' });
     }
     if (${Boolean(micUnasked)} && navigator.permissions) {
@@ -1028,17 +1025,23 @@ try {
             `(${(await stored()).app.defaultVoice})`
         );
 
-        const models = await s.page.evaluate(() =>
-            [...(document.querySelector('#model-select')?.options ?? [])].map((o) => ({ value: o.value, label: o.textContent }))
-        );
-        const current = (await stored()).setup.model;
+        // The model is Settings' (no picker on this screen): its list as the
+        // setup screen reads it (model-picker.ts resolveModel), from Vite's
+        // copy of the module the page runs.
+        const models = await s.page.evaluate(async () => {
+            const { resolveModel } = await import('/src/model-picker.ts');
+            const app = JSON.parse(localStorage.getItem('aloud:app:settings') || '{}');
+            const resolved = await resolveModel(app.defaultProvider, app.defaultModel ?? '', false);
+            return (resolved?.options ?? []).map((o) => ({ value: o.value, label: o.label }));
+        });
+        const current = (await stored()).app.defaultModel;
         const next = models.find((m) => m.value && m.value !== current);
         if (next) {
             await s.say(`Set the model to ${next.label}.`);
             check(
-                `a model set by name (${next.label})`,
-                await s.until(async () => (await stored()).setup.model === next.value),
-                `(${(await stored()).setup.model})`
+                `a model set by name (${next.label}), in Settings`,
+                await s.until(async () => (await stored()).app.defaultModel === next.value),
+                `(${(await stored()).app.defaultModel})`
             );
         } else console.log('SKIP  one model or none listed, nothing to switch to');
 

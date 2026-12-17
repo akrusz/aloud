@@ -24,7 +24,9 @@ import {
 
 /** What the actions need of the setup view. Every setter also repaints. */
 export interface SetupForm {
-    mode(): BeginMode;
+    /** The mode being set up, or null on a step that is none's (the cards):
+     *  there only what every mode shares can be changed by voice. */
+    mode(): BeginMode | null;
     /** A mode tab tap. False when a continuation holds the tabs. */
     selectMode(mode: BeginMode): boolean;
     /** Set the session timer; returns the minutes it was clamped to. */
@@ -96,14 +98,14 @@ function moveGuidance(form: SetupForm, to: 'up' | 'down' | number): SetupOutcome
 export function applySetupAction(form: SetupForm, action: SetupAction): SetupOutcome {
     const here = form.mode();
     const modes = setupActionModes(action);
-    if (modes && !modes.includes(here)) {
-        return { kind: 'elsewhere', mode: modes.length === 1 ? modes[0]! : null };
+    if (modes && (here === null || !modes.includes(here))) {
+        return { kind: 'elsewhere', mode: here === null || modes.length === 1 ? modes[0]! : null };
     }
 
     switch (action.kind) {
         case 'mode':
             if (!form.selectMode(action.mode)) return { kind: 'unavailable' };
-            return { kind: 'mode', mode: form.mode() };
+            return { kind: 'mode', mode: action.mode };
         case 'length':
             return { kind: 'length', minutes: form.setTimer(action.minutes) };
         case 'no-timer':

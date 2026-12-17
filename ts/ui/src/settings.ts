@@ -185,6 +185,15 @@ export interface SessionSetup {
     notingUserTurnCue: boolean;
     /** Which cue sound to play; null = the built-in synth chime. */
     notingUserTurnCueSound: NotingSound | null;
+    /** The preset last picked (core SETUP_PRESETS, by id), selected again the
+     *  next time the presets show. Null until one is. */
+    selectedPreset: string | null;
+    /**
+     * An exploration runs on that preset and not on the fields above, which
+     * stay the person's own: applied only to the copy a session begins on
+     * (presets.ts withPreset). Off again on the way into Custom Exploration.
+     */
+    presetInUse: boolean;
     /**
      * A first session, begun from the setup steps (first-sit.ts
      * firstSitFromSteps): an introduction to the format comes before the
@@ -337,6 +346,8 @@ export const defaultSetup: SessionSetup = {
     feltSenseCheckins: true,
     verbosity: 'medium',
     customInstructions: '',
+    selectedPreset: null,
+    presetInUse: false,
     language: 'en',
     provider: 'ollama',
     model: '',
@@ -422,17 +433,8 @@ function queueSetupWrite(write: () => Promise<void>): Promise<void> {
     return done;
 }
 
-/** What loadSetup gives a field nothing is stored for. Two inheritance rules,
- *  on purpose:
- *
- *  - provider/model: the app default only *seeds* a fresh setup; a
- *    per-session override in 'preview:setup' wins.
- *
- *  - voice/ttsRate/language (MIRRORED_FIELDS): the app-level value is
- *    canonical and ALWAYS wins. There is no per-session voice; the setup
- *    picker writes through to app settings (views/setup.ts
- *    persistDefaultVoice). Otherwise a stored setup.voice shadows the Settings
- *    default forever (meditation-pal-9hu). */
+/** What loadSetup gives a field nothing is stored for. The copies of app
+ *  settings (MIRRORED_FIELDS) take theirs from there whatever is stored. */
 function setupDefaults(s: AppSettings): SessionSetup {
     return {
         ...defaultSetup,
@@ -444,9 +446,15 @@ function setupDefaults(s: AppSettings): SessionSetup {
     };
 }
 
-/** Copies of app settings that loadSetup always takes from there, so a save
- *  never writes them. */
-const MIRRORED_FIELDS = ['voice', 'ttsRate', 'language'] as const satisfies readonly (keyof SessionSetup)[];
+/**
+ * Copies of app settings that loadSetup always takes from there, and a save
+ * drops. The app-level value is canonical: there is no per-session voice
+ * (the setup screen's picker writes through, views/setup.ts
+ * persistDefaultVoice), and the provider and model are chosen in Settings
+ * alone. A stored copy, which older setups hold, would shadow the Settings
+ * value with no way to see it (meditation-pal-9hu).
+ */
+const MIRRORED_FIELDS = ['provider', 'model', 'voice', 'ttsRate', 'language'] as const satisfies readonly (keyof SessionSetup)[];
 
 export async function loadSetup(): Promise<SessionSetup> {
     await setupWrites;
@@ -454,9 +462,8 @@ export async function loadSetup(): Promise<SessionSetup> {
     const base = setupDefaults(s);
     const raw = await loadRawSetup();
     const merged: SessionSetup = { ...base, ...(parseStoredSetup(raw) as Partial<SessionSetup>) };
-    // App-level voice/rate win; clobber anything an older 'preview:setup' has.
-    // Language follows the same rule (loadAppSettings already normalized it
-    // against LANGUAGES).
+    // The app-level values win over anything an older 'preview:setup' has
+    // (loadAppSettings has already normalized the language).
     for (const field of MIRRORED_FIELDS) Object.assign(merged, { [field]: base[field] });
     // `intention` is canonical for the active mode, so another tab's value
     // can't leak in.
@@ -473,15 +480,17 @@ export async function loadSetup(): Promise<SessionSetup> {
 }
 
 /** Save the setup, storing only what differs from the defaults loadSetup
- *  would fill in, or was stored already (app-settings.ts fieldsToStore). A
- *  provider or model that merely mirrors the Settings default stays out and
- *  keeps following it. */
+ *  would fill in, or was stored already (app-settings.ts fieldsToStore). */
 export function saveSetup(setup: SessionSetup): Promise<void> {
     return queueSetupWrite(async () => {
         const raw = await loadRawSetup();
         const next: Partial<SessionSetup> = { ...setup };
-        for (const field of MIRRORED_FIELDS) delete next[field];
-        const out = fieldsToStore(parseStoredSetup(raw), next, setupDefaults(await loadAppSettings()));
+        const stored = parseStoredSetup(raw);
+        for (const field of MIRRORED_FIELDS) {
+            delete next[field];
+            delete stored[field];
+        }
+        const out = fieldsToStore(stored, next, setupDefaults(await loadAppSettings()));
         if (raw === null && Object.keys(out).length === 0) return;
         await kv().set(SETTINGS_KEY, JSON.stringify(out));
     });

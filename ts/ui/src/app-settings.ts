@@ -158,7 +158,6 @@ export interface AppSettings {
     nonStreamingSilenceMaxMs: number;
     silenceCheckinSec: number;
     checkinTiming: CheckinTiming;
-    silenceModeEnabled: boolean;
     /** Spoken commands on sessions that don't run on aloud cloud (BYOK, local):
      *  sends utterances to /cloud/v1/judge, which those sessions otherwise
      *  never touch, so it is a consent and defaults off. aloud cloud sessions
@@ -219,7 +218,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     // Smart by default: the model paces the silences ([WAIT:Nm], guidance-biased
     // defaults).
     checkinTiming: 'smart',
-    silenceModeEnabled: true,
     voiceCommandsViaCloud: false,
     setupVoice: true,
     fullSetup: false,

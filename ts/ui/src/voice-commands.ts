@@ -60,7 +60,6 @@ export async function canReachJudge(): Promise<boolean> {
 export const VOICE_COMMANDS_CONSENT = "What you say is checked through aloud cloud; we don't store it.";
 export const VOICE_COMMANDS_NEEDS_ACCOUNT = 'Needs a free account.';
 export const VOICE_COMMANDS_SIGN_IN = 'Sign in to enable voice commands.';
-export const VOICE_COMMANDS_ALWAYS_ON = 'Always on with aloud cloud.';
 export const VOICE_COMMANDS_OWN_KEY = 'On with your TypeSafe key. Nothing goes through aloud cloud.';
 export const TYPESAFE_KEY_HINT = 'Optional. Runs voice commands on your own key instead of aloud cloud.';
 

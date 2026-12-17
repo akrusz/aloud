@@ -19,6 +19,7 @@ import { systemNoteAsUserText } from '../../src/llm/base.js';
 import * as prompts from '../../src/facilitation/prompts.js';
 import { PromptBuilder, type PromptConfig } from '../../src/facilitation/prompts.js';
 import { ZH_LANGUAGE_FRAGMENT } from '../../src/facilitation/language.js';
+import { SESSION_INTROS } from '../../src/facilitation/session-intros.js';
 import { NOVELTY_VOICE_NOTE } from '../../src/facilitation/novelty-voice.js';
 import {
     FELT_SENSE_MODE,
@@ -188,9 +189,15 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     for (const [language, text] of Object.entries(prompts.FIRST_SESSION_INTRO)) {
         add('session', PROMPTS, `prompts/FIRST_SESSION_INTRO/${language}`, text);
     }
+    // The same for a mode's or preset's own, quoted after it or alone.
+    for (const [kind, lines] of Object.entries(SESSION_INTROS)) {
+        for (const [language, text] of Object.entries(lines)) {
+            add('session', 'ts/src/facilitation/session-intros.ts', `session-intros/${kind}/${language}`, text);
+        }
+    }
     const opener = (config: Partial<PromptConfig>, intention = '', intro = false): string => {
         const builder = new PromptBuilder({ config });
-        return builder.buildOpenerPrompt(intention, intro ? { intro: builder.firstSessionIntro() } : {});
+        return builder.buildOpenerPrompt(intention, intro ? { intro: builder.openingIntro(true) } : {});
     };
     add('session', PROMPTS, 'prompts/buildOpenerPrompt', own(variants(
         opener({ directiveness: 1 }),
@@ -207,7 +214,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         ...FELT_SENSE_OPENER_ANGLES.map((_, i, all) => feltOpener(i, all.length).buildOpenerPrompt('{intention}')),
         (() => {
             const first = feltOpener(0, FELT_SENSE_OPENER_ANGLES.length);
-            return first.buildOpenerPrompt('', { intro: first.firstSessionIntro() });
+            return first.buildOpenerPrompt('', { intro: first.openingIntro(true) });
         })()
     )));
 

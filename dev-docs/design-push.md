@@ -32,7 +32,7 @@ nothing is left here for the day.
 
 Shipped (2026-10-12, meditation-pal-lwkb) as five pairs to choose from rather
 than one signature: an opening and a close for every session, picked in
-Settings under Look and Feel (`AppSettings.signatureSound`, presets in
+Settings under Sessions (`AppSettings.signatureSound`, presets in
 `ui/src/signature-sound.ts`). The opening starts once the session's mic is open (an
 echo-cancelled mic opening mid-sound makes macOS drop the audio out for a
 moment; `playOpening`), except on Android, where the mic opens after it

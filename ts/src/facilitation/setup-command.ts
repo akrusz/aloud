@@ -24,6 +24,7 @@
 import type { BeginMode } from './begin-command.js';
 import { HESITATION_WORD, skipHesitation } from './hesitation.js';
 import type { Quality, Verbosity } from './prompts.js';
+import { setupPresetPhrases } from './setup-presets.js';
 import { parseTimerRequest } from './voice-command.js';
 import { zhVoicePhrases } from './voice-names.js';
 import { toSimplified, trimHeardZh } from './zh-script.js';
@@ -485,7 +486,8 @@ export function nearestWord(heard: string): string | null {
 
 // ---- reading a request ------------------------------------------------------
 
-/** The words of an utterance as this file reads them. */
+/** The words of an utterance as this file reads them; setup-command-presets.ts
+ *  reads them the same way (`setupWords`). */
 function tokens(utterance: string): string[] {
     return utterance
         .toLowerCase()
@@ -496,6 +498,7 @@ function tokens(utterance: string): string[] {
         .split(' ')
         .filter(Boolean);
 }
+export { tokens as setupWords };
 
 /** Pull "twenty minutes" / "an hour and a half" out of the words. Returns the
  *  minutes and what is left, null when a unit has no number it can read. */
@@ -1283,14 +1286,19 @@ export function setupVocabulary(language: string): { prompt: string | null; phra
             // The house voices by the names their lines say, for the tour's
             // voice step and the voice picker.
             ...zhVoicePhrases(),
+            ...setupPresetPhrases('zh'),
         ];
         return { prompt: null, phrases };
     }
+    // The presets' names are phrases only, not in the prompt: the prompt is
+    // what was measured (voice-commands.md), and they are everyday words that
+    // Whisper writes unprompted.
     const phrases = [
         'exploration', 'noting', 'felt sense', 'vibes', 'focus', 'body and sensations', 'emotions', 'parts',
         'playful', 'compassionate', 'loving', 'spacious', 'effortless', 'feeling good', 'more guidance',
         'less guidance', 'following', 'balanced', 'directing', 'shorter responses', 'longer responses',
         'my intention is', 'check-ins off', 'twenty minutes', 'no timer',
+        ...setupPresetPhrases('en'),
     ];
     return {
         prompt:
