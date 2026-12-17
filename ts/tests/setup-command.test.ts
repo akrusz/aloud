@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { parseBeginRequest } from '../src/facilitation/begin-command.js';
-import { parseSetupCard } from '../src/facilitation/setup-command-cards.js';
 import {
     editDistance,
     leavesAsk,
@@ -1070,10 +1069,10 @@ describe('setupVocabulary', () => {
         expect(setupVocabulary('zh').prompt).toBeNull();
     });
 
-    it('names only things the parser reads, or the preset cards do (setup-command-cards.ts)', () => {
+    it('names only things the parser reads', () => {
         for (const phrase of setupVocabulary('en').phrases) {
             if (phrase === 'vibes' || phrase === 'focus' || phrase === 'my intention is') continue;
-            expect(parseSetupCommand(phrase) ?? parseSetupCard(phrase, 'cards'), phrase).not.toBeNull();
+            expect(parseSetupCommand(phrase), phrase).not.toBeNull();
         }
     });
 });

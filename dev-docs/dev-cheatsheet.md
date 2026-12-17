@@ -82,8 +82,8 @@ on `import.meta.env.DEV`, so `vite build` dead-code-eliminates them and a
 deployed visitor can't use them (e.g. to unlock Ollama/BYOK on the hosted site).
 
 Join several with `&`. A private window at `:4649/?mode=web&dev` is a
-first-time, signed-out web visitor, which is how to see the first-run preset
-cards and a first session from them (`pacing.md`). `?dev` only skips the
+first-time, signed-out web visitor, which is how to see the setup steps as a
+first run meets them and a first session from them (`pacing.md`). `?dev` only skips the
 sign-in step: the session runs on the server's dev account and its LLM/STT/TTS
 calls are real, billed to the provider keys in `server/.env`.
 
@@ -178,10 +178,10 @@ Three buttons at the foot of Settings → Advanced, one function each in
 `ui/src/settings-reset.ts`: `resetModelAndVoicePicks` (speech-to-text, the
 voice and its speed, the house voice, provider and model, the model picker's
 shortlist state), `resetSessionSetup` (what the setup screen remembers, the
-session clock and each face's own setup included) and `resetTourAndTips`
-(the setup screen opens on the cards with its welcome line, the form offers the
-tour, and the one-time hints show again; also the way to see a first run
-without clearing app data). Each removes what it covers rather than writing today's
+session clock included) and `resetTourAndTips` (back to a first run, so the
+steps drop "Begin now" and the next session is a first one, and the one-time
+hints show again; also the way to see a first run without clearing app
+data). Each removes what it covers rather than writing today's
 default, so a default that depends on there being no stored pick
 (`resolveSttChoice`, `setupHostedChoice`, `defaultVoicePick`) reaches that
 person again, and a later save of something else leaves it out (above). The
@@ -422,9 +422,9 @@ Landing-page screenshots are generated, not hand-taken. Five slides, shown as a
 carousel by `docs/js/shots.js` in this order, each in the site's theme: the
 phone apps, three phone shots fanned out in the page's HTML
 (`aloud-phone-{session,easy,setup}-{light,dark}.webp`), then desktop shots of an
-exploration session (`aloud-session-{light,dark}.webp`), Easy Setup as a first
-run sees it (`aloud-easy-{light,dark}.webp`), the full setup form
-(`aloud-screen-{light,dark}.webp`), and a session gazing at the orb with the
+exploration session (`aloud-session-{light,dark}.webp`), the setup screen's
+first step as a first run sees it (`aloud-easy-{light,dark}.webp`), the full
+setup screen (`aloud-screen-{light,dark}.webp`), and a session gazing at the orb with the
 embers at the easter egg's level 4 (`aloud-kasina-dark.webp`, one file: gazing
 turns the app dark). The fan's right phone and the desktop session show a
 sliver of the other theme past a glowing line, the other file laid over the
@@ -458,8 +458,8 @@ Store screenshots come from the same machinery (`scripts/lib/app-shots.mjs`,
 and `mobile-shell.mjs` for the native shell),
 at each console's exact pixel size: App Store iPhone large and medium display
 (medium is the required slot) and iPad 13", Play phone 9:16 and 10" tablet.
-One set per device: Easy Setup as a first run sees it (dark), an exploration session
-(light), the full setup form (light), gazing at the orb with the embers at
+One set per device: the setup screen's first step as a first run sees it (dark), an exploration session
+(light), the full setup screen (light), gazing at the orb with the embers at
 level 4 (dark), a noting circle (dark), each with its theme in `SHOTS`. They land in the gitignored
 `assets/store/screenshots/<device>/` as `raw-*.png`, plus a captioned copy
 of each as `cap-*.png`: the headline and line in `SHOTS[].caption` over the

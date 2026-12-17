@@ -118,18 +118,6 @@ export { displayVoiceName } from './voice-names.js';
 export { isNoveltyVoice, NOVELTY_VOICE_NOTE } from './novelty-voice.js';
 export type { SetupPick, PickContext } from './setup-pick.js';
 export {
-    SETUP_PRESETS,
-    SETUP_TILE_VOICE,
-    EASY_SETUP_VOICE,
-    presetMatches,
-    matchSetupPreset,
-    setupPresetChanges,
-    setupTilePhrases,
-} from './setup-presets.js';
-export type { SetupCard, SetupPreset, SetupPresetState, SetupPresetChanges, SetupTile, SetupTileWords } from './setup-presets.js';
-export { parseSetupCard, setupCardTiles, nearestCardWord } from './setup-command-cards.js';
-export type { SetupCardFace, SetupCardTile } from './setup-command-cards.js';
-export {
     SETUP_SPECS,
     SETUP_JUDGE_IDS,
     SETUP_GATE_ASK,

@@ -151,10 +151,12 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     merge('app:settings', Object.assign({ defaultProvider: 'openai', defaultModel: '${process.env.CHECK_MODEL ?? CHECKED_MODEL}', sttEngine: 'web-speech',
         ttsEngine: 'browser', defaultVoice: 'browser:Samantha', checkinTiming: 'fixed', silenceCheckinSec: 600,
         silenceModeEnabled: true, sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
-        showAllModels: true, enableByok: true, voiceCommandsViaCloud: false }, ${JSON.stringify(settings)}));
+        showAllModels: true, enableByok: true, voiceCommandsViaCloud: false, fullSetup: true }, ${JSON.stringify(settings)}));
     localStorage.setItem(P + 'apikey:openai', 'sk-test-not-real');
-    // A returning visitor, so setup opens on the form these checks drive (a
-    // fresh profile opens on the preset cards) and Begin is no first session.
+    // The full setup screen (fullSetup above), which keeps the mode a check
+    // seeds and shows Begin from the start, where the steps open on
+    // Exploration's first; and a returning visitor, so Begin is no first
+    // session.
     localStorage.setItem(P + 'aloud-client-id', '1');
     if (${Boolean(hosted)}) {
         localStorage.setItem(P + 'server:token', 'voice-check');

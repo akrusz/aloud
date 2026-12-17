@@ -442,7 +442,7 @@ later, not for approval.
       both consoles.
 - [ ] Data handling changed? Data Safety + App Privacy change with the privacy
       policy, same pass.
-- [ ] Easy Setup, the setup form, a session, the gaze orb or noting changed? `scripts/store-screenshots.sh`.
+- [ ] The setup steps, the full setup screen, a session, the gaze orb or noting changed? `scripts/store-screenshots.sh`.
 - [ ] Promo video rebuilt? A new YouTube id. Play takes the full `watch?v=`
       URL (no `youtu.be`, playlist or timestamp params, age restriction or
       ads). The site carries the same id (`#film` in `docs/index.html`).

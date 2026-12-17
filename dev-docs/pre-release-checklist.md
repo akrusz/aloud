@@ -119,7 +119,7 @@ check each of these still reflects reality:
 - **Store screenshots** - **generated** by `scripts/store-screenshots.sh`
   (with `web:dev` up) into the gitignored `assets/store/screenshots/`, each
   with a captioned copy whose headline and line are `SHOTS[].caption` in that
-  script. An Easy Setup, setup form, session, gaze or noting UI change, or a caption that no longer holds,
+  script. A setup steps, full setup screen, session, gaze or noting UI change, or a caption that no longer holds,
   means a re-run and a fresh upload to both consoles.
 - **Promo video** - `assets/store/video-title-card.*` / `video-end-card.*`
   (tagline + card copy) and `scripts/promo/build-promo-video.sh`; rebuilt output
@@ -205,16 +205,12 @@ check each of these still reflects reality:
   joins an STT pick (`ModeSpec.sparseSpeech`), which sets its mobile default
   recognizer and so whether it needs an account (`docs/mobile-beta/`, the store
   review notes).
-- **Added/removed/renamed a preset card** (`SETUP_PRESETS` in
-  `src/facilitation/setup-presets.ts`) → its name and line in `zh.ts`, its
-  spoken words in both languages and its `card-<id>` answer in
-  `setup-lines.ts`, with clips (`tests/setup-card-voice.test.ts` checks the
-  words and the answer), and the copy that counts or names the presets: the
-  store description and review notes ("six"), the store screenshot caption
-  (`SHOTS` in `scripts/assets/store-screenshots.mjs`), the landing carousel's
-  alt text (`docs/js/shots.js` and `docs/index.html`), and the site FAQ's
-  "Parts work". A noting preset needs no account, which `docs/mobile-beta/`
-  and the review notes say only of the form's Noting today.
+- **Changed a setup step** (`ui/src/setup-steps.ts`, the `data-on` tags in
+  `renderSetupHTML`) → its strings in `zh.ts`, `ts/smoke/smoke.mjs` (it walks
+  Next twice to Begin), the store screenshot caption (`SHOTS` in
+  `scripts/assets/store-screenshots.mjs`) and the landing carousel's alt text
+  (`docs/js/shots.js` and `docs/index.html`) where they describe the first
+  step.
 - **Added/removed a hosted STT or TTS provider** → `.env.example` + the
   `ts-server.md` env table and audition table, `pricing/providers.ttsRateFor`
   and the estimate labels, and the **privacy policy's "Who runs each aloud
@@ -364,7 +360,7 @@ check each of these still reflects reality:
   prefix in `isSyntheticEventTurn`, its text in the prompt ledger's registry,
   `TurnKind` and `FACILITATOR_CALL_KINDS` in `ts/soak/`, `pacing.md` and
   `voice-commands.md`, and a rerun of `scripts/test/check-voice-loop.sh`.
-- **Changed what a signed-out first visit meets** (the preset cards and
+- **Changed what a signed-out first visit meets** (the setup steps, Next and
   Begin on them, the sign-in modal, the Settings heading, the session's Listening
   status, the catalog routes) → `ts/smoke/smoke.mjs`, which finds each by its
   selector; the deploy runs it against the live app, so a stale one turns the

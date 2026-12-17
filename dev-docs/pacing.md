@@ -186,33 +186,26 @@ has been spoken.
 The embers follow the countdown too, going out over its last two minutes:
 [style.md](style.md#embers), `emberEbbShare`.
 
-## The preset cards and a first session
+## The setup steps and a first session
 
-The setup screen has two faces over one form: the preset cards
-(`ui/src/setup-cards.ts`, the table in `src/facilitation/setup-presets.ts`)
-and the full form behind "Make your own". It opens on the face last switched
-to by hand (`SETUP_FACE_KEY`); with none stored, on the cards for someone who
-has never started a session (`isFirstRun` in `tour/index-guide.ts`) and on the
-form for anyone who has (`openingFace`). A History "Continue" holds the form
-for that visit. "Make your own" only opens the form and is never the picked
-tile. The two faces keep separate setups (`FaceStash`): the cards a picked
-card (`CARD_KEY`), the form its own mode, focuses, vibes, guidance, response
-length, felt sense's check-in toggle and pace, intention and special requests
-(`FORM_SETUP_KEY`, kept while the form is in use), and a switch puts the other
-face's in place. The form starts from the cards' setup the first time it
-opens. A card session carries no intention or special requests, and runs on
-the defaults (`defaultSetup`) for response length and felt sense's check-in
-toggle and pace (`CARD_PINS` in `ui/src/setup-cards.ts`), which the cards
-don't show. The check-in timing on the Settings page is app-wide and belongs
-to neither face. The timer, voice and model are one setting for both. Said on
-the cards, a request only the form holds (a focus, a vibe, a mode, an
-intention, response length, check-ins) opens the form and is set there
-(`FORM_ONLY` in `ui/src/setup-actions.ts`). The tour starts only from "Take
-the full tour" or the form's offer of it, which someone who has started a
-session never sees.
+The setup screen is one form, shown in steps (`ui/src/setup-steps.ts`) unless
+Settings asks for the full setup screen (`AppSettings.fullSetup`). Exploration
+takes three steps: what to pay attention to (its focus cards), a vibe, then
+the rest (intention, guidance, the timer rocker and the voice chip, and the
+provider and model only where there is a choice, `providerPickers`). "More
+meditation types" on the first step leads to felt sense and noting, a step
+each. A step belongs to a mode (`stepMode`), and going to it selects that
+mode; each mode keeps its own fields. The steps always open on Exploration's
+first, whatever mode was used last, except after a History "Continue", which
+holds its mode and opens on that mode's last step (`hold`, `openingStep`).
+Someone who has begun a session before (`isFirstRun` in
+`tour/index-guide.ts`) gets "Begin now" on the first two steps
+(`stepFooter`). A fresh install's first look sets a 10 minute timer
+(`FIRST_LENGTH_MINUTES`) so Begin alone works. The tour starts only from
+"Take the full tour" on the full setup screen.
 
-A first session is the first one begun from the cards, in exploration or
-felt sense (`firstSitFromCards` in `ui/src/first-sit.ts`; a noting circle has
+A first session is the first one begun from the steps, in exploration or
+felt sense (`firstSitFromSteps` in `ui/src/first-sit.ts`; a noting circle has
 no facilitator to talk to and never is one). It runs on the setup as shown,
 guidance and timer included, and bends two of the rules above for that session
 only:
@@ -234,10 +227,10 @@ only:
   `PromptBuilder.checkinWaitSeconds` feeds both the bias fragment and the
   pacing seed).
 
-The cards' rocker, labelled "Timer", means one thing, whether tapped or said: on is a timer of that length with the
-clock showing and no end on it, off is no timer and no clock readout
-(`setReminder` on `SetupCardsHooks`). The form's Session clock keeps every
-option.
+The steps' rocker, labelled "Timer", sets only the timer and its minutes, as
+a length said aloud does (`setTimer` and `clearTimer` on `SetupForm`): off is
+the elapsed clock. Whether the clock shows and whether the session ends at the
+timer are the full setup screen's Session clock dialog's.
 
 ## Noting
 

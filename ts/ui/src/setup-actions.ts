@@ -59,13 +59,6 @@ export interface SetupForm {
     /** Felt sense's check-in pace, 1 to GUIDANCE_STOPS (higher checks in sooner). */
     pace(): number;
     setPace(level: number): void;
-    /** The preset cards' face (setup-cards.ts), as a tap works it: a tile by
-     *  id (a preset's, or 'own', which opens the form), or 'cards' for the
-     *  cards again, from the form. False where it can't: no cards on this
-     *  screen, a continuation holding the mode. */
-    cardsFace(id: string): boolean;
-    /** The cards are what shows, not the form. */
-    cardsShowing(): boolean;
 }
 
 const VERBOSITY_ORDER: readonly Verbosity[] = ['low', 'medium', 'high'];
@@ -95,30 +88,12 @@ function moveGuidance(form: SetupForm, to: 'up' | 'down' | number): SetupOutcome
     return { kind: 'guidance', level: form.guidance() };
 }
 
-/** What only the form's own setup holds (setup-cards.ts FormSetup): asked for
- *  on the cards, the form opens to take it. */
-const FORM_ONLY: ReadonlySet<SetupAction['kind']> = new Set<SetupAction['kind']>([
-    'mode',
-    'focus',
-    'quality',
-    'clear',
-    'guidance',
-    'verbosity',
-    'checkins',
-    'checkin-pace',
-    'intention',
-    'intention-ask',
-    'special-request',
-    'special-request-ask',
-]);
-
 /**
  * Make one change. Never begins a session and never touches the microphone:
  * `stop-listening` and `help` come back as themselves for the listener to act
  * on.
  */
 export function applySetupAction(form: SetupForm, action: SetupAction): SetupOutcome {
-    if (FORM_ONLY.has(action.kind) && form.cardsShowing() && !form.cardsFace('own')) return { kind: 'unavailable' };
     const here = form.mode();
     const modes = setupActionModes(action);
     if (modes && !modes.includes(here)) {
@@ -198,11 +173,7 @@ export function applySetupAction(form: SetupForm, action: SetupAction): SetupOut
         case 'stop-listening':
             return { kind: 'stop-listening' };
         case 'help':
-            return form.cardsShowing() ? { kind: 'help', cards: true } : { kind: 'help' };
-        case 'card':
-            return form.cardsFace(action.card) ? { kind: 'card', card: action.card } : { kind: 'unavailable' };
-        case 'cards':
-            return form.cardsFace('cards') ? { kind: 'cards' } : { kind: 'unavailable' };
+            return { kind: 'help' };
     }
 }
 

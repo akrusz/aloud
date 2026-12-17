@@ -40,7 +40,8 @@ vi.mock('../ui/src/is-desktop.js', async (importOriginal) => {
     },
 } as Storage;
 
-import { loadSetup, saveSetup } from '../ui/src/settings.js';
+import { patchAppSettings } from '../ui/src/app-settings.js';
+import { loadSetup, patchSetup, saveSetup, unsetSetupFields } from '../ui/src/settings.js';
 
 beforeEach(() => {
     prefs.clear();
@@ -63,5 +64,26 @@ describe('session setup storage', () => {
         await saveSetup({ ...setup, meditationType: 'noting' });
         expect(prefs.get('aloud:preview:setup')).toContain('noting');
         expect((await loadSetup()).meditationType).toBe('noting');
+    });
+
+    it('takes a field set on the Settings page, and keeps the rest', async () => {
+        native = false;
+        await patchSetup({ customInstructions: 'keep it slow' });
+        await saveSetup({ ...(await loadSetup()), intentionByMode: { exploration: 'rest' } });
+        await patchSetup({ verbosity: 'low' });
+        expect(await loadSetup()).toMatchObject({
+            customInstructions: 'keep it slow',
+            verbosity: 'low',
+            intentionByMode: { exploration: 'rest' },
+        });
+    });
+
+    it('follows a model picked on the Settings page once the setup screen\'s own is dropped', async () => {
+        native = false;
+        await saveSetup({ ...(await loadSetup()), provider: 'aloud', model: 'picked-on-setup' });
+        await patchAppSettings({ defaultProvider: 'aloud', defaultModel: 'picked-in-settings' });
+        expect((await loadSetup()).model).toBe('picked-on-setup');
+        await unsetSetupFields(['provider', 'model']);
+        expect((await loadSetup()).model).toBe('picked-in-settings');
     });
 });

@@ -4,7 +4,7 @@
  * with a spotlight overlay, reusing the settings tour's .tour-* CSS.
  *
  * Nothing starts it on its own: "Take the full tour" under the methods' ?
- * does, and so does the form's one-line offer of it (setup-cards.ts).
+ * does, on the full form (the steps have no ?).
  *
  * The tour is also the voiced onboarding. Where the setup view hands it a
  * voice (TourVoice), each step is spoken as it goes up (core setup-lines.ts),
@@ -28,9 +28,6 @@ const GUIDE_DONE_KEY = 'aloud-index-guide-done';
 const CLIENT_ID_KEY = 'aloud-client-id';
 /** Set once someone has switched the tour's reading off; it stays off. */
 const QUIET_KEY = 'aloud-tour-quiet';
-/** Set once the form's one-line offer of the tour (setup-cards.ts) has been
- *  closed or taken. */
-const TOUR_OFFER_KEY = 'aloud-tour-offer-spent';
 
 const PADDING = 10;
 
@@ -837,9 +834,9 @@ function startGuide(): void {
     goToStep(0);
 }
 
-// "Take the full tour", and the form's offer of it. The link sits in the
-// methods panel the tour itself spotlights, so one may already be running, and
-// startGuide() no-ops while one is: close it first.
+// "Take the full tour". The link sits in the methods panel the tour itself
+// spotlights, so one may already be running, and startGuide() no-ops while one
+// is: close it first.
 export async function resetAndStart(): Promise<void> {
     await sharedKv.delete(GUIDE_DONE_KEY);
     quiet = Boolean(await sharedKv.get(QUIET_KEY));
@@ -847,28 +844,16 @@ export async function resetAndStart(): Promise<void> {
     startGuide();
 }
 
-/** Back to a first run: the setup screen's welcome line and its offer of the
- *  tour, and the tour read aloud again (settings-reset.ts). */
+/** Back to a first run (isFirstRun), and the tour read aloud again
+ *  (settings-reset.ts). */
 export async function forgetGuideProgress(): Promise<void> {
-    for (const key of [GUIDE_DONE_KEY, CLIENT_ID_KEY, QUIET_KEY, TOUR_OFFER_KEY]) await sharedKv.delete(key);
+    for (const key of [GUIDE_DONE_KEY, CLIENT_ID_KEY, QUIET_KEY]) await sharedKv.delete(key);
 }
 
 /** Nobody here has started a session yet. Someone who took the tour and left
  *  is still new to a session. */
 export async function isFirstRun(): Promise<boolean> {
     return !(await sharedKv.get(CLIENT_ID_KEY));
-}
-
-/** Whether the form still offers the tour: nobody here has started a session,
- *  the tour hasn't been done, and the offer hasn't been closed or taken. */
-export async function tourOfferPending(): Promise<boolean> {
-    return (
-        (await isFirstRun()) && !(await sharedKv.get(GUIDE_DONE_KEY)) && !(await sharedKv.get(TOUR_OFFER_KEY))
-    );
-}
-
-export function spendTourOffer(): Promise<void> {
-    return sharedKv.set(TOUR_OFFER_KEY, '1');
 }
 
 /** The setup view has mounted: its `?` buttons open their panels, and a tour
@@ -880,8 +865,8 @@ export function attachTour(voice: TourVoice): void {
 
 /**
  * Record that the user has started a session (the aloud-client-id marker
- * isFirstRun checks): the setup screen opens on the form from then on, unless
- * the cards were the face last used, and the form no longer offers the tour.
+ * isFirstRun checks): from then on the setup steps offer "Begin now", and a
+ * session is no first one.
  *
  * Set unconditionally, NOT gated on "Save session logs" the way sessionStore is:
  * someone who has run a session knows their way around whether or not they keep

@@ -94,17 +94,6 @@ export const SETUP_LINES = {
 
     'model-set': { en: 'Okay, the model is set.', zh: '好的，模型已设好。' },
 
-    // A tile on the preset cards' face picked by voice (setup-command-cards.ts):
-    // `card-` and the preset's id (setup-presets.ts), or 'own'.
-    'card-freeform': { en: 'Okay, freeform.', zh: '好的，自由探索。' },
-    'card-unwind': { en: 'Okay, unwind.', zh: '好的，放松下来。' },
-    'card-pleasant': { en: 'Okay, playful and pleasant.', zh: '好的，玩心与愉悦。' },
-    'card-kindness': { en: 'Okay, kindness and love.', zh: '好的，慈心。' },
-    'card-on-my-mind': { en: 'Okay, something on your mind.', zh: '好的，心里有件事。' },
-    'card-parts-work': { en: 'Okay, parts work.', zh: '好的，内在部分工作。' },
-    'card-own': { en: 'Okay, make your own.', zh: '好的，自己搭配。' },
-    'easy-setup': { en: 'Okay, easy setup.', zh: '好的，简易设置。' },
-
     'checkins-on': { en: 'Check-ins are on.', zh: '安静时我会轻声问候。' },
     'checkins-off': { en: 'Check-ins are off.', zh: '安静时我不会打扰。' },
 
@@ -114,11 +103,6 @@ export const SETUP_LINES = {
     help: {
         en: 'Say begin to start, or customize the session by naming a vibe, a focus, or a length of time.',
         zh: '说“开始”就可以开始，也可以说出氛围、焦点或时长来定制这次冥想。',
-    },
-    // Help asked for while the preset cards show.
-    'help-cards': {
-        en: 'Say begin to start, or name an option or length of time.',
-        zh: '说“开始”就可以开始，也可以说出一个选项的名字或时长。',
     },
     'belongs-exploration': { en: "That's part of exploration.", zh: '这是探索模式的设置。' },
     'belongs-felt-sense': { en: "That's part of felt sense.", zh: '这是体会模式的设置。' },
@@ -229,12 +213,7 @@ export type SetupOutcome =
     /** Felt sense's check-in pace after the move, 1 to 5. */
     | { kind: 'checkin-pace'; level: number }
     | { kind: 'stop-listening' }
-    /** `cards`: asked while the preset cards show. */
-    | { kind: 'help'; cards?: boolean }
-    /** A tile on the cards' face was picked, as SetupAction `card` names it. */
-    | { kind: 'card'; card: string }
-    /** The cards' face shows. */
-    | { kind: 'cards' }
+    | { kind: 'help' }
     /** Not applied: the setting lives under another mode's tab (null: under
      *  more than one other, or this mode just has no such thing). */
     | { kind: 'elsewhere'; mode: BeginMode | null }
@@ -332,14 +311,7 @@ function lineFor(outcome: Exclude<SetupOutcome, { kind: 'voice-picker' }>, langu
         case 'stop-listening':
             return fixed('mic-off');
         case 'help':
-            return fixed(outcome.cards ? 'help-cards' : 'help');
-        case 'card': {
-            // A card added without a line of its own still gets an answer.
-            const id = `card-${outcome.card}`;
-            return fixed(id in SETUP_LINES ? (id as SetupLineId) : 'all-set');
-        }
-        case 'cards':
-            return fixed('easy-setup');
+            return fixed('help');
         case 'elsewhere':
             return fixed(
                 outcome.mode === 'exploration'

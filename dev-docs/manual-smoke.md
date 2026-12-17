@@ -196,7 +196,8 @@ meant to work.
       patched plugin's `biasPhrases`; compiled, never run). If the setup mic
       fails on Android 13+ where sessions don't, `adb logcat -s AloudSTT`
       right after `startListening`.
-- [ ] **The tour, spoken.** A fresh profile, "Take the full tour". Where the mic
+- [ ] **The tour, spoken.** A fresh profile, the full setup screen on in
+      Settings, "Take the full tour". Where the mic
       is not yet allowed: the first card offers to turn it on and a voice
       reads it; allow it. The voice card: both voices introduce themselves,
       say a name (or "the second one"), the pick confirms itself and becomes
@@ -301,22 +302,15 @@ Intention, check-ins, the mic:
     What can I say?
     Stop listening.
 
-On the preset cards (a fresh profile opens on them; from the form, say "Easy
-setup"):
+On the steps (not Settings' full setup screen):
 
-    Unwind.
-    Let's do kindness.
-    The parts work one.
-    Something on my mind.
-    Playful.                                 → Playful and pleasant, not the vibe
-    Exploration.                             → Freeform
-    Kindness for twenty minutes.             → Kindness and love, with a 20-minute timer
-    Add spacious.                            → the form opens, spacious on there
-    Make my own.                             → the form
-    Easy setup.                              → the cards again
-    Never mind.                              → no card
-    I need to unwind after work.             → no card
-    (on the form) Parts.                     → the parts focus, not the card
+    Next.                                    → the next step, nothing said
+    Go back.                                 → the step before
+    Noting.                                  → the noting step
+    Exploration.                             → Exploration's first step
+    My intention is to rest.                 → the step with the intention field
+    Playful.                                 → the vibe flips, the step stays
+    Special requests.                        → asked, nothing opens
 
 Beginning:
 
@@ -352,9 +346,8 @@ Must do nothing (✗):
     试听大海。                               → plays Dahai's sample
     试听小月。
     停止聆听。
-    （预设卡片上）放松下来。                 → Unwind
-    （预设卡片上）自己搭配。                 → the form
-    简易设置。                               → the cards again
+    下一步。                                 → the next step
+    返回。                                   → the step before
     开始。
     ✗ 今天天气不错。
 

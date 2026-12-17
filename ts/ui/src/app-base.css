@@ -82,7 +82,7 @@ html { font-size: 16px; }
     --orb-yellow-rail: var(--orb-yellow);
     --orb-orange-ink: var(--orb-orange);
     /* The sweep: the orb's gold, orange and pink across the setup screens'
-       cards (.setup-card, .modifier-toggle; dev-docs/style.md). A picked
+       cards (.modifier-toggle, .step-card; dev-docs/style.md). A picked
        card's wash is its colour's hue at this lightness and chroma. */
     --sweep-gold: var(--orb-yellow);
     --sweep-pink: var(--accent);
@@ -297,6 +297,12 @@ body {
 
 .nav-brand:hover {
     transform: scale(1.04);
+}
+
+/* It goes to setup, which a session in progress holds off (app.ts wireNav). */
+body[data-session-active] .nav-brand {
+    cursor: default;
+    transform: none;
 }
 
 /* Inline in welcome/tour copy, sized by the text around it. */
@@ -1452,14 +1458,16 @@ input[type="range"].slider-stops {
     background: var(--accent);
 }
 
-/* The sweep on the setup screens' cards: each card's colour (--band) is its
+/* The sweep on the setup screen's cards: each card's colour (--band) is its
    stop from gold (--sweep-at 0) through orange (0.5) to pink (1), set inline
    (sweep.ts sweepAttrs), or here for a card in its mode's colour
    (.checkin-card). A picked card sits on a wash of its hue, which at the gold
    end comes from the orb's own yellow: from the sweep's deeper gold it washed
-   apricot, too near orange's. --rest, the dusty band, is Easy Setup's resting
-   colour. Also in the @supports fallback further down. */
-.setup-card,
+   apricot, too near orange's. --rest, the dusty band, is the resting colour
+   of the cards that go to a step (.step-card). Also in the @supports fallback
+   further down. */
+.step-card,
+.setup-step-dots > span,
 .modifier-toggle,
 .participant-row,
 .checkin-card {
@@ -1484,8 +1492,8 @@ input[type="range"].slider-stops {
 }
 
 .modifier-toggle {
-    /* Full colour at rest, unlike Easy Setup's dusty cards: with no resting
-       shadow the outline alone carries the run across Focus and Vibe. */
+    /* Full colour at rest, unlike the dusty cards that go to a step: with no
+       resting shadow the outline alone carries the run across Focus and Vibe. */
     --edge: var(--band);
     display: flex;
     align-items: flex-start;
@@ -1493,7 +1501,7 @@ input[type="range"].slider-stops {
     padding: 0.5rem 0.7rem;
     border: 1px solid var(--edge);
     border-radius: var(--radius-sm);
-    /* Same intermediate note surface as the preset cards, for one system. */
+    /* The intermediate note surface every setup card sits on, for one system. */
     background: var(--bg-note);
     cursor: pointer;
     transition: all var(--transition);
@@ -1602,24 +1610,6 @@ input[type="range"].slider-stops {
     color: var(--text-secondary);
 }
 
-/* ---- Setup preset cards (setup-cards.ts) ----
-   The simple face over the setup form. While it shows, the form's header and
-   controls step out of the page; the form itself stays, for its three notices
-   that say why Begin is disabled (no mic, Whisper still downloading, the
-   provider's hint), which then show under the cards. */
-.setup-cards:not(.hidden) ~ .setup-header,
-.setup-cards:not(.hidden) ~ #setup-form > :not(#setup-no-mic, #setup-whisper-wait, #provider-hint) {
-    display: none;
-}
-
-.setup-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 0.9rem;
-    width: 100%;
-    margin: 0 auto 1rem;
-}
-
 /* The outline of a chip on the note surface (.setup-length, .setup-chip) and
    of every unticked checkbox and radio. --border all but vanishes on the dark
    surfaces, so there the marks are lifted, and the chip outlines a little
@@ -1634,114 +1624,18 @@ input[type="range"].slider-stops {
     --card-dot: color-mix(in srgb, var(--text-muted) 65%, var(--border));
 }
 
-.setup-cards-welcome {
-    text-align: center;
-    color: var(--text-primary);
-    line-height: 1.5;
-}
-
-/* Gaps wide enough for the cards' sticker shadows. */
-.setup-cards-tiles {
-    --tile-gap: 0.65rem;
-    display: flex;
-    flex-direction: column;
-    gap: var(--tile-gap);
-}
-
-.setup-cards-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--tile-gap);
-}
-
-/* "Make your own" (a button to the form, never picked, so outside the radio
-   group): a tile of the same width, centered under the six. Isolated so its
-   shadow (::after, behind it) stays above the page. */
-.setup-cards-own-row {
-    display: flex;
-    justify-content: center;
-    gap: 0.5rem;
-    isolation: isolate;
-}
-
-.setup-cards-own-row .setup-card {
-    width: calc(50% - var(--tile-gap) / 2);
-}
-
-/* Dusty at rest, outline and shadow (--rest): in full colour the thick
-   shadows of six cards pulled at the eye. */
-.setup-card {
-    --edge: var(--rest);
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: 0.6rem;
-    width: 100%;
-    padding: 0.55rem 0.8rem;
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-sm);
-    background: var(--bg-note);
-    box-shadow: 3px 3px 0 var(--edge);
-    color: var(--text-primary);
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color var(--transition), background var(--transition), box-shadow var(--transition), transform var(--transition);
-}
-
-/* Hover only where there is a pointer to hover with: a touch screen leaves
-   :hover on whatever was tapped last. */
-@media (hover: hover) {
-    .setup-card:hover {
-        --edge: var(--band);
-    }
-}
-
-.setup-card:has(input:checked) {
-    --edge: var(--band);
-    background: var(--wash);
-    box-shadow: 5px 5px 0 var(--band);
-    transform: translate(-1px, -1px);
-}
-
-/* A combination of one's own is all of the sweep: dusty in its outline, in
-   full colour in its shadow and on hover. The outline is a gradient behind a
-   transparent border; the shadow, a gradient too, is ::after. */
-.setup-card-own {
-    --own-line: linear-gradient(90deg, oklch(from var(--sweep-gold) l calc(c * 0.65) h), oklch(from var(--orb-orange) l calc(c * 0.65) h), oklch(from var(--accent) l calc(c * 0.65) h));
-    border-color: transparent;
-    background: linear-gradient(var(--bg-note), var(--bg-note)) padding-box, var(--own-line) border-box;
-    box-shadow: none;
-}
-
-.setup-card-own::after {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    translate: 3px 3px;
-    z-index: -1;
-    border-radius: inherit;
-    background: linear-gradient(90deg, var(--sweep-gold), var(--orb-orange), var(--accent));
-    pointer-events: none;
-}
-
-@media (hover: hover) {
-    .setup-card-own:hover {
-        --own-line: linear-gradient(90deg, var(--sweep-gold), var(--orb-orange), var(--accent));
-    }
-}
-
 /* A webview without relative colour syntax (oklch(from ...)) would drop every
-   colour built on it, and with them both kinds of card's outlines, shadows
-   and picked state. There: no dusty rest, a plain mix for the wash, and the
-   light pink as a literal of the same colour. Must follow the rules it
-   overrides, the sweep's shared rule above included. */
+   colour built on it, and with them the setup cards' outlines, shadows and
+   picked state. There: no dusty rest, a plain mix for the wash, and the light
+   pink as a literal of the same colour. Must follow the rules it overrides,
+   the sweep's shared rule above included. */
 @supports not (color: oklch(from red l c h)) {
     [data-theme="light"] {
         --sweep-pink: #eb4f85;
     }
 
-    .setup-card,
+    .step-card,
+    .setup-step-dots > span,
     .modifier-toggle,
     .participant-row,
     .checkin-card {
@@ -1752,62 +1646,347 @@ input[type="range"].slider-stops {
     .participant-row {
         --groove: color-mix(in oklab, var(--band) 40%, var(--bg-input));
     }
+}
 
-    .setup-card-own {
-        --own-line: linear-gradient(90deg, var(--sweep-gold), var(--orb-orange), var(--accent));
+/* ---- The setup screen in steps (setup-steps.ts) ----
+   The one form (views/setup.ts renderSetupHTML) a step at a time: a part
+   tagged data-on shows on the steps it names, a full-only part only on the
+   full form, and an untagged one on every step (the notices that say why
+   Begin is disabled, the continuation banner). !important, to win over each
+   part's own display, as .hidden does. */
+.setup-view[data-view="steps"] .full-only,
+.setup-view[data-step="focus"] [data-on]:not([data-on~="focus"]),
+.setup-view[data-step="vibe"] [data-on]:not([data-on~="vibe"]),
+.setup-view[data-step="finish"] [data-on]:not([data-on~="finish"]),
+.setup-view[data-step="types"] [data-on]:not([data-on~="types"]),
+.setup-view[data-step="felt_sense"] [data-on]:not([data-on~="felt_sense"]),
+.setup-view[data-step="noting"] [data-on]:not([data-on~="noting"]) {
+    display: none !important;
+}
+
+/* A column narrow enough to read as one question. The footer and the
+   dialogs inside are fixed to the window, so it doesn't narrow them. */
+.setup-view[data-view="steps"] {
+    max-width: 34rem;
+    margin: 0 auto;
+}
+
+/* A step comes in with a small rise. Shown again, a part starts its
+   animation over, so each step's parts rise as it opens. */
+@media (prefers-reduced-motion: no-preference) {
+    .setup-view[data-view="steps"] [data-on] {
+        animation: stepIn 260ms ease-out both;
     }
 }
 
-.setup-card:has(input:focus-visible),
-.setup-card-own:focus-visible {
+@keyframes stepIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+.setup-step-nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.2rem;
+    margin-bottom: 0.5rem;
+}
+
+.setup-step-back {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.2rem;
+    background: none;
+    border: none;
+    font: inherit;
+    color: var(--accent-text);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .setup-step-back:hover {
+        text-decoration: underline;
+    }
+}
+
+.setup-step-back:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+    border-radius: var(--radius-sm);
 }
 
-/* Picked is the card itself (wash, lift, open line), so the radio is there
-   only for the keyboard and a screen reader. */
-.setup-card input[type="radio"] {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    pointer-events: none;
-}
-
-/* Forced colours drop the wash and the shadow. */
-@media (forced-colors: active) {
-    .setup-card:has(input:checked) {
-        border-width: 3px;
-    }
-}
-
-.setup-card-text {
+/* Exploration's three steps, a dot each in its stop of the sweep: filled up
+   to the one showing, which is a little larger. */
+.setup-step-dots {
     display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    min-width: 0;
-    line-height: 1.4;
+    align-items: center;
+    gap: 0.55rem;
 }
 
-.setup-card-name {
+.setup-step-dots > span {
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 2px solid var(--band);
+    border-radius: 50%;
+    transition: background var(--transition), transform var(--transition);
+}
+
+.setup-step-dots > .is-done,
+.setup-step-dots > .is-current {
+    background: var(--band);
+}
+
+.setup-step-dots > .is-current {
+    transform: scale(1.3);
+}
+
+.setup-step-head {
+    text-align: center;
+    margin-bottom: 1.75rem;
+}
+
+.setup-step-head h1 {
+    margin: 0 0 0.6rem;
+    font-size: 1.7rem;
     font-weight: 600;
     color: var(--text-primary);
 }
 
-.setup-card-line {
+/* Focus lands here on each step, for a screen reader; no ring for a heading. */
+.setup-step-head h1:focus {
+    outline: none;
+}
+
+.setup-step-line {
+    color: var(--text-primary);
+    line-height: 1.55;
+    text-wrap: balance;
+}
+
+.setup-step-hint {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    text-wrap: balance;
+}
+
+.setup-step-sound {
+    margin: -1rem 0 1.5rem;
+    text-align: center;
+}
+
+.setup-step-ask {
+    margin-bottom: 0.5rem;
+    text-align: center;
+}
+
+.setup-step-ask h2 {
+    margin: 0 0 0.2rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* Roomier cards than the full form's, one to a row: the first step's three
+   are the whole question. */
+.setup-view[data-view="steps"] .modifier-toggles {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+}
+
+.setup-view[data-view="steps"] .modifier-toggle {
+    gap: 0.7rem;
+    padding: 0.85rem 1rem;
+}
+
+.setup-view[data-view="steps"] .modifier-toggle input[type="checkbox"] {
+    margin-top: 3px;
+}
+
+.setup-view[data-view="steps"] .modifier-name {
+    font-weight: 600;
+}
+
+/* Six vibes, two to a row where there is room for them. */
+@media (min-width: 560px) {
+    .setup-view[data-step="vibe"] .modifier-toggles {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.setup-more-types {
+    display: block;
+    margin: 0.5rem auto 0;
+    padding: 0.5rem 0.75rem;
+    background: none;
+    border: none;
+    font: inherit;
+    color: var(--accent-text);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .setup-more-types:hover {
+        text-decoration: underline;
+    }
+}
+
+.setup-more-types:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/* The other modes' cards: they go to a step, so they are never picked.
+   Dusty at rest, outline and shadow (--rest), in full colour on hover. */
+.setup-types {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.step-card {
+    --edge: var(--rest);
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    width: 100%;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-sm);
+    background: var(--bg-note);
+    box-shadow: 3px 3px 0 var(--edge);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+@media (hover: hover) {
+    .step-card:hover {
+        --edge: var(--band);
+    }
+}
+
+.step-card:active {
+    --edge: var(--band);
+    box-shadow: 1px 1px 0 var(--edge);
+    transform: translate(2px, 2px);
+}
+
+.step-card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.step-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+    line-height: 1.45;
+}
+
+.step-card-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.step-card-line {
     color: var(--text-secondary);
     text-wrap: balance;
 }
 
-.setup-card-go {
-    flex-shrink: 0;
-    align-self: center;
-    margin-left: auto;
+/* Chinese breaks at its commas, not mid-phrase. */
+:lang(zh) .step-card-line {
+    word-break: keep-all;
 }
 
-.setup-card-go path:nth-child(1) { stroke: var(--sweep-gold); }
-.setup-card-go path:nth-child(2) { stroke: var(--orb-orange); }
-.setup-card-go path:nth-child(3) { stroke: var(--accent); }
+.step-card-go {
+    flex-shrink: 0;
+    margin-left: auto;
+    stroke: var(--band);
+}
+
+/* The form's rows, one control wide, and the turn cue's sound beside its
+   words. */
+.setup-view[data-view="steps"] .setup-extras-row {
+    display: block;
+}
+
+.setup-view[data-view="steps"] .setup-extras-row .noting-option {
+    flex: 0 1 auto;
+}
+
+.setup-view[data-view="steps"] .guidance-body {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'slider' 'ends';
+}
+
+.setup-view[data-view="steps"] .setup-chips {
+    margin-top: 0.25rem;
+}
+
+/* The footer in steps (setup-steps.ts stepFooter): Next in Begin's place on
+   the first two, "Begin now" in the estimate's for someone who has begun a
+   session before, and the mic alone, centred, on "More meditation types". */
+.setup-footer[data-primary="next"] #begin-btn,
+.setup-footer[data-primary="begin"] #setup-next-btn,
+.setup-footer[data-primary="none"] #begin-btn,
+.setup-footer[data-no-estimate] #clouds-help,
+.setup-footer:not([data-begin-now]) #setup-begin-now {
+    display: none !important;
+}
+
+/* Next keeps its room, so the bar holds its height. */
+.setup-footer[data-primary="none"] #setup-next-btn {
+    visibility: hidden;
+}
+
+.setup-footer[data-primary="none"] .voice-start-mic {
+    right: 50%;
+    transform: translate(50%, -50%);
+}
+
+/* As the estimate's pill (.clouds-help), in its place. */
+.setup-begin-now {
+    position: absolute;
+    right: 2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 2.4rem;
+    padding: 0 0.9rem;
+    border: 1px solid var(--hairline, var(--border));
+    border-radius: 999px;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    font-family: var(--font);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .setup-begin-now:hover:not(:disabled) {
+        border-color: var(--text-muted);
+        color: var(--text-primary);
+    }
+}
+
+.setup-begin-now:disabled {
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
 
 /* One row at any width: the timer keeps its size and the voice's name gives
    way (ellipsis). */
@@ -1909,70 +2088,8 @@ input[type="range"].slider-stops {
     }
 }
 
-.setup-cards-note {
-    text-align: center;
-    color: var(--text-secondary);
-}
-
-/* The way back to the cards rides the tab row's left end, so the form gives
-   it no line of its own. The tabs stay centered: at the narrowest desktop
-   width the row still has a clear gap beside them. */
-.setup-header:has(.setup-cards-back) .tab-bar {
-    position: relative;
-}
-
-.setup-cards-back {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.2rem 0;
-    background: none;
-    border: none;
-    font: inherit;
-    color: var(--accent-text);
-    cursor: pointer;
-}
-
-/* On phones the three tabs fill the row, so it goes up into the top chrome
-   with the "?" (which is centered there when alone): the pair sits between
-   the wordmark and the orb, as chips of the same make. */
-@media (max-width: 767px) {
-    .setup-cards-back {
-        position: fixed;
-        top: var(--top-chrome-mid);
-        /* Placed by top-chips.ts once measured; until then, and where the two
-           don't fit, about the middle. */
-        left: var(--top-back-left, auto);
-        right: var(--top-back-right, calc(50% - 3.1rem + 0.45rem));
-        z-index: 95;
-        height: var(--top-chip-h);
-        padding: 0 0.75rem 0 0.6rem;
-        border: 1px solid var(--border);
-        border-radius: 999px;
-        background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
-        font-size: 0.92rem;
-    }
-    .tab-bar:has(.setup-cards-back:not(.hidden)) .info-btn {
-        left: var(--top-help-left, calc(50% + 3.1rem + 0.45rem));
-        transform: translateY(-50%);
-    }
-}
-
-/* Phones narrower than 390: a little tighter and smaller, so a card keeps
-   to two lines where its words allow. */
+/* Phones narrower than 390: a little tighter and smaller. */
 @media (max-width: 389px) {
-    .setup-card {
-        gap: 0.45rem;
-        padding-left: 0.65rem;
-        padding-right: 0.55rem;
-    }
-    .setup-card-text {
-        font-size: 0.93em;
-    }
     .setup-chips {
         gap: 0.4rem;
         font-size: 0.9em;
@@ -1983,144 +2100,71 @@ input[type="range"].slider-stops {
     }
 }
 
-/* Too narrow for the words between the wordmark and the orb. */
-@media (max-width: 340px) {
-    .setup-cards-back {
-        right: var(--top-back-right, calc(50% - 0.6rem + 0.45rem));
-    }
-    .setup-cards-back span {
-        display: none;
-    }
-    .tab-bar:has(.setup-cards-back:not(.hidden)) .info-btn {
-        left: var(--top-help-left, calc(50% + 0.6rem + 0.45rem));
-    }
-}
-
-@media (hover: hover) {
-    .setup-cards-back:hover {
-        text-decoration: underline;
-    }
-}
-
-/* Easy Setup's pulse (setup-cards.ts pulseBack): a soft throb of an accent
-   outline, once on each trip from the cards to the form, and three times for
-   someone on the form who has never seen the cards. It throbs in place rather than sending waves out, which on a phone
-   would run into the chips and the wordmark beside it. ::before, since
-   ::after is the button's touch target. */
-.setup-cards-back.easy-setup-pulse::before {
-    content: '';
-    position: absolute;
-    inset: -0.15rem -0.6rem;
-    border: 1.5px solid var(--accent);
-    border-radius: 999px;
-    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent);
-    opacity: 0;
-    pointer-events: none;
-    animation: easySetupPulse 1.2s ease-in-out var(--throbs, 1);
-}
-
+/* Phones: the first step fits a 390x844 screen whole, with no scroll: under
+   the last part, room for the Begin bar and the nav and no more. */
 @media (max-width: 767px) {
-    .setup-cards-back.easy-setup-pulse::before {
-        inset: -1px;
+    .setup-view[data-view="steps"] .setup-container {
+        padding-bottom: calc(4.5rem + var(--safe-bottom-clear));
     }
 }
 
-@keyframes easySetupPulse {
-    0%, 100% {
-        opacity: 0;
-        transform: scale(0.97);
-    }
-    50% {
-        opacity: 1;
-        transform: scale(1.03);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .setup-cards-back.easy-setup-pulse::before {
-        animation: none;
-    }
-}
-
-/* Two classes: .continue-banner, later in this file, sets a margin. */
-.continue-banner.setup-tour-offer {
-    gap: 0.75rem;
-    margin-bottom: 0;
-}
-
-.setup-tour-offer-text {
-    flex: 1;
-}
-
-/* Phone layout: tighter, so all seven, the chips and the line clear the Begin
-   bar on a 390x844 screen. */
 @media (max-width: 767px), (max-height: 500px) {
-    .setup-cards {
-        gap: 0.45rem;
+    .setup-step-nav {
+        min-height: 1.8rem;
+        margin-bottom: 0.25rem;
     }
-    .setup-cards-tiles {
-        --tile-gap: 0.45rem;
+    .setup-step-head {
+        margin-bottom: 1.25rem;
     }
-    .setup-card {
-        padding-block: 0.5rem;
+    .setup-step-head h1 {
+        font-size: 1.5rem;
+        margin-bottom: 0.4rem;
     }
-    .setup-card-text {
-        line-height: 1.35;
+    .setup-view[data-view="steps"] .modifier-toggles {
+        gap: 0.6rem;
     }
-}
-
-/* Short but wide (a phone on its side): name and line run together. */
-@media (min-width: 768px) and (max-height: 500px) {
-    .setup-card-text {
-        display: block;
+    .setup-view[data-view="steps"] .modifier-toggle {
+        padding: 0.7rem 0.85rem;
     }
-    .setup-card-name::after {
-        content: ':';
-    }
-    :lang(zh) .setup-card-name::after {
-        content: '：';
-    }
-}
-
-@media (max-width: 767px) {
-    .setup-cards {
-        max-width: 500px;
-    }
-    .setup-cards-grid {
-        grid-template-columns: 1fr;
-    }
-    .setup-cards-own-row {
-        flex-direction: column;
-    }
-    .setup-cards-own-row .setup-card {
-        width: 100%;
-    }
-    /* Names alone, and the picked card opens to show its line. The others'
-       are closed up, not display: none, so a screen reader still has them. */
-    .setup-card {
-        padding-block: 0.75rem;
-    }
-    .setup-card-text {
-        gap: 0;
-    }
-    .setup-card-line {
-        display: grid;
-        grid-template-rows: 0fr;
-        opacity: 0;
-    }
-    .setup-card-line > span {
-        min-height: 0;
-        overflow: hidden;
-    }
-    .setup-card:has(input:checked) .setup-card-line {
-        grid-template-rows: 1fr;
-        opacity: 1;
+    /* As .clouds-help on phones: in the bar's third column. */
+    .setup-begin-now {
+        position: relative;
+        top: auto;
+        right: auto;
+        transform: none;
+        grid-column: 3;
+        justify-self: center;
+        height: 2.2rem;
+        padding: 0 0.7rem;
+        font-size: 0.9rem;
+        margin: 0 -1rem 0 0.7rem;
     }
 }
 
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-    .setup-card-line {
-        transition: grid-template-rows var(--transition), opacity var(--transition);
+/* Short phones (a 405x720 Android): Back and the dots go up beside the
+   wordmark and the rest closes up, so "More meditation types" is in sight. */
+@media (max-width: 767px) and (max-height: 760px) {
+    .setup-step-nav {
+        margin: -3.2rem 0 1.3rem;
+    }
+    .setup-step-back {
+        left: 6.9rem;
+    }
+    .setup-step-head {
+        margin-bottom: 0.8rem;
+    }
+    .setup-step-line {
+        font-size: 0.95rem;
+        line-height: 1.4;
+    }
+    .setup-view[data-view="steps"] .modifier-toggles {
+        gap: 0.5rem;
+    }
+    .setup-view[data-view="steps"] .modifier-toggle {
+        padding-block: 0.45rem;
+    }
+    .setup-more-types {
+        margin-top: 0;
     }
 }
 
@@ -7391,7 +7435,9 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         box-shadow: inset 0 0 0 1px var(--border);
     }
 
-    .nav-links {
+    /* About is in the More sheet here. */
+    .nav-links,
+    #btn-about {
         display: none;
     }
 
@@ -7938,8 +7984,8 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         width: var(--top-chip-h);
         height: var(--top-chip-h);
         margin-left: 0;
-        /* A circle the height of the chip it may share the row with
-           (.setup-cards-back), its glyph a little larger than the other "?"s. */
+        /* A circle the height of a top chip, its glyph a little larger than
+           the other "?"s. */
         font-size: 0.97rem;
         color: var(--accent-text);
         border-color: var(--border);
@@ -8299,12 +8345,12 @@ body.keyboard-up .settings-footer {
 @media (pointer: coarse) {
     :where(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
         .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
-        .about-eggs-btn, .setup-cards-back) {
+        .about-eggs-btn, .setup-step-back, .setup-more-types, .setup-begin-now) {
         position: relative;
     }
     :is(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
         .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
-        .about-eggs-btn, .setup-cards-back)::after {
+        .about-eggs-btn, .setup-step-back, .setup-more-types, .setup-begin-now)::after {
         content: '';
         position: absolute;
         inset: min(0px, calc((100% - 44px) / 2));

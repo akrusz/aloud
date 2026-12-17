@@ -5,8 +5,8 @@ A one-day push, planned for just before Android goes to production (see
 together: Claude proposes and builds, the dev decides anything that's taste. It
 came out of extracting aloud's design system from the code (2026-10-12, at
 `3fe0a15`), which left a short list of fixes and five ideas. Ideas 1 to 4
-have shipped since (3 as Easy Setup, tested by Alex on his phone and Mac,
-2026-12-09); 5 and the video's sound are open.
+have shipped since (3 as the setup screen in steps, `setup-steps.ts`); 5 and
+the video's sound are open.
 
 The design system lives as a Claude artifact, private to the dev:
 https://claude.ai/artifact/27SpopimjEKrgy4ANwjiXc. It holds the brand book, all
@@ -55,9 +55,10 @@ and how each preset was arrived at are in `assets/promo/signature-candidates/`
 
 The brand is loud at the edges (wordmark, orb, the yellow-shadowed Begin) and
 the middle of setup is a well-made preferences screen: about a dozen decisions
-before a sit. First-timers open on the preset cards (`setup-cards.ts`), each
-face keeping a setup of its own; returning users open on the full form unless
-they last chose the cards.
+before a session. It now opens in steps (`setup-steps.ts`): what to pay
+attention to, a vibe, then the rest, with "Begin now" from the first step for
+anyone who has begun a session before; Settings' full setup screen shows the
+whole form instead.
 
 - Lead with one line of last time's setup ("Exploration · body, emotions ·
   feeling good · 20 min · Leda") and Begin; the form opens behind "Change".

@@ -1,6 +1,7 @@
 /**
  * The web app as a first-time visitor meets it, signed out: it boots onto the
- * preset cards, the aloud cloud catalogs load, Begin asks for consent to aloud
+ * setup screen's first step, Next twice reaches Begin, the aloud cloud
+ * catalogs load, Begin asks for consent to aloud
  * cloud and then for sign-in, Settings opens, and a session on an own key
  * starts and reaches Listening. Each check names what broke.
  *
@@ -125,16 +126,24 @@ async function firstVisit(browser) {
     const boot = await step(async () => {
         await page.goto(APP.href, { waitUntil: 'domcontentloaded' });
         try {
-            await page.locator('#begin-btn').waitFor({ state: 'visible', timeout: 30_000 });
+            await page.locator('#setup-next-btn').waitFor({ state: 'visible', timeout: 30_000 });
         } catch {
             // Blank, or another screen in its place (the update or age block).
             const shown = (await page.locator('body').innerText({ timeout: 1000 }).catch(() => '')).replace(/\s+/g, ' ').trim();
             return [`the setup screen never rendered; the page shows: "${shown.slice(0, 160)}"`];
         }
         try {
-            await page.locator('.setup-cards-welcome').waitFor({ timeout: 10_000 });
+            await page.locator('.setup-view[data-step="focus"]').waitFor({ timeout: 10_000 });
         } catch {
-            return ['the first-run preset cards never showed'];
+            return ['the setup screen did not open on its first step'];
+        }
+        // Next twice: what to pay attention to, a vibe, then Begin.
+        try {
+            await page.locator('#setup-next-btn').click({ timeout: 10_000 });
+            await page.locator('#setup-next-btn').click({ timeout: 10_000 });
+            await page.locator('#begin-btn').waitFor({ state: 'visible', timeout: 10_000 });
+        } catch {
+            return ['Next twice did not reach Begin'];
         }
         try {
             await page.waitForFunction(() => document.querySelector('#begin-btn')?.disabled === false, undefined, { timeout: 25_000 });
@@ -148,7 +157,7 @@ async function firstVisit(browser) {
             return [`the voice chip never named a voice: "${await page.locator('.setup-voice-chip').textContent()}"`];
         }
     });
-    check('boot: the setup screen opens on the preset cards, ready to start', [...boot, ...drain()]);
+    check('boot: the setup screen opens on its first step, and Next twice reaches Begin, ready to start', [...boot, ...drain()]);
 
     const catalogs = [];
     for (const [name, path] of Object.entries(CATALOGS)) {
@@ -188,7 +197,7 @@ async function firstVisit(browser) {
         await page.locator('#signin-modal-close').click({ timeout: 10_000 });
         return out;
     });
-    check('sign-in: Begin on the cards, signed out, asks for consent, then sign-in', [...signIn, ...drain()]);
+    check('sign-in: Begin, signed out, asks for consent, then sign-in', [...signIn, ...drain()]);
 
     const settings = await step(async () => {
         await page.locator('a.nav-icon-link[data-nav="settings"]').click({ timeout: 10_000 });
@@ -237,6 +246,9 @@ async function session(browser) {
         } catch {
             return ['Begin never became pressable'];
         }
+        // A first visit: the setup screen's first step, and Next twice to Begin.
+        await page.locator('#setup-next-btn').click({ timeout: 10_000 });
+        await page.locator('#setup-next-btn').click({ timeout: 10_000 });
         const before = await page.evaluate(() => ({ stt: window.__stt.started, mic: window.__micStreams }));
         await page.locator('#begin-btn').click({ timeout: 10_000 });
         try {

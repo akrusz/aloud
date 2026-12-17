@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { BeginMode, Quality, SetupFocus, Verbosity } from '../src/facilitation/index.js';
-import { parseSetupCard, parseSetupCommand, setupOutcomeLines } from '../src/facilitation/index.js';
+import { parseSetupCommand, setupOutcomeLines } from '../src/facilitation/index.js';
 import { applySetupAction, applySetupActions, type SetupForm } from '../ui/src/setup-actions.js';
 
-/** A setup form with no screen behind it. Its cards take every tile, and
- *  none while locked; 'own' turns them to the form. `smart`: the app's
- *  check-in timing, which ties Exploration's check-ins to the guidance. */
-function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean; smart: boolean }> = {}) {
+/** A setup form with no screen behind it. `smart`: the app's check-in
+ *  timing, which ties Exploration's check-ins to the guidance. */
+function form(start: Partial<{ mode: BeginMode; locked: boolean; smart: boolean }> = {}) {
     const state = {
-        tiles: [] as string[],
         mode: start.mode ?? ('exploration' as BeginMode),
         timer: null as number | null,
         clockShown: true,
@@ -21,7 +19,6 @@ function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean;
         requests: '',
         checkins: true,
         pace: 3,
-        cards: start.cards ?? false,
     };
     const f: SetupForm = {
         mode: () => state.mode,
@@ -53,13 +50,6 @@ function form(start: Partial<{ mode: BeginMode; locked: boolean; cards: boolean;
         setCheckins: (on) => void (state.checkins = on),
         pace: () => state.pace,
         setPace: (level) => void (state.pace = level),
-        cardsFace: (id) => {
-            if (start.locked) return false;
-            state.tiles.push(id);
-            if (id === 'own') state.cards = false;
-            return true;
-        },
-        cardsShowing: () => state.cards,
     };
     return { f, state };
 }
@@ -233,29 +223,12 @@ describe('applySetupAction', () => {
         }
     });
 
-    it('picks a tile on the cards as a tap would, and says when it cannot', () => {
-        const { f, state } = form({ mode: 'noting' });
-        // Under any mode: a card brings its own.
-        expect(applySetupAction(f, { kind: 'card', card: 'parts-work' })).toEqual({ kind: 'card', card: 'parts-work' });
-        expect(applySetupAction(f, { kind: 'card', card: 'own' })).toEqual({ kind: 'card', card: 'own' });
-        expect(applySetupAction(f, { kind: 'cards' })).toEqual({ kind: 'cards' });
-        expect(state.tiles).toEqual(['parts-work', 'own', 'cards']);
-        // A continuation holding the mode.
-        const held = form({ locked: true });
-        expect(applySetupAction(held.f, { kind: 'card', card: 'unwind' })).toEqual({ kind: 'unavailable' });
-        expect(applySetupAction(held.f, { kind: 'cards' })).toEqual({ kind: 'unavailable' });
-        expect(held.state.tiles).toEqual([]);
-    });
-
     it('hands the mic requests back untouched', () => {
         const { f } = form();
         expect(applySetupAction(f, { kind: 'stop-listening' })).toEqual({ kind: 'stop-listening' });
         expect(applySetupAction(f, { kind: 'help' })).toEqual({ kind: 'help' });
     });
 
-    it('answers help with the cards\' own line while they show', () => {
-        expect(applySetupAction(form({ cards: true }).f, { kind: 'help' })).toEqual({ kind: 'help', cards: true });
-    });
 });
 
 describe('a request, start to finish', () => {
@@ -301,41 +274,6 @@ describe('a request, start to finish', () => {
         expect(state.requests).toBe('');
     });
 
-    it('names the card picked on the cards, and a length said with it', () => {
-        const { f } = form();
-        const onCards = (text: string): string[] =>
-            setupOutcomeLines(applySetupActions(f, parseSetupCard(text, 'cards') ?? []), 'en').map((line) => line.text);
-        expect(onCards('Kindness for twenty minutes.')).toEqual(['Okay, kindness and love.', 'Timer set for twenty minutes.']);
-        expect(onCards("Let's unwind.")).toEqual(['Okay, unwind.']);
-    });
-
-    it('on the cards, opens the form for what only the form holds, and sets it there', () => {
-        const { f, state } = form({ cards: true });
-        expect(applySetupAction(f, { kind: 'quality', quality: 'playful', on: true })).toEqual({
-            kind: 'quality',
-            quality: 'playful',
-            on: true,
-        });
-        expect(state).toMatchObject({ tiles: ['own'], cards: false, qualities: ['playful'] });
-    });
-
-    it('on the cards, opens the form for response length and check-ins too', () => {
-        const shorter = form({ cards: true });
-        expect(applySetupAction(shorter.f, { kind: 'verbosity', to: 'low' })).toEqual({ kind: 'verbosity', value: 'low' });
-        expect(shorter.state).toMatchObject({ tiles: ['own'], cards: false, verbosity: 'low' });
-
-        const quiet = form({ cards: true, mode: 'felt_sense' });
-        expect(applySetupAction(quiet.f, { kind: 'checkins', on: false })).toEqual({ kind: 'checkins', on: false });
-        expect(quiet.state).toMatchObject({ tiles: ['own'], cards: false, checkins: false });
-    });
-
-    it('on the cards, sets what both faces share without leaving them', () => {
-        const { f, state } = form({ cards: true });
-        applySetupAction(f, { kind: 'length', minutes: 20 });
-        applySetupAction(f, { kind: 'clock', show: false });
-        expect(state).toMatchObject({ tiles: [], cards: true, timer: 20, clockShown: false });
-    });
-
     it('answers more or fewer check-ins with the lines there are', () => {
         expect(said('more check-ins', form().f)).toEqual(['Guidance set to somewhat directing.']);
         expect(said('guidance and check-ins two', form().f)).toEqual(['Guidance set to somewhat following.']);
@@ -359,12 +297,6 @@ describe('a request, start to finish', () => {
         const felt = form({ mode: 'felt_sense' });
         said('more guidance and more check-ins', felt.f);
         expect(felt.state).toMatchObject({ guidance: 3, pace: 4 });
-    });
-
-    it('on the cards, opens the form for more or fewer check-ins', () => {
-        const { f, state } = form({ cards: true });
-        expect(applySetupAction(f, { kind: 'checkin-pace', to: 'up' })).toEqual({ kind: 'guidance', level: 4 });
-        expect(state).toMatchObject({ tiles: ['own'], cards: false });
     });
 
     it('says an odd length exactly, for a voice that can', () => {

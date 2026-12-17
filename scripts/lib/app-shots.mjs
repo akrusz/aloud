@@ -246,13 +246,14 @@ const ACCOUNT = {
  * starts, and one started before the latest release puts an Update pill in
  * the nav.
  *
- * A first run has nothing else stored: Easy Setup opens with its welcome line,
- * the first card picked and a hosted voice. A returning profile has a session
- * started and the tour done, or setup opens on the preset cards, and Easy
- * Setup's button already seen, or it throbs the first time the form shows; its
- * app settings run a 20 minute timer, with `settings` merged over that, and
+ * A first run has nothing else stored: setup opens on its first step
+ * (ui/src/setup-steps.ts), with a 10 minute timer and a hosted voice. A
+ * returning profile has a session started and the tour done, so the steps
+ * offer "Begin now"; its app settings run a 20 minute timer, with `settings`
+ * merged over that (`fullSetup: true` for the whole form on one page), and
  * `setup` (if any) is the setup view's saved setup. Both kinds of saved state
- * are partial, merged over the defaults on load.
+ * are partial, merged over the defaults on load. Setup in steps always opens
+ * on Exploration's first step, whatever mode `setup` names.
  *
  * `signedIn` seeds a token, which the faked account answers
  * (interceptRequests); `embers` is the level a session's embers start at.
@@ -270,7 +271,6 @@ export async function loadApp(cdp, url, { theme, firstRun = false, signedIn = fa
         Object.assign(storage, {
             'aloud:aloud-index-guide-done': '1',
             'aloud:aloud-client-id': '1',
-            'aloud:aloud-easy-setup-seen': '1',
             // The timer, so the clock in the input row reads as one rather
             // than a two-second elapsed count.
             'aloud:app:settings': JSON.stringify({

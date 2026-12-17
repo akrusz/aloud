@@ -170,6 +170,9 @@ export interface AppSettings {
      *  `voiceStart` that shipped off in 2.20.1: everyone who saved settings
      *  under that release holds a stored `false` they never chose. */
     setupVoice: boolean;
+    /** The setup screen as one page with every option, instead of in steps
+     *  (setup-steps.ts). Off for everyone until switched on in Settings. */
+    fullSetup: boolean;
     /** The house voice that speaks the setup screen's lines when the session
      *  voice has no clips of its own (setup-speech.ts); null until the tour's
      *  voice step has been answered. */
@@ -219,6 +222,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     silenceModeEnabled: true,
     voiceCommandsViaCloud: false,
     setupVoice: true,
+    fullSetup: false,
     houseVoice: null,
 };
 

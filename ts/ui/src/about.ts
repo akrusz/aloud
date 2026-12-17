@@ -53,7 +53,6 @@ export function unlinkWordmark(root: ParentNode): void {
 }
 
 export function initAbout(): void {
-    const brand = document.getElementById('aboutLink');
     const modal = document.getElementById('aboutModal');
     const close = document.getElementById('aboutClose');
     if (modal) {
@@ -63,7 +62,7 @@ export function initAbout(): void {
     const ethEl = document.querySelector<HTMLElement>('.about-eth');
     const crypto = document.getElementById('aboutCrypto');
     const addrBtn = document.getElementById('aboutCryptoAddr');
-    if (!brand || !modal || !close) return;
+    if (!modal || !close) return;
 
     const versionEl = document.getElementById('aboutVersion');
     const syncVersionLine = (): void => {
@@ -91,12 +90,6 @@ export function initAbout(): void {
         openAbout();
     });
 
-    brand.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (modal.classList.contains('hidden')) showAbout(modal);
-        else hideAbout(modal);
-    });
     close.addEventListener('click', () => hideAbout(modal));
     document.getElementById('aboutReportBug')?.addEventListener('click', (e) => {
         // preventDefault keeps the '#' href from routing; the composer opens
@@ -158,7 +151,7 @@ function dueForCheck(): boolean {
  * `?previewUpdate` forces the flagged state regardless of platform or throttle.
  */
 export function runUpdateNudge(): void {
-    const brand = document.getElementById('aboutLink');
+    const brand = document.getElementById('navBrand');
     if (!brand) return;
     // Native mobile (Capacitor) updates through the App Store / Play Store, so
     // it must NEVER flag an update, preview path included. Gated explicitly

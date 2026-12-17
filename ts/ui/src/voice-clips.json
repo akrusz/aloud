@@ -20,48 +20,6 @@
                     "levelled": true,
                     "text": "这是体会模式的设置。"
                 },
-                "card-freeform": {
-                    "file": "dahai/zh/card-freeform.d09321b9.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，自由探索。"
-                },
-                "card-kindness": {
-                    "file": "dahai/zh/card-kindness.d03c9dc4.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，慈心。"
-                },
-                "card-on-my-mind": {
-                    "file": "dahai/zh/card-on-my-mind.d736164d.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，心里有件事。"
-                },
-                "card-own": {
-                    "file": "dahai/zh/card-own.bbe5d393.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，自己搭配。"
-                },
-                "card-parts-work": {
-                    "file": "dahai/zh/card-parts-work.22cc904c.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，内在部分工作。"
-                },
-                "card-pleasant": {
-                    "file": "dahai/zh/card-pleasant.006595a0.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，玩心与愉悦。"
-                },
-                "card-unwind": {
-                    "file": "dahai/zh/card-unwind.0a169201.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，放松下来。"
-                },
                 "checkins-off": {
                     "file": "dahai/zh/checkins-off.1c056e2f.mp3",
                     "gainDb": 3,
@@ -103,12 +61,6 @@
                     "gainDb": 3,
                     "levelled": true,
                     "text": "时钟会显示当前时间。"
-                },
-                "easy-setup": {
-                    "file": "dahai/zh/easy-setup.28f8d331.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "好的，简易设置。"
                 },
                 "focus-body-off": {
                     "file": "dahai/zh/focus-body-off.86c2e6d2.mp3",
@@ -187,12 +139,6 @@
                     "gainDb": 3,
                     "levelled": true,
                     "text": "说“开始”就可以开始，也可以说出氛围、焦点或时长来定制这次冥想。"
-                },
-                "help-cards": {
-                    "file": "dahai/zh/help-cards.c3f327c8.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "说“开始”就可以开始，也可以说出一个选项的名字或时长。"
                 },
                 "intention-ask": {
                     "file": "dahai/zh/intention-ask.fc47c593.mp3",
@@ -528,48 +474,6 @@
                     "gainDb": 3,
                     "text": "That's part of felt sense."
                 },
-                "card-freeform": {
-                    "file": "ethan/en/card-freeform.ed0f42ab.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, freeform."
-                },
-                "card-kindness": {
-                    "file": "ethan/en/card-kindness.9f945943.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, kindness and love."
-                },
-                "card-on-my-mind": {
-                    "file": "ethan/en/card-on-my-mind.3ecc1f0a.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, something on your mind."
-                },
-                "card-own": {
-                    "file": "ethan/en/card-own.d1ce5bc8.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, make your own."
-                },
-                "card-parts-work": {
-                    "file": "ethan/en/card-parts-work.7a6ecc7b.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, parts work."
-                },
-                "card-pleasant": {
-                    "file": "ethan/en/card-pleasant.fa55ad87.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, playful and pleasant."
-                },
-                "card-unwind": {
-                    "file": "ethan/en/card-unwind.e690060c.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, unwind."
-                },
                 "checkins-off": {
                     "file": "ethan/en/checkins-off.5b01a895.mp3",
                     "gainDb": 3,
@@ -604,12 +508,6 @@
                     "file": "ethan/en/clock-wall.21b1ee76.mp3",
                     "gainDb": 3,
                     "text": "The clock will show the time of day."
-                },
-                "easy-setup": {
-                    "file": "ethan/en/easy-setup.f5641060.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Okay, easy setup."
                 },
                 "focus-body-off": {
                     "file": "ethan/en/focus-body-off.424eb773.mp3",
@@ -675,12 +573,6 @@
                     "file": "ethan/en/help.ac498283.mp3",
                     "gainDb": 3,
                     "text": "Say begin to start, or customize the session by naming a vibe, a focus, or a length of time."
-                },
-                "help-cards": {
-                    "file": "ethan/en/help-cards.882c5333.mp3",
-                    "gainDb": 3,
-                    "levelled": true,
-                    "text": "Say begin to start, or name an option or length of time."
                 },
                 "intention-ask": {
                     "file": "ethan/en/intention-ask.8610574c.mp3",
@@ -967,48 +859,6 @@
                     "gainDb": -4.5,
                     "text": "That's part of felt sense."
                 },
-                "card-freeform": {
-                    "file": "harper/en/card-freeform.ef36e8cf.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, freeform."
-                },
-                "card-kindness": {
-                    "file": "harper/en/card-kindness.e8569de7.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, kindness and love."
-                },
-                "card-on-my-mind": {
-                    "file": "harper/en/card-on-my-mind.61d6bddb.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, something on your mind."
-                },
-                "card-own": {
-                    "file": "harper/en/card-own.a0bb9f9e.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, make your own."
-                },
-                "card-parts-work": {
-                    "file": "harper/en/card-parts-work.efe91bbe.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, parts work."
-                },
-                "card-pleasant": {
-                    "file": "harper/en/card-pleasant.773fddc3.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, playful and pleasant."
-                },
-                "card-unwind": {
-                    "file": "harper/en/card-unwind.8aa99399.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, unwind."
-                },
                 "checkins-off": {
                     "file": "harper/en/checkins-off.45203cb1.mp3",
                     "gainDb": -4.5,
@@ -1043,12 +893,6 @@
                     "file": "harper/en/clock-wall.8145b0de.mp3",
                     "gainDb": -4.5,
                     "text": "The clock will show the time of day."
-                },
-                "easy-setup": {
-                    "file": "harper/en/easy-setup.4c4a2758.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Okay, easy setup."
                 },
                 "focus-body-off": {
                     "file": "harper/en/focus-body-off.1debc1ee.mp3",
@@ -1114,12 +958,6 @@
                     "file": "harper/en/help.c7008913.mp3",
                     "gainDb": -4.5,
                     "text": "Say begin to start, or customize the session by naming a vibe, a focus, or a length of time."
-                },
-                "help-cards": {
-                    "file": "harper/en/help-cards.2c5d3ad2.mp3",
-                    "gainDb": -4.5,
-                    "levelled": true,
-                    "text": "Say begin to start, or name an option or length of time."
                 },
                 "intention-ask": {
                     "file": "harper/en/intention-ask.65e7e193.mp3",
@@ -1410,48 +1248,6 @@
                     "levelled": true,
                     "text": "这是体会模式的设置。"
                 },
-                "card-freeform": {
-                    "file": "xiaoyue/zh/card-freeform.450ab3d0.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，自由探索。"
-                },
-                "card-kindness": {
-                    "file": "xiaoyue/zh/card-kindness.f95cddf9.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，慈心。"
-                },
-                "card-on-my-mind": {
-                    "file": "xiaoyue/zh/card-on-my-mind.d71a5b3d.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，心里有件事。"
-                },
-                "card-own": {
-                    "file": "xiaoyue/zh/card-own.377a4a40.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，自己搭配。"
-                },
-                "card-parts-work": {
-                    "file": "xiaoyue/zh/card-parts-work.78d2ecd3.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，内在部分工作。"
-                },
-                "card-pleasant": {
-                    "file": "xiaoyue/zh/card-pleasant.b36523d9.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，玩心与愉悦。"
-                },
-                "card-unwind": {
-                    "file": "xiaoyue/zh/card-unwind.6ba3ff01.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，放松下来。"
-                },
                 "checkins-off": {
                     "file": "xiaoyue/zh/checkins-off.2c11e19b.mp3",
                     "gainDb": -1.5,
@@ -1493,12 +1289,6 @@
                     "gainDb": -1.5,
                     "levelled": true,
                     "text": "时钟会显示当前时间。"
-                },
-                "easy-setup": {
-                    "file": "xiaoyue/zh/easy-setup.e542bc36.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "好的，简易设置。"
                 },
                 "focus-body-off": {
                     "file": "xiaoyue/zh/focus-body-off.46374732.mp3",
@@ -1577,12 +1367,6 @@
                     "gainDb": -1.5,
                     "levelled": true,
                     "text": "说“开始”就可以开始，也可以说出氛围、焦点或时长来定制这次冥想。"
-                },
-                "help-cards": {
-                    "file": "xiaoyue/zh/help-cards.162edb68.mp3",
-                    "gainDb": -1.5,
-                    "levelled": true,
-                    "text": "说“开始”就可以开始，也可以说出一个选项的名字或时长。"
                 },
                 "intention-ask": {
                     "file": "xiaoyue/zh/intention-ask.17d10215.mp3",

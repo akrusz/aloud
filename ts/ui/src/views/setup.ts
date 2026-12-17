@@ -1,8 +1,10 @@
 /**
  * Setup view - pre-session configuration.
  *
- * Three mode tabs (exploration / felt sense / noting) over a shared
- * provider + model + speech-recognition row, a voice picker, and Begin.
+ * One form: three mode tabs (exploration / felt sense / noting) over a shared
+ * provider + model + speech-recognition row, a voice picker, and Begin. It
+ * shows in steps (setup-steps.ts) unless Settings asks for it whole
+ * (AppSettings.fullSetup).
  */
 
 import type { Focus, Quality, Verbosity } from '../../../src/facilitation/index.js';
@@ -90,7 +92,6 @@ import {
 } from '../voice-start.js';
 import {
     leavesAsk,
-    parseSetupCard,
     parseSetupCommand,
     parseSetupPick,
     looksLikePartOfLine,
@@ -165,15 +166,22 @@ import {
     tourMicFailed,
     type TourVoice,
 } from '../tour/index-guide.js';
-import { firstSitFromCards } from '../first-sit.js';
+import { firstSitFromSteps } from '../first-sit.js';
 import {
-    loadFaceStash,
-    loadSetupFace,
-    mountSetupCards,
-    type FormSetup,
-    type SetupCardsHandle,
-    type SetupFace,
-} from '../setup-cards.js';
+    chipsHTML,
+    FIRST_LENGTH_MINUTES,
+    focusAskHTML,
+    intentionStep,
+    isUntouchedSetup,
+    moreTypesHTML,
+    mountSetupSteps,
+    providerPickers,
+    stepCommand,
+    stepHeadsHTML,
+    typesHTML,
+    type SetupStep,
+    type SetupStepsHandle,
+} from '../setup-steps.js';
 import { sweepAt, sweepAttrs, sweepRun } from '../sweep.js';
 import { rankRun, sweepWave, type RankRun } from '../sweep-eggs.js';
 import { markEggFound } from '../eggs.js';
@@ -242,6 +250,10 @@ export interface SetupViewHandle {
     hide(): void;
     /** Current setup snapshot. */
     getSetup(): SessionSetup;
+    /** Back to the first step, in Exploration, as a tap on Session or the
+     *  wordmark on this screen asks. Nothing on the full form, or while a
+     *  History "Continue" holds the mode. */
+    toStart(): void;
 }
 
 /** What the mic beside Begin shows (paintVoiceMic in mountSetupView). */
@@ -289,12 +301,18 @@ export async function mountSetupView(
     // Before first render so the provider menu shows only what's reachable.
     await detectCapabilities();
     const appSettings = await loadAppSettings();
-    // The preset cards over the form (setup-cards.ts). Settled before the
-    // first render, so the face doesn't flip.
     const firstRun = await isFirstRun();
-    const storedFace: SetupFace = await loadSetupFace(firstRun);
-    const faceStash = await loadFaceStash(setup);
-    let cards: SetupCardsHandle | null = null;
+    // The form in steps (setup-steps.ts), unless Settings asks for it whole.
+    // Settled before the first render. The steps always open on Exploration,
+    // whatever mode was used last; a History "Continue" moves them on to its
+    // own (initPendingContinue).
+    const stepped = !appSettings.fullSetup;
+    let steps: SetupStepsHandle | null = null;
+    if (stepped && setup.meditationType !== 'exploration') {
+        setup.meditationType = 'exploration';
+        setup.intention = setup.intentionByMode.exploration ?? '';
+        void saveSetup(setup);
+    }
     // The "All of the above" egg on this render's Exploration cards.
     let rankEgg: RankRun | null = null;
     // BYOK visibility: always in local mode; opt-in in web mode.
@@ -431,7 +449,7 @@ export async function mountSetupView(
         root.querySelectorAll<HTMLButtonElement>('.tab-bar .tab-btn').forEach((btn) => {
             btn.disabled = locked !== null && btn.dataset['tab'] !== locked;
         });
-        cards?.lock(locked !== null);
+        steps?.hold(locked);
         const banner = root.querySelector<HTMLElement>('#continue-banner');
         const text = root.querySelector<HTMLElement>('#continue-banner-text');
         if (!banner || !text) return;
@@ -486,6 +504,9 @@ export async function mountSetupView(
         }
 
         pendingContinue = { state, reason };
+        // The steps move to the held mode's last step first, so selecting it
+        // below doesn't send them through its first.
+        steps?.hold(continuationMode());
         selectMode(continuationMode() ?? setup.meditationType); // repaints tabs + banner
     }
 
@@ -508,19 +529,19 @@ export async function mountSetupView(
             updateSessionEstimate();
         }
         paintContinuation();
-        cards?.paint();
+        // A mode said aloud, or a resume, takes the steps to it.
+        steps?.followMode(tab);
         return true;
     }
 
     function persist(): void {
         void saveSetup(setup);
-        cards?.setupSaved();
     }
 
     // ---- the form's changes, by click or by voice (setup-actions.ts) ------
     // Each setter changes the setup, saves it and repaints its own control,
-    // whether or not that control is on screen (another mode's tab, the form
-    // behind the cards). The click handlers in render() call the same ones.
+    // whether or not that control is on screen (another mode's tab, another
+    // step). The click handlers in render() call the same ones.
 
     function paintModifiers(name: 'focus' | 'quality', list: readonly string[]): void {
         root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((cb) => {
@@ -533,14 +554,12 @@ export async function mountSetupView(
         setup.focuses = list;
         persist();
         paintModifiers('focus', list);
-        cards?.paint();
     }
 
     function setQualities(list: Quality[]): void {
         setup.qualities = list;
         persist();
         paintModifiers('quality', list);
-        cards?.paint();
     }
 
     /** The slider, and its label and caption, which say what it does to
@@ -551,7 +570,9 @@ export async function mountSetupView(
         slider.value = String(setup.directiveness);
         sayStop(slider, t('Following'), t('Directing'));
         markStop(slider);
-        const label = guidanceLabel(appSettings.checkinTiming);
+        // In steps it is the guidance alone: the check-in caption is the full
+        // form's.
+        const label = stepped ? t('Guidance') : guidanceLabel(appSettings.checkinTiming);
         slider.setAttribute('aria-label', label);
         const labelText = root.querySelector('#directiveness-label');
         if (labelText) labelText.textContent = label;
@@ -567,7 +588,6 @@ export async function mountSetupView(
         setup.directiveness = level;
         persist();
         paintGuidance();
-        cards?.paint();
     }
 
     function paintVerbosity(): void {
@@ -593,7 +613,6 @@ export async function mountSetupView(
         setup.intentionByMode[mode] = text;
         if (setup.meditationType === mode) setup.intention = text;
         persist();
-        cards?.paint();
         const selector = INTENTION_FIELDS.find(([, m]) => m === mode)?.[0];
         const el = selector ? root.querySelector<HTMLTextAreaElement>(selector) : null;
         if (!el) return;
@@ -603,33 +622,14 @@ export async function mountSetupView(
     }
 
     /** The special requests field from anywhere but its own typing, left open
-     *  so what was said shows. */
+     *  on the full form so what was said shows. The steps don't show it. */
     function setSpecialRequests(text: string): void {
-        putSpecialRequests(text);
-        openSpecialRequests();
-        cards?.paint();
-    }
-
-    function putSpecialRequests(text: string): void {
         setup.customInstructions = text;
         persist();
         const el = root.querySelector<HTMLTextAreaElement>('#custom-instructions');
         if (el) el.value = text;
         paintRequestsPreview();
-    }
-
-    /** A face's own setup in place of the live one (setup-cards.ts). The
-     *  intentions go first, so the mode picks up its own. */
-    function putFaceSetup(own: FormSetup): void {
-        for (const [, mode] of INTENTION_FIELDS) setIntention(mode, own.intentionByMode[mode] ?? '');
-        selectMode(own.meditationType);
-        setFocuses([...own.focuses]);
-        setQualities([...own.qualities]);
-        setGuidance(own.directiveness);
-        setVerbosity(own.verbosity);
-        setCheckins(own.feltSenseCheckins);
-        setPace(own.feltSensePace);
-        putSpecialRequests(own.customInstructions);
+        if (!stepped) openSpecialRequests();
     }
 
     /** Folded shut, the field still shows it holds something: a dot, and its
@@ -722,25 +722,10 @@ export async function mountSetupView(
     function setClock(choice: Partial<Pick<typeof appSettings, 'sessionClockMode' | 'sessionTimerMin' | 'showSessionClock' | 'endSessionOnTimer'>>): void {
         Object.assign(appSettings, choice);
         paintClockBtns();
-        cards?.paint();
+        steps?.paint();
         // The timer is what a low balance is measured against.
         updateSessionEstimate();
         void saveAppPatch(choice);
-    }
-
-    /** The cards' reminder: a timer this long with the clock showing and the
-     *  session going on past it, or (null) no timer and no clock readout. */
-    function setReminder(minutes: number | null): void {
-        setClock(
-            minutes === null
-                ? { sessionClockMode: 'elapsed', showSessionClock: false }
-                : {
-                      sessionClockMode: 'timer',
-                      sessionTimerMin: clampTimerMinutes(minutes),
-                      showSessionClock: true,
-                      endSessionOnTimer: false,
-                  }
-        );
     }
 
     const setupForm: SetupForm = {
@@ -749,14 +734,12 @@ export async function mountSetupView(
         // The same thing a timer set by voice inside a session does
         // (SessionClock.setTimer): it becomes the timer, for this session and
         // as the default after it.
-        // On the cards a length is the reminder, clock and all, said or tapped.
         setTimer: (minutes) => {
             const timerMin = clampTimerMinutes(minutes);
-            if (cards?.face() === 'cards') setReminder(timerMin);
-            else setClock({ sessionClockMode: 'timer', sessionTimerMin: timerMin });
+            setClock({ sessionClockMode: 'timer', sessionTimerMin: timerMin });
             return timerMin;
         },
-        clearTimer: () => (cards?.face() === 'cards' ? setReminder(null) : setClock({ sessionClockMode: 'elapsed' })),
+        clearTimer: () => setClock({ sessionClockMode: 'elapsed' }),
         setClockVisible: (show) => setClock({ showSessionClock: show }),
         setClockMode: (mode) => setClock({ sessionClockMode: mode, showSessionClock: true }),
         focuses: () => setup.focuses.filter((f): f is SetupFocus => f !== 'open_awareness'),
@@ -776,8 +759,6 @@ export async function mountSetupView(
         setCheckins,
         pace: () => setup.feltSensePace,
         setPace,
-        cardsFace: (id) => (id === 'cards' ? cards?.showCards() : cards?.select(id)) ?? false,
-        cardsShowing: () => cards?.face() === 'cards',
     };
 
     /** A request to change the form, from anywhere but a pointer. */
@@ -876,7 +857,7 @@ export async function mountSetupView(
             text = scoredVoices.length > 0 ? t('Default') : t('Voice');
         }
         for (const btn of btns) btn.textContent = text;
-        cards?.paint();
+        steps?.paint();
         // The voice leg feeds the combined estimate.
         updateSessionEstimate();
     }
@@ -1080,9 +1061,9 @@ export async function mountSetupView(
     }
 
     function render(): void {
-        const face = cards?.face() ?? storedFace;
-        cards = null;
-        root.innerHTML = renderSetupHTML(byokOpts, sttSetupChoice());
+        const step = steps?.step() ?? 'focus';
+        steps = null;
+        root.innerHTML = renderSetupHTML(byokOpts, sttSetupChoice(), { stepped, firstRun });
         wireTabBar();
         wireInfoButtons();
         wireNotingPanel();
@@ -1180,6 +1161,7 @@ export async function mountSetupView(
             void modelPicker.refresh(setup.provider);
             updateProviderHint();
             updateBeginButton();
+            syncProviderPickers();
             // Zero/restore the LLM leg now; the model's actual rate folds in via
             // the picker's onChange once the new provider's models load.
             updateSessionEstimate();
@@ -1262,6 +1244,7 @@ export async function mountSetupView(
         });
         const beginBtn = root.querySelector<HTMLButtonElement>('#begin-btn')!;
         beginBtn.addEventListener('click', beginNow);
+        root.querySelector('#setup-begin-now')?.addEventListener('click', beginNow);
         // Initial gate state (recomputed once /providers status arrives).
         updateBeginButton();
         updateAiNotes();
@@ -1287,30 +1270,50 @@ export async function mountSetupView(
             dropPendingContinue();
             paintContinuation();
         });
-        mountCards(face);
+        if (stepped) mountSteps(step);
         paintContinuation();
     }
 
-    function mountCards(face: SetupFace): void {
-        cards = mountSetupCards(
+    function mountSteps(step: SetupStep): void {
+        steps = mountSetupSteps(
             root,
             {
-                form: setupForm,
-                setup: () => setup,
+                selectMode,
                 clock: () => ({ mode: appSettings.sessionClockMode, timerMin: appSettings.sessionTimerMin }),
-                setReminder,
+                setTimer: (minutes) => void setupForm.setTimer(minutes),
+                clearTimer: () => setupForm.clearTimer(),
                 voice: () => {
                     const name = stripVoicePrefix(setup.voice);
                     return { name: name ? voiceLabel(name) : null, loaded: scoredVoices.length > 0 };
                 },
                 openVoicePicker: () => openVoiceModal(),
-                putSetup: putFaceSetup,
                 // The intention box sizes itself only while it shows.
-                formShown: () => applyTabSelection(setup.meditationType),
-                startTour: takeTour,
+                shown: () => applyTabSelection(setup.meditationType),
             },
-            { face, firstRun, stash: faceStash }
+            { firstRun, step }
         );
+    }
+
+    /** The provider and model pickers, shown where there is a choice to make
+     *  (setup-steps.ts providerPickers). Hidden, the model picker stays in
+     *  the page: picks said aloud and the estimate read it. */
+    function syncProviderPickers(): void {
+        const providerSel = root.querySelector<HTMLSelectElement>('#provider');
+        if (!providerSel) return;
+        const shown = providerPickers({
+            stepped,
+            // Marked at all (⚙ or ✱) is not ready to run as it is.
+            options: [...providerSel.options].map((o) => ({
+                value: o.value,
+                usable: computeProviderMarker(o.value, providerStatus, keyPresent).suffix === '',
+            })),
+            selected: setup.provider,
+            needsLlm: needsLLM(),
+        });
+        root.querySelector('#ai-provider-group')?.classList.toggle('hidden', !shown.provider);
+        root.querySelector('#ai-model-group')?.classList.toggle('hidden', !shown.model);
+        // The row's third, speech recognition, is the full form's.
+        if (stepped) root.querySelector('#ai-shared-row')?.classList.toggle('hidden', !shown.provider && !shown.model);
     }
 
     // Provider status from /app/v1/providers - see provider-markers.ts.
@@ -1327,6 +1330,7 @@ export async function mountSetupView(
         providerStatus = (await fetchProviderStatus()) ?? providerStatus;
         applyProviderIndicators();
         updateProviderHint();
+        syncProviderPickers();
         scheduleCloudWatch();
     }
 
@@ -1770,6 +1774,10 @@ export async function mountSetupView(
         if (tourHeard?.(text)) return true;
         const answering = awaiting && Date.now() < awaiting.until ? awaiting.field : null;
         if (awaiting) awaitAnswer(null);
+        // "Next" and "back" move the steps, with nothing said: the step is
+        // what answers. One that can't move is heard as nothing.
+        const move = steps && !answering && !tourHeard && !openVoicePicker ? stepCommand(text) : null;
+        if (move && (move === 'next' ? steps!.next() : steps!.back())) return true;
         if (answering) {
             const answered = askedAnswer(answering, text);
             if (typeof answered !== 'string') requestsOpenedToAsk = false;
@@ -1787,11 +1795,7 @@ export async function mountSetupView(
             await applyPick(pick);
             return true;
         }
-        // The cards' own words first while they show ("parts" is the card
-        // there, the parts focus on the form); what they don't claim is the
-        // form's grammar's.
-        const actions =
-            parseSetupCard(text, cards?.face() ?? null) ?? parseSetupCommand(text) ?? (await judgedSetupCommand(text));
+        const actions = parseSetupCommand(text) ?? (await judgedSetupCommand(text));
         if (!isLiveMount() || beginning) return false;
         if (!actions) {
             // What came to nothing is shown as heard, so a mishearing reads
@@ -1815,8 +1819,13 @@ export async function mountSetupView(
         }
         // The judge's reading of "could I pick a different voice?".
         if (outcomes.some((outcome) => outcome.kind === 'voice-picker')) await applyPick({ kind: 'voice-picker', open: true });
-        if (outcomes.some((outcome) => outcome.kind === 'special-request-ask')) {
+        if (!stepped && outcomes.some((outcome) => outcome.kind === 'special-request-ask')) {
             requestsOpenedToAsk = openSpecialRequests() || requestsOpenedToAsk;
+        }
+        // An intention said or asked for: the step with its field.
+        if (outcomes.some((outcome) => outcome.kind === 'intention' || outcome.kind === 'intention-ask')) {
+            const at = intentionStep(setup.meditationType);
+            if (at && steps && steps.step() !== at) steps.go(at);
         }
         try {
             await answer(outcomes);
@@ -2186,13 +2195,9 @@ export async function mountSetupView(
             pendingContinue = null;
             clearContinueStorage();
         }
-        beginFromSetup(firstFromCards() ? firstSitFromCards(setup) : setup, queued);
-    }
-
-    /** A first session begun on the preset cards (first-sit.ts, which says
-     *  which modes take one). */
-    function firstFromCards(): boolean {
-        return firstRun && cards?.face() === 'cards';
+        // A first session begun from the steps (first-sit.ts, which says
+        // which modes take one).
+        beginFromSetup(firstRun && stepped ? firstSitFromSteps(setup) : setup, queued);
     }
 
     /** "Begin a twenty minute felt sense session": make the two choices the
@@ -2360,6 +2365,8 @@ export async function mountSetupView(
         beginBtn.disabled = disabled;
         beginBtn.classList.toggle('btn-disabled', disabled);
         beginBtn.textContent = t(beginning ? 'Starting…' : 'Begin Session');
+        const beginNowBtn = root.querySelector<HTMLButtonElement>('#setup-begin-now');
+        if (beginNowBtn) beginNowBtn.disabled = disabled;
         void syncVoiceStart();
     }
 
@@ -2404,6 +2411,7 @@ export async function mountSetupView(
         // Noting uses less AI credits since much less talking
         const showSpendNote = active && setup.meditationType === 'noting';
         root.querySelector<HTMLElement>('#noting-spend-note')?.classList.toggle('hidden', !showSpendNote);
+        syncProviderPickers();
     }
 
     /**
@@ -2537,7 +2545,7 @@ export async function mountSetupView(
         }
     }
 
-    /** "Take the full tour", and the cards' offer of it on the form. */
+    /** "Take the full tour", on the full form. */
     function takeTour(): void {
         // The tour walks every mode's tab, which a continuation locks.
         if (continuationMode() !== null) {
@@ -2890,6 +2898,11 @@ export async function mountSetupView(
     }
 
     render();
+    // A fresh install's first look at the steps: a short timer, so Begin
+    // alone works and the rocker shows what it does.
+    if (stepped && firstRun && isUntouchedSetup(setup) && appSettings.sessionClockMode !== 'timer') {
+        setupForm.setTimer(FIRST_LENGTH_MINUTES);
+    }
     // The pill's "!" follows the balance. A later mount takes over the same
     // root, so this one lets go at the first tick after that.
     const unsubscribeLowBalance = subscribeBalance(() => {
@@ -2925,6 +2938,9 @@ export async function mountSetupView(
             root.innerHTML = '';
         },
         getSetup() { return setup; },
+        toStart() {
+            steps?.toStart();
+        },
     };
 }
 
@@ -3045,7 +3061,7 @@ function modifierTogglesHTML(
  */
 function renderClockButton(key: string): string {
     return `
-        <div class="form-group setup-clock-group">
+        <div class="form-group setup-clock-group full-only">
             <label>${t('Session Clock')} <button type="button" class="info-btn" data-info="clock-${key}" aria-label="${t('About the session clock')}">?</button></label>
             <div class="info-panel hidden" id="info-clock-${key}">
                 <p>${t("A clock or a timer for the session. In Timer mode the facilitator reminds you once when time is nearly up, and again when it's up.")}</p>
@@ -3055,9 +3071,17 @@ function renderClockButton(key: string): string {
         </div>`;
 }
 
+/**
+ * The setup screen. In steps (setup-steps.ts) the wrapper carries the step
+ * (`data-step`), a part tagged `data-on` shows only on the steps it names,
+ * and `full-only` parts only on the full form (app-base.css). Untagged parts
+ * show throughout: the notices that say why Begin is disabled, and the
+ * continuation banner.
+ */
 function renderSetupHTML(
     byokOpts: ProviderAvailabilityOpts,
-    sttSelected: SttEngineChoice
+    sttSelected: SttEngineChoice,
+    { stepped, firstRun }: { stepped: boolean; firstRun: boolean }
 ): string {
     const sttSetupOptions = sttEngineOptions(isWebMode())
         .map(
@@ -3066,8 +3090,11 @@ function renderSetupHTML(
         )
         .join('');
 
-    // One sweep across both grids, gold at the first focus, pink at the last vibe.
-    const [focusStops = [], qualityStops = []] = sweepRun([FOCUSES.length, QUALITIES.length]);
+    // One sweep across both grids, gold at the first focus, pink at the last
+    // vibe; in steps, where each grid is a step of its own, a sweep each.
+    const [focusStops = [], qualityStops = []] = stepped
+        ? [FOCUSES.map((_, i) => sweepAt(i, FOCUSES.length)), QUALITIES.map((_, i) => sweepAt(i, QUALITIES.length))]
+        : sweepRun([FOCUSES.length, QUALITIES.length]);
     const focusToggles = modifierTogglesHTML('focus', FOCUSES, focusStops);
     const qualityToggles = modifierTogglesHTML('quality', QUALITIES, qualityStops);
 
@@ -3076,12 +3103,15 @@ function renderSetupHTML(
     ).join('');
 
     return `
+    <div class="setup-view" data-view="${stepped ? 'steps' : 'full'}">
     <div id="continue-banner" class="continue-banner hidden">
         <span id="continue-banner-text">${t('Continuing from a previous session')}</span>
         <button type="button" class="continue-banner-close" id="continue-cancel" aria-label="${t('Cancel continuation')}">&times;</button>
     </div>
 
-    <div class="setup-header">
+    ${stepped ? stepHeadsHTML(firstRun) : ''}
+
+    <div class="setup-header full-only">
         <div class="tab-bar">
             <button type="button" class="tab-btn active" data-tab="exploration">${t('Exploration')}</button>
             <button type="button" class="tab-btn" data-tab="felt_sense">${t('Felt Sense')}</button>
@@ -3108,14 +3138,15 @@ function renderSetupHTML(
 
     <form id="setup-form" class="setup-form setup-container">
         <div class="tab-panel" id="exploration-panel">
-            <div class="form-group">
+            <div class="form-group" data-on="finish">
                 <label for="intention">${t('Intention')} <span class="optional">${t('(optional)')}</span></label>
                 <textarea id="intention" rows="2"
                     placeholder="${escapeHtml(t('e.g. just be present with sensations, drop the need to control, find something that feels good'))}"></textarea>
             </div>
 
-            <div class="form-group">
-                <label>${t('Attention Focus')} <button type="button" class="info-btn" data-info="focus" aria-label="${t('About attention focus')}">?</button></label>
+            <div class="form-group setup-focus-group" data-on="focus">
+                <label class="full-only">${t('Attention Focus')} <button type="button" class="info-btn" data-info="focus" aria-label="${t('About attention focus')}">?</button></label>
+                ${stepped ? focusAskHTML() : ''}
                 <div class="info-panel hidden" id="info-focus">
                     <p>${t('These let the facilitator know where you intend to place your attention.')}</p>
                     <p><strong>${t('Body &amp; sensations:')}</strong> ${t('Physical experience: texture, warmth, movement, pressure. Usually a good starting place.')}</p>
@@ -3125,9 +3156,10 @@ function renderSetupHTML(
                 </div>
                 <div class="modifier-toggles">${focusToggles}</div>
             </div>
+            ${stepped ? moreTypesHTML() : ''}
 
-            <div class="form-group">
-                <label>${t('Vibe')} <button type="button" class="info-btn" data-info="vibe" aria-label="${t('About vibes')}">?</button></label>
+            <div class="form-group setup-vibe-group" data-on="vibe">
+                <label class="full-only">${t('Vibe')} <button type="button" class="info-btn" data-info="vibe" aria-label="${t('About vibes')}">?</button></label>
                 <div class="info-panel hidden" id="info-vibe">
                     <p>${t('Vibes color the tone of facilitation. Select any combination.')}</p>
                     <p>${t("<strong>Playful</strong> keeps it light. <strong>Spacious</strong> leans toward noticing what's already going on. <strong>Effortless</strong> is about letting go rather than trying.")}</p>
@@ -3136,8 +3168,8 @@ function renderSetupHTML(
                 <div class="modifier-toggles">${qualityToggles}</div>
             </div>
 
-            <div class="setup-extras-row setup-extras-row-top">
-                <details class="advanced-settings">
+            <div class="setup-extras-row setup-extras-row-top" data-on="finish">
+                <details class="advanced-settings full-only">
                     <summary>${t('Special requests')}<span class="requests-dot" aria-hidden="true"></span><span class="requests-preview"></span></summary>
                     <div class="form-group">
                         <textarea id="custom-instructions" rows="3"
@@ -3145,7 +3177,7 @@ function renderSetupHTML(
                     </div>
                 </details>
                 <div class="form-group setup-guidance-group">
-                    <label for="directiveness"><span id="directiveness-label"></span> <button type="button" class="info-btn" data-info="guidance" aria-label="${t('About guidance level')}">?</button></label>
+                    <label for="directiveness"><span id="directiveness-label"></span> <button type="button" class="info-btn full-only" data-info="guidance" aria-label="${t('About guidance level')}">?</button></label>
                     <div class="info-panel hidden" id="info-guidance">
                         <p>${t('How actively the facilitator leads. Low end biases towards reflection or open questions; higher end toward direction and suggestions.')}</p>
                         <p>${t('With "smart" <a href="#" data-nav="settings" data-nav-anchor="settings-checkins"><strong>check-in Settings</strong></a>, this also affects the facilitator\'s check-in frequency during silence.')}</p>
@@ -3161,12 +3193,12 @@ function renderSetupHTML(
                             <span>${t('Following')}</span>
                             <span>${t('Directing')}</span>
                         </div>
-                        <p class="checkin-hint" id="guidance-caption"></p>
+                        <p class="checkin-hint full-only" id="guidance-caption"></p>
                     </div>
                 </div>
             </div>
 
-            <div class="form-row form-row-thirds">
+            <div class="form-row form-row-thirds full-only">
                 ${renderClockButton('exploration')}
                 <div class="form-group">
                     <label for="verbosity">${t('Response Length')}</label>
@@ -3203,7 +3235,7 @@ function renderSetupHTML(
                 </div>
                 <!-- The session's voice, as on the other tabs: in a circle it
                      reads the opener (and the timer's notices). -->
-                <div class="form-group">
+                <div class="form-group full-only">
                     <label>${t('Introduction voice')}</label>
                     <button type="button" id="noting-voice-btn" class="setup-voice-btn" data-default-voice>${t('Default')}</button>
                     <div class="no-voices-banner inline hidden" role="alert" data-no-voices>
@@ -3232,7 +3264,7 @@ function renderSetupHTML(
                         </div>
                     </div>
                 </div>
-                <div class="form-group">
+                <div class="form-group full-only">
                     <label>${t('Voice')}</label>
                     <button type="button" id="felt-sense-voice-btn" class="setup-voice-btn" data-default-voice>${t('Default')}</button>
                     <div class="no-voices-banner inline hidden" role="alert" data-no-voices>
@@ -3243,7 +3275,9 @@ function renderSetupHTML(
             </div>
         </div>
 
-        <div class="form-row form-row-thirds" id="ai-shared-row">
+        ${stepped ? typesHTML() + chipsHTML() : ''}
+
+        <div class="form-row form-row-thirds" id="ai-shared-row" data-on="finish felt_sense noting">
             <div class="form-group" id="ai-provider-group">
                 <label for="provider">${t('AI Provider')}</label>
                 <select id="provider">
@@ -3259,7 +3293,7 @@ function renderSetupHTML(
                 <label for="model-select">${t('Model')}</label>
                 <div id="model-picker-slot"></div>
             </div>
-            <div class="form-group" id="setup-stt-group">
+            <div class="form-group full-only" id="setup-stt-group">
                 <label for="setup-stt-engine">${t('Speech Recognition')}</label>
                 <select id="setup-stt-engine">${sttSetupOptions}</select>
                 <!-- Phone-only by construction: 'capacitor' is offered nowhere
@@ -3287,9 +3321,9 @@ function renderSetupHTML(
         <div id="setup-whisper-wait" class="no-voices-banner inline hidden" role="status">
             <p id="setup-whisper-wait-text"></p>
         </div>
-        <p class="credit-rate-legend" id="noting-spend-note">${t('Noting mode uses fewer ☁. Participants speak brief labels, not full sentences.')}</p>
+        <p class="credit-rate-legend full-only" id="noting-spend-note">${t('Noting mode uses fewer ☁. Participants speak brief labels, not full sentences.')}</p>
 
-        <p id="ai-inactive-note" class="credit-rate-legend hidden">${t("No AI participants in this circle, so the AI model isn't used.")}</p>
+        <p id="ai-inactive-note" class="credit-rate-legend hidden full-only">${t("No AI participants in this circle, so the AI model isn't used.")}</p>
 
         <div id="provider-hint" class="provider-hint hidden"></div>
 
@@ -3344,6 +3378,7 @@ function renderSetupHTML(
                     </svg>
                 </button>
                 <button id="begin-btn" type="button" class="btn btn-primary btn-begin">${t('Begin Session')}</button>
+                ${stepped ? `<button id="setup-next-btn" type="button" class="btn btn-primary btn-begin">${t('Next')}</button>` : ''}
             </div>
         </div>
         <!-- The session's cloud-rate estimate, and the way into the "what are
@@ -3357,5 +3392,10 @@ function renderSetupHTML(
             <span id="session-estimate"></span>
             <span class="info-btn-glyph" role="img" aria-label="${escapeHtml(t('What are clouds?'))}">?</span>
         </button>
+        <!-- In steps, where the estimate goes on the steps before the last:
+             a way past them for someone who has begun a session before
+             (setup-steps.ts stepFooter). -->
+        ${stepped && !firstRun ? `<button type="button" class="setup-begin-now" id="setup-begin-now">${t('Begin now')}</button>` : ''}
+    </div>
     </div>`;
 }

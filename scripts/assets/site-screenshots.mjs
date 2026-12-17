@@ -6,10 +6,11 @@
  *   phone-easy     aloud-phone-easy-{light,dark}.webp     } apps, three phones
  *   phone-setup    aloud-phone-setup-{light,dark}.webp    } fanned out in HTML
  *   session        aloud-session-{light,dark}.webp  an exploration session
- *   easy           aloud-easy-{light,dark}.webp     Easy Setup, as a first run
- *                                                   sees it
- *   setup          aloud-screen-{light,dark}.webp   the full form ("Make your
- *                                                   own")
+ *   easy           aloud-easy-{light,dark}.webp     the setup screen's first
+ *                                                   step, as a first run sees
+ *                                                   it
+ *   setup          aloud-screen-{light,dark}.webp   the full setup screen
+ *                                                   (Settings' fullSetup)
  *   kasina         aloud-kasina-dark.webp           a session gazing at the orb,
  *                                                   embers at the easter egg's
  *                                                   level (dark only: gazing
@@ -143,12 +144,15 @@ const LOCAL_VOICE = 'browser:Ava (Premium)';
 /** What gets shot, in carousel order. Each entry writes `file(theme)` in each
  *  of `themes` (default both). `phone` shoots it on PHONE rather than as the
  *  desktop window. `firstRun` boots a profile that has never started a
- *  session, which opens on Easy Setup; any other boots a returning one, which
- *  opens on the form. `session` begins one and stages `turns` (SAMPLE_TURNS
- *  unless given), at ember level `embers` if given, gazing if `kasina`.
- *  `extra` shots are taken only when named by --only.
+ *  session; any other boots a returning one, with `settings` over its app
+ *  settings. Either opens on the setup screen's first step, unless `settings`
+ *  asks for the full setup screen (fullSetup). `session` begins one and
+ *  stages `turns` (SAMPLE_TURNS unless given), at ember level `embers` if
+ *  given, gazing if `kasina`. `extra` shots are taken only when named by
+ *  --only.
  *
- *  The desktop setup form keeps its historic aloud-screen-* name. */
+ *  The "easy" shots keep the name of the screen they once showed, and the
+ *  desktop setup form its historic aloud-screen-*: the site points at them. */
 const SHOTS = [
     {
         id: 'phone-session',
@@ -166,6 +170,7 @@ const SHOTS = [
         id: 'phone-setup',
         file: (theme) => `aloud-phone-setup-${theme}.webp`,
         phone: true,
+        settings: { fullSetup: true },
     },
     {
         id: 'session',
@@ -180,6 +185,7 @@ const SHOTS = [
     {
         id: 'setup',
         file: (theme) => `aloud-screen-${theme}.webp`,
+        settings: { fullSetup: true },
     },
     {
         id: 'kasina',
@@ -315,7 +321,7 @@ async function shoot(cdp, shot, theme, keepPrefix) {
         theme,
         firstRun: shot.firstRun,
         signedIn: phone,
-        settings: session && !phone ? { defaultVoice: LOCAL_VOICE } : {},
+        settings: { ...(session && !phone && { defaultVoice: LOCAL_VOICE }), ...shot.settings },
         embers: session?.embers,
     });
     // The setup view is the landing view either way, and Begin lives on it.

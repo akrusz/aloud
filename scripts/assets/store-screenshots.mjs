@@ -2,9 +2,9 @@
 /**
  * Shoot the app-store screenshots: each screen in SHOTS, on each device in
  * DEVICES, in the theme that shot carries, at the exact pixel size the store
- * asks for. In listing order: Easy Setup as a first run sees it, a session,
- * the full setup form, gazing at the orb with the embers at the easter egg's
- * level, and a noting circle.
+ * asks for. In listing order: the setup screen's first step as a first run
+ * sees it, a session, the full setup form, gazing at the orb with the embers
+ * at the easter egg's level, and a noting circle.
  *
  * Same approach as site-screenshots.mjs (headless Chrome over CDP, no npm
  * dependencies): the web UI is the mobile app's UI, so it's shot in Chrome
@@ -116,8 +116,10 @@ const aiParticipant = (voice) => ({ type: 'llm', voice: `aloud:${voice}`, reacti
 
 /** What gets shot, in listing order (the number prefixes the file name), each
  *  in its own `theme`. `firstRun` boots a profile that has never started a
- *  session, which opens on Easy Setup; any other boots a returning one, which
- *  opens on the form, with `setup` seeded over the default session setup.
+ *  session; any other boots a returning one, with `setup` seeded over the
+ *  default session setup and `settings` over its app settings. Either opens
+ *  on the setup screen's first step, in Exploration, unless `settings` asks
+ *  for the full setup screen (fullSetup), which keeps `setup`'s mode.
  *  `session` begins one and stages `turns` (SAMPLE_TURNS unless given) with
  *  `status` on the status line, at ember level `embers` if given, gazing if
  *  `kasina`. `caption` is the headline and line under it on the captioned
@@ -128,7 +130,7 @@ const SHOTS = [
         theme: 'dark',
         firstRun: true,
         session: false,
-        caption: ['pick one and begin', 'six easy presets, or make your own.'],
+        caption: ['one question at a time', 'what to pay attention to, then a vibe, then begin.'],
     },
     {
         id: 'session',
@@ -140,6 +142,7 @@ const SHOTS = [
         id: 'setup',
         theme: 'light',
         session: false,
+        settings: { fullSetup: true },
         caption: ['three ways to practice', 'exploration, felt sense, and noting. choose what it focuses on and how much it leads.'],
     },
     {
@@ -163,6 +166,7 @@ const SHOTS = [
         // Two voices rather than the default circle's sound participant,
         // whose turns show as a bracketed sound name.
         setup: { meditationType: 'noting', notingParticipants: [aiParticipant('Harper'), aiParticipant('Ethan')] },
+        settings: { fullSetup: true },
         turns: NOTING_TURNS,
         // The meditator's turn, as startUserTurn (views/noting-session.ts)
         // words it.
@@ -295,6 +299,7 @@ async function main() {
                     firstRun: shot.firstRun,
                     signedIn: true,
                     setup: shot.setup,
+                    settings: shot.settings,
                     embers: shot.embers,
                 });
                 await waitFor(cdp, '#begin-btn');

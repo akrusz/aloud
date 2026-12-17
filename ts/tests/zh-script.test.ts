@@ -65,8 +65,7 @@ const WITH_FORMS = (
     '晓曉 条條 来來 松鬆 标標 样樣 档檔 没沒 注註 点點 烦煩 爱愛 玩翫 现現 着著 离離 简簡 级級 练練 结結 给給 继繼 绪緒 续續 ' +
     '补補 表錶 观觀 览覽 觉覺 计計 记記 设設 试試 话話 语語 说說説 请請 读讀 调調 谢謝 费費 轻輕 过過 还還 这這 选選 里裏裡 ' +
     '钟鐘鍾 错錯 长長 闭閉 问問 间間 阔闊 随隨 隐隱 静靜 面麵 页頁 项項 预預 额額 风風 麦麥 麻蔴 ' +
-    '你妳 户戶 刚剛 才纔 达達 询詢 报報 该該 ' +
-    '义義 制製 单單'
+    '你妳 户戶 刚剛 才纔 达達 询詢 报報 该該'
 ).split(' ');
 
 /** Traditional forms the table leaves out on purpose (zh-script.ts says why). */
@@ -94,7 +93,7 @@ const NOT_MATCHERS = new Set([
 ]);
 
 /** A matcher that reads what its callers have already converted. */
-const READS_CONVERTED = new Set(['src/facilitation/voice-names.ts', 'src/facilitation/setup-presets.ts']);
+const READS_CONVERTED = new Set(['src/facilitation/voice-names.ts']);
 
 /** Where a matcher's module goes on to what the app says back. */
 const SPOKEN_FROM: Readonly<Record<string, string>> = {

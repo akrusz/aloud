@@ -210,9 +210,8 @@ Options:
     }
 
     const voice = buildSimVoice(values.voice as string);
-    // A fresh profile is a first run: setup would open on the preset cards and
-    // the session begun there be a first session (ui/src/first-sit.ts), which
-    // a soak is not. Nor would its Begin stop at aloud cloud's consent sheet
+    // A fresh profile is a first run: the session begun from the setup steps
+    // would be a first session (ui/src/first-sit.ts), which a soak is not. Nor would its Begin stop at aloud cloud's consent sheet
     // (ui/src/cloud-consent.ts).
     const rawKv: Record<string, string> = {
         'aloud-index-guide-done': '1',

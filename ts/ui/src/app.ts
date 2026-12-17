@@ -6,8 +6,8 @@
  * initial load deep-links from the URL path.
  */
 
-import { mountSetupView } from './views/setup.js';
-import { runUpdateNudge } from './about.js';
+import { mountSetupView, type SetupViewHandle } from './views/setup.js';
+import { openAbout, runUpdateNudge } from './about.js';
 import { openBugReport } from './bug-report.js';
 import { closeIfActive as closeGuideIfActive } from './tour/index-guide.js';
 import { mountSessionView, type SessionViewHandle } from './views/session.js';
@@ -74,6 +74,9 @@ function viewFromPath(path: string): Exclude<View, 'session'> {
 
 let currentSession: SessionViewHandle | null = null;
 let currentNoting: NotingSessionViewHandle | null = null;
+// The setup screen last mounted, for a tap on Session or the wordmark while it
+// is already up (routeTo).
+let setupView: SetupViewHandle | null = null;
 // Bumped by every go*. A session start awaits the update check, the mic and
 // sign-in with the setup screen still up; it gives up after any await once
 // another route has begun, and it is the only start while it lasts
@@ -313,6 +316,8 @@ function wireNav(): void {
         // During a live session, route through the session's end-confirm overlay
         // instead of tearing it down silently. Mirrors the popstate guard.
         const live = currentSession ?? currentNoting;
+        // A stray touch on the wordmark must not ask to end a session.
+        if (target.id === 'navBrand' && (live || mounting)) return;
         if (live) {
             live.requestLeave(view);
             return;
@@ -366,7 +371,7 @@ function wireMobileMore(): void {
             // Update is only visible when one's waiting; like About it just
             // opens the box, where the install button lives.
             close();
-            document.getElementById('aboutLink')?.click();
+            openAbout();
         } else if (t.closest('#moreReportBug')) {
             close();
             void openBugReport();
@@ -422,7 +427,10 @@ async function routeTo(
     }
     // Already there with nothing to tear down. currentView is null on the very
     // first mount, so the deep-link still routes.
-    if (currentView === view && currentSession === null && currentNoting === null) return;
+    if (currentView === view && currentSession === null && currentNoting === null) {
+        if (view === 'setup' && !options.fromPopstate) setupView?.toStart();
+        return;
+    }
     // The update screen went up at Begin: Android's back button must not bring
     // a view back over it.
     if (document.body.dataset['updateBlock'] !== undefined) return;
@@ -506,7 +514,7 @@ async function goSetup(root: HTMLElement): Promise<void> {
     setActiveNav('setup');
     // Returned, so the setup view knows when a begin attempt is over: it
     // either became a session or was turned back (no mic, sign-in dismissed).
-    await mountSetupView(root, (setup, continueFrom) =>
+    setupView = await mountSetupView(root, (setup, continueFrom) =>
         setup.meditationType === 'noting' ? goNotingSession(root, setup) : goSession(root, setup, continueFrom)
     );
     void loadAppSettings().then((s) => preloadOpening(resolveSignatureSound(s.signatureSound)));

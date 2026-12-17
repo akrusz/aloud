@@ -49,7 +49,6 @@ export const CARRIED: ReadonlySet<string> = new Set([
     'aloud-tour-quiet',
     'aloud-narrator-notice-seen',
     'aloud-setup-voice-hints',
-    'aloud-easy-setup-seen',
 ]);
 
 /**

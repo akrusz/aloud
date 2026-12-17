@@ -1,6 +1,6 @@
 /**
- * Settings view: LLM provider + BYOK keys, language & speech recognition,
- * text-to-speech, look and feel (the session's opening and closing sound,
+ * Settings view: LLM provider + BYOK keys, sessions (what the stepped setup
+ * screen leaves out), language & speech recognition, text-to-speech, look and feel (the session's opening and closing sound,
  * display), pacing, session history, a collapsed Advanced shelf for expert
  * toggles, updates, and a dev-mode-only Developer section.
  *
@@ -23,7 +23,17 @@ import {
 } from '../app-settings.js';
 import { sttEngineOptions, resolveSttChoice, isHostedSttChoice } from '../adapters/stt-picker.js';
 import { t, setUiLang, LANGUAGE_CHANGED_EVENT } from '../i18n.js';
-import { ALL_PROVIDERS, isProviderAvailable, providerNeedsKey, type Provider } from '../settings.js';
+import {
+    ALL_PROVIDERS,
+    VERBOSITY_LABELS,
+    isProviderAvailable,
+    loadSetup,
+    patchSetup,
+    providerNeedsKey,
+    unsetSetupFields,
+    type Provider,
+    type SessionSetup,
+} from '../settings.js';
 import { capacitorPlatform, isCapacitor, isDesktopSync, isTauri } from '../is-desktop.js';
 import { detectCapabilities, capabilitiesSync } from '../capabilities.js';
 import {
@@ -140,6 +150,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     // read).
     await detectCapabilities();
     let scoredVoices: ScoredVoice[] = [];
+    let sessionPrefs = pickSessionPrefs(await loadSetup());
 
     // The display controls are the one group that doesn't auto-apply: their
     // changes sit here (and in the preview pane) until "Apply" - see
@@ -152,14 +163,14 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     let keyPresent: Record<string, boolean> = {};
 
     /**
-     * Serialized view of everything Undo reverts: AppSettings except ttsEngine
-     * ("Manage TTS Engines" picks which engine to configure, not a change worth
-     * undoing).
+     * Serialized view of everything Undo reverts: the Sessions section's part
+     * of the setup, and AppSettings except ttsEngine ("Manage TTS Engines"
+     * picks which engine to configure, not a change worth undoing).
      */
     function undoSnapshot(): string {
         const comparable: Partial<AppSettings> = { ...settings };
         delete comparable.ttsEngine;
-        return JSON.stringify({ s: comparable });
+        return JSON.stringify({ s: comparable, prefs: sessionPrefs });
     }
 
     // Entry snapshot for Undo. Safe to take here: unlike setup's, this
@@ -178,6 +189,11 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
     function persist(): void {
         void saveAppSettings(settings);
+        changed();
+    }
+
+    /** Something was just saved, here or in the stored setup. */
+    function changed(): void {
         updateUndoState();
         if (announceSaves) {
             clearTimeout(savedTickTimer);
@@ -208,7 +224,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
     async function refresh(): Promise<void> {
         announceSaves = false;
-        root.innerHTML = renderHTML(settings);
+        root.innerHTML = renderHTML(settings, sessionPrefs);
         wire();
         await loadVoiceCatalog();
         await refreshApiKeyRows();
@@ -223,6 +239,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
     function wire(): void {
         wireProviderSection();
+        wireSessionsSection();
         wireLanguageSection();
         wireTtsSection();
         wireDisplaySection();
@@ -269,6 +286,13 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             // Markers don't change on a mere selection, but the status hint
             // tracks the newly-selected provider.
             updateProviderStatusHint();
+        });
+
+        // The setup screen's own pick wins over this default (loadSetup) and may
+        // not be on show there, so a choice made here takes its place. The DOM
+        // event, not the picker's callback, which also fires as a list loads.
+        root.querySelector('.provider-row')?.addEventListener('change', () => {
+            void unsetSetupFields(['provider', 'model']);
         });
 
         // Same /app/v1/models/<provider> backing as setup; falls back to a text
@@ -331,6 +355,26 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             // Newly-shown BYOK providers get ⚙ until a key is entered.
             applyProviderMarkers();
         });
+    }
+
+    // ---- Sessions ------------------------------------------------------
+
+    function wireSessionsSection(): void {
+        const full = root.querySelector<HTMLInputElement>('#s-full-setup');
+        full?.addEventListener('change', () => {
+            settings.fullSetup = full.checked;
+            persist();
+        });
+        const setPrefs = (patch: Partial<SessionPrefs>): void => {
+            Object.assign(sessionPrefs, patch);
+            void patchSetup(patch);
+            changed();
+        };
+        const verbosity = root.querySelector<HTMLSelectElement>('#s-verbosity');
+        verbosity?.addEventListener('change', () => setPrefs({ verbosity: verbosity.value as SessionPrefs['verbosity'] }));
+        const requests = root.querySelector<HTMLTextAreaElement>('#s-special-requests');
+        if (requests) requests.value = sessionPrefs.customInstructions;
+        requests?.addEventListener('input', () => setPrefs({ customInstructions: requests.value }));
     }
 
     /**
@@ -1514,6 +1558,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                         (err: unknown) => (err instanceof Error ? err.message : String(err))
                     );
                     Object.assign(settings, await loadAppSettings());
+                    sessionPrefs = pickSessionPrefs(await loadSetup());
                     Object.assign(pendingChrome, pickChrome(settings));
                     const scrollY = window.scrollY;
                     await refresh();
@@ -1544,7 +1589,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         undoBtn?.addEventListener('click', (e) => {
             e.preventDefault();
             if (!isUndoable()) return;
-            const restored = JSON.parse(baseline) as { s: Partial<AppSettings> };
+            const restored = JSON.parse(baseline) as { s: Partial<AppSettings>; prefs: SessionPrefs };
             // s omits ttsEngine, so Object.assign leaves the current engine
             // selection untouched (engine changes aren't undoable).
             Object.assign(settings, restored.s);
@@ -1552,6 +1597,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             applyChromeSettings(settings);
             // Writes to the settings run in the order asked (app-settings.ts).
             void saveAppSettings(settings);
+            sessionPrefs = restored.prefs;
+            void patchSetup(sessionPrefs);
             void unsetAppSettings((Object.keys(restored.s) as (keyof AppSettings)[]).filter((k) => !storedAtEntry.has(k)));
             if (revertedEl) {
                 revertedEl.classList.remove('hidden');
@@ -1564,6 +1611,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             });
         });
         updateUndoState();
+
+        root.querySelector('#btn-about')?.addEventListener('click', () => openAbout());
 
         // Relaunch the onboarding tour: reset the dismiss flags and walk the
         // wizard from the welcome step.
@@ -1737,7 +1786,14 @@ function providerOptionsHTML(s: AppSettings): string {
     );
 }
 
-function renderHTML(s: AppSettings): string {
+/** The setup's fields set on this page: the steps leave them out. */
+type SessionPrefs = Pick<SessionSetup, 'verbosity' | 'customInstructions'>;
+
+function pickSessionPrefs({ verbosity, customInstructions }: SessionSetup): SessionPrefs {
+    return { verbosity, customInstructions };
+}
+
+function renderHTML(s: AppSettings, prefs: SessionPrefs): string {
     return `
     <div class="setup-container">
         <h1 class="settings-title">${t('Settings')}</h1>
@@ -1745,6 +1801,7 @@ function renderHTML(s: AppSettings): string {
         <form id="settings-form" class="setup-form">
             ${renderLanguageSection(s)}
             ${renderProviderSection(s)}
+            ${renderSessionsSection(s, prefs)}
             ${renderTtsSection(s)}
             ${renderDisplaySection(s)}
             ${renderPacingSection(s)}
@@ -1770,6 +1827,7 @@ function renderHTML(s: AppSettings): string {
             <span class="settings-saved hidden" id="settings-saved">${t('Reverted')}</span>
             <div class="settings-footer-spacer"></div>
             <div class="settings-footer-secondary">
+                <button type="button" class="tour-show-btn" id="btn-about">${t('About')}</button>
                 <button type="button" class="tour-show-btn" id="btn-show-tour">${t('Setup guide')}</button>
                 <button type="button" class="btn-config-path hidden" id="btn-open-config-folder">${t('Open config folder')}</button>
             </div>
@@ -1843,6 +1901,35 @@ function renderProviderSection(s: AppSettings): string {
              only when provider == "ollama"; populated by settings-ollama.ts
              from /app/v1/providers's ollama.recommendation. -->
         <div id="s-ollama-recommendation" class="ollama-rec-section hidden"></div>
+    </section>`;
+}
+
+function renderSessionsSection(s: AppSettings, prefs: SessionPrefs): string {
+    const lengths = optionsHTML(
+        Object.entries(VERBOSITY_LABELS).map(([v, label]) => [v, t(label)] as const),
+        prefs.verbosity
+    );
+    return `
+    <section class="settings-section" id="settings-sessions">
+        <h2>${t('Sessions')}</h2>
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="s-full-setup"${s.fullSetup ? ' checked' : ''}>
+                <span>${t('Full setup screen')}</span>
+            </label>
+            <span class="form-hint">${t('Every option on one page, instead of step by step.')}</span>
+        </div>
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="s-verbosity">${t('Response Length')}</label>
+                <select id="s-verbosity">${lengths}</select>
+            </div>
+            <div class="form-group form-group-half">
+                <label for="s-special-requests">${t('Special requests')}</label>
+                <textarea id="s-special-requests" rows="2" placeholder="${escapeHtml(t("e.g. keep it slow, don't mention breathing"))}"></textarea>
+            </div>
+        </div>
+        <span class="form-hint">${t('Response length and special requests are for Exploration.')}</span>
     </section>`;
 }
 

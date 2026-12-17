@@ -67,8 +67,7 @@ public class DeviceBackupAgent extends BackupAgent {
             "aloud-tour-dismissed",
             "aloud-tour-quiet",
             "aloud-narrator-notice-seen",
-            "aloud-setup-voice-hints",
-            "aloud-easy-setup-seen"));
+            "aloud-setup-voice-hints"));
 
     private static final String STAGED = "device-backup.json.gz";
 

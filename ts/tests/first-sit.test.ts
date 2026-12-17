@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 
-import { firstSitFromCards } from '../ui/src/first-sit.js';
+import { firstSitFromSteps } from '../ui/src/first-sit.js';
 import { defaultSetup, type SessionSetup } from '../ui/src/settings.js';
 
 const edited: SessionSetup = {
@@ -21,19 +21,19 @@ const edited: SessionSetup = {
     language: 'zh',
 };
 
-describe('firstSitFromCards', () => {
+describe('firstSitFromSteps', () => {
     it('is the setup as it stands, guidance included, marked a first session', () => {
-        expect(firstSitFromCards(edited)).toEqual({ ...edited, firstSit: true });
+        expect(firstSitFromSteps(edited)).toEqual({ ...edited, firstSit: true });
     });
 
     it('leaves the setup it was built from unmarked', () => {
-        firstSitFromCards(edited);
+        firstSitFromSteps(edited);
         expect(edited.firstSit).toBeUndefined();
     });
 
     it('marks felt sense too, and leaves a noting circle as it is', () => {
-        expect(firstSitFromCards({ ...edited, meditationType: 'felt_sense' }).firstSit).toBe(true);
+        expect(firstSitFromSteps({ ...edited, meditationType: 'felt_sense' }).firstSit).toBe(true);
         const noting: SessionSetup = { ...edited, meditationType: 'noting' };
-        expect(firstSitFromCards(noting)).toBe(noting);
+        expect(firstSitFromSteps(noting)).toBe(noting);
     });
 });
