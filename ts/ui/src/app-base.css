@@ -5102,6 +5102,10 @@ html[data-orb-look='smooth'] .orb-kasina {
 [data-theme="light"] .orb-nav.orb-idle {
     opacity: 1;
 }
+[data-theme="light"] .orb-nav {
+    --breath-out: 0.92;
+    --breath-in: 1;
+}
 
 .orb-breathing {
     animation: breathe 6s ease-in-out infinite, orbFlicker 3.7s ease-in-out infinite;
@@ -5131,22 +5135,22 @@ html[data-orb-look='smooth'] .orb-kasina {
 @keyframes breathe {
     0%, 100% {
         transform: scale(0.92);
-        opacity: 0.5;
+        opacity: var(--breath-out, 0.5);
     }
     50% {
         transform: scale(1.08);
-        opacity: 0.85;
+        opacity: var(--breath-in, 0.85);
     }
 }
 
 @keyframes breatheNav {
     0%, 100% {
         transform: scale(0.92);
-        opacity: 0.5;
+        opacity: var(--breath-out, 0.5);
     }
     50% {
         transform: scale(1.08);
-        opacity: 0.85;
+        opacity: var(--breath-in, 0.85);
     }
 }
 
@@ -8231,8 +8235,6 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     }
 
     .nav-session-info {
-        background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
-        border-radius: 999px;
         padding: 0.2rem;
     }
 
@@ -8247,7 +8249,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         animation: orbDrop 1.1s 0.25s backwards;
     }
 
-    /* In the floating chip the orb grows down-left from its top-right corner,
+    /* Here the orb grows down-left from its top-right corner,
        holding both its distance to the screen top and the gap to the
        hamburger beside it. Only while grown - transform-origin also anchors
        the breatheNav animation, and the resting breath should stay centered. */
@@ -8466,8 +8468,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         padding-bottom: var(--safe-bottom-clear);
     }
 
-    /* Floating hamburger button - top-right, sharing a chip with the
-       orb in .nav-session-info. */
+    /* Floating hamburger button - top-right, beside the orb. */
     .session-hamburger {
         display: flex;
         align-items: center;
@@ -8483,6 +8484,11 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         color: var(--text-primary);
         cursor: pointer;
         border-radius: var(--radius-sm);
+    }
+    .session-hamburger svg {
+        width: 1.75rem;
+        height: 1.75rem;
+        stroke-width: 3;
     }
     .session-hamburger:hover,
     .session-hamburger:focus-visible {
