@@ -8,7 +8,8 @@ import {
     streamCompletionWithChunkedTts,
     splitOffSentences,
 } from '../ui/src/streaming-tts.js';
-import { FIRST_SESSION_INTRO, FIRST_SESSION_INTRO_END } from '../src/facilitation/prompts.js';
+import { FIRST_SESSION_INTRO } from '../src/facilitation/prompts.js';
+import { SESSION_INTROS } from '../src/facilitation/session-intros.js';
 import {
     type LLMProvider,
     type CompletionOptions,
@@ -1296,9 +1297,10 @@ describe("the model's reasoning, kept from the voice mid-stream", () => {
 // A first session's introduction (views/session.ts speakOpener): a fixed line
 // spoken like a reply, with the opener generated meanwhile and gated on it.
 describe('speakLine ahead of a reply', () => {
-    const INTRO = `${FIRST_SESSION_INTRO.en} ${FIRST_SESSION_INTRO_END.en}`;
+    const INTRO = `${SESSION_INTROS['parts-work'].en} ${FIRST_SESSION_INTRO.en}`;
     const INTRO_CHUNKS = [
-        "You say out loud whatever you're noticing, and I'll listen and respond.",
+        'Some people view the human mind as being made up of multiple parts with their own perspectives.',
+        "We'll get to know whichever ones show up.",
         'Feel free to talk at any time, or go quiet if you like.',
         'You can close your eyes if that feels okay.',
     ];

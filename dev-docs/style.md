@@ -109,7 +109,7 @@ It is **nine flat bands**, to go with the flat lettering. They are the gradient 
 
 **The halo is always the magenta** (`rgba(231, 31, 117, …)`), never yellow or orange: three flat rings reaching 0.055, 0.15 and 0.285 of the orb's width past its edge, each wider than the one inside it, at 0.16, 0.10 and 0.07. On the light theme they are a brighter pink of the same family, `rgba(255, 45, 140, …)` at 0.13, 0.08 and 0.05, since the magenta greys on cream. They are stacked `box-shadow`s with spread and no blur, so they overlap and step down outward.
 
-**Smooth, for whoever finds it.** In the app, a single tap on the orb while gazing at it swaps its bands for the gradient unbroken and its rings for a soft magenta glow, and keeps the pick for the next time. Only that orb: the rest of the app's stay in bands (`ts/ui/src/orb-look.ts`). It isn't mentioned in the app and isn't one of the eggs. The rainbow starts smooth each time, and a tap gives it bands.
+**Smooth, for whoever finds it.** In the app, a single tap on the orb while gazing at it swaps its bands for the gradient unbroken and its rings for a soft magenta glow, and keeps the pick for the next time. Only that orb: the rest of the app's stay in bands (`ts/ui/src/orb-look.ts`). It isn't mentioned in the app and isn't one of the eggs. The rainbow comes in whichever look the orb is in, and a tap changes it there too.
 
 ### The gradient
 
@@ -136,7 +136,7 @@ The cream is intentionally not pure white, so on dark backgrounds it doesn't rea
 
 The app icon's plum (`#5c0d33`) is a separate color, close to the maroon.
 
-The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, a soft highlight there, and a grey rim shade toward the edge. It starts smooth, not banded. All three layers hold still and the hue rotation carries the color.
+The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, in nine flat bands, or, where the orb is smooth, unbroken with a soft highlight and a grey rim shade toward the edge. The fill holds still and the hue rotation carries the color.
 
 There is one orb on screen at a time, in the top bar: the idle one, or the session's breathing one. While the app speaks (`orb-voice.ts` sets `html[data-app-speaking]`), thin pink rings leave that orb one after another, quieter than the three-ripple hello that goes with the signature sound (`orb-pulse.ts`); under reduced motion, one still ring. Rings, not a glow: a glow pulled the eye (Alex's pick).
 
@@ -168,7 +168,7 @@ The setup screen's cards, the Focus and Vibe cards (`.modifier-toggle`), Noting'
 
 ## The sunrise ("Other Types" and the welcome)
 
-"Other Types" has the Play feature graphic's sun under its cards (`ui/src/setup-sunrise.ts`, `sunriseHTML`; which steps is `sunCards` in `ui/src/setup-steps.ts`): its five flat bands (the orb's yellow, gold, orange and magenta, and the maroon past them) and its three thin magenta rings, in the graphic's proportions, rising from the tab bar on a phone and the window's foot on a wide screen (`pageFloor`). It is how the orb comes to this page, which has none on a phone. The first step has its own sun (the hills, below), and every other step has Next or Begin instead (below), never both.
+"Other Types" has the Play feature graphic's sun under its cards (`ui/src/setup-sunrise.ts`, `sunriseHTML`; which steps is `sunCards` in `ui/src/setup-steps.ts`): its five flat bands (the orb's yellow, gold, orange and magenta, and the maroon past them) in the graphic's proportions, and three thin magenta rings, each gap wider than the last, rising from the tab bar on a phone and the window's foot on a wide screen (`pageFloor`). It is how the orb comes to this page, which has none on a phone. The first step has its own sun (the hills, below), and every other step has Next or Begin instead (below), never both.
 
 - **Size** (`fitSunrise`): 1.15 screens wide, to 760px, with a quarter of its dome under the horizon. In a shallower room it sinks further, its top kept 12px under the cards and its rings behind them; in under 48px it is hidden. The width never depends on the cards. It adds nothing to the page's height.
 - **Motion**: it rises as the step opens, a band at a time from the maroon in, the rings following out from the dome's edge, and sinks and fades as it is left. Only `translate`, `transform` and `opacity` animate, and each band and ring is a box cut off at the horizon, not a whole circle, so no moving layer is much bigger than the screen. Under reduced motion it is simply there.

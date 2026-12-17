@@ -754,22 +754,13 @@ const ZH_OPENER_REMINDER = 'Say it in Simplified Chinese.';
 
 /**
  * Spoken ahead of the opener of a first session (ui/src/first-sit.ts), in the
- * session's voice, while the opener is asked for, and followed by the mode's
- * or preset's own introduction if it has one (session-intros.ts). The English is Alex's
+ * session's voice, while the opener is asked for, after the mode's or preset's
+ * own introduction if it has one (session-intros.ts). The English is Alex's
  * wording; the 中文 is Claude's draft. The opener prompt quotes it
  * (buildOpenerPrompt's `intro`) and the log keeps it at the head of the
  * facilitator's first message, so a reword here is the whole edit.
  */
 export const FIRST_SESSION_INTRO: Readonly<Record<SessionLanguage, string>> = {
-    en: "You say out loud whatever you're noticing, and I'll listen and respond.",
-    'zh-CN': '你注意到什么，就把它说出来，我会听着，也会回应你。',
-};
-
-/**
- * What a first session's introduction ends on, right before the opener's
- * question. Alex's English, Claude's 中文.
- */
-export const FIRST_SESSION_INTRO_END: Readonly<Record<SessionLanguage, string>> = {
     en: 'Feel free to talk at any time, or go quiet if you like. You can close your eyes if that feels okay.',
     'zh-CN': '想说话的时候随时可以说，想安静一会儿也可以。如果觉得可以，就闭上眼睛。',
 };
@@ -978,16 +969,11 @@ export class PromptBuilder {
     }
 
     /** What is spoken ahead of the opener, in the session's language, as one:
-     *  a first session's introduction, with `kind`'s own (session-intros.ts)
-     *  inside it.
+     *  `kind`'s own introduction (session-intros.ts), then a first session's.
      *  '' for neither. */
     openingIntro(firstSession: boolean, kind: SessionIntroId | null = null): string {
         const lang = this.config.language;
-        return [
-            firstSession ? FIRST_SESSION_INTRO[lang] : '',
-            kind ? SESSION_INTROS[kind][lang] : '',
-            firstSession ? FIRST_SESSION_INTRO_END[lang] : '',
-        ]
+        return [kind ? SESSION_INTROS[kind][lang] : '', firstSession ? FIRST_SESSION_INTRO[lang] : '']
             .filter(Boolean)
             .join(' ');
     }

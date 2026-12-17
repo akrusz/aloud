@@ -3,7 +3,7 @@
  * one: felt sense, and each preset on the setup screen
  * (setup-presets.ts) but Freeform. An exploration of the person's own making
  * has none, and noting's opener says what it is every time
- * (NOTING_STATIC_OPENER). Spoken ahead of the opener, after FIRST_SESSION_INTRO in a first
+ * (NOTING_STATIC_OPENER). Spoken ahead of the opener, before FIRST_SESSION_INTRO in a first
  * session (prompts.ts), and never on a resume. Which one a session is, and
  * whether this device has heard it, is ui/src/first-sit.ts.
  *

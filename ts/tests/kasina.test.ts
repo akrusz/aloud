@@ -44,11 +44,16 @@ describe('shaking the dragged orb', () => {
     }
 
     it('takes a quick shake', () => {
-        expect(wag(60, 120, 3)).toBe(1);
+        expect(wag(60, 120, 5)).toBe(1);
     });
 
-    it('takes a slow, wide one just the same', () => {
-        expect(wag(160, 900, 3)).toBe(1);
+    it('takes an easy, wide one just the same', () => {
+        expect(wag(160, 450, 5)).toBe(1);
+    });
+
+    it('is not a slow sway, nor moving it about with a few changes of mind', () => {
+        expect(wag(160, 900, 8)).toBe(0);
+        expect(wag(120, 300, 4)).toBe(0);
     });
 
     it('is not a drag in one direction, nor one that overshoots and comes back', () => {
@@ -61,16 +66,19 @@ describe('shaking the dragged orb', () => {
     });
 
     it('is not two turns too far apart in time', () => {
-        expect(wag(160, 3200, 3)).toBe(0);
+        expect(wag(160, 3200, 5)).toBe(0);
     });
 
     it('starts afresh with each drag', () => {
         const shake = createDragShake();
-        for (let x = 0; x <= 60; x += 6) shake.feed(x, 0, x);
-        for (let x = 60; x >= 0; x -= 6) shake.feed(x, 0, 100 + (60 - x));
-        shake.reset();
         let fired = false;
-        for (let x = 0; x <= 60; x += 6) fired ||= shake.feed(x, 0, 300 + x);
+        const stroke = (from: number, to: number, t: number): void => {
+            for (let i = 0; i <= 10; i++) fired ||= shake.feed(from + ((to - from) * i) / 10, 0, t + i * 10);
+        };
+        for (let n = 0; n < 4; n++) stroke(n % 2 ? 60 : 0, n % 2 ? 0 : 60, n * 110);
+        shake.reset();
+        stroke(0, 60, 440);
+        stroke(60, 0, 550);
         expect(fired).toBe(false);
     });
 });

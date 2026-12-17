@@ -5,7 +5,6 @@ import {
     DIMENSIONS_PREAMBLE,
     DIRECTIVENESS_ADDITIONS,
     FIRST_SESSION_INTRO,
-    FIRST_SESSION_INTRO_END,
     FOCUS_PROMPTS,
     PromptBuilder,
     QUALITY_PROMPTS,
@@ -260,7 +259,7 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
             const builder = new PromptBuilder({ config: { focuses: ['emotions'], directiveness: 4 } });
             const usual = builder.buildOpenerPrompt('settle');
             const intro = builder.openingIntro(true);
-            expect(intro).toBe(`${FIRST_SESSION_INTRO.en} ${FIRST_SESSION_INTRO_END.en}`);
+            expect(intro).toBe(FIRST_SESSION_INTRO.en);
             expect(builder.buildOpenerPrompt('settle', { intro })).toBe(lead(intro) + usual);
             expect(usual).not.toContain('introduction');
         });
@@ -276,23 +275,23 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
         it('quotes the 中文 introduction in a 中文 session, still ending on the language', () => {
             const zh = new PromptBuilder({ config: { language: 'zh-CN' } });
             const intro = zh.openingIntro(true);
-            expect(intro).toBe(`${FIRST_SESSION_INTRO['zh-CN']} ${FIRST_SESSION_INTRO_END['zh-CN']}`);
+            expect(intro).toBe(FIRST_SESSION_INTRO['zh-CN']);
             const first = zh.buildOpenerPrompt('', { intro });
             expect(first.startsWith(lead(intro))).toBe(true);
             expect(first).toMatch(/Say it in Simplified Chinese\.$/);
         });
 
         // The first session of a mode or preset (session-intros.ts) hears its
-        // own introduction, after FIRST_SESSION_INTRO in a first session.
-        it("is the first session's with the kind's own inside it, as one, or either alone", () => {
+        // own introduction, before FIRST_SESSION_INTRO in a first session.
+        it("is the kind's own, then FIRST_SESSION_INTRO, as one, or either alone", () => {
             const en = new PromptBuilder();
-            expect(en.openingIntro(true, 'unwind')).toBe(`${FIRST_SESSION_INTRO.en} ${SESSION_INTROS.unwind.en} ${FIRST_SESSION_INTRO_END.en}`);
+            expect(en.openingIntro(true, 'unwind')).toBe(`${SESSION_INTROS.unwind.en} ${FIRST_SESSION_INTRO.en}`);
             expect(en.openingIntro(false, 'unwind')).toBe(SESSION_INTROS.unwind.en);
             expect(en.openingIntro(false, null)).toBe('');
             const zh = new PromptBuilder({ config: { language: 'zh-CN' } });
             expect(zh.openingIntro(false, 'parts-work')).toBe(SESSION_INTROS['parts-work']['zh-CN']);
             expect(zh.openingIntro(true, 'kindness')).toBe(
-                `${FIRST_SESSION_INTRO['zh-CN']} ${SESSION_INTROS.kindness['zh-CN']} ${FIRST_SESSION_INTRO_END['zh-CN']}`
+                `${SESSION_INTROS.kindness['zh-CN']} ${FIRST_SESSION_INTRO['zh-CN']}`
             );
         });
 

@@ -232,8 +232,8 @@ guidance and timer included, and bends two of the rules above for that session
 only:
 
 - It opens with a fixed introduction to how the session works
-  (`FIRST_SESSION_INTRO` and `FIRST_SESSION_INTRO_END` in
-  `src/facilitation/prompts.ts`, both languages in one place), spoken in the session's own voice through its usual TTS, then
+  (`FIRST_SESSION_INTRO` in `src/facilitation/prompts.ts`, both languages in
+  one place), spoken in the session's own voice through its usual TTS, then
   the mode's ordinary opener. The opener is asked for while the introduction
   plays and heard after it (`speakOpener` in `ui/src/views/session.ts`, via
   `speakLine` and `speakGate` in `ui/src/streaming-tts.ts`). Its instruction
@@ -253,7 +253,7 @@ preset but Freeform, from either setup screen, opens with what that kind of
 session is about (`SESSION_INTROS` in `src/facilitation/session-intros.ts`).
 Which kind is `sessionIntroFor` on the setup as the session begins: the mode,
 else the preset it matches (`matchSetupPreset`). It rides the same way as the
-first-session introduction, between its two parts when both are due (`openingIntro`), and
+first-session introduction, before it when both are due (`openingIntro`), and
 is recorded on this device once it starts to be heard, or shown with the voice
 off (`introToPlay` and `markIntroHeard` in `ui/src/first-sit.ts`). Saved
 sessions of felt sense count as having heard its own, read once per

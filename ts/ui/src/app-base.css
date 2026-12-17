@@ -2467,7 +2467,7 @@ input[type="range"].slider-stops {
 
     :is(.setup-view[data-sun], .welcome) .sun-ring:not(.sun-voice) {
         animation: sunRing 1.3s cubic-bezier(0.2, 0.75, 0.25, 1) both;
-        animation-delay: calc(var(--sun-wait, 0s) + 0.75s + (var(--r) - 749) * 0.0016s);
+        animation-delay: calc(var(--sun-wait, 0s) + 0.75s + (var(--r) - 759) * 0.0016s);
     }
 
     .setup-view:not([data-sun]) .setup-sun.is-setting .sun-art {
@@ -3267,8 +3267,7 @@ body:has(.session-container) {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
-    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 30%, transparent);
+    border: 1.5px solid var(--accent);
     opacity: 0;
     pointer-events: none;
     animation: orbRipple 1.8s ease-out 2;
@@ -5175,13 +5174,31 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
     to   { filter: hue-rotate(360deg); }
 }
 
-/* Three still layers. A soft highlight, then a shade toward the
+/* In bands, as every orb is. */
+.orb-kasina {
+    --orb-rainbow-look: radial-gradient(circle at 44.7% 44.7%,
+        #f798ba calc(8.39% - 0.5px),
+        #f5a4a1 calc(8.39% + 0.5px) calc(16.78% - 0.5px),
+        #f5b68f calc(16.78% + 0.5px) calc(25.17% - 0.5px),
+        #f5d58f calc(25.17% + 0.5px) calc(33.57% - 0.5px),
+        #dbe5a4 calc(33.57% + 0.5px) calc(41.96% - 0.5px),
+        #a4e6c6 calc(41.96% + 0.5px) calc(50.35% - 0.5px),
+        #96e1de calc(50.35% + 0.5px) calc(58.74% - 0.5px),
+        #97d7f0 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
+        #b2b7f0 calc(67.13% + 0.5px));
+    --orb-rainbow-glow:
+        0 0 0 7.7px rgba(200, 160, 220, 0.2),
+        0 0 0 21px rgba(168, 210, 220, 0.12),
+        0 0 0 39.9px rgba(196, 180, 240, 0.08);
+}
+
+/* Smooth, where the orb is (orb-look.ts): three still layers. A soft highlight, then a shade toward the
    rim, as the everyday orb turns magenta there, both in greys so the
    hue rotation leaves them be, over the rainbow. Keep them still: rainbowRotate
    (hue-rotate) is a GPU-composited filter pass and carries the color cycle,
    while scrolling the stops repainted the gradient every frame and pegged the
    GPU process on Firefox/WebRender. */
-.orb-kasina {
+html[data-orb-look='smooth'] .orb-kasina {
     --orb-rainbow-look:
         radial-gradient(circle at 45% 45%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 26%),
         radial-gradient(
@@ -5206,24 +5223,6 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
         0 0 60px rgba(200, 160, 220, 0.35),
         0 0 120px rgba(168, 230, 207, 0.2),
         0 0 200px rgba(196, 180, 240, 0.12);
-}
-
-/* The rainbow in bands, a tap away (kasina.ts toggleBands). */
-.orb-rainbow-bands {
-    --orb-rainbow-look: radial-gradient(circle at 44.7% 44.7%,
-        #f798ba calc(8.39% - 0.5px),
-        #f5a4a1 calc(8.39% + 0.5px) calc(16.78% - 0.5px),
-        #f5b68f calc(16.78% + 0.5px) calc(25.17% - 0.5px),
-        #f5d58f calc(25.17% + 0.5px) calc(33.57% - 0.5px),
-        #dbe5a4 calc(33.57% + 0.5px) calc(41.96% - 0.5px),
-        #a4e6c6 calc(41.96% + 0.5px) calc(50.35% - 0.5px),
-        #96e1de calc(50.35% + 0.5px) calc(58.74% - 0.5px),
-        #97d7f0 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
-        #b2b7f0 calc(67.13% + 0.5px));
-    --orb-rainbow-glow:
-        0 0 0 7.7px rgba(200, 160, 220, 0.2),
-        0 0 0 21px rgba(168, 210, 220, 0.12),
-        0 0 0 39.9px rgba(196, 180, 240, 0.08);
 }
 
 /* The look just left, fading out over the new one. */
@@ -5316,7 +5315,6 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
     border-radius: 50%;
     pointer-events: none;
     border: 1.5px solid currentColor;
-    box-shadow: 0 0 10px currentColor;
     opacity: 0;
     animation-name: orbBloomRing;
     animation-duration: 1.7s;

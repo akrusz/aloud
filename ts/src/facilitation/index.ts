@@ -312,7 +312,6 @@ export {
     STEPPING_OUT_LATE_NOTE,
     HOLD_REENTRY_LINES,
     FIRST_SESSION_INTRO,
-    FIRST_SESSION_INTRO_END,
     type PromptConfig,
     type PromptBuilderOptions,
     type Focus,

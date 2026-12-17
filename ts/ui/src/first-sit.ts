@@ -3,7 +3,7 @@
  * (setup-steps.ts), in exploration or felt sense. It runs on the setup as the
  * person left it, and is tuned for someone who has never done this:
  *
- * - the session opens with a fixed introduction to how it works
+ * - the session opens with a fixed word on talking and silence
  *   (FIRST_SESSION_INTRO, spoken in views/session.ts speakOpener), then the
  *   mode's usual opener, told what was just said (buildOpenerPrompt's `intro`),
  * - silences get checked on sooner, since a quiet newcomer is more likely
@@ -14,7 +14,7 @@
  * never reaches the saved setup.
  *
  * Apart from that, the first session of each mode or preset that has an
- * introduction of its own (core session-intros.ts) opens with it, after
+ * introduction of its own (core session-intros.ts) opens with it, before
  * FIRST_SESSION_INTRO when both are due: once per device, from either setup
  * screen, never on a resume (introToPlay, markIntroHeard).
  */

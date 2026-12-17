@@ -56,11 +56,12 @@ const DRAG_SLOP_PX = 10;
 
 /** A shake of the dragged orb: how far each stroke has to go (px), how many
  *  times it has to turn back, and how long the whole of it may take. A turn
- *  counts once the pointer has come that far back, so a slow, wide shake is
- *  one as much as a quick one, and a tremor or one overshoot is not. */
-export const ORB_SHAKE_STROKE_PX = 24;
-export const ORB_SHAKE_TURNS = 2;
-export const ORB_SHAKE_WINDOW_MS = 3000;
+ *  counts once the pointer has come that far back, so a wide shake is one as
+ *  much as a tight one, and moving the orb about with a change of mind on the
+ *  way is not. */
+export const ORB_SHAKE_STROKE_PX = 40;
+export const ORB_SHAKE_TURNS = 4;
+export const ORB_SHAKE_WINDOW_MS = 2000;
 
 export interface DragShake {
     /** Feed one pointer position (px, ms); returns whether it completes a shake. */
@@ -155,7 +156,6 @@ export function initKasinaMode(opts: KasinaOptions): void {
         settleLook(true);
         orb.classList.remove('orb-rainbow');
         if (orbRainbow) {
-            orb.classList.remove('orb-rainbow-bands');
             orb.classList.add('orb-to-rainbow');
         } else {
             orb.style.setProperty('--orb-hue-at', hue);
@@ -181,13 +181,12 @@ export function initKasinaMode(opts: KasinaOptions): void {
     }
 
     /** A single tap: bands to smooth or back, the old look fading out over the
-     *  new one. The rainbow has bands of its own, not kept: it always starts
-     *  smooth. */
+     *  new one. The rainbow is in the same look as the orb, so going to it and
+     *  back never changes that. */
     function toggleBands(): void {
         if (!toggle.checked || shiftTimer) return;
         const { backgroundImage, boxShadow } = getComputedStyle(orb);
-        if (orbRainbow) orb.classList.toggle('orb-rainbow-bands');
-        else toggleOrbLook();
+        toggleOrbLook();
         fadeOut(backgroundImage, boxShadow, 450);
     }
 
@@ -286,7 +285,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
                 document.documentElement.setAttribute('data-theme', 'dark');
             }
         } else {
-            orb.classList.remove('orb-kasina', 'orb-rainbow', 'orb-rainbow-bands');
+            orb.classList.remove('orb-kasina', 'orb-rainbow');
             orb.querySelectorAll('.orb-look-fade').forEach((old) => old.remove());
             const wasRainbow = orbRainbow;
             orbRainbow = false;

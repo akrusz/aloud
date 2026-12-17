@@ -13,9 +13,9 @@
  *  under its bottom edge, the horizon. */
 const FRAME = 1024;
 const DEPTH = 480;
-/** The bands' outer radius, and the rings'. */
+/** The bands' outer radius, and the rings', each gap wider than the last. */
 const DOME_R = 725;
-const RINGS = [749, 850, 918] as const;
+const RINGS = [759, 819, 918] as const;
 
 /** How far the dome stands above the horizon, as a share of the picture's
  *  width. */
