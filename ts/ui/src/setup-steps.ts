@@ -232,7 +232,7 @@ export function stepHeadsHTML(firstRun: boolean): string {
         ? `<p class="setup-step-hint setup-step-sound" data-on="presets finish felt_sense noting">${t('Be sure your sound is on.')}</p>`
         : '';
     return `
-    ${head('start', 'Exploration', 'Talk out loud with an AI facilitator, who listens and responds.')}
+    ${head('start', 'Exploration', null)}
     ${head('presets', 'Presets', null)}
     ${head('types', 'Other meditation types', null)}
     ${head('focus', 'Custom Exploration', null)}
@@ -265,6 +265,16 @@ function stepCardHTML(to: SetupStep, name: string, line: string, at: number): st
         </button>`;
 }
 
+/** One of the first step's three orbs. A tap opens it to its line, and a tap
+ *  on it open goes to its step. */
+function orbCardHTML(to: SetupStep, name: string, line: string): string {
+    return `
+        <button type="button" class="orb-card" data-go="${to}" aria-expanded="false" aria-describedby="orb-line-${to}">
+            <span class="orb-card-name">${escapeHtml(t(name))}</span>
+            <span class="orb-card-more"><span class="orb-card-line" id="orb-line-${to}">${escapeHtml(t(line))}</span>${CHEVRON_RIGHT}</span>
+        </button>`;
+}
+
 /** The steps of cards: the presets pick, the rest go. Each is a run of the sweep
  *  from gold to pink, but the other modes keep their own colours (felt sense
  *  orange, noting gold). The first step's sunrise comes with its cards
@@ -278,10 +288,10 @@ export function cardsHTML(): string {
     ).join('');
     return `
     ${sunriseHTML()}
-    <div class="setup-cards" data-on="start">
-        ${stepCardHTML('presets', 'Presets', 'Our favorite combinations let you start meditating right away', 0)}
-        ${stepCardHTML('focus', 'Custom', 'Build your own session with three easy steps', 0.5)}
-        ${stepCardHTML('types', 'Other', 'Felt Sense and Noting modes', 1)}
+    <div class="setup-cards setup-orbs" data-on="start">
+        ${orbCardHTML('presets', 'Presets', 'Our favorite combinations let you start meditating right away')}
+        ${orbCardHTML('focus', 'Custom', 'Build your own session with three easy steps')}
+        ${orbCardHTML('types', 'Other', 'Felt Sense and Noting modes')}
     </div>
     <div class="setup-cards" data-on="presets">${presets}</div>
     <div class="setup-cards" data-on="types">
@@ -366,6 +376,8 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
     const backBtn = root.querySelector<HTMLButtonElement>('#setup-step-back');
     if (!view || !footer || !backBtn) return null;
     const cards = [...root.querySelectorAll<HTMLButtonElement>('.step-card[data-go]')];
+    const orbs = root.querySelector<HTMLElement>('.setup-orbs');
+    const orbCards = [...root.querySelectorAll<HTMLButtonElement>('.orb-card')];
     const presetCards = [...root.querySelectorAll<HTMLButtonElement>('.step-card[data-preset]')];
     const beginNow = root.querySelector<HTMLButtonElement>('#setup-begin-now');
     const lengthValue = root.querySelector<HTMLButtonElement>('.setup-length-value');
@@ -425,7 +437,14 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         else beginNow.setAttribute('aria-label', t('Begin now: {name}', { name }));
     }
 
+    function openOrb(to: SetupStep | null): void {
+        if (to) orbs?.setAttribute('data-open', to);
+        else orbs?.removeAttribute('data-open');
+        for (const orb of orbCards) orb.setAttribute('aria-expanded', String(orb.dataset['go'] === to));
+    }
+
     function show(step: SetupStep, moved: boolean): void {
+        if (step === 'start') openOrb(null);
         if (view!.dataset['step'] === 'start' && step !== 'start') sun?.set();
         current = step;
         view!.dataset['step'] = step;
@@ -509,6 +528,17 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
             go(card.dataset['go'] as SetupStep);
         });
     }
+    for (const orb of orbCards) {
+        orb.addEventListener('click', () => {
+            const to = orb.dataset['go'] as SetupStep;
+            if (orb.getAttribute('aria-expanded') === 'true') go(to);
+            else openOrb(to);
+        });
+    }
+    // A tap off the orbs closes the open one.
+    view.addEventListener('click', (event) => {
+        if (event.target instanceof Element && !event.target.closest('.orb-card')) openOrb(null);
+    });
     for (const card of presetCards) card.addEventListener('click', () => choosePreset(card.dataset['preset']!));
     root.querySelectorAll<HTMLButtonElement>('.setup-length-btn').forEach((btn) => {
         const dir = btn.dataset['step'] === '1' ? 1 : -1;

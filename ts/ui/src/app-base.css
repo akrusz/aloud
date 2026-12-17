@@ -27,6 +27,15 @@ html { font-size: 16px; }
     font-display: block;
 }
 
+/* Headings, names and buttons: Fredoka, round like the wordmark (OFL, its
+   licence beside it; the latin subset, so 中文 stays in the system's face). */
+@font-face {
+    font-family: 'aloud-display';
+    src: url('./assets/fredoka.woff2') format('woff2');
+    font-weight: 500 600;
+    font-display: swap;
+}
+
 :root,
 [data-theme="dark"] {
     --bg-primary: #110d08;
@@ -113,6 +122,8 @@ html { font-size: 16px; }
        never wrap these in calc(). */
     --radius: 14px / 9px;
     --radius-sm: 10px / 7px;
+    /* The setup steps' cards. */
+    --radius-card: 18px / 15px;
     /* Safe-area insets. Android WebViews don't reliably surface
        env(safe-area-inset-*) to CSS; Capacitor 8 injects the real values as
        --safe-area-inset-* inline on <html> (edge-to-edge on every Android
@@ -142,6 +153,8 @@ html { font-size: 16px; }
     --space-lg: 1.5rem;
     --space-xl: 2rem;
     --transition: 0.25s ease;
+    --font-display: 'aloud-display', var(--font);
+    --heading: #ffe3ad;
     --font: 'aloud-cloud', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -166,6 +179,7 @@ html[data-platform="android"] {
     --bg-dialog: var(--bg-card);
     --text-dialog: #1f1a18;
     --text-primary: #1f1a18;
+    --heading: #6d0c34;
     --text-secondary: #5c4a44;
     --text-muted: #756058;
     --accent: #e71f75;
@@ -407,6 +421,7 @@ body[data-session-active] .nav-brand {
    The solid yellow offset is the old wordmark's pink on yellow, kept for
    controls (sticker treatment, shared with the landing page). */
 .btn-primary {
+    font-family: var(--font-display);
     background: var(--accent-fill);
     border-color: var(--accent);
     color: var(--accent-ink);
@@ -1721,9 +1736,10 @@ input[type="range"].slider-stops {
 
 .setup-step-head h1 {
     margin: 0 0 0.6rem;
-    font-size: 1.7rem;
+    font-size: 1.9rem;
+    font-family: var(--font-display);
     font-weight: 600;
-    color: var(--text-primary);
+    color: var(--heading);
 }
 
 /* Focus lands here on each step, for a screen reader; no ring for a heading. */
@@ -1759,6 +1775,7 @@ input[type="range"].slider-stops {
     font-weight: 600;
     text-wrap: balance;
     color: var(--text-primary);
+    font-family: var(--font-display);
 }
 
 /* Roomier cards than the full form's, one to a row: the first step's three
@@ -1769,6 +1786,8 @@ input[type="range"].slider-stops {
 }
 
 .setup-view[data-view="steps"] .modifier-toggle {
+    border-width: 1.5px;
+    border-radius: var(--radius-card);
     gap: 0.7rem;
     padding: 0.85rem 1rem;
 }
@@ -1779,6 +1798,7 @@ input[type="range"].slider-stops {
 
 .setup-view[data-view="steps"] .modifier-name {
     font-weight: 600;
+    font-family: var(--font-display);
 }
 
 /* Six vibes, two to a row where there is room for them. */
@@ -1805,8 +1825,8 @@ input[type="range"].slider-stops {
     gap: 0.9rem;
     width: 100%;
     padding: 1rem 1.1rem;
-    border: 1px solid var(--edge);
-    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--edge);
+    border-radius: var(--radius-card);
     background: var(--bg-note);
     box-shadow: 3px 3px 0 var(--edge);
     color: var(--text-primary);
@@ -1857,6 +1877,7 @@ input[type="range"].slider-stops {
 .step-card-name {
     font-size: 1.05rem;
     font-weight: 600;
+    font-family: var(--font-display);
 }
 
 .step-card-line {
@@ -1868,6 +1889,205 @@ input[type="range"].slider-stops {
     flex-shrink: 0;
     margin-left: auto;
     stroke: var(--band);
+}
+
+/* The first step's three orbs, in a square of 100cqw by 90cqw. Each is placed
+   by its centre (--x, --y) and its width (--d), all in cqw: closed, a
+   triangle; with one open (data-open), that one large and the others out of
+   its way. The line keeps its width, so nothing re-wraps as its orb grows,
+   and the words stop growing with the text size where the orb does. */
+.setup-cards.setup-orbs {
+    display: block;
+    container-type: inline-size;
+    /* Within a low window too, the bars and the heading being 17rem. */
+    width: min(100%, 24rem, max(15rem, (100dvh - 17rem) / 0.9));
+    margin: 0 auto;
+}
+
+.setup-orbs::before {
+    content: '';
+    display: block;
+    padding-top: 90%;
+}
+
+.orb-card {
+    --orb-1: #ffd23e;
+    --orb-2: #fbbf1f;
+    --orb-3: #f5ae12;
+    --orb-ink: #3b1a02;
+    position: absolute;
+    left: calc((var(--x) - var(--d) / 2) * 1cqw);
+    top: calc((var(--y) - var(--d) / 2) * 1cqw);
+    width: calc(var(--d) * 1cqw);
+    height: calc(var(--d) * 1cqw);
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, var(--orb-1) calc(87% - 0.5px), var(--orb-2) calc(87% + 0.5px) calc(94% - 0.5px), var(--orb-3) calc(94% + 0.5px));
+    box-shadow: 0 0 2.6rem color-mix(in srgb, var(--orb-2) 32%, transparent);
+    color: var(--orb-ink);
+    font-family: var(--font);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: left 380ms, top 380ms, width 380ms, height 380ms;
+    transition-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+.orb-card[data-go="presets"] { --x: 50; --y: 24; --d: 47; }
+.orb-card[data-go="focus"] { --x: 25.5; --y: 66; --d: 47; }
+.orb-card[data-go="types"] { --x: 74.5; --y: 66; --d: 47; }
+
+.orb-card[data-go="focus"] {
+    --orb-1: #f58a3f;
+    --orb-2: #ea7226;
+    --orb-3: #de661b;
+    --orb-ink: #2d0e02;
+}
+.orb-card[data-go="types"] {
+    --orb-1: #cf1763;
+    --orb-2: #b50f54;
+    --orb-3: #9d0c49;
+    --orb-ink: #fff;
+}
+
+.setup-orbs[data-open="presets"] .orb-card { --x: 19; --y: 75; --d: 29; }
+.setup-orbs[data-open="presets"] .orb-card[data-go="types"] { --x: 81; }
+.setup-orbs[data-open="presets"] .orb-card[data-go="presets"] { --x: 50; --y: 36; --d: 72; }
+.setup-orbs[data-open="focus"] .orb-card { --x: 80; --y: 18; --d: 29; }
+.setup-orbs[data-open="focus"] .orb-card[data-go="types"] { --x: 85; --y: 71; }
+.setup-orbs[data-open="focus"] .orb-card[data-go="focus"] { --x: 36; --y: 52; --d: 72; }
+.setup-orbs[data-open="types"] .orb-card { --x: 20; --y: 18; --d: 29; }
+.setup-orbs[data-open="types"] .orb-card[data-go="focus"] { --x: 15; --y: 71; }
+.setup-orbs[data-open="types"] .orb-card[data-go="types"] { --x: 64; --y: 52; --d: 72; }
+
+.orb-card-name {
+    font-family: var(--font-display);
+    font-size: min(1.4rem, 7cqw);
+    font-weight: 600;
+    line-height: 1.2;
+    transition: font-size 380ms cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+
+.setup-orbs[data-open] .orb-card[aria-expanded="false"] .orb-card-name {
+    font-size: min(1.05rem, 5.2cqw);
+}
+
+.orb-card-more {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.6cqw;
+    width: 56cqw;
+    margin-top: 0.3rem;
+    font-size: min(1.07rem, 5.3cqw);
+    line-height: 1.35;
+    text-wrap: balance;
+}
+
+.orb-card[aria-expanded="true"] .orb-card-more {
+    display: flex;
+}
+
+.orb-card .step-card-go {
+    margin: 0;
+    stroke: currentColor;
+}
+
+.orb-card:active {
+    filter: brightness(1.06);
+}
+
+.orb-card:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .orb-card {
+        animation: orbArrive 520ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+    }
+    .orb-card:nth-child(2) { animation-delay: 80ms; }
+    .orb-card:nth-child(3) { animation-delay: 160ms; }
+    .orb-card[aria-expanded="true"] .orb-card-more {
+        animation: orbLine 260ms ease-out 140ms both;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orb-card,
+    .orb-card-name {
+        transition: none;
+    }
+}
+
+@keyframes orbArrive {
+    from {
+        opacity: 0;
+        transform: translateY(2.5rem) scale(0.85);
+    }
+}
+
+@keyframes orbLine {
+    from {
+        opacity: 0;
+    }
+}
+
+/* The welcome (welcome.ts), over everything but the loading mark. */
+.welcome {
+    position: fixed;
+    inset: 0;
+    z-index: 4000;
+    display: flex;
+    justify-content: center;
+    padding: calc(var(--safe-top) + 1rem) 1.5rem 0;
+    background: var(--bg-primary);
+    text-align: center;
+}
+
+.welcome .setup-sun {
+    /* Its rings stop under the button. */
+    --sun-w: clamp(20rem, min(135vw, 92vh), 62rem);
+    display: block;
+}
+
+.welcome-body {
+    position: relative;
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 24rem;
+    margin-top: 17vh;
+}
+
+.welcome-mark {
+    width: min(72vw, 19rem);
+    aspect-ratio: 3.042;
+    background: url('./assets/wordmark.svg') center / contain no-repeat;
+}
+
+.welcome p {
+    margin: 1.4rem 0 1.9rem;
+    font-size: 1.25rem;
+    line-height: 1.45;
+    text-wrap: balance;
+    color: var(--text-primary);
+}
+
+.welcome .btn {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    padding: 0.75rem 1.9rem;
+}
+
+.welcome.is-leaving {
+    opacity: 0;
+    transition: opacity 450ms ease;
+    pointer-events: none;
 }
 
 /* The first step's sunrise (setup-sunrise.ts; dev-docs/style.md, "The
@@ -2028,12 +2248,12 @@ input[type="range"].slider-stops {
 /* It comes up as the step opens, a band at a time from the outermost in, the
    rings after it, each from the dome's edge out to its place; it goes down as the step is left. */
 @media (prefers-reduced-motion: no-preference) {
-    .setup-view[data-step="start"] .sun-band {
+    :is(.setup-view[data-step="start"], .welcome) .sun-band {
         animation: sunRise 1.1s cubic-bezier(0.2, 0.75, 0.25, 1) both;
         animation-delay: calc(var(--sun-wait, 0s) + var(--i) * 0.09s);
     }
 
-    .setup-view[data-step="start"] .sun-ring:not(.sun-voice) {
+    :is(.setup-view[data-step="start"], .welcome) .sun-ring:not(.sun-voice) {
         animation: sunRing 1.3s cubic-bezier(0.2, 0.75, 0.25, 1) both;
         animation-delay: calc(var(--sun-wait, 0s) + 0.75s + (var(--r) - 749) * 0.0016s);
     }
@@ -4727,6 +4947,7 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     font-size: 1.4rem;
     font-weight: 600;
     margin: 0;
+    font-family: var(--font-display);
 }
 
 .history-header {
@@ -5904,6 +6125,7 @@ p.clouds-hint-row {
 /* ---- Settings Page ---- */
 
 .settings-title {
+    font-family: var(--font-display);
     font-size: 1.4rem;
     font-weight: 600;
     color: var(--text-primary);
@@ -5933,6 +6155,7 @@ p.clouds-hint-row {
     font-weight: 600;
     color: var(--text-primary);
     margin-bottom: var(--space-xs);
+    font-family: var(--font-display);
 }
 
 /* Sub-group heading within a settings section (Advanced's Reset,
@@ -6928,6 +7151,7 @@ p.clouds-hint-row {
     font-weight: 600;
     margin: 0 0 0.5rem;
     color: var(--accent);
+    font-family: var(--font-display);
 }
 
 .tour-tooltip p {
@@ -7150,6 +7374,7 @@ p.clouds-hint-row {
     font-weight: 600;
     margin: 0 0 0.5rem;
     color: var(--accent);
+    font-family: var(--font-display);
 }
 
 .tour-welcome p {

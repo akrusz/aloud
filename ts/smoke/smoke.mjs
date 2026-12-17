@@ -137,15 +137,18 @@ async function firstVisit(browser) {
         } catch {
             return ['the setup screen did not open on its first step'];
         }
-        // Custom Exploration, then Next twice: what to pay attention to, a vibe,
+        // Past the welcome, Custom, then Next twice: what to pay attention to, a vibe,
         // then Begin.
         try {
+            await page.locator('.welcome button').click({ timeout: 10_000 });
+            // An orb opens on the first tap and goes on the second.
             await page.locator('[data-go="focus"]').click({ timeout: 10_000 });
+            await page.locator('[data-go="focus"][aria-expanded="true"]').click({ timeout: 10_000 });
             await page.locator('#setup-next-btn').click({ timeout: 10_000 });
             await page.locator('#setup-next-btn').click({ timeout: 10_000 });
             await page.locator('#begin-btn').waitFor({ state: 'visible', timeout: 10_000 });
         } catch {
-            return ['Custom Exploration and Next twice did not reach Begin'];
+            return ['the welcome, Custom and Next twice did not reach Begin'];
         }
         try {
             await page.waitForFunction(() => document.querySelector('#begin-btn')?.disabled === false, undefined, { timeout: 25_000 });
@@ -159,7 +162,7 @@ async function firstVisit(browser) {
             return [`the voice chip never named a voice: "${await page.locator('.setup-voice-chip').textContent()}"`];
         }
     });
-    check('boot: the setup screen opens on its first step, and Custom Exploration and Next twice reach Begin, ready to start', [...boot, ...drain()]);
+    check('boot: the setup screen opens on its first step, and the welcome, Custom and Next twice reach Begin, ready to start', [...boot, ...drain()]);
 
     const catalogs = [];
     for (const [name, path] of Object.entries(CATALOGS)) {
@@ -248,7 +251,9 @@ async function session(browser) {
             return ['Begin never became pressable'];
         }
         // A first visit: a preset picked brings up Begin.
+        await page.locator('.welcome button').click({ timeout: 10_000 });
         await page.locator('[data-go="presets"]').click({ timeout: 10_000 });
+        await page.locator('[data-go="presets"][aria-expanded="true"]').click({ timeout: 10_000 });
         await page.locator('[data-preset="freeform"]').click({ timeout: 10_000 });
         const before = await page.evaluate(() => ({ stt: window.__stt.started, mic: window.__micStreams }));
         await page.locator('#begin-btn').click({ timeout: 10_000 });

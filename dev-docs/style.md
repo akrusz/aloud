@@ -174,6 +174,16 @@ The setup steps' first page ("Exploration") has the Play feature graphic's sun u
 - **Light** takes the same colours and the graphic's ring strengths (0.5, 0.32, 0.18); dark's rings are a little stronger (0.6, 0.4, 0.25), its ground being darker than the graphic's plum.
 - The setup mic stands on the sun on a phone, so there its lit tint is laid over the page's ground, as it looks anywhere else.
 
+## The first step's orbs and the welcome
+
+The first step's three choices are discs in gold, orange and pink (`.orb-card` in `app-base.css`), each with two thin darker rims and a soft halo in its colour, over the sunrise. They sit in a triangle; a tap grows one to 72% of the width with its line in it, and the other two shrink out of its way. Text inside stops growing with the text size where the disc does (`cqw`).
+
+A new install opens on the welcome (`ui/src/welcome.ts`): the wordmark, one line and "Get started" over a full-width sunrise. Once per device, only before a first session; "Show the tour and tips again" in Settings brings it back.
+
+## Type
+
+Headings, the names on cards and orbs, and primary buttons are Fredoka (`--font-display`, `ui/src/assets/fredoka.woff2`, the latin subset, OFL), whose round ends match the wordmark. Everything that is read rather than glanced at stays in the system's font, and so does 中文. The setup steps' headings take `--heading`: the wordmark's maroon on light, a warm cream on dark.
+
 ## Credit glyph (☁)
 
 ☁ is the aloud cloud credit (`credit-rate.ts`, `RATE_EMOJI`). It's drawn by our own one-glyph font, `ui/src/assets/aloud-cloud.woff2`: a cloud of white puffs with sky blue in their shadows, a scalloped strip along the underside and a crescent where each puff sits in front of the next (the only cool color in the app), and an outline in the logo's colors, magenta underneath rising through orange to amber over the top, on a gradient that leans slightly left. The colors are in the font, so it looks the same on every platform, in both themes and inside a pink button, and `color` doesn't change it. It's a bitmap color font (sbix) on purpose: a layered-only one (COLR) made WebKit keep the old text color on everything after the ☁ when the theme switched. It carries COLR layers of the same art as well, because Firefox drops the bitmaps from a web font; WebKit and Chrome draw the bitmaps when both are there. The `@font-face` in `app-base.css` loads it for U+2601 only and puts it first in `--font`, so any ☁ in page text picks it up, including a `<select>`: the `@supports (appearance: base-select)` block in `app-base.css` has the browser draw the open menu in the page, themed, where the OS menu would use the system font and its solid cloud (Firefox and Safari before 27 still get that OS menu). Write it as a bare U+2601, never the emoji form ☁️ (U+FE0F), which lets the browser hand it to the system emoji font; `tests/credit-rate.test.ts` fails on one. An element that doesn't inherit `--font` (a bare `<button>`) gets the system glyph, so set `font-family: var(--font)` on it. To change the drawing or its colors, edit `scripts/assets/cloud-glyph-font.py` and rerun it. The same run writes `ui/src/assets/aloud-cloud.svg`, the cloud as a picture: use that, not a big text ☁, wherever it's shown large on its own (the "What are ☁?" dialog), because the font's largest bitmap is 96px.

@@ -258,10 +258,12 @@ const ACCOUNT = {
  * `signedIn` seeds a token, which the faked account answers
  * (interceptRequests); `embers` is the level a session's embers start at.
  */
-export async function loadApp(cdp, url, { theme, firstRun = false, signedIn = false, settings = {}, setup, embers }) {
+export async function loadApp(cdp, url, { theme, firstRun = false, welcome = false, signedIn = false, settings = {}, setup, embers }) {
     const storage = {
         themeMode: theme,
         'aloud:lastUpdateCheck': String(Date.now()),
+        // The first run's welcome (ui/src/welcome.ts), over the first step.
+        ...(!welcome && { 'aloud:aloud-welcomed': '1' }),
         // Signed in has agreed to aloud cloud (ui/src/cloud-consent.ts), or its
         // consent sheet stops Begin and slashes the setup screen's mic.
         ...(signedIn && { 'aloud:server:token': SHOT_TOKEN, 'aloud:aloud-cloud-consent': 'agreed' }),

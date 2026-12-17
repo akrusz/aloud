@@ -192,7 +192,9 @@ The embers follow the countdown too, going out over its last two minutes:
 
 The setup screen is one form, shown in steps (`ui/src/setup-steps.ts`) unless
 Settings asks for the full setup screen (`AppSettings.fullSetup`). The first
-step (`start`) is three cards. "Presets" opens the presets
+step (`start`), "Exploration", is three orbs: a tap opens one to its line
+(`openOrb`), a tap on it open goes, and a tap elsewhere closes it. Said aloud, a
+name goes at once. "Presets" opens the presets
 (`presets`, from `SETUP_PRESETS` in `src/facilitation/setup-presets.ts`), one
 to pick, over the timer, the voice and Begin, which shows once one is picked.
 The pick is kept (`SessionSetup.selectedPreset`) and selected again the next

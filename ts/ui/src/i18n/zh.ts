@@ -868,6 +868,8 @@ export const ZH: Record<string, string> = {
     "Timer: {length}": "计时：{length}",
     "Talk out loud with an AI facilitator, who listens and responds.": "出声和 AI 引导者对话，它会倾听并回应。",
     "Presets": "预设",
+    "Welcome to aloud": "欢迎使用 aloud",
+    "Get started": "开始使用",
     "Custom": "自定义",
     "Freeform": "自由探索",
     "Say what you’re noticing, and we’ll explore.": "说出你此刻注意到的，我们一起往下看看。",

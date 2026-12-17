@@ -173,6 +173,7 @@ import {
     type TourVoice,
 } from '../tour/index-guide.js';
 import { firstSitFromSteps } from '../first-sit.js';
+import { showWelcome, welcomeDue } from '../welcome.js';
 import { presetInUse, selectedPreset, withPreset } from '../presets.js';
 import {
     chipsHTML,
@@ -310,6 +311,7 @@ export async function mountSetupView(
     await detectCapabilities();
     const appSettings = await loadAppSettings();
     const firstRun = await isFirstRun();
+    let welcome = await welcomeDue(firstRun, sharedKv);
     // The form in steps (setup-steps.ts), unless Settings asks for it whole.
     // Settled before the first render. The steps open on their first, which
     // belongs to no mode, so the setup stays as it was last used; a History
@@ -1291,6 +1293,13 @@ export async function mountSetupView(
             },
             { firstRun, step }
         );
+        if (welcome) {
+            welcome = false;
+            // The orbs arrive as the welcome goes, not behind it.
+            showWelcome(sharedKv, () => {
+                for (const a of root.querySelector('.setup-orbs')?.getAnimations({ subtree: true }) ?? []) a.currentTime = 0;
+            });
+        }
     }
 
     /** Read the model this setup runs (model-picker.ts resolveModel): the

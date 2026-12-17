@@ -311,7 +311,7 @@ On the steps (not Settings' full setup screen):
     Go back.                                 → the step before
     Noting.                                  → the noting step
     Exploration.                             → Exploration's first step
-    (first step) Custom Exploration.          → Exploration's first step
+    (first step) Custom.                      → Exploration's first step
     (first step) Presets.                    → the presets
     (first step) Other types.                → felt sense and noting
     Let's do kindness and love.              → the presets, with it picked, nothing said
