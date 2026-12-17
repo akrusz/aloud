@@ -89,6 +89,11 @@
                 <a href="#" data-nav="setup" class="nav-active"><span class="nav-word-new" data-i18n>New</span> <span data-i18n>Session</span></a>
                 <a href="#" data-nav="history" data-i18n>History</a>
                 <a href="#" data-nav="account" class="nav-link-account hidden" data-i18n>Account</a>
+                <!-- nav-balance.ts shows it once there is a balance. -->
+                <button type="button" class="nav-balance hidden" id="navBalance" title="Buy ☁" data-i18n-attrs="title">
+                    <span></span>
+                    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11"/><path d="M11 6.5v9M6.5 11h9"/></svg>
+                </button>
                 <!-- Gear, not the word: recognizable whatever language the UI
                      is in, and Settings is where the language control lives. -->
                 <a href="#" data-nav="settings" class="nav-icon-link" aria-label="Settings" title="Settings" data-i18n-attrs="aria-label,title">

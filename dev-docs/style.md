@@ -47,7 +47,7 @@ All at the top of `ui/src/app-base.css` - dark is the `:root` default, light is 
 
 ### Light mode
 
-Light is a blue sky. The ground is `--ground`, ten flat bands of blue on `body::before`, palest low in the middle and the same on every screen, so nothing moves between pages. It was warm paper until 2026-12-17. The warm colours are the art, the cards and the buttons. A translucent yellow over the blue goes green, so warm fills are opaque. The app's own bars (top bar, tabs, footers) are `--bg-bar`, a deeper blue than the ground.
+Light is a blue sky. The ground is `--ground`, ten flat bands of blue on `body::before`, palest low in the middle and the same on every screen, so nothing moves between pages. It was warm paper until 2026-12-17. The warm colours are the art, the cards and the buttons. A translucent yellow over the blue goes green, so warm fills are opaque. The top bar is `--bg-bar`, a deeper blue than the ground; the phone's tabs and the footers are `--bg-foot`, near white, since the sky is not down there.
 
 On a phone the wordmark floats over the page with no ground of its own until the page is scrolled and words can pass under it (`html[data-scrolled]`).
 
@@ -183,7 +183,7 @@ The first step's three choices are three paper hills in gold, orange and magenta
 
 - **Fit**: each hill keeps the room its words need, with extra under Custom's, where the next crest is highest, and the sky takes the rest (`flex` in `.setup-hills`). With large text the sky shrinks to the first crest and the page scrolls. In a sky too shallow for it the sun goes.
 - **Themes**: dark's hills are deeper and a little greyer than light's, so they don't glare and the sun is the brightest thing there. Dark has stars, light has clouds: the ☁ art's white and shadow without its outline.
-- **Rings**: two, the first close to the sun and the second well out. On a wide screen the sun is held to a size whose rings stop short of the heading.
+- **Rings**: two, evenly spaced, fainter on light. On a wide screen the sun is held to a size whose rings stop short of the heading.
 - **Wide screens**: the sky goes up behind the heading and the sun stands at its right. On a phone on its side the hills keep clear of the nav column.
 - **Motion**: the hills come up one after another and the sun behind them, then all is still. Speaking and a tap on the sun do what they do on the sunrise.
 

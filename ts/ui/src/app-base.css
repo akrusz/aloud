@@ -40,8 +40,9 @@ html { font-size: 16px; }
 [data-theme="dark"] {
     --bg-primary: #110d08;
     --bg-secondary: #1a1410;
-    /* The app's own bars: the top bar, the phone's tabs, the footers. */
+    /* The app's own bars: the top bar, then the phone's tabs and the footers. */
     --bg-bar: var(--bg-secondary);
+    --bg-foot: var(--bg-secondary);
     --bg-card: #221a13;
     --bg-input: #281f16;
     /* Between --bg-secondary (view bg) and --bg-input (fields), nearer the
@@ -247,7 +248,7 @@ html[data-platform="android"] {
 }
 
 /* A little deeper for small words on the bars' blue. */
-[data-theme="light"] :is(.nav, .bottom-nav, .settings-footer, .setup-footer) {
+[data-theme="light"] .nav {
     --accent-text: #8f0c43;
 }
 
@@ -369,6 +370,33 @@ body[data-session-active] .nav-brand {
     padding-bottom: 2px;
     border-bottom: 2px solid transparent;
     white-space: nowrap;
+}
+
+.nav-balance {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 4px 4px 4px 0.75rem;
+    border: 1px solid var(--hairline, var(--border));
+    border-radius: 999px;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: var(--font);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.nav-balance circle {
+    fill: var(--accent-fill);
+}
+
+.nav-balance path {
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linecap: round;
 }
 
 .nav-links a:hover {
@@ -2052,7 +2080,7 @@ input[type="range"].slider-stops {
 
 .hills-sun {
     /* Two rings, the first close in, and how far out the last one is. */
-    --ring-1: 1.1;
+    --ring-1: 1.16;
     --ring-2: 1.32;
     --reach: 1.33;
     --r: min(31cqw, (100cqh - 1.6rem) / var(--reach), 13rem);
@@ -2077,6 +2105,8 @@ input[type="range"].slider-stops {
 
 .hills-sun i:nth-child(1) { --rr: calc(var(--r) * var(--ring-1)); opacity: 0.6; }
 .hills-sun i:nth-child(2) { --rr: calc(var(--r) * var(--ring-2)); opacity: 0.35; }
+[data-theme="light"] .hills-sun i:nth-child(1) { opacity: 0.38; }
+[data-theme="light"] .hills-sun i:nth-child(2) { opacity: 0.22; }
 
 .hills-sun b {
     --rr: var(--r);
@@ -7221,7 +7251,7 @@ p.clouds-hint-row {
     bottom: 0;
     left: 0;
     right: 0;
-    background: var(--bg-bar);
+    background: var(--bg-foot);
     border-top: 1px solid var(--border);
     padding: 0.5rem 1.5rem;
     z-index: 30;
@@ -7259,7 +7289,7 @@ p.clouds-hint-row {
     bottom: 0;
     left: 0;
     right: 0;
-    background: var(--bg-bar);
+    background: var(--bg-foot);
     border-top: 1px solid var(--border);
     padding: 0.5rem 1.5rem;
     z-index: 66;
@@ -8507,6 +8537,11 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     .setup-view[data-view="steps"] .setup-begin-now {
         max-width: calc(100vw - 8.7rem);
     }
+    .setup-view[data-step="start"] .setup-begin-now {
+        height: 2rem;
+        padding: 0 0.75rem;
+        font-size: 0.9rem;
+    }
     .setup-begin-now > span {
         overflow: hidden;
         text-overflow: ellipsis;
@@ -8552,7 +8587,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         bottom: 0;
         left: 0;
         right: 0;
-        background: var(--bg-bar);
+        background: var(--bg-foot);
         border-top: 1px solid var(--border);
         /* --safe-bottom-clear: 0.4x of the iOS home-indicator inset (the full
            ~34px leaves a big dead band under the labels), full inset on

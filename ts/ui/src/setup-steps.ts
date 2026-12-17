@@ -101,6 +101,8 @@ export interface LiveSetup {
     selected: string | null;
     /** It is what a session begun now would run on (presets.ts). */
     preset: boolean;
+    /** The last session was begun with it (last-begun.ts). */
+    same: boolean;
 }
 
 /** What a session begun now would be, for the first step's "Begin now". */
@@ -428,10 +430,14 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         footer!.toggleAttribute('data-begin-now', f.beginNow);
         footer!.toggleAttribute('data-no-estimate', !f.estimate);
         if (!beginNow) return;
-        // The first step shows nothing of the setup, so there the button is
-        // named for what it begins.
-        const name = current === 'start' ? t(liveName(hooks.live())) : null;
-        beginNow.innerHTML = name === null ? escapeHtml(t('Begin now')) : `${PLAY}<span>${escapeHtml(name)}</span>`;
+        // The first step shows nothing of the setup, so there the button says
+        // what it begins.
+        const live = hooks.live();
+        const name = current === 'start' ? t(liveName(live)) : null;
+        beginNow.innerHTML =
+            name === null
+                ? escapeHtml(t('Begin now'))
+                : `${PLAY}<span>${escapeHtml(live.same ? t('Same as last time') : name)}</span>`;
         if (name === null) beginNow.removeAttribute('aria-label');
         else beginNow.setAttribute('aria-label', t('Begin now: {name}', { name }));
     }

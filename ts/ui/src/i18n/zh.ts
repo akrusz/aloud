@@ -896,6 +896,7 @@ export const ZH: Record<string, string> = {
     "Stay with one thing on your mind, and find words for how it feels in your body.": "陪着心里的一件事，找到词语来描述它在身体里的感觉。",
     "Name what you notice, a word or two at a time, alone or taking turns.": "用一两个词说出你注意到的，可以独自进行，也可以轮流来。",
     "Begin now": "现在开始",
+    "Same as last time": "和上次一样",
     "Begin now: {name}": "现在开始：{name}",
     "{provider} needs an API key.": "{provider} 需要 API 密钥。",
     "Add one in Settings": "去设置里添加",

@@ -136,7 +136,7 @@ describe('stepFooter', () => {
 
 describe('liveName', () => {
     it('names what "Begin" on the first step would begin', () => {
-        const explore = { mode: 'exploration' as const, selected: 'unwind', preset: false };
+        const explore = { mode: 'exploration' as const, selected: 'unwind', preset: false, same: false };
         expect(liveName({ ...explore, preset: true })).toBe('Unwind');
         expect(liveName(explore)).toBe('Custom Exploration');
         expect(liveName({ ...explore, mode: 'felt_sense' })).toBe('Felt Sense');

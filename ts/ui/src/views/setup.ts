@@ -138,6 +138,7 @@ import { discloseMicUse } from '../mic-disclosure.js';
 import { diag } from '../diag.js';
 import { watchWhisperReady, whisperNotice, type WhisperStatus } from '../whisper-ready.js';
 import { t } from '../i18n.js';
+import { loadLastBegun, saveLastBegun, setupMark } from '../last-begun.js';
 import { sessionStore, sharedKv } from '../state.js';
 import { clearActiveSession } from '../active-session.js';
 import { showResumeModal } from '../resume-modal.js';
@@ -312,6 +313,7 @@ export async function mountSetupView(
     const appSettings = await loadAppSettings();
     const firstRun = await isFirstRun();
     let welcome = await welcomeDue(firstRun, sharedKv);
+    const lastBegun = await loadLastBegun(sharedKv);
     // The form in steps (setup-steps.ts), unless Settings asks for it whole.
     // Settled before the first render. The steps open on their first, which
     // belongs to no mode, so the setup stays as it was last used; a History
@@ -1280,6 +1282,8 @@ export async function mountSetupView(
                     mode: setup.meditationType,
                     selected: selectedPreset(setup)?.id ?? null,
                     preset: presetInUse(setup) !== null,
+                    // None kept: last begun before this was.
+                    same: lastBegun === null || lastBegun === setupMark(withPreset(setup)),
                 }),
                 clock: () => ({ mode: appSettings.sessionClockMode, timerMin: appSettings.sessionTimerMin }),
                 setTimer: (minutes) => void setupForm.setTimer(minutes),
@@ -2206,6 +2210,7 @@ export async function mountSetupView(
         // A first session begun from the steps (first-sit.ts, which says
         // which modes take one).
         const run = withPreset(setup);
+        if (!queued) saveLastBegun(sharedKv, run);
         beginFromSetup(firstRun && stepped ? firstSitFromSteps(run) : run, queued);
     }
 

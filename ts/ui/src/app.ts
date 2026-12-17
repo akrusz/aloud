@@ -52,6 +52,8 @@ import { mobileWebNotice } from './views/mobile-web-notice.js';
 import { trackOverlay } from './overlay-stack.js';
 import { probeNativeStt } from './adapters/stt-picker.js';
 import { withTimeout } from './net-timeout.js';
+import { wireNavBalance } from './nav-balance.js';
+import { fetchMe } from './cloud-auth.js';
 
 type View = 'setup' | 'session' | 'history' | 'settings' | 'account';
 
@@ -168,6 +170,7 @@ export async function bootApp(): Promise<void> {
     startStoreBilling();
 
     wireNav();
+    wireNavBalance();
     wireMobileMore();
     wirePopstate();
     // Dev-only: `?slowboot=<ms>` holds the loading mark on screen *before* the view
@@ -181,6 +184,8 @@ export async function bootApp(): Promise<void> {
     }
     const initial = viewFromPath(window.location.pathname);
     await routeTo(root, initial, { replace: true });
+    // The setup view asks on its own.
+    if (initial !== 'setup') void fetchMe().catch(() => null);
     // View mounted and the nav slot in place: fade the loading mark out and
     // the idle nav orb in, then resume normal nav-orb painting.
     settleBootMark();
