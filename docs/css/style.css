@@ -623,9 +623,6 @@ code {
   grid-template-columns: repeat(3, 1fr);
   gap: 1.25rem;
 }
-/* The aside under the cards, said by the orb in one of its bubbles. */
-.modes-note { margin: 2.25rem 0 0; align-items: center; }
-.modes-note > .aloud { max-width: none; }
 /* Each card wears one band of the orb gradient - yellow, orange, pink - as a
    hand-cut sticker: squashed corners (every corner uneven the same way) and a
    solid offset shadow in its band color. */
