@@ -91,8 +91,9 @@ const EGG_SETTLE_MS = 1500;
 const FLAME_PATH =
     'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z';
 
-/** Two petals on the breeze, the flame's stand-in on light. */
-const PETAL_PATHS = ['M2.7 11.7Q5.5 0.9 16.3 3.9Q13.5 14.7 2.7 11.7Z', 'M7.4 18.8Q12.7 9.7 21.6 15.2Q16.3 24.3 7.4 18.8Z'];
+/** Two petals on the breeze, the flame's stand-in on light, the upper one over
+ *  the other. */
+const PETAL_PATHS = ['M7.4 18.2Q12.7 9.1 21.6 14.6Q16.3 23.7 7.4 18.2Z', 'M5.3 15.6Q3.2 4.6 14.3 2.8Q16.4 13.8 5.3 15.6Z'];
 
 /** One level of the ember control: a flame, or two petals on light (the CSS
  *  shows one), that grows a little with its level (sized there by data-level),

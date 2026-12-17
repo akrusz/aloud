@@ -4378,7 +4378,7 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
 [data-theme="light"] .ember-blocks {
     --ember-lit: #e71f75;
 }
-.ember-block.filled .ember-flame + .ember-petal + .ember-petal {
+.ember-block.filled .ember-flame + .ember-petal {
     fill: #f47a2a;
     stroke: #f47a2a;
 }
