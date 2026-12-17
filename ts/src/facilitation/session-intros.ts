@@ -23,12 +23,15 @@ export const SESSION_INTROS = {
         'zh-CN':
             '这是体会练习。想一件最近压在你心上的事。这个过程有六个阶段，帮助你的身体给出有用的、或者出乎意料的回应。我会一步一步带着你走。',
     },
+    // The whole opening of a noting session: nothing follows it but the first
+    // turn (views/noting-session.ts speakOpener), so it ends on its own cue.
     noting: {
         en:
-            'This is noting, a classic meditation style. When you notice something in your senses or thoughts, say it out loud in a word or two, like warmth, thinking, or smiling. ' +
-            'You can set up sounds or speech to help keep the rhythm.',
+            'This is noting, a simple and classic meditation style. ' +
+            'When you notice something in your senses or thoughts, say it out loud in a word or two, like warmth, thinking, or smiling. ' +
+            "Let's begin.",
         'zh-CN':
-            '这是标记，一种经典的冥想方式。在感官或想法里注意到什么，就用一两个词说出来，比如温暖、想法，或者微笑。你可以设置声音或语音，来帮助保持节奏。',
+            '这是标记，一种简单而经典的冥想方式。在感官或想法里注意到什么，就用一两个词说出来，比如温暖、想法，或者微笑。我们开始吧。',
     },
     unwind: {
         en:
