@@ -37,7 +37,7 @@ describe('the words beside the cards', () => {
             expect(p.voice.zh[0], p.id).toBe(ZH[p.name]);
             expect(ZH[p.line], p.id).toBeTruthy();
         }
-        for (const [kind, name] of [['build', 'Custom Exploration'], ['presets', 'Recommended Explorations'], ['types', 'Other meditation types']] as const) {
+        for (const [kind, name] of [['build', 'Custom'], ['presets', 'Presets'], ['types', 'Other']] as const) {
             expect(START_CARD_VOICE[kind].en[0]).toBe(name.toLowerCase());
             expect(START_CARD_VOICE[kind].zh[0]).toBe(ZH[name]);
         }
@@ -89,9 +89,9 @@ describe('the words beside the cards', () => {
 
     it('go to the phone recognizers as phrases, and leave the measured prompt alone', () => {
         expect(setupVocabulary('en').phrases).toEqual(
-            expect.arrayContaining(['freeform', 'unwind', 'playful and pleasant', 'kindness and love', 'parts work', 'custom exploration', 'other meditation types'])
+            expect.arrayContaining(['freeform', 'unwind', 'playful and pleasant', 'kindness and love', 'parts work', 'custom', 'presets', 'other'])
         );
-        expect(setupVocabulary('zh').phrases).toEqual(expect.arrayContaining(['自由探索', '放松下来', '慈心', '自定义探索']));
+        expect(setupVocabulary('zh').phrases).toEqual(expect.arrayContaining(['自由探索', '放松下来', '慈心', '自定义']));
         expect(setupVocabulary('en').prompt).not.toMatch(/unwind|kindness|freeform/i);
         expect(setupVocabulary('zh').prompt).toBeNull();
     });
@@ -123,9 +123,9 @@ describe('a card by name, on a step of cards', () => {
             ['Custom Exploration.', build],
             ['Custom meditation.', build],
             ['Build your own.', build],
-            ['Recommended Explorations.', { kind: 'presets' }],
             ['Presets.', { kind: 'presets' }],
             ['Show me the presets.', { kind: 'presets' }],
+            ['Other.', { kind: 'types' }],
             ['Other types.', { kind: 'types' }],
             ['Other meditation types, please.', { kind: 'types' }],
             ['Make my own.', build],
@@ -173,7 +173,7 @@ describe('a card by name, on a step of cards', () => {
             'Kind.', 'Be kind.', 'That was kind of pleasant.', 'Pleasant weather today.', 'Have a pleasant evening.',
             'Something.', 'I need to unwind after work.', "I can't unwind.", 'Not kindness.', 'No parts.',
             'Free.', 'Mine is bigger.', 'Make it your own.', 'On my own.',
-            'Other.', 'The other one.', 'What type?', 'Meditation.',
+            'On the other hand.', 'Each other.', 'What type?', 'Meditation.',
             'Kindness and parts.', 'Unwind or kindness.', 'Remove parts.', 'Add kindness.', 'Kindness for twenty minutes.',
         ];
         for (const said of room) expect(onCards(said), said).toBeNull();

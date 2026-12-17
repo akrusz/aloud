@@ -175,7 +175,7 @@ export function applySetupAction(form: SetupForm, action: SetupAction): SetupOut
         case 'stop-listening':
             return { kind: 'stop-listening' };
         case 'help':
-            return { kind: 'help' };
+            return here === null ? { kind: 'help', cards: true } : { kind: 'help' };
     }
 }
 

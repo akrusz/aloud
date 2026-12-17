@@ -127,18 +127,18 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
 export const START_CARD_VOICE: Readonly<Record<'build' | 'presets' | 'types', SetupTileWords>> = {
     build: {
         en: [
-            'custom exploration', 'custom meditation', 'custom', 'customize', 'customise', 'build your own', 'build my own', 'make your own',
+            'custom', 'custom exploration', 'custom meditation', 'customize', 'customise', 'build your own', 'build my own', 'make your own',
             'make my own', 'my own',
         ],
-        zh: ['自定义探索', '自定义冥想', '自定义', '自己搭配', '我自己搭配', '自己定制', '定制'],
+        zh: ['自定义', '自定义探索', '自定义冥想', '自己搭配', '我自己搭配', '自己定制', '定制'],
     },
     presets: {
-        en: ['recommended explorations', 'recommended exploration', 'recommended', 'presets', 'preset'],
-        zh: ['推荐探索', '推荐', '预设'],
+        en: ['presets', 'preset', 'preset explorations', 'recommended'],
+        zh: ['预设', '推荐'],
     },
     types: {
-        en: ['other meditation types', 'other types of meditation', 'other types', 'more types', 'other meditations'],
-        zh: ['其他冥想方式', '其他冥想', '其他方式', '更多方式'],
+        en: ['other', 'others', 'other meditation types', 'other types of meditation', 'other types', 'more types', 'other meditations'],
+        zh: ['其他', '其他冥想方式', '其他冥想', '其他方式', '更多方式'],
     },
 };
 

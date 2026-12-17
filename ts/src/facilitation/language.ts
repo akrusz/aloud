@@ -125,7 +125,7 @@ export const ZH_FELT_SENSE_OPENERS: readonly string[] = [
 ];
 
 export const ZH_NOTING_STATIC_OPENERS: readonly string[] = [
-    '轮到你的时候，用一两个词说出你觉察到的任何东西。我们开始吧。',
+    '这是标记，一种简单而经典的冥想方式。在感官或想法里注意到什么，就用一两个词说出来，比如温暖、想法，或者微笑。我们开始吧。',
 ];
 
 export const ZH_FOCUS_OPENERS: Record<string, readonly string[]> = {

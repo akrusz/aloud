@@ -359,7 +359,7 @@ describe.each([
         const whole = await runFirst();
         expect(spokenExchanges(whole.log)[0]).toMatchObject({ role: 'assistant', content: `${whole.intro} ${OPENER}` });
         const cut = await runFirst((intro) => intro.split('. ')[0]! + '.');
-        const firstSentence = firstSession ? "Here's how this works." : 'This is Felt Sense practice.';
+        const firstSentence = firstSession ? "Here's how this works." : whole.intro.split('. ')[0]! + '.';
         expect(spokenExchanges(cut.log)[0]).toMatchObject({ role: 'assistant', content: firstSentence });
         expect(spokenExchanges(cut.log)[1]).toMatchObject({ role: 'user', content: 'There is a tightness in my chest.' });
     });

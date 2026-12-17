@@ -93,7 +93,8 @@ export type ReactiveLevel = 'none' | 'low' | 'high';
 
 /** Opener used when an LLM-generated one isn't wanted. */
 export const NOTING_STATIC_OPENER =
-    'On your turn, just say one or two words that describe something in your awareness. ' +
+    'This is noting, a simple and classic meditation style. ' +
+    'When you notice something in your senses or thoughts, say it out loud in a word or two, like warmth, thinking, or smiling. ' +
     "Let's begin.";
 
 /** The same opener as a one-entry pool, so it has a stable array identity for

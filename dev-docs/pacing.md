@@ -192,17 +192,16 @@ The embers follow the countdown too, going out over its last two minutes:
 
 The setup screen is one form, shown in steps (`ui/src/setup-steps.ts`) unless
 Settings asks for the full setup screen (`AppSettings.fullSetup`). The first
-step (`start`) is three cards. "Recommended Explorations" opens the presets
+step (`start`) is three cards. "Presets" opens the presets
 (`presets`, from `SETUP_PRESETS` in `src/facilitation/setup-presets.ts`), one
 to pick, over the timer, the voice and Begin, which shows once one is picked.
 The pick is kept (`SessionSetup.selectedPreset`) and selected again the next
 time. It never changes the person's own choices: while `presetInUse` is on,
 `withPreset` (`ui/src/presets.ts`) puts the preset's focuses, vibes and
 guidance, and no intention, on the copy the session begins on, and any step of
-Custom Exploration turns it off. "Custom Exploration" takes Exploration's three
+Custom Exploration turns it off. "Custom" takes Exploration's three
 steps: what to pay attention to (its focus cards), a vibe, then the rest
-(intention, guidance, the timer rocker and the voice chip). "Other meditation
-types" opens a step with a card each for felt sense and noting (`types`),
+(intention, guidance, the timer rocker and the voice chip). "Other" opens a step with a card each for felt sense and noting (`types`),
 which are a step each. A step of cards belongs to no mode, so going to it
 changes nothing, but for a kept preset, which is in use again; going to any other selects its mode (`stepMode`), and each
 mode keeps its own fields. The steps open on the first, except after a History "Continue", which holds its mode and opens
@@ -247,7 +246,7 @@ only:
   `PromptBuilder.checkinWaitSeconds` feeds both the bias fragment and the
   pacing seed).
 
-Apart from that, the first session of felt sense, of noting and of each
+Apart from that, the first session of felt sense and of each
 preset but Freeform, from either setup screen, opens with what that kind of
 session is about (`SESSION_INTROS` in `src/facilitation/session-intros.ts`).
 Which kind is `sessionIntroFor` on the setup as the session begins: the mode,
@@ -255,9 +254,9 @@ else the preset it matches (`matchSetupPreset`). It rides the same way as the
 first-session introduction, after it when both are due (`openingIntro`), and
 is recorded on this device once it starts to be heard, or shown with the voice
 off (`introToPlay` and `markIntroHeard` in `ui/src/first-sit.ts`). Saved
-sessions of felt sense or noting count as having heard theirs, read once per
-device. A noting circle hears only its own, from the narrator, in
-place of the static opener. Never on a resume;
+sessions of felt sense count as having heard its own, read once per
+device. Noting has none: its static
+opener says what noting is every time. Never on a resume;
 the tips reset plays them all again.
 
 The steps' rocker, labelled "Timer", sets only the timer and its minutes, as

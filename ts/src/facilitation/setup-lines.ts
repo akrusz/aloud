@@ -104,6 +104,11 @@ export const SETUP_LINES = {
         en: 'Say begin to start, or customize the session by naming a vibe, a focus, or a length of time.',
         zh: '说“开始”就可以开始，也可以说出氛围、焦点或时长来定制这次冥想。',
     },
+    // On a step of cards, where no mode's settings can be named.
+    'help-cards': {
+        en: 'Say begin to start, or say the name of a meditation to open it.',
+        zh: '说“开始”就可以开始，也可以说出一种冥想的名字来打开它。',
+    },
     'belongs-exploration': { en: "That's part of exploration.", zh: '这是探索模式的设置。' },
     'belongs-felt-sense': { en: "That's part of felt sense.", zh: '这是体会模式的设置。' },
     'not-in-mode': { en: "This mode doesn't use that.", zh: '这个模式没有这一项。' },
@@ -213,7 +218,7 @@ export type SetupOutcome =
     /** Felt sense's check-in pace after the move, 1 to 5. */
     | { kind: 'checkin-pace'; level: number }
     | { kind: 'stop-listening' }
-    | { kind: 'help' }
+    | { kind: 'help'; cards?: boolean }
     /** Not applied: the setting lives under another mode's tab (null: under
      *  more than one other, or this mode just has no such thing). */
     | { kind: 'elsewhere'; mode: BeginMode | null }
@@ -311,7 +316,7 @@ function lineFor(outcome: Exclude<SetupOutcome, { kind: 'voice-picker' }>, langu
         case 'stop-listening':
             return fixed('mic-off');
         case 'help':
-            return fixed('help');
+            return fixed(outcome.cards ? 'help-cards' : 'help');
         case 'elsewhere':
             return fixed(
                 outcome.mode === 'exploration'

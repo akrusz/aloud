@@ -1,8 +1,9 @@
 /**
  * What a kind of session is about, said the first time this device begins
- * one: felt sense, noting, and each preset on the setup screen
+ * one: felt sense, and each preset on the setup screen
  * (setup-presets.ts) but Freeform. An exploration of the person's own making
- * has none. Spoken ahead of the opener, after FIRST_SESSION_INTRO in a first
+ * has none, and noting's opener says what it is every time
+ * (NOTING_STATIC_OPENER). Spoken ahead of the opener, after FIRST_SESSION_INTRO in a first
  * session (prompts.ts), and never on a resume. Which one a session is, and
  * whether this device has heard it, is ui/src/first-sit.ts.
  *
@@ -18,20 +19,10 @@ import { matchSetupPreset, type SetupPresetState } from './setup-presets.js';
 export const SESSION_INTROS = {
     felt_sense: {
         en:
-            "This is Felt Sense practice. Think of something that's been weighing on you. " +
-            "This is a six-stage process that helps your body respond in a useful or surprising way. I'll walk you through it.",
+            "This is a process where we'll walk through six steps that are designed to help you listen inward and get to the root of something that's weighing on you. " +
+            "You might be able to feel your body's response in a useful or surprising way.",
         'zh-CN':
-            '这是体会练习。想一件最近压在你心上的事。这个过程有六个阶段，帮助你的身体给出有用的、或者出乎意料的回应。我会一步一步带着你走。',
-    },
-    // The whole opening of a noting session: nothing follows it but the first
-    // turn (views/noting-session.ts speakOpener), so it ends on its own cue.
-    noting: {
-        en:
-            'This is noting, a simple and classic meditation style. ' +
-            'When you notice something in your senses or thoughts, say it out loud in a word or two, like warmth, thinking, or smiling. ' +
-            "Let's begin.",
-        'zh-CN':
-            '这是标记，一种简单而经典的冥想方式。在感官或想法里注意到什么，就用一两个词说出来，比如温暖、想法，或者微笑。我们开始吧。',
+            '在这个过程里，我们会一起走过六个步骤，帮助你向内倾听，找到压在你心上的那件事的根源。你也许会感觉到，身体给出有用的、或者出乎意料的回应。',
     },
     unwind: {
         en:

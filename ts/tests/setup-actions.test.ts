@@ -73,6 +73,7 @@ describe('applySetupAction', () => {
         expect(applySetupAction(f, { kind: 'intention', text: 'rest' })).toEqual({ kind: 'elsewhere', mode: 'exploration' });
         expect(applySetupAction(f, { kind: 'checkins', on: false })).toEqual({ kind: 'elsewhere', mode: 'felt_sense' });
         expect(applySetupAction(f, { kind: 'length', minutes: 20 })).toEqual({ kind: 'length', minutes: 20 });
+        expect(applySetupAction(f, { kind: 'help' })).toEqual({ kind: 'help', cards: true });
         expect(state).toMatchObject({ qualities: [], intention: '', checkins: true });
         applySetupActions(f, [
             { kind: 'quality', quality: 'playful', on: true },

@@ -75,6 +75,7 @@ describe('setupOutcomeLines', () => {
             { kind: 'checkin-pace', level: 4 },
             { kind: 'stop-listening' },
             { kind: 'help' },
+            { kind: 'help', cards: true },
             { kind: 'elsewhere', mode: 'exploration' },
             { kind: 'elsewhere', mode: 'felt_sense' },
             { kind: 'elsewhere', mode: null },

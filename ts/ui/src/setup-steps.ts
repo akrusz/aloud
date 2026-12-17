@@ -232,10 +232,10 @@ export function stepHeadsHTML(firstRun: boolean): string {
         ? `<p class="setup-step-hint setup-step-sound" data-on="presets finish felt_sense noting">${t('Be sure your sound is on.')}</p>`
         : '';
     return `
-    ${head('start', 'Choose a meditation', 'Talk out loud with an AI facilitator, who listens and responds.')}
-    ${head('presets', 'Recommended Explorations', null)}
+    ${head('start', 'Exploration', 'Talk out loud with an AI facilitator, who listens and responds.')}
+    ${head('presets', 'Presets', null)}
     ${head('types', 'Other meditation types', null)}
-    ${head('focus', 'Exploration', null)}
+    ${head('focus', 'Custom Exploration', null)}
     ${head('vibe', 'Choose a vibe', 'Pick any, or none.', true)}
     ${head('finish', 'Final touches', 'All optional. You can just begin.', true)}
     ${head('felt_sense', 'Felt Sense', FELT_SENSE_LINE)}
@@ -279,9 +279,9 @@ export function cardsHTML(): string {
     return `
     ${sunriseHTML()}
     <div class="setup-cards" data-on="start">
-        ${stepCardHTML('presets', 'Recommended Explorations', 'Our favorite presets let you start meditating right away', 0)}
-        ${stepCardHTML('focus', 'Custom Exploration', 'Build your own session with three easy steps', 0.5)}
-        ${stepCardHTML('types', 'Other meditation types', 'Felt Sense and Noting modes', 1)}
+        ${stepCardHTML('presets', 'Presets', 'Our favorite combinations let you start meditating right away', 0)}
+        ${stepCardHTML('focus', 'Custom', 'Build your own session with three easy steps', 0.5)}
+        ${stepCardHTML('types', 'Other', 'Felt Sense and Noting modes', 1)}
     </div>
     <div class="setup-cards" data-on="presets">${presets}</div>
     <div class="setup-cards" data-on="types">
