@@ -2060,6 +2060,11 @@ input[type="range"].slider-stops {
     text-wrap: balance;
 }
 
+/* Custom's line stays on one row. */
+@media (max-width: 389px) {
+    .hill-line { font-size: 1.05rem; }
+}
+
 @media (hover: hover) {
     .hill:hover .hill-shape path {
         fill: color-mix(in oklab, var(--hill), white 10%);
