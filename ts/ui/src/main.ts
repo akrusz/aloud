@@ -107,8 +107,8 @@ void document.body.offsetHeight;
 document.documentElement.removeAttribute('data-booting');
 initSystemBarsTheme();
 // Embers are session-only (the session view mounts the container).
-// recolorEmbers is a no-op with no active session, so the theme toggle
-// handler below is safe to call it.
+// recolorEmbers is a no-op with no active session, so the observer below is
+// safe to call it.
 
 /**
  * Measure the floating top chrome's true midline from the brand chip's box and
@@ -134,7 +134,7 @@ function setupGlobalChrome(): void {
     initExternalLinks();
     // Follow OS-level theme flips (e.g. macOS Auto at sunset) without a
     // refresh. The watcher respects Settings/sticky and recent manual toggles.
-    watchSystemTheme(() => recolorEmbers());
+    watchSystemTheme();
     syncTopChromeMid();
     // Re-measure on viewport changes (rotation, browser chrome show/hide).
     window.addEventListener('resize', syncTopChromeMid);
@@ -149,13 +149,11 @@ if (document.readyState === 'loading') {
     setupGlobalChrome();
 }
 
-// The ember palette differs between light/dark, so the ones in flight are
-// recolored on a theme flip.
-document.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('[data-theme-toggle]')) {
-        // initThemeToggle has already changed the theme.
-        recolorEmbers();
-    }
+// Petals on light, embers on dark, whatever changed the theme (gazing at the
+// orb does too).
+new MutationObserver(recolorEmbers).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
 });
 
 bootApp().catch((err) => {

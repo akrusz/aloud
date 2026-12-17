@@ -7,7 +7,7 @@
  * flight. The phone's side pins the maths and the sign as Android reports it.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { emberCount, emberEbbShare, exitDistance } from '../ui/src/embers.js';
+import { emberCount, emberEbbShare, exitDistance, petalCourse } from '../ui/src/embers.js';
 import {
     STIR_DRAG,
     STIR_FULL_SPEED,
@@ -127,6 +127,30 @@ describe('a star ember\'s way off the screen', () => {
 
     it('is nothing from an orb dragged off the screen', () => {
         expect(exitDistance(-50, 400, Math.PI, 1000, 800)).toBe(0);
+    });
+});
+
+describe("a petal's way across the screen", () => {
+    const W = 390;
+    const H = 844;
+    const fall = Math.PI / 6;
+
+    it('comes in off screen, over the side the breeze is from or the top, and ends off screen', () => {
+        for (const way of [1, -1] as const) {
+            for (let at = 0; at < 1; at += 0.05) {
+                const { x, y, reach } = petalCourse(at, way, fall, W, H);
+                const upwind = way === 1 ? x < 0 : x > W;
+                expect(upwind || y < 0).toBe(true);
+                const endX = x + way * Math.cos(fall) * reach;
+                const endY = y + Math.sin(fall) * reach;
+                expect(endX > W || endX < 0 || endY > H).toBe(true);
+            }
+        }
+    });
+
+    it('uses both the side and the top', () => {
+        expect(petalCourse(0.2, 1, fall, W, H).x).toBeLessThan(0);
+        expect(petalCourse(0.95, 1, fall, W, H).y).toBeLessThan(0);
     });
 });
 

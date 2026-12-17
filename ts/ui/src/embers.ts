@@ -51,6 +51,16 @@ const EMBER_RELIGHT_LINES = 2;
 const EMBER_COLORS_DARK: readonly string[] = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
 /** Light's embers are petals (the CSS's .is-petal). */
 const EMBER_COLORS_LIGHT: readonly string[] = ['#e71f75', '#ff6a8e', '#f47a2a', '#ffc21a'];
+/** A petal's size runs this much of an ember's range over the same 2px: drawn
+ *  about three times as wide, the biggest were too big. */
+const PETAL_SIZE_SHARE = 0.7;
+/** How steeply petals come down on the breeze, in degrees under level. */
+const PETAL_FALL_MIN = 22;
+const PETAL_FALL_MAX = 48;
+/** How far off the screen a petal starts and ends. */
+const PETAL_MARGIN_PX = 30;
+/** Straight pieces a petal's swaying path is made of. */
+const PETAL_STEPS = 16;
 const EMBER_COLORS_RAINBOW: readonly string[] = [
     '#f798ba', '#f4ac8f', '#f5e38f', '#9ce6ca', '#90ddf0', '#bba8f0', '#e892d5',
 ];
@@ -81,13 +91,19 @@ const EGG_SETTLE_MS = 1500;
 const FLAME_PATH =
     'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z';
 
-/** One level of the ember control: a flame that grows a little with its level
- *  (sized in CSS by data-level), outlined when off and filled when on. */
+/** A five-petalled flower with an open eye, the flame's stand-in on light. */
+const FLOWER_PATH = 'M8.71 7.47A4.1 4.1 0 1 1 15.29 7.47A4.1 4.1 0 1 1 17.33 13.73A4.1 4.1 0 1 1 12.00 17.60A4.1 4.1 0 1 1 6.67 13.73A4.1 4.1 0 1 1 8.71 7.47ZM14 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0Z';
+
+/** One level of the ember control: a flame, or a flower on light (the CSS shows
+ *  one), that grows a little with its level (sized there by data-level),
+ *  outlined when off and filled when on. */
 export function emberBlockHTML(level: number, extraClass = ''): string {
     const cls = ['ember-block', level <= 1 ? 'filled' : '', extraClass].filter(Boolean).join(' ');
     return (
         `<span class="${cls}" data-level="${level}">` +
-        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${FLAME_PATH}"></path></svg>` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true">` +
+        `<path class="ember-flame" d="${FLAME_PATH}"></path>` +
+        `<path class="ember-flower" fill-rule="evenodd" d="${FLOWER_PATH}"></path></svg>` +
         `</span>`
     );
 }
@@ -159,6 +175,10 @@ const state: EmberState = {
 
 let containerEl: HTMLElement | null = null;
 let levelLoaded = false;
+/** The palette the embers in flight set out in. */
+let flown: readonly string[] | null = null;
+/** The way the breeze blows, all session: 1 to the right, -1 to the left. */
+let breeze: 1 | -1 = 1;
 /** The rainbow orb, while there is one: where the star embers come from. */
 let rainbowOrb: HTMLElement | null = null;
 
@@ -273,6 +293,8 @@ export function mountEmberContainer(timer?: EmberTimer): void {
     ebbHeld = false;
     linesPastTime = 0;
     ebbTimer = timer ?? null;
+    breeze = Math.random() < 0.5 ? 1 : -1;
+    flown = emberPalette();
     setEmberLevel(state.level);
     window.addEventListener('resize', onResize, { passive: true });
     if (ebbPoll) clearInterval(ebbPoll);
@@ -297,6 +319,7 @@ export function unmountEmberContainer(): void {
     el?.parentElement?.querySelector(':scope > .ember-under')?.remove();
     if (el) el.remove();
     containerEl = null;
+    flown = null;
 }
 
 let resizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -411,15 +434,10 @@ function paintEmber(dot: HTMLElement, size: number, palette: readonly string[]):
     dot.style.boxShadow = petal ? 'none' : `0 0 ${glow}px ${Math.round(size * 0.4)}px ${hexGlow(color)}`;
 }
 
-/** The theme changed: the embers in flight take the new palette as they are. */
+/** The theme changed. Embers rise and petals blow in, so what is in flight
+ *  burns out and the other sets out; the rainbow's are the same on both. */
 export function recolorEmbers(): void {
-    const palette = emberPalette();
-    existingContainer()
-        ?.querySelectorAll<HTMLElement>('.ember')
-        .forEach((el) => {
-            const dot = el.firstElementChild as HTMLElement | null;
-            if (dot) paintEmber(dot, parseFloat(el.style.width), palette);
-        });
+    if (flown && emberPalette() !== flown) regenerateEmbers();
 }
 
 /** The translate that puts the middle of a `size` px ember on (x, y) from its
@@ -439,7 +457,80 @@ function spawnEmber(
 ): void {
     const delay = stagger ? Math.random() * EMBER_STAGGER_MS : 0;
     if (origin) spawnStarEmber(container, palette, origin, delay);
+    else if (palette === EMBER_COLORS_LIGHT) spawnPetal(container, palette, delay);
     else spawnRisingEmber(container, palette, delay);
+}
+
+/** Where a petal comes onto a `w` x `h` screen, on a breeze blowing `way` and
+ *  falling at `fall` radians under level, and how far it goes before it is off
+ *  it again. `at` (0..1) picks the spot along the side the breeze comes from
+ *  and then the top, each as long as it looks from the breeze, so petals cross
+ *  every part of the screen alike. */
+export function petalCourse(
+    at: number,
+    way: 1 | -1,
+    fall: number,
+    w: number,
+    h: number
+): { x: number; y: number; reach: number } {
+    const side = h * Math.cos(fall);
+    const top = w * Math.sin(fall);
+    const along = at * (side + top);
+    const fromLeft = along < side ? -PETAL_MARGIN_PX : ((along - side) / top) * w;
+    const y = along < side ? (1 - along / side) * h : -PETAL_MARGIN_PX;
+    const reach = Math.min(
+        (w + PETAL_MARGIN_PX - fromLeft) / Math.cos(fall),
+        (h + PETAL_MARGIN_PX - y) / Math.sin(fall)
+    );
+    return { x: way === 1 ? fromLeft : w - fromLeft, y, reach };
+}
+
+/**
+ * One petal on the breeze: in over the side or the top, down across the screen
+ * swaying a little, and off the far side or the foot, the same size all the
+ * way. One flight each, then fitEmbers sends the next. In a `gust` (the egg's
+ * burst) it goes by fast and no other follows.
+ */
+function spawnPetal(container: HTMLElement, palette: readonly string[], delay: number, gust = false): void {
+    const range = EMBER_SIZE_RANGE[gust ? EMBER_EGG_LEVEL : state.level] ?? 0;
+    const { span, size } = emberSpan(range * PETAL_SIZE_SHARE, palette);
+    span.style.left = '0';
+    if (gust) span.dataset['burst'] = '1';
+    const h = window.innerHeight;
+    const fall = ((PETAL_FALL_MIN + Math.random() * (PETAL_FALL_MAX - PETAL_FALL_MIN)) * Math.PI) / 180;
+    const { x, y, reach } = petalCourse(Math.random(), breeze, fall, window.innerWidth, h);
+    const [x0, y0] = offsetToPoint(x, y, size);
+    // A screen's height in this long.
+    const pace = gust ? 2 + Math.random() * 2 : 12 + Math.random() * 14;
+    const dur = (reach / h) * pace;
+    const sway = 8 + Math.random() * 16;
+    const waves = Math.max(1, reach / (260 + Math.random() * 200));
+    const phase = Math.random() * Math.PI * 2;
+    const path = Array.from({ length: PETAL_STEPS + 1 }, (_, i): [number, number, number, number] => {
+        const f = i / PETAL_STEPS;
+        const off = sway * (Math.sin(phase + f * waves * Math.PI * 2) - Math.sin(phase));
+        return [
+            f,
+            x0 + breeze * (Math.cos(fall) * reach * f + Math.sin(fall) * off),
+            y0 + Math.sin(fall) * reach * f - Math.cos(fall) * off,
+            0,
+        ];
+    });
+    const anim = span.animate(
+        path.map(([offset, px, py]) => ({
+            transform: `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`,
+            opacity: 0.75,
+            offset,
+        })),
+        { duration: dur * 1000, delay }
+    );
+    container.appendChild(span);
+    anim.onfinish = () => {
+        const done = gust || span.dataset['finishing'];
+        span.remove();
+        if (!done) fitEmbers(false);
+    };
+    trackEmber(span, anim, { left: 0, size, path });
 }
 
 /**
@@ -550,6 +641,7 @@ function spawnRisingEmber(container: HTMLElement, palette: readonly string[], de
 /** A change of mode: every ember burns out, and a new field sets out from
  *  the new source. */
 function regenerateEmbers(): void {
+    flown = emberPalette();
     gracefullyEndEmbers();
     fitEmbers();
 }
@@ -570,7 +662,8 @@ function burstLayer(container: HTMLElement): HTMLElement {
 }
 
 /** A burst of embers that fly once and burn out: up from the bottom of the
- *  screen, or out from behind the rainbow orb while there is one. */
+ *  screen, or out from behind the rainbow orb while there is one. Petals come
+ *  by in a gust. */
 export function burstEmbers(count: number): void {
     const container = existingContainer();
     if (!container) return;
@@ -579,6 +672,11 @@ export function burstEmbers(count: number): void {
     const w = window.innerWidth;
     const h = window.innerHeight;
     container.classList.add('active');
+    if (!origin && palette === EMBER_COLORS_LIGHT) {
+        for (let i = 0; i < count; i++) spawnPetal(container, palette, Math.random() * 1500, true);
+        startStirring(container);
+        return;
+    }
     const into = origin ? burstLayer(container) : container;
 
     for (let i = 0; i < count; i++) {

@@ -4322,8 +4322,7 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
 }
 
 /* Each level is a flame, a touch bigger than the one before it, lit in the
-   embers' own amber (a mid tone of EMBER_COLORS_DARK in embers.ts; light
-   theme takes a deeper amber than its particles so it holds against cream). */
+   embers' own amber (a mid tone of EMBER_COLORS_DARK in embers.ts). */
 .ember-block {
     --ember-size: 16px;
     --ember-scale: 1;
@@ -4375,8 +4374,13 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     80% { transform: translateX(1px); }
 }
 
+/* Petals fly on light, so there a level is a flower. */
 [data-theme="light"] .ember-blocks {
-    --ember-lit: #e08a00;
+    --ember-lit: #d81b6a;
+}
+:root:not([data-theme="light"]) .ember-flower,
+[data-theme="light"] .ember-flame {
+    display: none;
 }
 
 /* Rainbow orb (setRainbow): each lit flame takes the next color of the

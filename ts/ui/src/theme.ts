@@ -87,7 +87,7 @@ export function setTheme(next: Theme): Theme {
  * the live-update path.
  */
 let systemThemeWatcherWired = false;
-export function watchSystemTheme(onChange?: (theme: Theme) => void): void {
+export function watchSystemTheme(): void {
     if (systemThemeWatcherWired) return;
     systemThemeWatcherWired = true;
     if (!window.matchMedia) return;
@@ -98,7 +98,6 @@ export function watchSystemTheme(onChange?: (theme: Theme) => void): void {
         applyTheme(next);
         const btn = document.querySelector<HTMLElement>('[data-theme-toggle]');
         if (btn) updateThemeIcon(btn);
-        onChange?.(next);
     });
 }
 
