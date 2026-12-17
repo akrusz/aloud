@@ -908,7 +908,7 @@ export const ZH: Record<string, string> = {
     "Win/Mac/Linux downloads": "Win/Mac/Linux 下载",
     "Continue anyway": "仍然继续",
     "Before you use aloud cloud": "使用 aloud cloud 之前",
-    "To run your session, aloud cloud sends your voice and the conversation to service providers. Our {policy} lists them, what each one does, and when it is used.": "为了进行冥想，aloud cloud 会把你的语音和对话内容发送给服务商。我们的{policy}列出了这些服务商、各自的用途，以及何时会用到。",
+    "To run your session, aloud cloud sends your voice and the conversation to AI service providers. Our {policy} lists them, what each one does, and when it is used.": "为了进行冥想，aloud cloud 会把你的语音和对话内容发送给 AI 服务商。我们的{policy}列出了这些服务商、各自的用途，以及何时会用到。",
     "To run your session, aloud cloud sends your voice and the conversation to AI service providers: OpenAI and TypeSafe, plus Anthropic, Google, Microsoft or Prime Intellect (through OpenRouter), depending on your choices. Our {policy} lists what each one does, and when it is used.": "为了进行冥想，aloud cloud 会把你的语音和对话内容发送给 AI 服务商：OpenAI 和 TypeSafe，以及 Anthropic、Google、Microsoft 或 Prime Intellect（通过 OpenRouter），视你的选择而定。我们的{policy}列出了各自的用途，以及何时会用到。",
     "privacy policy": "隐私政策",
     "aloud doesn't store your sessions, except what you report.": "aloud 不会保存你的冥想内容，你举报的内容除外。",

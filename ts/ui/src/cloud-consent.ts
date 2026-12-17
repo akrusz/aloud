@@ -94,7 +94,7 @@ export async function cloudContentToken(): Promise<string> {
 // English source strings; the sheet passes them through t().
 const SHEET_TITLE = 'Before you use aloud cloud';
 const SHEET_SENDS =
-    'To run your session, aloud cloud sends your voice and the conversation to service providers. Our {policy} lists them, what each one does, and when it is used.';
+    'To run your session, aloud cloud sends your voice and the conversation to AI service providers. Our {policy} lists them, what each one does, and when it is used.';
 // The iPhone app names the companies, since App Review looks for that in the
 // app and not only in the policy. Keep it to who the iOS app can reach: an
 // option un-hidden in hidden-options.ts adds its company here.
