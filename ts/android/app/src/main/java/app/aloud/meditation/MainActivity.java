@@ -50,6 +50,10 @@ public class MainActivity extends BridgeActivity {
         // this creates the window decor, and BridgeActivity only swaps the
         // launch theme for the app theme in there.
         EdgeToEdge.enable(this);
+        // Or three-button navigation gets a white veil over the page's own bar.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         getBridge().addWebViewListener(new WebViewListener() {
             @Override
             public void onPageCommitVisible(WebView view, String url) {

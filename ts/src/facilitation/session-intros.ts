@@ -47,10 +47,10 @@ export const SESSION_INTROS = {
     },
     'parts-work': {
         en:
-            "Some people view the human mind as being made up of multiple parts with their own perspectives. Sometimes inner conflicts are a sign that there's a part of ourselves that's struggling. " +
+            "Some people view the human mind as being made up of multiple parts with their own perspectives. " +
             "We'll get to know whichever ones show up.",
         'zh-CN':
-            '有些人认为，人的内心由许多部分组成，每个部分都有自己的看法。有时候，内心的冲突说明我们的某个部分正在挣扎。出现的是哪些部分，我们就去认识哪些部分。',
+            '有些人认为，人的内心由许多部分组成，每个部分都有自己的看法。出现的是哪些部分，我们就去认识哪些部分。',
     },
 } as const satisfies Record<string, Readonly<Record<SessionLanguage, string>>>;
 

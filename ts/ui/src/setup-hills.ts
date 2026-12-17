@@ -12,6 +12,7 @@
 import cloudArt from './assets/aloud-cloud.svg?raw';
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
+import { pageFloor } from './setup-sunrise.js';
 
 export interface Hill {
     /** The step it goes to. */
@@ -72,7 +73,7 @@ function skyHTML(): string {
     return `
         <div class="hills-sky" aria-hidden="true">
             ${stars}
-            <div class="hills-sun"><i></i><i></i><i></i><i class="hills-voice"></i><b></b></div>
+            <div class="hills-sun"><i></i><i></i><i class="hills-voice"></i><b></b></div>
             ${cloud(1)}${cloud(2)}
         </div>`;
 }
@@ -102,22 +103,19 @@ export interface HillsHandle {
     place(): void;
 }
 
-/** Wire the hills in `root`, down to the phone layout's tab bar, else `footer`. */
-export function mountHills(root: HTMLElement, footer: HTMLElement): HillsHandle | null {
+/** Wire the hills in `root`. */
+export function mountHills(root: HTMLElement): HillsHandle | null {
     const scene = root.querySelector<HTMLElement>('.setup-hills');
     const heading = root.querySelector<HTMLElement>('.setup-step-head[data-on="start"]');
     if (!scene) return null;
 
     function place(): void {
         if (scene!.getClientRects().length === 0) return;
-        const tabs = document.querySelector<HTMLElement>('.bottom-nav');
-        const tabsBox = tabs?.getClientRects().length ? tabs.getBoundingClientRect() : null;
-        // On a phone on its side the tabs stand up at the left, under nothing.
-        const upright = tabsBox !== null && tabsBox.width < window.innerWidth / 2;
-        const floor = upright ? window.innerHeight : (tabsBox ?? footer.getBoundingClientRect()).top;
-        const top = scene!.getBoundingClientRect().top + window.scrollY;
+        // Not its box on screen, which is still moving as the page arrives.
+        let top = 0;
+        for (let el: Element | null = scene; el instanceof HTMLElement; el = el.offsetParent) top += el.offsetTop;
         scene!.style.setProperty('--hills-w', `${document.documentElement.clientWidth}px`);
-        scene!.style.setProperty('--hills-h', `${Math.max(0, Math.ceil(floor - top))}px`);
+        scene!.style.setProperty('--hills-h', `${Math.max(0, Math.floor(pageFloor() - top))}px`);
     }
 
     let helloTimer: ReturnType<typeof setTimeout> | undefined;
@@ -134,7 +132,6 @@ export function mountHills(root: HTMLElement, footer: HTMLElement): HillsHandle 
     if ('ResizeObserver' in window) {
         const watch = new ResizeObserver(() => place());
         watch.observe(document.documentElement);
-        watch.observe(footer);
         const tabs = document.querySelector('.bottom-nav');
         if (tabs) watch.observe(tabs);
         if (heading) watch.observe(heading);

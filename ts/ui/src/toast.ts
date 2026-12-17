@@ -23,6 +23,8 @@ export function bottomBarsTop(): number | null {
         '.settings-footer, .setup-footer, .bottom-nav'
     );
     for (const el of bars) {
+        // The setup steps' row on a wide screen stands in the page, no bar.
+        if (getComputedStyle(el).position === 'sticky') continue;
         const r = el.getBoundingClientRect();
         // A bar spans the screen. In the short, wide phone layout .bottom-nav
         // is a column down the left edge (app-base.css), not in a toast's way.

@@ -47,7 +47,9 @@ All at the top of `ui/src/app-base.css` - dark is the `:root` default, light is 
 
 ### Light mode
 
-Light is a blue sky. The ground is `--ground`, ten flat bands of blue on `body::before`, palest low in the middle and the same on every screen, so nothing moves between pages. It was warm paper until 2026-12-17. The warm colours are the art, the cards and the buttons. A translucent yellow over the blue goes green, so warm fills are opaque.
+Light is a blue sky. The ground is `--ground`, ten flat bands of blue on `body::before`, palest low in the middle and the same on every screen, so nothing moves between pages. It was warm paper until 2026-12-17. The warm colours are the art, the cards and the buttons. A translucent yellow over the blue goes green, so warm fills are opaque. The app's own bars (top bar, tabs, footers) are `--bg-bar`, a deeper blue than the ground.
+
+On a phone the wordmark floats over the page with no ground of its own until the page is scrolled and words can pass under it (`html[data-scrolled]`).
 
 ```
 --bg-primary:     #c9e6f2   /* one blue of the ground, for what needs a single colour */
@@ -166,7 +168,7 @@ The setup screen's cards, the Focus and Vibe cards (`.modifier-toggle`), Noting'
 
 ## The sunrise ("Other Types" and the welcome)
 
-"Other Types" has the Play feature graphic's sun under its cards (`ui/src/setup-sunrise.ts`, `sunriseHTML`; which steps is `sunCards` in `ui/src/setup-steps.ts`): its five flat bands (the orb's yellow, gold, orange and magenta, and the maroon past them) and its three thin magenta rings, in the graphic's proportions, over the bottom bar as its horizon: the tab bar on a phone, the Begin bar on a wide screen. It is how the orb comes to this page, which has none on a phone. The first step has its own sun (the hills, below), and every other step has the corner button instead (below), never both.
+"Other Types" has the Play feature graphic's sun under its cards (`ui/src/setup-sunrise.ts`, `sunriseHTML`; which steps is `sunCards` in `ui/src/setup-steps.ts`): its five flat bands (the orb's yellow, gold, orange and magenta, and the maroon past them) and its three thin magenta rings, in the graphic's proportions, rising from the tab bar on a phone and the window's foot on a wide screen (`pageFloor`). It is how the orb comes to this page, which has none on a phone. The first step has its own sun (the hills, below), and every other step has Next or Begin instead (below), never both.
 
 - **Size** (`fitSunrise`): 1.15 screens wide, to 760px, with a quarter of its dome under the horizon. In a shallower room it sinks further, its top kept 12px under the cards and its rings behind them; in under 48px it is hidden. The width never depends on the cards. It adds nothing to the page's height.
 - **Motion**: it rises as the step opens, a band at a time from the maroon in, the rings following out from the dome's edge, and sinks and fades as it is left. Only `translate`, `transform` and `opacity` animate, and each band and ring is a box cut off at the horizon, not a whole circle, so no moving layer is much bigger than the screen. Under reduced motion it is simply there.
@@ -181,6 +183,7 @@ The first step's three choices are three paper hills in gold, orange and magenta
 
 - **Fit**: each hill keeps the room its words need, with extra under Custom's, where the next crest is highest, and the sky takes the rest (`flex` in `.setup-hills`). With large text the sky shrinks to the first crest and the page scrolls. In a sky too shallow for it the sun goes.
 - **Themes**: dark's hills are deeper and a little greyer than light's, so they don't glare and the sun is the brightest thing there. Dark has stars, light has clouds: the ☁ art's white and shadow without its outline.
+- **Rings**: two, the first close to the sun and the second well out. On a wide screen the sun is held to a size whose rings stop short of the heading.
 - **Wide screens**: the sky goes up behind the heading and the sun stands at its right. On a phone on its side the hills keep clear of the nav column.
 - **Motion**: the hills come up one after another and the sun behind them, then all is still. Speaking and a tap on the sun do what they do on the sunrise.
 
@@ -188,9 +191,14 @@ The first step's three choices are three paper hills in gold, orange and magenta
 
 A new install opens on the welcome (`ui/src/welcome.ts`): the wordmark, one line and "Get started" over a full-width sunrise. Once per device, only before a first session; "Show the tour and tips again" in Settings brings it back.
 
-## The corner button
+## Next and Begin
 
-In the setup steps Next and Begin are a quarter of the sun out of the bottom right corner (`.setup-footer .btn-begin` in `app-base.css`), the same five bands with the word in the yellow. It grows through Custom's three steps and is whole wherever it says Begin. It never covers the timer or the voice: `fitCorner` in `ui/src/setup-steps.ts` holds it to the room they leave. Settings' full setup screen keeps the plain Begin Session button.
+In the setup steps they are the sun (`.setup-footer .btn-begin` in `app-base.css`): yellow, gold and orange for Next, and for Begin one band more, the wordmark's coral, round the same three. The size is the same on every step; only the coral is new.
+
+- **Phones**: a quarter of it, out of the bottom right corner, the word level with Back and the mic. It never covers the timer or the voice: `fitCorner` in `ui/src/setup-steps.ts` holds it to the room they leave.
+- **Wide screens**: the whole disc, at the end of a row right under what is being picked: Back, the timer and voice where the step has them, the sun. There is no bottom bar; the mic keeps the window's corner, with the estimate or "Begin now" beside it.
+
+Settings' full setup screen keeps its bar and the plain Begin Session button.
 
 ## Type
 

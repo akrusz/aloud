@@ -250,14 +250,12 @@ function settleBootMark(): void {
     const showNavOrb = (): void => {
         navInfo.innerHTML = NAV_ORB_HTML;
         wireHomeOrbBounce();
-        // Fade up to the idle orb's resting opacity (0.6, from .orb-idle).
-        if (!reduce) {
-            document
-                .getElementById('home-orb')
-                ?.animate([{ opacity: 0 }, { opacity: 0.6 }], {
-                    duration: 400,
-                    easing: 'ease-in',
-                });
+        const orb = document.getElementById('home-orb');
+        if (orb && !reduce) {
+            orb.animate([{ opacity: 0 }, { opacity: getComputedStyle(orb).opacity }], {
+                duration: 400,
+                easing: 'ease-in',
+            });
         }
     };
 
@@ -307,6 +305,10 @@ function wireLanguageChange(): void {
 }
 
 function wireNav(): void {
+    // The phone's wordmark floats over the page, and has a ground of its own
+    // only while the page's words can be under it (app-base.css .nav-brand).
+    const markScrolled = (): void => void document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 4);
+    window.addEventListener('scroll', markScrolled, { passive: true });
     document.addEventListener('click', (e) => {
         const target = (e.target as HTMLElement).closest<HTMLElement>('[data-nav]');
         if (!target) return;

@@ -69,6 +69,15 @@ export function sunriseHTML(): string {
     </div>`;
 }
 
+/** Where the page meets the bottom: the top of the phone layout's tab bar, or
+ *  the window's foot where there is none across it (a wide screen, or a phone
+ *  on its side, whose tabs stand up at the left). */
+export function pageFloor(): number {
+    const tabs = document.querySelector<HTMLElement>('.bottom-nav');
+    const box = tabs?.getClientRects().length ? tabs.getBoundingClientRect() : null;
+    return box && box.width > window.innerWidth / 2 ? box.top : window.innerHeight;
+}
+
 export interface SunriseHandle {
     /** Size it to the room the step leaves, as the step shows or anything
      *  changes size. */
@@ -78,11 +87,11 @@ export interface SunriseHandle {
 }
 
 /**
- * Wire the sunrise in `root`, over the bottom bar (the phone layout's tab bar,
- * else `footer`). `cards` are those it may stand under, and `showing` gives the
- * ones that are up, or null on a step without it.
+ * Wire the sunrise in `root`, rising from the page's floor. `cards` are those it
+ * may stand under, and `showing` gives the ones that are up, or null on a step
+ * without it.
  */
-export function mountSunrise(root: HTMLElement, cards: readonly HTMLElement[], footer: HTMLElement, showing: () => HTMLElement | null): SunriseHandle | null {
+export function mountSunrise(root: HTMLElement, cards: readonly HTMLElement[], showing: () => HTMLElement | null): SunriseHandle | null {
     const sun = root.querySelector<HTMLElement>('.setup-sun');
     if (!sun) return null;
     let setTimer: ReturnType<typeof setTimeout> | undefined;
@@ -93,9 +102,7 @@ export function mountSunrise(root: HTMLElement, cards: readonly HTMLElement[], f
     function place(): void {
         const over = showing();
         if (!over) return;
-        const tabs = document.querySelector<HTMLElement>('.bottom-nav');
-        const bar = tabs && tabs.getClientRects().length > 0 ? tabs : footer;
-        const horizon = bar.getBoundingClientRect().top;
+        const horizon = pageFloor();
         const box = over.getBoundingClientRect();
         const fit = fitSunrise(horizon - box.bottom, document.documentElement.clientWidth);
         sun!.classList.toggle('is-cramped', !fit.shown);

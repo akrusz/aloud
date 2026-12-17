@@ -384,8 +384,8 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         const el = root.querySelector<HTMLElement>(`.setup-cards[data-on="${step}"]`);
         if (el) sunCards.set(step, el);
     }
-    const sun = mountSunrise(root, [...sunCards.values()], footer, () => sunCards.get(current) ?? null);
-    const hills = mountHills(root, footer);
+    const sun = mountSunrise(root, [...sunCards.values()], () => sunCards.get(current) ?? null);
+    const hills = mountHills(root);
 
     // A step being gone to selects its mode, and the view tells followMode
     // of the change: that one is this step's, not a mode said aloud.
