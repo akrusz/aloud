@@ -867,7 +867,7 @@ export const ZH: Record<string, string> = {
     "Session length": "冥想时长",
     "{min} min": "{min} 分钟",
     "Timer: {length}": "计时：{length}",
-    "Talk out loud with an AI facilitator, who listens and responds.": "出声和 AI 引导者对话，它会倾听并回应。",
+    "Meditate by speaking, with a facilitator that listens and responds.": "开口说话来冥想，引导者会倾听并回应。",
     "Presets": "预设",
     "Welcome to aloud": "欢迎使用 aloud",
     "Get started": "开始使用",

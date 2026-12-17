@@ -610,40 +610,6 @@ export function speakLine(
     return streamCompletionWithChunkedTts(line, tts, [], options);
 }
 
-/**
- * `provider`, with `line` (the app's own words) at the head of what it answers,
- * so the two are one reply to speak, show, cut and log. `onLed` says it went
- * in: not ahead of an answer with no words, or one that opens on a signal or
- * reasoning, which is read from the start of the text.
- */
-export function ledBy(provider: LLMProvider, line: string, onLed: () => void): LLMProvider {
-    const lead = (text: string): string => {
-        if (!text.trim() || /^\s*[[<]/.test(text)) return text;
-        onLed();
-        return `${line} ${text.trimStart()}`;
-    };
-    return {
-        model: provider.model,
-        complete: async (messages, options) => {
-            const result = await provider.complete(messages, options);
-            return { ...result, text: lead(result.text) };
-        },
-        ...(provider.completeStream && {
-            async *completeStream(messages, options) {
-                let begun = false;
-                for await (const chunk of provider.completeStream!(messages, options)) {
-                    if (begun || !chunk.text.trim()) {
-                        yield chunk;
-                        continue;
-                    }
-                    begun = true;
-                    yield { ...chunk, text: lead(chunk.text) };
-                }
-            },
-        }),
-    };
-}
-
 /** What was heard of `first` and then `second`, spoken one after the other:
  *  `second` counts only once `first` was not cut short. */
 export function heardInOrder(

@@ -179,10 +179,10 @@ The setup screen's cards, the Focus and Vibe cards (`.modifier-toggle`), Noting'
 
 ## The hills (Exploration's first step)
 
-The first step's three choices are three paper hills (gold, orange and magenta-maroon on light; orange, red and maroon on dark, with cream words on all three) with the sun going down behind them (`ui/src/setup-hills.ts`), the window's width, from the heading to the bottom bar. Each is one flat colour with no bands or outline, which leaves the bands to the sun. One tap on a hill goes.
+The first step's three choices are three paper hills in gold, orange and magenta-maroon with the sun going down behind them (`ui/src/setup-hills.ts`), the window's width, from the heading to the bottom bar. Each is one flat colour with no bands or outline, which leaves the bands to the sun. One tap on a hill goes.
 
 - **Fit**: each hill keeps the room its words need, with extra under Custom's, where the next crest is highest, and the sky takes the rest (`flex` in `.setup-hills`). With large text the sky shrinks to the first crest and the page scrolls. In a sky too shallow for it the sun goes.
-- **Themes**: dark's hills are deeper than light's, so they don't glare and the sun is the brightest thing there. Dark has stars, light has clouds: the ☁ art's white and shadow without its outline.
+- **Themes**: dark's hills are deeper and a little greyer than light's, so they don't glare and the sun is the brightest thing there. Dark has stars, light has clouds: the ☁ art's white and shadow without its outline.
 - **Rings**: two, evenly spaced, fainter on light. On a wide screen the sun is held to a size whose rings stop short of the heading.
 - **Wide screens**: the sky goes up behind the heading and the sun stands at its right. On a phone on its side the hills keep clear of the nav column.
 - **Motion**: the hills come up one after another and the sun behind them, then all is still. Speaking and a tap on the sun do what they do on the sunrise.

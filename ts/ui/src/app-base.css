@@ -2005,12 +2005,11 @@ input[type="range"].slider-stops {
     pointer-events: none;
 }
 
-.hill { --hill-ink: #fff4d6; }
-.hill[data-go="presets"] { --hill: #d4652b; }
-.hill[data-go="focus"] { --hill: #a8213f; }
-.hill[data-go="types"] { --hill: #6d0d3a; }
-[data-theme="light"] .hill[data-go="presets"] { --hill: #ffc21a; --hill-ink: #6d0c34; }
-[data-theme="light"] .hill[data-go="focus"] { --hill: #f47a2a; --hill-ink: #3a0319; }
+.hill[data-go="presets"] { --hill: #e5a823; --hill-ink: #6d0c34; }
+.hill[data-go="focus"] { --hill: #d4652b; --hill-ink: #3a0319; }
+.hill[data-go="types"] { --hill: #951650; --hill-ink: #fff4d6; }
+[data-theme="light"] .hill[data-go="presets"] { --hill: #ffc21a; }
+[data-theme="light"] .hill[data-go="focus"] { --hill: #f47a2a; }
 [data-theme="light"] .hill[data-go="types"] { --hill: #b7155a; }
 
 .hill-shape {

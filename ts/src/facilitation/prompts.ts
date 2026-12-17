@@ -766,11 +766,10 @@ export const FIRST_SESSION_INTRO: Readonly<Record<SessionLanguage, string>> = {
 };
 
 /**
- * The rest of a first session's introduction, at the head of the first reply
- * (views/session.ts respondTo), so the opening is not all instructions. Alex's
- * English, Claude's 中文.
+ * What a first session's introduction ends on, right before the opener's
+ * question. Alex's English, Claude's 中文.
  */
-export const FIRST_REPLY_LEAD: Readonly<Record<SessionLanguage, string>> = {
+export const FIRST_SESSION_INTRO_END: Readonly<Record<SessionLanguage, string>> = {
     en: 'Feel free to talk at any time, or go quiet if you like. You can close your eyes if that feels okay.',
     'zh-CN': '想说话的时候随时可以说，想安静一会儿也可以。如果觉得可以，就闭上眼睛。',
 };
@@ -979,11 +978,16 @@ export class PromptBuilder {
     }
 
     /** What is spoken ahead of the opener, in the session's language, as one:
-     *  a first session's introduction, then `kind`'s own (session-intros.ts).
+     *  a first session's introduction, with `kind`'s own (session-intros.ts)
+     *  inside it.
      *  '' for neither. */
     openingIntro(firstSession: boolean, kind: SessionIntroId | null = null): string {
         const lang = this.config.language;
-        return [firstSession ? FIRST_SESSION_INTRO[lang] : '', kind ? SESSION_INTROS[kind][lang] : '']
+        return [
+            firstSession ? FIRST_SESSION_INTRO[lang] : '',
+            kind ? SESSION_INTROS[kind][lang] : '',
+            firstSession ? FIRST_SESSION_INTRO_END[lang] : '',
+        ]
             .filter(Boolean)
             .join(' ');
     }

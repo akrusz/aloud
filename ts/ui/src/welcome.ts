@@ -33,7 +33,7 @@ export function showWelcome(kv: KvStorage, left: () => void): void {
         ${sunriseHTML()}
         <div class="welcome-body">
             <div class="welcome-mark" aria-hidden="true"></div>
-            <p>${escapeHtml(t('Talk out loud with an AI facilitator, who listens and responds.'))}</p>
+            <p>${escapeHtml(t('Meditate by speaking, with a facilitator that listens and responds.'))}</p>
             <button type="button" class="btn btn-primary">${escapeHtml(t('Get started'))}</button>
         </div>`;
     const under = [...document.body.children].filter((c): c is HTMLElement => c instanceof HTMLElement && !c.inert);
