@@ -62,13 +62,15 @@ cp "$ROOT/assets/aloud.ico" "$ROOT/ts/src-tauri/icons/icon.ico"
 cp "$ROOT/assets/aloud.icns" "$ROOT/ts/src-tauri/icons/icon.icns"
 
 echo "→ The app's favicon"
-# The figure as large as the frame, on the dark ground. The tile has the corners
+# The figure on the dark ground, filling the frame but for one pixel in sixteen
+# on the right and the bottom, where its tail is. The tile has the corners
 # macOS gives the icon in the Dock and the app switcher: rounder than the rect in
 # app-icon.svg, measured off the system's drawing of the installed app.
 python3 - "$WEB" "$GROUND" "$TMP/tab.svg" <<'PY'
 import re, sys
 svg = open(sys.argv[1]).read()
 x, y, size, _ = map(float, re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+size *= 16 / 15
 tile = (
     f'<path transform="translate({x} {y}) scale({size / 824})" '
     'd="M0 268C0 78 78 0 268 0H556C746 0 824 78 824 268V556'
