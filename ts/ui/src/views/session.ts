@@ -213,6 +213,7 @@ import {
     emberBlocksHTML,
     emberLineSpoken,
     mountEmberContainer,
+    petalsFly,
     setEmbersOn,
     unmountEmberContainer,
     wireEmberControls,
@@ -2416,10 +2417,10 @@ export async function mountSessionView(
                 return { line: COMMAND_LINES.orbHidden(lang) };
             case 'embers_on':
                 setEmbersOn(true);
-                return { line: COMMAND_LINES.embersOn(lang) };
+                return { line: (petalsFly() ? COMMAND_LINES.petalsOn : COMMAND_LINES.embersOn)(lang) };
             case 'embers_off':
                 setEmbersOn(false);
-                return { line: COMMAND_LINES.embersOff(lang) };
+                return { line: (petalsFly() ? COMMAND_LINES.petalsOff : COMMAND_LINES.embersOff)(lang) };
             case 'dark_mode':
             case 'light_mode':
             case 'toggle_theme': {

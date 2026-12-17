@@ -4374,11 +4374,15 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     80% { transform: translateX(1px); }
 }
 
-/* Petals fly on light, so there a level is a flower. */
+/* Petals fly on light, so there a level is two of them, in two colours. */
 [data-theme="light"] .ember-blocks {
-    --ember-lit: #d81b6a;
+    --ember-lit: #e71f75;
 }
-:root:not([data-theme="light"]) .ember-flower,
+.ember-block.filled .ember-flame + .ember-petal + .ember-petal {
+    fill: #f47a2a;
+    stroke: #f47a2a;
+}
+:root:not([data-theme="light"]) .ember-petal,
 [data-theme="light"] .ember-flame {
     display: none;
 }
@@ -4954,6 +4958,10 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     cursor: pointer;
     padding: 0.25rem 0;
     transition: color 0.2s;
+}
+
+#confirm-skip-save {
+    font-size: 1.1rem;
 }
 
 .btn-link:hover {

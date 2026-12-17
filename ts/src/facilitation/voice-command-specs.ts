@@ -218,19 +218,19 @@ const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
         'A request to hide, dismiss or put away the orb.'
     ),
     embers_on: ask(
-        'Is the meditator asking the app to turn on "embers", the decorative floating-sparks animation it draws on screen?',
-        ['Turn on embers.', 'Embers on.', 'Can I have the embers back?', '打开余烬。'],
-        'Warmth, fire or sparks in their own experience.',
+        'Is the meditator asking the app to turn on "embers" or "petals", the decorative floating animation it draws on screen?',
+        ['Turn on embers.', 'Embers on.', 'Can I have the petals back?', '打开余烬。'],
+        'Warmth, fire, sparks or flowers in their own experience.',
         ["There's a warm glow in my belly."],
         // Jev has never heard of "embers"; without this the asks score ~0.4.
-        'A request to turn on, show or bring back the embers or sparks animation.'
+        'A request to turn on, show or bring back the embers, sparks or petals animation.'
     ),
     embers_off: ask(
-        'Is the meditator asking the app to turn off "embers", the decorative floating-sparks animation it draws on screen?',
-        ['Turn off embers.', 'No more embers.', 'Get rid of the sparks.', '关掉余烬。'],
-        'Warmth or fire dying down in their experience.',
+        'Is the meditator asking the app to turn off "embers" or "petals", the decorative floating animation it draws on screen?',
+        ['Turn off embers.', 'No more petals.', 'Get rid of the sparks.', '关掉余烬。'],
+        'Warmth or fire dying down, or a flower closing, in their experience.',
         ['The anger is burning itself out.'],
-        'A request to turn off, hide or remove the embers or sparks animation.'
+        'A request to turn off, hide or remove the embers, sparks or petals animation.'
     ),
     dark_mode: ask(
         "Is the meditator asking the app to switch its screen to the dark theme?",
@@ -285,7 +285,7 @@ export const COMMAND_SPECS: Readonly<Record<'command' | 'command-gate' | 'end-co
                         inspect: '`utterance`',
                         focus:
                             'App controls: the timer and clock, speaking speed, reply timing, repeating, the ' +
-                            'microphone and speaker, the orb, embers and theme on screen, ending the session, ' +
+                            'microphone and speaker, the orb, embers or petals and theme on screen, ending the session, ' +
                             'and what commands exist.',
                     },
                     criteria: {

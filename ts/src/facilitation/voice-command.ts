@@ -471,6 +471,9 @@ export const COMMAND_LINES = {
     orbHidden: fixed('Orb away.', '光球已收起。'),
     embersOn: fixed('Embers on.', '余烬已打开。'),
     embersOff: fixed('Embers off.', '余烬已关闭。'),
+    // What the light theme has in their place.
+    petalsOn: fixed('Petals on.', '花瓣已打开。'),
+    petalsOff: fixed('Petals off.', '花瓣已关闭。'),
     darkMode: fixed('Dark mode.', '深色模式。'),
     lightMode: fixed('Light mode.', '浅色模式。'),
     endDiscardConfirm: fixed('End the session without saving it?', '不保存,直接结束这次冥想吗?'),

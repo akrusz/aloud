@@ -91,11 +91,11 @@ const EGG_SETTLE_MS = 1500;
 const FLAME_PATH =
     'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z';
 
-/** A five-petalled flower with an open eye, the flame's stand-in on light. */
-const FLOWER_PATH = 'M8.71 7.47A4.1 4.1 0 1 1 15.29 7.47A4.1 4.1 0 1 1 17.33 13.73A4.1 4.1 0 1 1 12.00 17.60A4.1 4.1 0 1 1 6.67 13.73A4.1 4.1 0 1 1 8.71 7.47ZM14 12a2 2 0 1 1-4 0a2 2 0 1 1 4 0Z';
+/** Two petals on the breeze, the flame's stand-in on light. */
+const PETAL_PATHS = ['M2.7 11.7Q5.5 0.9 16.3 3.9Q13.5 14.7 2.7 11.7Z', 'M7.4 18.8Q12.7 9.7 21.6 15.2Q16.3 24.3 7.4 18.8Z'];
 
-/** One level of the ember control: a flame, or a flower on light (the CSS shows
- *  one), that grows a little with its level (sized there by data-level),
+/** One level of the ember control: a flame, or two petals on light (the CSS
+ *  shows one), that grows a little with its level (sized there by data-level),
  *  outlined when off and filled when on. */
 export function emberBlockHTML(level: number, extraClass = ''): string {
     const cls = ['ember-block', level <= 1 ? 'filled' : '', extraClass].filter(Boolean).join(' ');
@@ -103,7 +103,8 @@ export function emberBlockHTML(level: number, extraClass = ''): string {
         `<span class="${cls}" data-level="${level}">` +
         `<svg viewBox="0 0 24 24" aria-hidden="true">` +
         `<path class="ember-flame" d="${FLAME_PATH}"></path>` +
-        `<path class="ember-flower" fill-rule="evenodd" d="${FLOWER_PATH}"></path></svg>` +
+        PETAL_PATHS.map((d) => `<path class="ember-petal" d="${d}"></path>`).join('') +
+        `</svg>` +
         `</span>`
     );
 }
@@ -401,6 +402,11 @@ function gracefullyEndEmbers(): void {
 function emberPalette(): readonly string[] {
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     return state.rainbow ? EMBER_COLORS_RAINBOW : isLight ? EMBER_COLORS_LIGHT : EMBER_COLORS_DARK;
+}
+
+/** Whether what flies now is petals. */
+export function petalsFly(): boolean {
+    return emberPalette() === EMBER_COLORS_LIGHT;
 }
 
 /** One ember's element, set somewhere along the bottom (`left` in percent),

@@ -21,7 +21,7 @@ interface Egg {
 }
 
 const EGGS = [
-    { id: 'fire', hint: 'More fire' },
+    { id: 'fire', hint: 'More fire/flowers' },
     { id: 'rave', hint: 'Lightswitch rave', canFire: canRave },
     { id: 'orb', hint: 'Agitate the orb' },
     { id: 'zarvox', hint: 'Who is Zarvox?', canFire: hasZarvox },
