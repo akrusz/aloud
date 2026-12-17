@@ -4942,10 +4942,45 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     line-height: 1.7;
 }
 
+/* Leaving a session: the question, two buttons of one size under it, and the
+   other way to end set apart below, smaller than the buttons. */
+#session-confirm {
+    background: color-mix(in srgb, var(--bg-primary) 97%, transparent);
+}
+
+#session-confirm .session-ended-content {
+    width: min(21rem, 100%);
+    gap: 0;
+}
+
+#confirm-text {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--heading, var(--text-primary));
+    text-wrap: balance;
+}
+
 .session-ended-actions {
     display: flex;
-    gap: 1rem;
-    margin-top: 0.5rem;
+    flex-direction: column;
+    gap: 0.8rem;
+    width: 100%;
+    margin: 1.6rem 0 1.1rem;
+}
+
+.session-ended-actions .btn {
+    min-height: 3.1rem;
+    font-size: 1.2rem;
+}
+
+#confirm-skip-save {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    color: var(--text-secondary);
+    font-family: var(--font);
+    font-size: 1.05rem;
 }
 
 /* Secondary by colour, never by opacity: faded text reads as disabled, and
@@ -4960,9 +4995,6 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     transition: color 0.2s;
 }
 
-#confirm-skip-save {
-    font-size: 1.1rem;
-}
 
 .btn-link:hover {
     color: var(--text-primary);
