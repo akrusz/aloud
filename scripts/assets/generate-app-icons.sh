@@ -4,12 +4,12 @@ set -euo pipefail
 # ─────────────────────────────────────────────────
 # Regenerate every committed icon raster from the SVG sources:
 #
-#   assets/app-icon.svg            rounded tile        (desktop; and the favicon,
-#                                                      cropped to the tile)
+#   assets/app-icon.svg            rounded tile        (desktop)
 #   assets/app-icon-ios.svg        full-bleed opaque   (iOS + store listings)
 #   assets/app-icon-android-fg.svg adaptive foreground (transparent)
 #   assets/app-icon-web.svg        the figure alone    (the phones' launch screens,
-#                                                      the app's loading mark)
+#                                                      the app's loading mark, and
+#                                                      on a dark tile, the favicon)
 #
 # The site's own favicon (docs/favicon.ico, docs/assets/aloud.png) is copied
 # by hand from ts/ui/public/.
@@ -62,25 +62,24 @@ cp "$ROOT/assets/aloud.ico" "$ROOT/ts/src-tauri/icons/icon.ico"
 cp "$ROOT/assets/aloud.icns" "$ROOT/ts/src-tauri/icons/icon.icns"
 
 echo "→ The app's favicon"
-# The tile with no margin or shadow, in the corners macOS gives it in the Dock
-# and the app switcher: rounder than the rect's own, measured off the system's
-# drawing of the installed app.
-python3 - "$TILE" "$TMP/tab.svg" <<'PY'
+# The figure as large as the frame, on the dark ground. The tile has the corners
+# macOS gives the icon in the Dock and the app switcher: rounder than the rect in
+# app-icon.svg, measured off the system's drawing of the installed app.
+python3 - "$WEB" "$GROUND" "$TMP/tab.svg" <<'PY'
 import re, sys
 svg = open(sys.argv[1]).read()
-for pattern, new in (
-    (r'viewBox="0 0 1024 1024" width="1024" height="1024"', 'viewBox="100 100 824 824"'),
-    (r'<rect [^>]*filter="url\(#shadow\)"/>', ""),
-    (
-        r'<rect x="100" y="100" width="824" height="824" rx="184"',
-        '<path d="M100 368C100 178 178 100 368 100H656C846 100 924 178 924 368V656'
-        'C924 846 846 924 656 924H368C178 924 100 846 100 656Z"',
-    ),
-):
-    svg, count = re.subn(pattern, new, svg)
-    if count != 1:
-        sys.exit(f"app-icon.svg has changed shape; the favicon step cannot find {pattern}")
-open(sys.argv[2], "w").write(svg)
+x, y, size, _ = map(float, re.search(r'viewBox="([^"]+)"', svg).group(1).split())
+tile = (
+    f'<path transform="translate({x} {y}) scale({size / 824})" '
+    'd="M0 268C0 78 78 0 268 0H556C746 0 824 78 824 268V556'
+    'C824 746 746 824 556 824H268C78 824 0 746 0 556Z"'
+)
+figure = re.search(r"<g>.*</g>", svg, re.S).group(0)
+open(sys.argv[3], "w").write(
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {size} {size}">'
+    f'<clipPath id="tile">{tile}/></clipPath>'
+    f'<g clip-path="url(#tile)">{tile} fill="{sys.argv[2]}"/>{figure}</g></svg>'
+)
 PY
 render "$TMP/tab.svg" 512 "$ROOT/ts/ui/public/aloud.png"
 ico "$TMP/tab.svg" "$ROOT/ts/ui/public/favicon.ico" 16 32 48
