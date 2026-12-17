@@ -2,8 +2,10 @@
  * Kasina gazing mode, shared by the exploration and noting session views. The
  * orb leaves the nav to become a 140px center gaze object (.orb-kasina),
  * draggable anywhere, with a shake or 4 quick clicks toggling the rainbow easter
- * egg, and a single one the orb's bands (orb-look.ts). Clicking outside (or
- * re-toggling) exits. Forces dark theme while gazing.
+ * egg, and 2 the orb's bands (orb-look.ts). Otherwise it is a bare disc, which
+ * the app's voice doesn't move; a click, or the end of a drag, sends one ring
+ * out of it. Clicking outside (or re-toggling) exits. Forces dark theme while
+ * gazing.
  *
  * The window/document listeners (drag, outside-click) outlive the view's own
  * elements, so they must be removed on teardown or they leak across sessions.
@@ -50,6 +52,8 @@ export function orbSpotIn(
 const LOOK_SHIFT_MS = 1050;
 const LOOK_RINGS_MS = 2900;
 const RAINBOW_TURN_MS = 3000;
+/** A little past .orb-gaze-ring's animation. */
+const GAZE_RING_MS = 1500;
 
 /** A press that stays within this of where it landed is a tap, not a drag. */
 const DRAG_SLOP_PX = 10;
@@ -180,7 +184,20 @@ export function initKasinaMode(opts: KasinaOptions): void {
         rainbowCooldownUntil = now + 2000;
     }
 
-    /** A single tap: bands to smooth or back, the old look fading out over the
+    /** One ring out from the rim, under a tap or as a drag lets go. */
+    function sendRing(): void {
+        const ring = document.createElement('span');
+        ring.className = 'orb-gaze-ring';
+        orb.append(ring);
+        setTimeout(() => ring.remove(), GAZE_RING_MS);
+    }
+
+    function tapped(): void {
+        sendRing();
+        taps.tap();
+    }
+
+    /** Two taps: bands to smooth or back, the old look fading out over the
      *  new one. The rainbow is in the same look as the orb, so going to it and
      *  back never changes that. */
     function toggleBands(): void {
@@ -238,8 +255,8 @@ export function initKasinaMode(opts: KasinaOptions): void {
     orb.addEventListener('pointerup', () => setGrow(false));
     orb.addEventListener('pointercancel', () => setGrow(false));
 
-    // Nav orb click enters kasina; while gazing, a single click toggles the
-    // bands and 4 quick ones the rainbow.
+    // Nav orb click enters kasina; while gazing, each click sends a ring, 2
+    // quick ones toggle the bands and 4 the rainbow.
     // The click that ends a drag is suppressed.
     orb.addEventListener('click', (e) => {
         if (orbMoved) {
@@ -252,7 +269,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             toggle.dispatchEvent(new Event('change'));
             return;
         }
-        if (toggle.checked) taps.tap();
+        if (toggle.checked) tapped();
     });
 
     // FLIP animation: snapshot the orb's position/appearance either side of the
@@ -286,7 +303,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             }
         } else {
             orb.classList.remove('orb-kasina', 'orb-rainbow');
-            orb.querySelectorAll('.orb-look-fade').forEach((old) => old.remove());
+            orb.querySelectorAll('.orb-look-fade, .orb-gaze-ring').forEach((old) => old.remove());
             const wasRainbow = orbRainbow;
             orbRainbow = false;
             settleLook(true);
@@ -389,6 +406,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
     function endOrbDrag(): void {
         if (!orbDragging) return;
         orbDragging = false;
+        if (orbMoved) sendRing();
         orb.style.cursor = '';
         // A press alone puts it in px too (startOrbDrag).
         const rect = orb.getBoundingClientRect();
@@ -440,14 +458,14 @@ export function initKasinaMode(opts: KasinaOptions): void {
         () => {
             // touchstart's preventDefault means no click follows a touch, so
             // its tap is counted here and there is no click to suppress.
-            if (orbDragging && !orbMoved) taps.tap();
+            if (orbDragging && !orbMoved) tapped();
             endOrbDrag();
             orbMoved = false;
         },
         docOpts
     );
 
-    // Click outside the orb (beyond its halo) exits kasina.
+    // Click outside the orb (and a margin round it) exits kasina.
     document.addEventListener(
         'click',
         (e) => {

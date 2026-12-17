@@ -107,9 +107,11 @@ Every orb is the same one: the app's (`.orb`, in the nav and large for gazing as
 
 It is **nine flat bands**, to go with the flat lettering. They are the gradient below, sampled at even steps from the light to the magenta: the center is at 44.7% 44.7%, up and left of the middle (0.15 of the radius), each band takes the color at its inner edge, so the center is exactly the cream, and the last one is exactly the magenta, a sliver at the lower right (0.1 of the radius at its thickest). Each edge is blended over a pixel with `calc(… ± 0.5px)`, because CSS leaves a hard stop jagged.
 
-**The halo is always the magenta** (`rgba(231, 31, 117, …)`), never yellow or orange: three flat rings reaching 0.055, 0.15 and 0.285 of the orb's width past its edge, each wider than the one inside it, at 0.16, 0.10 and 0.07. On the light theme they are a brighter pink of the same family, `rgba(255, 45, 140, …)` at 0.13, 0.08 and 0.05, since the magenta greys on cream. They are stacked `box-shadow`s with spread and no blur, so they overlap and step down outward.
+**Nothing stands round it, and rings leave it.** At rest the app's orb is a bare disc. Thin magenta rings go out from it when there is something to say: the hello, the app speaking, a tap while gazing (below). A still picture of it, the site's hero or the sun on the hills, wears two of them, evenly spaced at 1.16 and 1.32 of its radius, fainter on light; the 13px bead wears one. (The site still has the older halo, three filled bands, until its redesign ships: meditation-pal-pjiv.) Always the magenta, never yellow or orange, and always lines, not filled bands or a glow.
 
-**Smooth, for whoever finds it.** In the app, a single tap on the orb while gazing at it swaps its bands for the gradient unbroken and its rings for a soft magenta glow, and keeps the pick for the next time. Only that orb: the rest of the app's stay in bands (`ts/ui/src/orb-look.ts`). It isn't mentioned in the app and isn't one of the eggs. The rainbow comes in whichever look the orb is in, and a tap changes it there too.
+**Gazing.** The orb is a plain disc, as a kasina is. The app's voice doesn't move it. A tap, or letting go after a drag, sends out one ring at the speed of the speaking ones (`.orb-gaze-ring`).
+
+**Smooth, for whoever finds it.** In the app, two quick taps on the orb while gazing at it swap its bands for the gradient unbroken in a soft magenta glow, and keep the pick for the next time. Only that orb: the rest of the app's stay in bands (`ts/ui/src/orb-look.ts`). It isn't mentioned in the app and isn't one of the eggs. The rainbow comes in whichever look the orb is in, and two taps change it there too.
 
 ### The gradient
 
@@ -174,7 +176,7 @@ The setup screen's cards, the Focus and Vibe cards (`.modifier-toggle`), Noting'
 - **Motion**: it rises as the step opens, a band at a time from the maroon in, the rings following out from the dome's edge, and sinks and fades as it is left. Only `translate`, `transform` and `opacity` animate, and each band and ring is a box cut off at the horizon, not a whole circle, so no moving layer is much bigger than the screen. Under reduced motion it is simply there.
 - **Speaking**: on a phone, while the app speaks (`html[data-app-speaking]`), rings leave the dome as they leave the orb; on a wide screen the top bar's orb does it. Under reduced motion, one still ring.
 - **A tap on the dome** gives the orb's hello, three rings. It isn't mentioned in the app and isn't one of the eggs.
-- **Light** takes the same colours and the graphic's ring strengths (0.5, 0.32, 0.18); dark's rings are a little stronger (0.6, 0.4, 0.25), its ground being darker than the graphic's plum.
+- **Light** takes the same colours with its rings fainter than the graphic's (0.37, 0.24, 0.13 against 0.5, 0.32, 0.18); dark's are a little stronger (0.6, 0.4, 0.25), its ground being darker than the graphic's plum.
 - The setup mic stands on the sun on a phone, so there its lit tint is laid over the page's ground, as it looks anywhere else.
 
 ## The hills (Exploration's first step)

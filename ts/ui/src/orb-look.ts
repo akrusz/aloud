@@ -1,6 +1,6 @@
 /**
  * The orb you gaze at (kasina.ts) comes in flat bands, like every other orb, or
- * smooth: the gradient unbroken, with a soft glow. A single tap on it goes from
+ * smooth: the gradient unbroken, with a soft glow. Two quick taps on it go from
  * one to the other. The pick is kept and mentioned nowhere, and it is not one of
  * the eggs. app-base.css draws the smooth one from html[data-orb-look].
  */
@@ -36,16 +36,16 @@ export const ORB_RUN_TAPS = 4;
 
 export interface OrbTaps {
     tap(): void;
-    /** Forget the taps so far, a single one still waiting included. */
+    /** Forget the taps so far, two still waiting included. */
     reset(): void;
 }
 
 /**
- * Tells a single tap from a run of four. The run counts at its fourth tap, and
- * any more on the end of it do nothing. A single tap has to wait to see that no
- * other follows, so two or three together do nothing either.
+ * Tells two taps together from a run of four. The run counts at its fourth tap,
+ * and any more on the end of it do nothing. Two have to wait to see that no
+ * other follows, so three together do nothing, and neither does one.
  */
-export function createOrbTaps(onSingle: () => void, onRun: () => void): OrbTaps {
+export function createOrbTaps(onPair: () => void, onRun: () => void): OrbTaps {
     let count = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     return {
@@ -54,9 +54,9 @@ export function createOrbTaps(onSingle: () => void, onRun: () => void): OrbTaps 
             count++;
             if (count === ORB_RUN_TAPS) onRun();
             timer = setTimeout(() => {
-                const single = count === 1;
+                const pair = count === 2;
                 count = 0;
-                if (single) onSingle();
+                if (pair) onPair();
             }, ORB_TAP_GAP_MS);
         },
         reset() {

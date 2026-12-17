@@ -21,16 +21,17 @@ describe('taps on the orb while gazing', () => {
         return did;
     }
 
-    it('a single one changes the look', () => {
-        expect(tapped()).toEqual(['look']);
+    it('one by itself changes nothing, and nor do two in their own time', () => {
+        expect(tapped()).toEqual([]);
+        expect(tapped(2000)).toEqual([]);
     });
 
-    it('two in their own time change it and change it back', () => {
-        expect(tapped(2000)).toEqual(['look', 'look']);
+    it('two together change the look, and two more change it back', () => {
+        expect(tapped(200)).toEqual(['look']);
+        expect(tapped(200, 2000, 200)).toEqual(['look', 'look']);
     });
 
-    it('two or three together do nothing', () => {
-        expect(tapped(200)).toEqual([]);
+    it('three together do nothing', () => {
         expect(tapped(200, 400)).toEqual([]);
     });
 
@@ -39,13 +40,10 @@ describe('taps on the orb while gazing', () => {
         expect(tapped(200, 200, 200, 200, 200)).toEqual(['rainbow']);
     });
 
-    it('a single one shortly before four keeps what it did', () => {
-        expect(tapped(700, 120, 120, 120)).toEqual(['look', 'rainbow']);
-    });
-
-    it('a single one still waiting is forgotten when gazing ends', () => {
+    it('two still waiting are forgotten when gazing ends', () => {
         const look = vi.fn();
         const taps = createOrbTaps(look, vi.fn());
+        taps.tap();
         taps.tap();
         taps.reset();
         vi.advanceTimersByTime(5000);

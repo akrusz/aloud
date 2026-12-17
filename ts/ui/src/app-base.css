@@ -2119,8 +2119,8 @@ input[type="range"].slider-stops {
 
 .hills-sun i:nth-child(1) { --rr: calc(var(--r) * var(--ring-1)); opacity: 0.6; }
 .hills-sun i:nth-child(2) { --rr: calc(var(--r) * var(--ring-2)); opacity: 0.35; }
-[data-theme="light"] .hills-sun i:nth-child(1) { opacity: 0.38; }
-[data-theme="light"] .hills-sun i:nth-child(2) { opacity: 0.22; }
+[data-theme="light"] .hills-sun i:nth-child(1) { opacity: 0.28; }
+[data-theme="light"] .hills-sun i:nth-child(2) { opacity: 0.16; }
 
 .hills-sun b {
     --rr: var(--r);
@@ -2408,11 +2408,11 @@ input[type="range"].slider-stops {
 .sun-ring-3 { opacity: var(--sun-ring-3); }
 
 /* The dark ground is darker than the Play graphic's, so the rings are a
-   little stronger than its; on the light one they are its own. */
+   little stronger than its; on the light one a little fainter. */
 [data-theme="light"] .setup-sun {
-    --sun-ring-1: 0.5;
-    --sun-ring-2: 0.32;
-    --sun-ring-3: 0.18;
+    --sun-ring-1: 0.37;
+    --sun-ring-2: 0.24;
+    --sun-ring-3: 0.13;
 }
 
 /* While the app speaks, rings leave the dome as they leave the orb. Only on a
@@ -5033,10 +5033,10 @@ body:has(.voice-modal-overlay:not(.hidden)) {
 }
 
 /* The orb: nine flat bands, the gradient sampled at even steps from the light
-   (up and left of the middle) to the magenta at the lower right edge, and a
-   halo of three flat rings in that same magenta (dev-docs/style.md, "The orb").
-   The website draws the same one (docs/css/style.css). Each band's edge is
-   blended over a pixel, since CSS leaves a hard stop jagged. */
+   (up and left of the middle) to the magenta at the lower right edge, and
+   nothing round it: rings leave it when there is something to say
+   (dev-docs/style.md, "The orb"). Each band's edge is blended over a pixel,
+   since CSS leaves a hard stop jagged. */
 :root {
     --orb-fill: radial-gradient(circle at 44.7% 44.7%,
         #fff4c0 calc(8.39% - 0.5px),
@@ -5048,37 +5048,16 @@ body:has(.voice-modal-overlay:not(.hidden)) {
         #fba715 calc(50.35% + 0.5px) calc(58.74% - 0.5px),
         #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
         #e71f75 calc(67.13% + 0.5px));
-    --orb-halo-1: rgba(231, 31, 117, 0.16);
-    --orb-halo-2: rgba(231, 31, 117, 0.10);
-    --orb-halo-3: rgba(231, 31, 117, 0.07);
-    /* Each ring's reach past the edge and its blur, in orb widths. */
-    --orb-halo-reach-1: 0.055;
-    --orb-halo-reach-2: 0.15;
-    --orb-halo-reach-3: 0.285;
-    --orb-halo-blur-1: 0;
-    --orb-halo-blur-2: 0;
-    --orb-halo-blur-3: 0;
-}
-/* A brighter pink on the light page, where the orb's own magenta greys. */
-[data-theme="light"] {
-    --orb-halo-1: rgba(255, 45, 140, 0.13);
-    --orb-halo-2: rgba(255, 45, 140, 0.08);
-    --orb-halo-3: rgba(255, 45, 140, 0.05);
 }
 
 /* Smooth while gazing, for whoever tapped it so (orb-look.ts): the same
-   gradient unbroken, and the halo a glow. */
+   gradient unbroken, in a glow. */
 html[data-orb-look='smooth'] .orb-kasina {
     --orb-fill: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%);
-    --orb-halo-1: rgba(231, 31, 117, 0.34);
-    --orb-halo-2: rgba(231, 31, 117, 0.30);
-    --orb-halo-3: rgba(231, 31, 117, 0.16);
-    --orb-halo-reach-1: 0;
-    --orb-halo-reach-2: 0;
-    --orb-halo-reach-3: 0;
-    --orb-halo-blur-1: 0.43;
-    --orb-halo-blur-2: 0.86;
-    --orb-halo-blur-3: 1.43;
+    --orb-glow:
+        0 0 calc(var(--orb-size) * 0.43) rgba(231, 31, 117, 0.34),
+        0 0 calc(var(--orb-size) * 0.86) rgba(231, 31, 117, 0.30),
+        0 0 calc(var(--orb-size) * 1.43) rgba(231, 31, 117, 0.16);
 }
 
 .orb {
@@ -5086,10 +5065,6 @@ html[data-orb-look='smooth'] .orb-kasina {
     height: var(--orb-size, 48px);
     border-radius: 50%;
     background: var(--orb-fill);
-    box-shadow:
-        0 0 calc(var(--orb-size, 48px) * var(--orb-halo-blur-1)) calc(var(--orb-size, 48px) * var(--orb-halo-reach-1)) var(--orb-halo-1),
-        0 0 calc(var(--orb-size, 48px) * var(--orb-halo-blur-2)) calc(var(--orb-size, 48px) * var(--orb-halo-reach-2)) var(--orb-halo-2),
-        0 0 calc(var(--orb-size, 48px) * var(--orb-halo-blur-3)) calc(var(--orb-size, 48px) * var(--orb-halo-reach-3)) var(--orb-halo-3);
     filter: saturate(var(--orb-saturation)) brightness(var(--orb-brightness));
     transition: --orb-saturation 3s ease;
 }
@@ -5128,10 +5103,8 @@ html[data-orb-look='smooth'] .orb-kasina {
 }
 
 /* Breathing pulse - animate ONLY transform + opacity (both composited
-   without repainting). The orb's static box-shadow (.orb) supplies
-   the glow; opacity dims/brightens the whole orb including that shadow, so the
-   glow still appears to breathe. Animating box-shadow here forced Firefox's
-   compositor to re-rasterize the blur every frame, pegging the GPU process. */
+   without repainting). Animating a blurred box-shadow here forced Firefox's
+   compositor to re-rasterize it every frame, pegging the GPU process. */
 @keyframes breathe {
     0%, 100% {
         transform: scale(0.92);
@@ -5193,6 +5166,7 @@ body::before {
        its FLIP transition / drag near the top - floats over the bar. */
     z-index: 150;
     cursor: grab;
+    box-shadow: var(--orb-glow, none);
     animation: kasinaPulse 8s ease-in-out infinite, orbFlicker 4.3s ease-in-out infinite;
     opacity: 1;
 }
@@ -5203,8 +5177,8 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
     z-index: 30;
 }
 
-/* Gaze-mode pulse - transform only: the halo is a static box-shadow that
-   scales with the orb. Animating the wide blur it used to be was the single
+/* Gaze-mode pulse - transform only: the smooth look's glow is a static
+   box-shadow that scales with the orb. Animating its wide blur was the single
    most expensive thing on screen for the compositor. */
 @keyframes kasinaPulse {
     0%, 100% {
@@ -5212,6 +5186,23 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
     }
     50% {
         transform: scale(1.02);
+    }
+}
+
+/* A tap on the gazed orb, or letting go of it after a drag (kasina.ts): one
+   ring, as one of those that leave the top bar's orb while the app speaks. */
+.orb-gaze-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    pointer-events: none;
+    animation: orbVoice 1.4s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .orb-gaze-ring {
+        display: none;
     }
 }
 
@@ -5234,10 +5225,7 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
         #96e1de calc(50.35% + 0.5px) calc(58.74% - 0.5px),
         #97d7f0 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
         #b2b7f0 calc(67.13% + 0.5px));
-    --orb-rainbow-glow:
-        0 0 0 7.7px rgba(200, 160, 220, 0.2),
-        0 0 0 21px rgba(168, 210, 220, 0.12),
-        0 0 0 39.9px rgba(196, 180, 240, 0.08);
+    --orb-rainbow-glow: none;
 }
 
 /* Smooth, where the orb is (orb-look.ts): three still layers. A soft highlight, then a shade toward the
