@@ -4,11 +4,12 @@ set -euo pipefail
 # ─────────────────────────────────────────────────
 # Regenerate every committed icon raster from the SVG sources:
 #
-#   assets/app-icon.svg            rounded tile        (desktop)
+#   assets/app-icon.svg            rounded tile        (desktop; and the favicon,
+#                                                      cropped to the tile)
 #   assets/app-icon-ios.svg        full-bleed opaque   (iOS + store listings)
 #   assets/app-icon-android-fg.svg adaptive foreground (transparent)
-#   assets/app-icon-web.svg        the figure alone    (the app's favicon,
-#                                                      the phones' launch screens)
+#   assets/app-icon-web.svg        the figure alone    (the phones' launch screens,
+#                                                      the app's loading mark)
 #
 # The site's own favicon (docs/favicon.ico, docs/assets/aloud.png) is copied
 # by hand from ts/ui/public/.
@@ -61,8 +62,28 @@ cp "$ROOT/assets/aloud.ico" "$ROOT/ts/src-tauri/icons/icon.ico"
 cp "$ROOT/assets/aloud.icns" "$ROOT/ts/src-tauri/icons/icon.icns"
 
 echo "→ The app's favicon"
-render "$WEB" 512 "$ROOT/ts/ui/public/aloud.png"
-ico "$WEB" "$ROOT/ts/ui/public/favicon.ico" 16 32 48
+# The tile with no margin or shadow, in the corners macOS gives it in the Dock
+# and the app switcher: rounder than the rect's own, measured off the system's
+# drawing of the installed app.
+python3 - "$TILE" "$TMP/tab.svg" <<'PY'
+import re, sys
+svg = open(sys.argv[1]).read()
+for pattern, new in (
+    (r'viewBox="0 0 1024 1024" width="1024" height="1024"', 'viewBox="100 100 824 824"'),
+    (r'<rect [^>]*filter="url\(#shadow\)"/>', ""),
+    (
+        r'<rect x="100" y="100" width="824" height="824" rx="184"',
+        '<path d="M100 368C100 178 178 100 368 100H656C846 100 924 178 924 368V656'
+        'C924 846 846 924 656 924H368C178 924 100 846 100 656Z"',
+    ),
+):
+    svg, count = re.subn(pattern, new, svg)
+    if count != 1:
+        sys.exit(f"app-icon.svg has changed shape; the favicon step cannot find {pattern}")
+open(sys.argv[2], "w").write(svg)
+PY
+render "$TMP/tab.svg" 512 "$ROOT/ts/ui/public/aloud.png"
+ico "$TMP/tab.svg" "$ROOT/ts/ui/public/favicon.ico" 16 32 48
 
 echo "→ assets/store/play-store-icon-512.png (Play listing; alpha rejected)"
 render "$FULL" 512 "$TMP/play.png"
