@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The page's own ground in each theme (bg-primary in app-base.css), so launch runs into the app. -->
 <resources>
-    <color name="launch_background">#F7EFD6</color>
+    <color name="launch_background">#C9E6F2</color>
 </resources>

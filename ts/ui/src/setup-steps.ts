@@ -1,10 +1,10 @@
 /**
  * The setup screen in steps (meditation-pal-xzzn): one question at a time, for
- * someone who has never meditated. The first step (`start`) is three cards:
- * "Recommended Explorations", the presets (core setup-presets.ts), one to pick
- * and Begin under them; "Custom Exploration", which is Exploration in three
- * steps (what to pay attention to, a vibe, the rest); and "Other meditation
- * types", a step with a card to each of the other modes, a step each.
+ * someone who has never meditated. The first step (`start`) is three hills
+ * (setup-hills.ts):
+ * "Presets" (core setup-presets.ts), one to pick and Begin with; "Custom",
+ * which is Exploration in three steps (what to pay attention to, a vibe, the
+ * rest); and "Other Types", a step with a card to each of them, a step each.
  * Settings' full setup screen (AppSettings.fullSetup) shows the whole form on
  * one page instead.
  *
@@ -29,6 +29,7 @@ import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { trackOverlay } from './overlay-stack.js';
 import { defaultSetup, type MeditationType, type SessionSetup } from './settings.js';
+import { hillsHTML, mountHills } from './setup-hills.js';
 import { mountSunrise, sunriseHTML } from './setup-sunrise.js';
 import { sweepAt, sweepAttrs } from './sweep.js';
 
@@ -140,6 +141,9 @@ export function stepCommand(heard: string): 'next' | 'back' | null {
  *  the first, so it wraps. */
 export const LENGTH_STOPS: readonly number[] = [5, 10, 15, 20, 25, 30, 45, 60, 75, 90];
 
+/** The corner button keeps this far from the timer and the voice. */
+const CORNER_GAP_PX = 8;
+
 /** The timer a fresh install's first look at the steps starts on. */
 export const FIRST_LENGTH_MINUTES = 10;
 
@@ -232,9 +236,9 @@ export function stepHeadsHTML(firstRun: boolean): string {
         ? `<p class="setup-step-hint setup-step-sound" data-on="presets finish felt_sense noting">${t('Be sure your sound is on.')}</p>`
         : '';
     return `
-    ${head('start', 'Exploration', null)}
+    ${head('start', 'Exploration', 'Our interactive speaking meditation')}
     ${head('presets', 'Presets', null)}
-    ${head('types', 'Other meditation types', null)}
+    ${head('types', 'Other Types', null)}
     ${head('focus', 'Custom Exploration', null)}
     ${head('vibe', 'Choose a vibe', 'Pick any, or none.', true)}
     ${head('finish', 'Final touches', 'All optional. You can just begin.', true)}
@@ -265,22 +269,10 @@ function stepCardHTML(to: SetupStep, name: string, line: string, at: number): st
         </button>`;
 }
 
-/** One of the first step's three orbs. A tap opens it to its line, and a tap
- *  on it open goes to its step. */
-function orbCardHTML(to: SetupStep, name: string, line: string): string {
-    return `
-        <button type="button" class="orb-card" data-go="${to}" aria-expanded="false" aria-describedby="orb-line-${to}">
-            <span class="orb-disc">
-                <span class="orb-card-name">${escapeHtml(t(name))}${CHEVRON_RIGHT}</span>
-                <span class="orb-card-line" id="orb-line-${to}">${escapeHtml(t(line))}</span>
-            </span>
-        </button>`;
-}
-
 /** The steps of cards: the presets pick, the rest go. Each is a run of the sweep
  *  from gold to pink, but the other modes keep their own colours (felt sense
- *  orange, noting gold). The first step's sunrise comes with its cards
- *  (setup-sunrise.ts). */
+ *  orange, noting gold). The sunrise stands under the last of
+ *  them (setup-sunrise.ts). */
 export function cardsHTML(): string {
     const presets = SETUP_PRESETS.map(
         (preset, i) => `
@@ -290,11 +282,11 @@ export function cardsHTML(): string {
     ).join('');
     return `
     ${sunriseHTML()}
-    <div class="setup-cards setup-orbs" data-on="start">
-        ${orbCardHTML('presets', 'Presets', 'Our favorite combinations let you start meditating right away')}
-        ${orbCardHTML('focus', 'Custom', 'Build your own session with three easy steps')}
-        ${orbCardHTML('types', 'Other', 'Felt Sense and Noting modes')}
-    </div>
+    ${hillsHTML([
+        { to: 'presets', name: 'Presets', line: 'Our favorite combinations, ready to start' },
+        { to: 'focus', name: 'Custom', line: 'Build your own session in three easy steps' },
+        { to: 'types', name: 'Other Types', line: 'Felt Sense and Noting' },
+    ])}
     <div class="setup-cards" data-on="presets">${presets}</div>
     <div class="setup-cards" data-on="types">
         ${stepCardHTML('felt_sense', 'Felt Sense', FELT_SENSE_LINE, 0.5)}
@@ -377,18 +369,23 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
     const footer = root.querySelector<HTMLElement>('.setup-footer');
     const backBtn = root.querySelector<HTMLButtonElement>('#setup-step-back');
     if (!view || !footer || !backBtn) return null;
-    const cards = [...root.querySelectorAll<HTMLButtonElement>('.step-card[data-go]')];
-    const orbs = root.querySelector<HTMLElement>('.setup-orbs');
-    const orbCards = [...root.querySelectorAll<HTMLButtonElement>('.orb-card')];
+    const cards = [...root.querySelectorAll<HTMLButtonElement>('.step-card[data-go], .hill')];
     const presetCards = [...root.querySelectorAll<HTMLButtonElement>('.step-card[data-preset]')];
     const beginNow = root.querySelector<HTMLButtonElement>('#setup-begin-now');
+    const chips = root.querySelector<HTMLElement>('.setup-chips');
     const lengthValue = root.querySelector<HTMLButtonElement>('.setup-length-value');
     const voiceChip = root.querySelector<HTMLButtonElement>('.setup-voice-chip');
 
     let current = opts.step;
     let held: MeditationType | null = null;
-    const startCards = root.querySelector<HTMLElement>('.setup-cards[data-on="start"]');
-    const sun = startCards ? mountSunrise(root, startCards, footer, () => current === 'start') : null;
+    /** The cards the sunrise stands under, by step. */
+    const sunCards = new Map<SetupStep, HTMLElement>();
+    for (const step of ['types'] as const) {
+        const el = root.querySelector<HTMLElement>(`.setup-cards[data-on="${step}"]`);
+        if (el) sunCards.set(step, el);
+    }
+    const sun = mountSunrise(root, [...sunCards.values()], footer, () => sunCards.get(current) ?? null);
+    const hills = mountHills(root, footer);
 
     // A step being gone to selects its mode, and the view tells followMode
     // of the change: that one is this step's, not a mode said aloud.
@@ -439,15 +436,23 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         else beginNow.setAttribute('aria-label', t('Begin now: {name}', { name }));
     }
 
-    function openOrb(to: SetupStep | null): void {
-        if (to) orbs?.setAttribute('data-open', to);
-        else orbs?.removeAttribute('data-open');
-        for (const orb of orbCards) orb.setAttribute('aria-expanded', String(orb.dataset['go'] === to));
+    /** The room the corner button has under the timer and the voice, so it never
+     *  covers them; none set where they scroll under it. */
+    function fitCorner(): void {
+        const button = [...footer!.querySelectorAll<HTMLElement>('.btn-begin')].find((b) => b.getClientRects().length > 0);
+        const box = chips?.getClientRects().length ? chips.lastElementChild!.getBoundingClientRect() : null;
+        footer!.style.removeProperty('--corner-room');
+        if (!button || !box) return;
+        const floor = button.getBoundingClientRect().bottom;
+        const over = floor - (box.bottom + window.scrollY);
+        if (over <= 0) return;
+        const reach = Math.hypot(document.documentElement.clientWidth - box.right, over);
+        footer!.style.setProperty('--corner-room', `${Math.floor(reach - CORNER_GAP_PX)}px`);
     }
 
     function show(step: SetupStep, moved: boolean): void {
-        if (step === 'start') openOrb(null);
-        if (view!.dataset['step'] === 'start' && step !== 'start') sun?.set();
+        if (view!.hasAttribute('data-sun') && !sunCards.has(step)) sun?.set();
+        view!.toggleAttribute('data-sun', sunCards.has(step));
         current = step;
         view!.dataset['step'] = step;
         paintNav();
@@ -455,6 +460,7 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         paint();
         if (moved) window.scrollTo({ top: 0 });
         sun?.place();
+        hills?.place();
         if (!moved) return;
         view!.querySelector<HTMLElement>(`.setup-step-head[data-on="${step}"] h1`)?.focus({ preventScroll: true });
     }
@@ -515,6 +521,7 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         if (label) label.textContent = voiceChipText(hooks.voice());
         markPicked();
         paintFooter();
+        fitCorner();
     }
 
     function setLength(minutes: number | null): void {
@@ -530,17 +537,6 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
             go(card.dataset['go'] as SetupStep);
         });
     }
-    for (const orb of orbCards) {
-        orb.addEventListener('click', () => {
-            const to = orb.dataset['go'] as SetupStep;
-            if (orb.getAttribute('aria-expanded') === 'true') go(to);
-            else openOrb(to);
-        });
-    }
-    // A tap off the orbs closes the open one.
-    view.addEventListener('click', (event) => {
-        if (event.target instanceof Element && !event.target.closest('.orb-card')) openOrb(null);
-    });
     for (const card of presetCards) card.addEventListener('click', () => choosePreset(card.dataset['preset']!));
     root.querySelectorAll<HTMLButtonElement>('.setup-length-btn').forEach((btn) => {
         const dir = btn.dataset['step'] === '1' ? 1 : -1;
@@ -552,6 +548,12 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         setLength(clock.mode === 'timer' ? null : clock.timerMin);
     });
     voiceChip?.addEventListener('click', () => hooks.openVoicePicker());
+
+    if (chips && 'ResizeObserver' in window) {
+        const watch = new ResizeObserver(() => fitCorner());
+        watch.observe(chips);
+        watch.observe(view);
+    }
 
     show(current, false);
 

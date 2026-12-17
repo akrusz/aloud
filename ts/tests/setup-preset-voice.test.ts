@@ -37,7 +37,7 @@ describe('the words beside the cards', () => {
             expect(p.voice.zh[0], p.id).toBe(ZH[p.name]);
             expect(ZH[p.line], p.id).toBeTruthy();
         }
-        for (const [kind, name] of [['build', 'Custom'], ['presets', 'Presets'], ['types', 'Other']] as const) {
+        for (const [kind, name] of [['build', 'Custom'], ['presets', 'Presets'], ['types', 'Other Types']] as const) {
             expect(START_CARD_VOICE[kind].en[0]).toBe(name.toLowerCase());
             expect(START_CARD_VOICE[kind].zh[0]).toBe(ZH[name]);
         }
@@ -89,7 +89,7 @@ describe('the words beside the cards', () => {
 
     it('go to the phone recognizers as phrases, and leave the measured prompt alone', () => {
         expect(setupVocabulary('en').phrases).toEqual(
-            expect.arrayContaining(['freeform', 'unwind', 'playful and pleasant', 'kindness and love', 'parts work', 'custom', 'presets', 'other'])
+            expect.arrayContaining(['freeform', 'unwind', 'playful and pleasant', 'kindness and love', 'parts work', 'custom', 'presets', 'other types'])
         );
         expect(setupVocabulary('zh').phrases).toEqual(expect.arrayContaining(['自由探索', '放松下来', '慈心', '自定义']));
         expect(setupVocabulary('en').prompt).not.toMatch(/unwind|kindness|freeform/i);

@@ -49,7 +49,8 @@ const EMBER_LAST_OUT_SEC = 5;
  *  is plainly going on and the embers come back. */
 const EMBER_RELIGHT_LINES = 2;
 const EMBER_COLORS_DARK: readonly string[] = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
-const EMBER_COLORS_LIGHT: readonly string[] = ['#fed025', '#f6b818', '#fcc430', '#f0a80e', '#f8c020'];
+/** Light's embers are petals (the CSS's .is-petal). */
+const EMBER_COLORS_LIGHT: readonly string[] = ['#e71f75', '#ff6a8e', '#f47a2a', '#ffc21a'];
 const EMBER_COLORS_RAINBOW: readonly string[] = [
     '#f798ba', '#f4ac8f', '#f5e38f', '#9ce6ca', '#90ddf0', '#bba8f0', '#e892d5',
 ];
@@ -404,7 +405,10 @@ function paintEmber(dot: HTMLElement, size: number, palette: readonly string[]):
     const color = palette[Math.floor(Math.random() * palette.length)]!;
     const glow = Math.round(3 + size);
     dot.style.background = color;
-    dot.style.boxShadow = `0 0 ${glow}px ${Math.round(size * 0.4)}px ${hexGlow(color)}`;
+    const petal = palette === EMBER_COLORS_LIGHT;
+    dot.classList.toggle('is-petal', petal);
+    if (petal) dot.style.setProperty('--turn', `${Math.round(Math.random() * 360)}deg`);
+    dot.style.boxShadow = petal ? 'none' : `0 0 ${glow}px ${Math.round(size * 0.4)}px ${hexGlow(color)}`;
 }
 
 /** The theme changed: the embers in flight take the new palette as they are. */

@@ -1,9 +1,10 @@
 /**
- * The first step's sunrise (setup-steps.ts): the Play graphic's sun
- * (assets/store/feature-graphic.svg), five flat bands of the orb's colours
- * and three thin rings, rising from behind the bottom bar into the room the
- * cards leave. It comes up as the step opens and goes down as the step is
- * left; while the app speaks on a phone, where this page has no orb, rings
+ * The sunrise on "Other Types" (setup-steps.ts `sunCards`) and the welcome:
+ * the Play graphic's sun (assets/store/feature-graphic.svg), five flat bands
+ * of the orb's colours and three thin rings, low over the bottom bar. It comes
+ * up as the step opens and goes down as it is left, for a step where the
+ * corner's Next or Begin takes its place; the first step has its own sun
+ * (setup-hills.ts). While the app speaks on a phone, where this page has no orb, rings
  * leave it as they leave the orb. Decoration, hidden from screen readers: a
  * tap on the dome only says hello. dev-docs/style.md, "The sunrise".
  */
@@ -16,24 +17,19 @@ const DEPTH = 480;
 const DOME_R = 725;
 const RINGS = [749, 850, 918] as const;
 
-/** How far the dome stands above the horizon, and the rings' top, as shares
- *  of the picture's width. */
+/** How far the dome stands above the horizon, as a share of the picture's
+ *  width. */
 export const DOME_RISE = (DOME_R - DEPTH) / FRAME;
-export const ART_RISE = (RINGS[2] - DEPTH) / FRAME;
 
 /** Less room than this under the cards and there is no sun. */
 export const MIN_ROOM = 48;
-/** The rings' top keeps this far under the cards, where there is room. */
-const RING_GAP = 24;
 /** The dome's top keeps at least this far under the cards. */
 const DOME_GAP = 12;
-/** The widest the picture gets: a bigger screen gets a bigger sun, to here. */
+/** The share of its dome it keeps under the horizon. */
+const LOW = 0.25;
+/** This much wider than the screen, its sides past the edges, to a limit. */
+const OVERHANG = 1.15;
 const MAX_WIDTH = 760;
-/** On a narrow screen it may be this much wider than the screen, its sides
- *  past the edges. */
-const MAX_OVERHANG = 1.3;
-/** It is never narrower than the screen, or than this on a wide one. */
-const MIN_WIDTH = 480;
 /** As long as the CSS's sunSet, and a little more. */
 const SET_MS = 380;
 /** Three of the CSS's 1.2s hello rings. */
@@ -42,23 +38,21 @@ const HELLO_MS = 3700;
 export interface SunriseFit {
     /** The picture's width in px: the Play graphic's frame. */
     width: number;
-    /** How far it sits lower than the Play graphic's horizon, in px, where
-     *  the room is shallower than its dome. */
+    /** How far it sits lower than the Play graphic's horizon, in px. */
     sink: number;
     shown: boolean;
 }
 
 /**
  * The sun for `room` px between the last card and the horizon, on a screen
- * `viewport` px wide. As wide as the screen at least, wider into a deeper
- * room so it fills it, and sunk where the room is too shallow for its dome.
+ * `viewport` px wide. Its width is the screen's alone, so it stays the same sun
+ * from step to step, and a shallow room only sinks it further.
  */
 export function fitSunrise(room: number, viewport: number): SunriseFit {
     if (room < MIN_ROOM || viewport <= 0) return { width: 0, sink: 0, shown: false };
-    const least = Math.min(viewport, MIN_WIDTH);
-    const most = Math.max(least, Math.min(viewport * MAX_OVERHANG, MAX_WIDTH));
-    const width = Math.min(most, Math.max(least, (room - RING_GAP) / ART_RISE));
-    const sink = Math.max(0, DOME_RISE * width - (room - DOME_GAP));
+    const width = Math.min(viewport * OVERHANG, MAX_WIDTH);
+    const dome = DOME_RISE * width;
+    const sink = Math.max(LOW * dome, dome - (room - DOME_GAP));
     return { width: Math.round(width), sink: Math.round(sink), shown: true };
 }
 
@@ -84,10 +78,11 @@ export interface SunriseHandle {
 }
 
 /**
- * Wire the sunrise in `root`, under `cards`, over the bottom bar (the phone
- * layout's tab bar, else `footer`). `showing` says whether the first step is up.
+ * Wire the sunrise in `root`, over the bottom bar (the phone layout's tab bar,
+ * else `footer`). `cards` are those it may stand under, and `showing` gives the
+ * ones that are up, or null on a step without it.
  */
-export function mountSunrise(root: HTMLElement, cards: HTMLElement, footer: HTMLElement, showing: () => boolean): SunriseHandle | null {
+export function mountSunrise(root: HTMLElement, cards: readonly HTMLElement[], footer: HTMLElement, showing: () => HTMLElement | null): SunriseHandle | null {
     const sun = root.querySelector<HTMLElement>('.setup-sun');
     if (!sun) return null;
     let setTimer: ReturnType<typeof setTimeout> | undefined;
@@ -96,11 +91,12 @@ export function mountSunrise(root: HTMLElement, cards: HTMLElement, footer: HTML
     if (document.getElementById('boot-mark')) sun.style.setProperty('--sun-wait', '350ms');
 
     function place(): void {
-        if (!showing()) return;
+        const over = showing();
+        if (!over) return;
         const tabs = document.querySelector<HTMLElement>('.bottom-nav');
         const bar = tabs && tabs.getClientRects().length > 0 ? tabs : footer;
         const horizon = bar.getBoundingClientRect().top;
-        const box = cards.getBoundingClientRect();
+        const box = over.getBoundingClientRect();
         const fit = fitSunrise(horizon - box.bottom, document.documentElement.clientWidth);
         sun!.classList.toggle('is-cramped', !fit.shown);
         sun!.style.setProperty('--sun-top', `${Math.round(box.top)}px`);
@@ -126,7 +122,7 @@ export function mountSunrise(root: HTMLElement, cards: HTMLElement, footer: HTML
         // window change; the cards', what they hold.
         const watch = new ResizeObserver(() => place());
         watch.observe(sun);
-        watch.observe(cards);
+        for (const el of cards) watch.observe(el);
     }
 
     return {

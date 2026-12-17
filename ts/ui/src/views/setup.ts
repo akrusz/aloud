@@ -317,6 +317,7 @@ export async function mountSetupView(
     // belongs to no mode, so the setup stays as it was last used; a History
     // "Continue" moves them on to its own mode (initPendingContinue).
     const stepped = !appSettings.fullSetup;
+    const beginName = stepped ? 'Begin' : 'Begin Session';
     // The whole form shows the person's own choices, so it begins on them.
     if (!stepped) setup.presetInUse = false;
     let steps: SetupStepsHandle | null = null;
@@ -1295,9 +1296,9 @@ export async function mountSetupView(
         );
         if (welcome) {
             welcome = false;
-            // The orbs arrive as the welcome goes, not behind it.
+            // The hills come up as the welcome goes, not behind it.
             showWelcome(sharedKv, () => {
-                for (const a of root.querySelector('.setup-orbs')?.getAnimations({ subtree: true }) ?? []) a.currentTime = 0;
+                for (const a of root.querySelector('.setup-hills')?.getAnimations({ subtree: true }) ?? []) a.currentTime = 0;
             });
         }
     }
@@ -2372,7 +2373,8 @@ export async function mountSetupView(
             whisperStatus.state !== 'ready';
         beginBtn.disabled = disabled;
         beginBtn.classList.toggle('btn-disabled', disabled);
-        beginBtn.textContent = t(beginning ? 'Starting…' : 'Begin Session');
+        beginBtn.textContent = t(beginning ? 'Starting…' : beginName);
+        beginBtn.classList.toggle('is-starting', beginning);
         const beginNowBtn = root.querySelector<HTMLButtonElement>('#setup-begin-now');
         if (beginNowBtn) beginNowBtn.disabled = disabled;
         paintProviderNotice();
@@ -3406,7 +3408,7 @@ function renderSetupHTML(
                         <line class="mute-line" x1="3" y1="3" x2="21" y2="21"></line>
                     </svg>
                 </button>
-                <button id="begin-btn" type="button" class="btn btn-primary btn-begin">${t('Begin Session')}</button>
+                <button id="begin-btn" type="button" class="btn btn-primary btn-begin">${t(stepped ? 'Begin' : 'Begin Session')}</button>
                 ${stepped ? `<button id="setup-next-btn" type="button" class="btn btn-primary btn-begin">${t('Next')}</button>` : ''}
             </div>
         </div>

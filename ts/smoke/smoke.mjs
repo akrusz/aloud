@@ -141,9 +141,7 @@ async function firstVisit(browser) {
         // then Begin.
         try {
             await page.locator('.welcome button').click({ timeout: 10_000 });
-            // An orb opens on the first tap and goes on the second.
             await page.locator('[data-go="focus"]').click({ timeout: 10_000 });
-            await page.locator('[data-go="focus"][aria-expanded="true"]').click({ timeout: 10_000 });
             await page.locator('#setup-next-btn').click({ timeout: 10_000 });
             await page.locator('#setup-next-btn').click({ timeout: 10_000 });
             await page.locator('#begin-btn').waitFor({ state: 'visible', timeout: 10_000 });
@@ -253,7 +251,6 @@ async function session(browser) {
         // A first visit: a preset picked brings up Begin.
         await page.locator('.welcome button').click({ timeout: 10_000 });
         await page.locator('[data-go="presets"]').click({ timeout: 10_000 });
-        await page.locator('[data-go="presets"][aria-expanded="true"]').click({ timeout: 10_000 });
         await page.locator('[data-preset="freeform"]').click({ timeout: 10_000 });
         const before = await page.evaluate(() => ({ stt: window.__stt.started, mic: window.__micStreams }));
         await page.locator('#begin-btn').click({ timeout: 10_000 });

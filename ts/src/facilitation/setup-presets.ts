@@ -137,8 +137,8 @@ export const START_CARD_VOICE: Readonly<Record<'build' | 'presets' | 'types', Se
         zh: ['预设', '推荐'],
     },
     types: {
-        en: ['other', 'others', 'other meditation types', 'other types of meditation', 'other types', 'more types', 'other meditations'],
-        zh: ['其他', '其他冥想方式', '其他冥想', '其他方式', '更多方式'],
+        en: ['other types', 'other', 'others', 'other modes', 'other meditation types', 'other types of meditation', 'more types', 'other meditations'],
+        zh: ['其他方式', '其他', '其他冥想方式', '其他冥想', '其他模式', '更多方式'],
     },
 };
 

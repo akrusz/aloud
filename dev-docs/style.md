@@ -47,29 +47,30 @@ All at the top of `ui/src/app-base.css` - dark is the `:root` default, light is 
 
 ### Light mode
 
+Light is a blue sky. The ground is `--ground`, ten flat bands of blue on `body::before`, palest low in the middle and the same on every screen, so nothing moves between pages. It was warm paper until 2026-12-17. The warm colours are the art, the cards and the buttons. A translucent yellow over the blue goes green, so warm fills are opaque.
+
 ```
---bg-primary:    #f7efd6   /* warm paper - the body ground */
---bg-secondary:  #fcf7e6   /* one step RAISED from the ground (nav, base buttons) -
-                              same direction as dark mode; pre-zine light had
-                              secondary below primary, backwards from dark */
---bg-card:       #f6d8bf
---bg-input:      #fffaf2
---bg-surface:    #ffffff
---bg-tertiary:   #e9dab9
---text-primary:  #1f1a18   /* warm near-black */
---text-secondary:#5c4a44
---text-muted:    #756058
---accent:        #e71f75   /* hot pink - the logo pink, shared with dark */
---accent-fill:   #c01560
---accent-ink:    #ffeaf4
---accent-text:   #a81050
---accent-hover:  #a81050
---accent-glow:   rgba(245, 165, 47, 0.45)   /* orange */
---brand-stroke:  #ffd820   /* sunny yellow - matches the site (was #ffee25, lemony) */
---brand-glow:    rgba(245, 216, 32, 0.85)
---warm:          #e5a01a
---warm-text:     #b88114
---border:        #d9c3a2
+--bg-primary:     #c9e6f2   /* one blue of the ground, for what needs a single colour */
+--bg-secondary:   #eaf6fb   /* one step RAISED from the ground (nav, base buttons), as in dark */
+--bg-card:        #d3eaf4
+--bg-input:       #ffffff
+--bg-surface:     #ffffff
+--bg-tertiary:    #b4d9e8
+--text-primary:   #1c2230
+--text-secondary: #37434f
+--text-muted:     #4a5865
+--accent:         #e71f75   /* the logo pink, shared with dark */
+--accent-fill:    #c01560
+--accent-ink:     #ffeaf4
+--accent-text:    #a81050
+--accent-hover:   #a81050
+--accent-glow:    rgba(245, 165, 47, 0.45)
+--brand-stroke:   #ffd820
+--brand-glow:     rgba(245, 216, 32, 0.85)
+--warm:           #e5a01a
+--warm-text:      #7d5700
+--warm-dim:       #fff3c9   /* opaque: a yellow wash over the blue goes green */
+--border:         #93c0d6
 ```
 
 ### Dark mode
@@ -152,7 +153,7 @@ Landing-page-only flourishes: marker underline on section titles (`.hl` - a thin
 The setup screen's cards, the Focus and Vibe cards (`.modifier-toggle`), Noting's participants (`.participant-row`) and, in the steps (`ui/src/setup-steps.ts`), the cards that go somewhere (`.step-card`), run the orb's colours from gold through orange to pink, each card at its own stop. It is decoration, the orb unrolled: it does not code the modes, as the same colours do on the tabs. The exceptions are single pieces on a one-mode tab, which take that tab's colour: Felt Sense's check-in card (orange) and Noting's turn-cue box (gold).
 
 - **Tokens** (top of `ui/src/app-base.css`): `--sweep-gold` is `--orb-yellow` in dark and `#edb003` in light, where `--orb-yellow-rail` reads brown and `--orb-yellow` too faint. Orange is `--orb-orange`. `--sweep-pink` is `--accent` in dark; in light it is the magenta eased to lightness 0.655, chroma 0.195, because at full strength it outweighs the gold and orange on cream.
-- **Stops**: `ui/src/sweep.ts` places each card, written inline as `--sweep-at` (0 gold, 0.5 orange, 1 pink) by `sweepAttrs`, and the shared rule (`.step-card, .modifier-toggle, .participant-row, .checkin-card`) mixes the card's colour, `--band`, from it `in oklab`. A run is even (`sweepAt`). On the full setup screen the Focus and Vibe cards are one run in reading order (`sweepRun`), gold at the first Focus card and pink at the last Vibe card, nine even steps; in the steps, where each is a step of its own, each is a run of its own. The first step's three cards are a run, and so are the presets; the cards to the other modes take their mode's colour (felt sense orange, noting gold).
+- **Stops**: `ui/src/sweep.ts` places each card, written inline as `--sweep-at` (0 gold, 0.5 orange, 1 pink) by `sweepAttrs`, and the shared rule (`.step-card, .modifier-toggle, .participant-row, .checkin-card`) mixes the card's colour, `--band`, from it `in oklab`. A run is even (`sweepAt`). On the full setup screen the Focus and Vibe cards are one run in reading order (`sweepRun`), gold at the first Focus card and pink at the last Vibe card, nine even steps; in the steps, where each is a step of its own, each is a run of its own. The presets are a run; the cards to the other modes take their mode's colour (felt sense orange, noting gold).
 - **Strength**: one for every card, `--sweep-chroma` (0.85 of the tokens' chroma), on all of them at rest and chosen. The cards that go somewhere once rested at 0.65 and read as pastel beside the form's.
 - **Wash**, the ground of a chosen card: the band's hue at a fixed lightness and chroma (`--sweep-wash-l`, `--sweep-wash-c`: 0.93 and 0.075 in light, 0.29 and 0.05 in dark). At the gold end the hue comes from the true `--orb-yellow`, so gold washes lemon-butter rather than apricot. In light the card at the pink end (`data-sweep-end`, set by `sweepAttrs`) washes softer (`--sweep-wash-c-pink`, 0.055).
 - **States**: a chosen card wears full colour, the wash and a 1px lift onto a 3px sticker shadow in the band. At rest the form's cards keep a full-colour 1px outline and no ground, so the run reads before anything is ticked, and hover makes the outline a pixel heavier (a ring, nothing moves). The cards that go somewhere are never ticked: they rest on a 3px shadow, with a chevron in the band. A preset is picked, so it rests flat and wears the chosen look when it is. Pressed or picked, every card does one thing: it lifts a pixel onto its wash.
@@ -163,26 +164,37 @@ The setup screen's cards, the Focus and Vibe cards (`.modifier-toggle`), Noting'
 - **Slider grooves**: a participant's Responsiveness slider, inside its sweep card, runs in a groove of the card's band, at a fixed lightness and chroma (`--sweep-groove-l`, `--sweep-groove-c`: 0.86 and 0.10 in light, 0.38 and 0.07 in dark). Dark sits above the wash's lightness, where a darker groove vanished. The guidance slider and the check-in card's pace slider, which carry their stops as numbers and waits, are a plain track in the fields' paper (`--bg-input`) with their `--border` hairline, as an inset ring so the thumb's run and the stop labels don't move. Thumbs, and every other slider, are unchanged (`--border` track).
 - **Without relative colour syntax** (`oklch(from ...)`), an `@supports not` block after the card rules keeps the cards whole: rest is the full band, the wash is the band mixed 18% into `--bg-note`, a participant's groove is its band mixed 40% into `--bg-input`, and light's pink is a literal of the same colour.
 
-## The sunrise (the first step)
+## The sunrise ("Other Types" and the welcome)
 
-The setup steps' first page ("Exploration") has the Play feature graphic's sun under its cards (`ui/src/setup-sunrise.ts`, `sunriseHTML`): its five flat bands (the orb's yellow, gold, orange and magenta, and the maroon past them) and its three thin magenta rings, in the graphic's proportions, rising from behind the bottom bar as its horizon: the tab bar on a phone, the Begin bar on a wide screen. It is how the orb comes to this page, which has none on a phone.
+"Other Types" has the Play feature graphic's sun under its cards (`ui/src/setup-sunrise.ts`, `sunriseHTML`; which steps is `sunCards` in `ui/src/setup-steps.ts`): its five flat bands (the orb's yellow, gold, orange and magenta, and the maroon past them) and its three thin magenta rings, in the graphic's proportions, over the bottom bar as its horizon: the tab bar on a phone, the Begin bar on a wide screen. It is how the orb comes to this page, which has none on a phone. The first step has its own sun (the hills, below), and every other step has the corner button instead (below), never both.
 
-- **Size** (`fitSunrise`): it fills the room between the last card and the bar. Never narrower than the screen (or 480px on a wide one), wider into a deeper room, to 1.3 screens or 760px, its sides past the edges. In a room shallower than its dome it sinks, its top kept 12px under the cards and its rings behind them; in under 48px it is hidden. It adds nothing to the page's height.
-- **Motion**: it rises as the step opens, a band at a time from the maroon in, the rings following out from the dome's edge, and sinks and fades as the step is left. Nothing moves between. Only `translate`, `transform` and `opacity` animate, and each band and ring is a box cut off at the horizon, not a whole circle, so no moving layer is much bigger than the screen. Under reduced motion it is simply there.
+- **Size** (`fitSunrise`): 1.15 screens wide, to 760px, with a quarter of its dome under the horizon. In a shallower room it sinks further, its top kept 12px under the cards and its rings behind them; in under 48px it is hidden. The width never depends on the cards. It adds nothing to the page's height.
+- **Motion**: it rises as the step opens, a band at a time from the maroon in, the rings following out from the dome's edge, and sinks and fades as it is left. Only `translate`, `transform` and `opacity` animate, and each band and ring is a box cut off at the horizon, not a whole circle, so no moving layer is much bigger than the screen. Under reduced motion it is simply there.
 - **Speaking**: on a phone, while the app speaks (`html[data-app-speaking]`), rings leave the dome as they leave the orb; on a wide screen the top bar's orb does it. Under reduced motion, one still ring.
 - **A tap on the dome** gives the orb's hello, three rings. It isn't mentioned in the app and isn't one of the eggs.
 - **Light** takes the same colours and the graphic's ring strengths (0.5, 0.32, 0.18); dark's rings are a little stronger (0.6, 0.4, 0.25), its ground being darker than the graphic's plum.
 - The setup mic stands on the sun on a phone, so there its lit tint is laid over the page's ground, as it looks anywhere else.
 
-## The first step's orbs and the welcome
+## The hills (Exploration's first step)
 
-The first step's three choices are discs in gold, orange and pink (`.orb-card` in `app-base.css`), each the canonical orb on its own stretch of the colours: a wide flat middle for the words, five bands to the edge, the light from the same side, and the flat three-ring halo, under all three. Over the sunrise. They sit in a triangle; a tap grows one to 72% of the width with its line in it, and the other two shrink out of its way. Text inside stops growing with the text size where the disc does (`cqw`).
+The first step's three choices are three paper hills in gold, orange and magenta-maroon with the sun going down behind them (`ui/src/setup-hills.ts`), the window's width, from the heading to the bottom bar. Each is one flat colour with no bands or outline, which leaves the bands to the sun. One tap on a hill goes.
+
+- **Fit**: each hill keeps the room its words need, with extra under Custom's, where the next crest is highest, and the sky takes the rest (`flex` in `.setup-hills`). With large text the sky shrinks to the first crest and the page scrolls. In a sky too shallow for it the sun goes.
+- **Themes**: dark's hills are deeper and a little greyer than light's, so they don't glare and the sun is the brightest thing there. Dark has stars, light has clouds: the ☁ art's white and shadow without its outline.
+- **Wide screens**: the sky goes up behind the heading and the sun stands at its right. On a phone on its side the hills keep clear of the nav column.
+- **Motion**: the hills come up one after another and the sun behind them, then all is still. Speaking and a tap on the sun do what they do on the sunrise.
+
+## The welcome
 
 A new install opens on the welcome (`ui/src/welcome.ts`): the wordmark, one line and "Get started" over a full-width sunrise. Once per device, only before a first session; "Show the tour and tips again" in Settings brings it back.
 
+## The corner button
+
+In the setup steps Next and Begin are a quarter of the sun out of the bottom right corner (`.setup-footer .btn-begin` in `app-base.css`), the same five bands with the word in the yellow. It grows through Custom's three steps and is whole wherever it says Begin. It never covers the timer or the voice: `fitCorner` in `ui/src/setup-steps.ts` holds it to the room they leave. Settings' full setup screen keeps the plain Begin Session button.
+
 ## Type
 
-Headings, the names on cards and orbs, and primary buttons are Fredoka (`--font-display`, `ui/src/assets/fredoka.woff2`, the latin subset, OFL), whose round ends match the wordmark. Everything that is read rather than glanced at stays in the system's font, and so does 中文. The setup steps' headings take `--heading`: the wordmark's maroon on light, a warm cream on dark.
+Headings, the names on cards and hills, and primary buttons are Fredoka (`--font-display`, `ui/src/assets/fredoka.woff2`, the latin subset, OFL), whose round ends match the wordmark. Everything that is read rather than glanced at stays in the system's font, and so does 中文. The setup steps' headings take `--heading`: the wordmark's maroon on light, a warm cream on dark.
 
 ## Credit glyph (☁)
 
@@ -193,7 +205,7 @@ Headings, the names on cards and orbs, and primary buttons are Fredoka (`--font-
 Two visual modes:
 
 1. **Spotlighted step** (highlights a UI element): `.tour-spotlight` is positioned over the target, with a `9999px` outer box-shadow at 55% black to dim everything else. Glow ring around the spotlight uses `var(--accent-glow)` (orange).
-2. **Centered card** (no spotlight: the settings tour's welcome, the setup guide's mic, voice and done cards; all carry the `tour-welcome` class): `.tour-overlay-flat` class added to the overlay via JS (in `showCard()` toggle based on `className === 'tour-welcome'`). Renders a **flat tinted backdrop**: yellow tint via `color-mix(in srgb, var(--brand-stroke) 30%, transparent)`, plus a thin brightness-shift gradient on top (`rgba(0,0,0,0.18)` in light, `rgba(255,255,255,0.18)` in dark) to actually create dim separation. The welcome card itself has **no glow box-shadow** - just a drop shadow.
+2. **Centered card** (no spotlight: the settings tour's welcome, the setup guide's mic, voice and done cards; all carry the `tour-welcome` class): `.tour-overlay-flat` class added to the overlay via JS (in `showCard()` toggle based on `className === 'tour-welcome'`). Renders a **flat tinted backdrop**: in dark, a yellow tint (`--brand-stroke` at 30%) under a thin lightening layer; in light, a deeper blue, since yellow over the blue ground goes green. The welcome card itself has **no glow box-shadow** - just a drop shadow.
 
 Don't add a glow halo to `.tour-welcome` - the flat overlay handles separation. Glow rings imply "look here, click this" which the welcome step doesn't offer.
 
@@ -207,11 +219,11 @@ A centered card is a modal dialog (`holdPage` in `tour/index-guide.ts`): the res
 
 Ambient floating particles. Palette per theme, defined in `ui/src/embers.ts`:
 
-- **Light mode** (`EMBER_COLORS_LIGHT`): saturated gold-yellows that contrast against the peach bg. Avoid pale yellows like `#f5e060` - they wash into the bg at the 0.7 peak opacity the ember animation targets.
+- **Light mode** (`EMBER_COLORS_LIGHT`): petals, not embers: a leaf shape in magenta, pink, orange and gold, about three times an ember's size, turning as it goes, with no glow (`.ember-dot.is-petal`). The flight is the embers' own.
 - **Dark mode** (`EMBER_COLORS_DARK`): amber/burnt-orange tones (`#e8a840`, `#d4873a`, `#c07830`, …). Avoid pale/cream yellows like `#fff4c0` - they read as white blobs against the dark bg. (These are the pre-rebrand ambers the "things to avoid" list warns off for UI chrome; on embers against a near-black bg they still read right, so they stayed.)
 - **Rainbow mode** (`EMBER_COLORS_RAINBOW`): pastel rainbow cycle, untouched (paired with the rainbow easter-egg orb). The flight changes too: see the starfield below.
 
-Halo derived per-ember via `hexGlow()`. Light mode has an `!important` amber box-shadow override on `.ember-dot` that wins regardless of inline color - leave it (the warmth reads well against peach).
+Halo derived per-ember via `hexGlow()`. In light only the rainbow's embers glow, by an `!important` amber box-shadow on `.ember-dot:not(.is-petal)`.
 
 **How many** (`emberCount` in `ui/src/embers.ts`): level 1 is `EMBER_BASE` (3) at `EMBER_REF_WIDTH` (1100, about the desktop window as it is usually sized) and each level up multiplies it by `EMBER_STEP` (3); other widths scale it linearly, clamped to `EMBER_SCALE_MIN`..`EMBER_SCALE_MAX` (0.5-1.6), never under one ember. The control has three levels (`EMBER_TOP_LEVEL`) and the easter egg a fourth: 2/5/14/41 on a 390px phone, 3/9/27/81 at the reference, and at most 5/14/43/130 on a wide window. A resize waits `EMBER_RESIZE_SETTLE_MS`, then `fitEmbers` starts or retires only the difference, so dragging a window never restarts them. `?emberRef=<px>` in a dev build swaps the reference width to compare densities.
 

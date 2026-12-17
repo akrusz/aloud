@@ -1,10 +1,10 @@
 /**
- * The first step's sunrise (ui/src/setup-sunrise.ts): how big it is for the
+ * The sunrise (ui/src/setup-sunrise.ts): how big it is for the
  * room under the cards, and where it sits. The motion is CSS and is checked
  * by eye.
  */
 import { describe, expect, it } from 'vitest';
-import { ART_RISE, DOME_RISE, fitSunrise, MIN_ROOM, sunriseHTML } from '../ui/src/setup-sunrise.js';
+import { DOME_RISE, fitSunrise, MIN_ROOM, sunriseHTML } from '../ui/src/setup-sunrise.js';
 
 describe('the sunrise for the room it has', () => {
     it('is not there without room for it', () => {
@@ -13,24 +13,18 @@ describe('the sunrise for the room it has', () => {
         expect(fitSunrise(MIN_ROOM, 390).shown).toBe(true);
     });
 
-    it('spans a phone at least, and fills a deeper room up to a little past its edges', () => {
-        expect(fitSunrise(90, 375).width).toBe(375);
-        const deep = fitSunrise(240, 390);
-        expect(deep.width).toBeGreaterThan(390);
-        expect(deep.width * ART_RISE).toBeLessThanOrEqual(240);
-        expect(fitSunrise(900, 390).width).toBe(Math.round(390 * 1.3));
-    });
-
-    it('stays modest on a wide screen', () => {
-        expect(fitSunrise(150, 1100).width).toBe(480);
+    it('takes its width from the screen alone, so it is one sun from step to step', () => {
+        expect(fitSunrise(90, 390).width).toBe(fitSunrise(400, 390).width);
+        expect(fitSunrise(240, 390).width).toBeGreaterThan(390);
         expect(fitSunrise(2000, 1440).width).toBe(760);
     });
 
-    it('sinks where the room is shallower than its dome, its top kept off the cards', () => {
+    it('stands low, and sinks further in a shallow room, its top kept off the cards', () => {
+        const roomy = fitSunrise(240, 390);
+        expect(roomy.sink).toBe(Math.round(roomy.width * DOME_RISE * 0.25));
         const { width, sink } = fitSunrise(60, 390);
-        expect(sink).toBeGreaterThan(0);
+        expect(sink).toBeGreaterThan(roomy.sink);
         expect(width * DOME_RISE - sink).toBeLessThanOrEqual(60 - 12 + 1);
-        expect(fitSunrise(240, 390).sink).toBe(0);
     });
 });
 
