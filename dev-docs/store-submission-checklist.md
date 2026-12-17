@@ -384,12 +384,9 @@ these are exposure rather than known blocks):
       2026-11-29): Sonnet as the hosted default if its sessions hold up
       beside Opus, and then a small aloud cloud fee. Ask him where it
       landed before he starts promoting a store release.
-- [ ] **Play video, new cut** (built 2026-12-16, ready for Alex to upload):
-      then the new id, the running time (1:11) and the fresh poster
-      (`assets/promo/play-video/build/aloud-film-poster.webp`) go on the site,
-      both languages, and the id in Play. The only setup screen in it is the
-      form's Focus and Vibe cards, 0:37 to 0:41: if those change, run
-      `capture-ui.mjs` (check its selectors) and `render-film.mjs` again.
+- [ ] **Play video shows the setup form** (the Focus and Vibe cards, 0:37 to
+      0:41). If the setup screen changes, run `capture-ui.mjs` (check its
+      selectors) and `render-film.mjs` again, and upload.
 - [ ] **Promo video from a real session** (shelved by Alex 2026-11-30
       until just before the mobile release): three treatments and rough
       audio cuts made from his 2026-11-29 session, local only, in
