@@ -157,7 +157,6 @@ import { wireCloudsExplainer } from '../clouds-explainer.js';
 import {
     loadAppSettings,
     patchAppSettings,
-    storedAppSettingFields,
     unsetAppSettings,
     type AppSettings,
     type SttEngineChoice,
@@ -330,9 +329,9 @@ export async function mountSetupView(
         webMode: isWebMode(),
         allowByok: appSettings.enableByok,
     };
-    // The shared app default is 'ollama' (desktop-only), which a browser can't
-    // run: there, one that can, in memory (Settings settles its own the same
-    // way when it opens). On desktop, fallBackFromMissingProvider.
+    // A stored provider a browser can't run (Ollama, the subscription): there,
+    // one that can, in memory (Settings settles its own the same way when it
+    // opens).
     setup.provider = resolveSetupProvider(setup.provider, capabilitiesSync(), byokOpts);
     if (setup.provider !== appSettings.defaultProvider) setup.model = '';
     // Edits the app-level pick for the active tab's mode (noting keeps its own,
@@ -1339,7 +1338,6 @@ export async function mountSetupView(
         // call fails later.
         providerStatus = (await fetchProviderStatus()) ?? providerStatus;
         if (!isLiveMount()) return;
-        await fallBackFromMissingProvider();
         updateBeginButton();
         scheduleCloudWatch();
     }
@@ -2418,34 +2416,6 @@ export async function mountSetupView(
     function updateAiNotes(): void {
         const showSpendNote = needsLLM() && setup.meditationType === 'noting';
         root.querySelector<HTMLElement>('#noting-spend-note')?.classList.toggle('hidden', !showSpendNote);
-    }
-
-    /**
-     * The app's default provider (Ollama) isn't on this machine, and nobody
-     * chose it in Settings: the first that can run takes its place, in
-     * Settings too, so what Settings shows is what runs. The subscription
-     * first where it works. A provider someone chose, or one that is there
-     * but can't run now (no API key, Ollama stopped), stays, and the notice
-     * says why (paintProviderNotice).
-     */
-    async function fallBackFromMissingProvider(): Promise<void> {
-        const missing = (provider: string): boolean => {
-            const marker = computeProviderMarker(provider, providerStatus, keyPresent);
-            return marker.unavailable && !(providerNeedsKey(provider as typeof setup.provider) && keyPresent[provider] === false);
-        };
-        if (!missing(setup.provider) || (await storedAppSettingFields()).has('defaultProvider')) return;
-        const usable = ALL_PROVIDERS.filter(
-            (p) => isProviderAvailable(p, capabilitiesSync(), byokOpts) && !computeProviderMarker(p.value, providerStatus, keyPresent).unavailable
-        ).sort((a, b) => Number(b.value === 'claude_proxy') - Number(a.value === 'claude_proxy'));
-        const target = usable[0]?.value;
-        if (!target) return;
-        setup.provider = target;
-        setup.model = '';
-        Object.assign(appSettings, { defaultProvider: target, defaultModel: '' });
-        await saveAppPatch({ defaultProvider: target });
-        await unsetAppFields(['defaultModel']);
-        readModel();
-        updateSessionEstimate();
     }
 
     /** What stands between this setup and its AI provider, for the notice:

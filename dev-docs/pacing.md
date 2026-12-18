@@ -219,10 +219,10 @@ them from the app settings whatever an older setup stored, and a save drops
 the copy (`MIRRORED_FIELDS` in `ui/src/settings.ts`). The setup screen reads
 the model the way Settings' picker settles it (`resolveModel` in
 `ui/src/model-picker.ts`), for the estimate and a model named aloud, which
-changes the Settings default. On desktop the app's default provider, Ollama,
-when it isn't installed and nobody chose it, is replaced in Settings by the
-first that can run (`fallBackFromMissingProvider`). A provider that can't run
-otherwise (no API key, Ollama stopped, a chosen one missing) blocks Begin with
+changes the Settings default. The default provider is aloud cloud on every
+platform; a desktop install from 3.0 or before that was running on the old
+default, Ollama, keeps it (`keepEarlierProvider` in `ui/src/app-settings.ts`).
+A provider that can't run (no API key, Ollama stopped or missing) blocks Begin with
 a notice that says why and links to Settings (`paintProviderNotice`).
 
 A first session is the first one begun from the steps, in exploration or

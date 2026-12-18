@@ -21,7 +21,7 @@ import { mountSettingsView } from './views/settings.js';
 import { mountAccountView } from './views/account.js';
 import type { MeditationType, SessionSetup } from './settings.js';
 import { hasSpokenUserTurn, type SessionState } from '../../src/facilitation/session.js';
-import { applyChromeSettings, loadAppSettings } from './app-settings.js';
+import { applyChromeSettings, keepEarlierProvider, loadAppSettings } from './app-settings.js';
 import { detectCapabilities } from './capabilities.js';
 import { isCloudBuild } from './cloud-base.js';
 import { routePath, appPath } from './route-base.js';
@@ -105,6 +105,7 @@ function $<T extends HTMLElement>(id: string): T {
 
 export async function bootApp(): Promise<void> {
     // Before the first view mounts, so there's no default-style flash.
+    await keepEarlierProvider();
     const settings = await loadAppSettings();
     applyChromeSettings(settings);
     // The one language setting drives the UI too (meditation-pal-wbhy).

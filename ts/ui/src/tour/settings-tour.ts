@@ -46,15 +46,10 @@ export const STOPS: readonly Stop[] = [
  *  what this platform can reach, so the card speaks of the others only where
  *  they are there, and of a computer only with Ollama among them. */
 export function modelCardText(listed: readonly string[]): string {
+    const text = t('The AI behind the facilitator. aloud cloud is the default and needs no setup.');
     const others = listed.filter((v) => v !== 'aloud');
-    // The desktop app starts on Ollama (app-settings.ts), so only elsewhere
-    // is aloud cloud the default.
-    const local = others.includes('ollama');
-    const text = local
-        ? t('The AI behind the facilitator. aloud cloud needs no setup.')
-        : t('The AI behind the facilitator. aloud cloud is the default and needs no setup.');
     if (others.length === 0) return text;
-    return then(text, local ? t('You can run others on your computer, or use your own API keys with providers.') : t('The others use your own account with a provider.'));
+    return then(text, others.includes('ollama') ? t('You can run others on your computer, or use your own API keys with providers.') : t('The others use your own account with a provider.'));
 }
 
 /** The card's title names the provider only where there is one to choose. */

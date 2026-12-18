@@ -276,8 +276,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     function wireProviderSection(): void {
         const providerSel = root.querySelector<HTMLSelectElement>('#s-provider')!;
         providerSel.value = settings.defaultProvider;
-        // The saved default may not exist in this mode (a fresh web build
-        // defaults to 'ollama', filtered out of the web menu), and setting
+        // The saved provider may not exist in this mode (Ollama, saved on the
+        // desktop, is filtered out of the web menu), and setting
         // .value to a missing option leaves the <select> blank. Fall back to
         // the first available provider and persist.
         if (providerSel.value !== settings.defaultProvider) {

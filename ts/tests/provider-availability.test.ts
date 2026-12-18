@@ -80,9 +80,10 @@ describe('isProviderAvailable', () => {
 });
 
 describe('resolveSetupProvider', () => {
-    // The shared default is the desktop-only 'ollama'; a fresh web browser must
-    // never keep it, or the model picker shows a nonsensical "Install Ollama".
-    it('web mode: coerces the local-only default to the reachable aloud cloud', () => {
+    // A setting saved on the desktop may name the desktop-only 'ollama'; a web
+    // browser must never keep it, or the model picker shows a nonsensical
+    // "Install Ollama".
+    it('web mode: coerces a local-only provider to the reachable aloud cloud', () => {
         expect(
             mod.resolveSetupProvider('ollama', caps({ cloud: true }), { webMode: true })
         ).toBe('aloud');
@@ -102,7 +103,7 @@ describe('resolveSetupProvider', () => {
 
     it('web mode with cloud down (BYOK off): still resolves to aloud, never ollama', () => {
         // aloud is always offered on web, so even with cloud unreachable it's the
-        // available option. The desktop-only 'ollama' default must never survive
+        // available option. The desktop-only 'ollama' must never survive
         // into web mode (its picker shows a nonsensical "Install Ollama").
         expect(mod.resolveSetupProvider('ollama', caps({}), { webMode: true })).toBe('aloud');
     });

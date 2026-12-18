@@ -24,12 +24,6 @@ describe('the settings tour', () => {
         expect(modelCardTitle(['aloud', 'anthropic'])).toBe('AI model and provider');
     });
 
-    it('calls aloud cloud the default only where the app does not start on Ollama', () => {
-        expect(modelCardText(['aloud'])).toContain('is the default');
-        expect(modelCardText(['aloud', 'anthropic'])).toContain('is the default');
-        expect(modelCardText(['aloud', 'ollama', 'anthropic'])).not.toContain('default');
-    });
-
     it('says the phones can back transcripts up, which is not on by default', () => {
         expect(privacyCardText('web')).toBe('Session transcripts stay on this device. You can disable them entirely.');
         expect(privacyCardText('ios')).toBe('Session transcripts are saved on this device by default. You can turn that off, or also back them up to iCloud.');

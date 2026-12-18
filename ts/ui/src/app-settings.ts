@@ -16,6 +16,7 @@
 
 import { createKv } from './adapters/kv.js';
 import { isCapacitor } from './is-desktop.js';
+import { isWebMode } from './app-mode.js';
 import type { KvStorage } from '../../src/platform/storage.js';
 import type { Provider } from './settings.js';
 import type { SignatureSound } from './signature-sound.js';
@@ -179,7 +180,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = {
-    defaultProvider: 'ollama',
+    defaultProvider: 'aloud',
     defaultModel: '',
     enableByok: false,
     showAllModels: false,
@@ -334,6 +335,30 @@ export async function loadAppSettings(): Promise<AppSettings> {
     const language =
         parsed.language && SUPPORTED_LANGUAGE_CODES.has(parsed.language) ? parsed.language : defaults.language;
     return { ...defaults, ...parsed, language };
+}
+
+/** Set once keepEarlierProvider has looked at this install. */
+const PROVIDER_KEPT_KEY = 'app:provider-kept';
+
+/**
+ * Through 3.0 the default provider was Ollama, on the desktop the only place
+ * it could run, and a missing one was swapped for another and stored. So a
+ * desktop install with settings stored and no provider among them was running
+ * on Ollama: it keeps it, now that the default is aloud cloud. Looked at once,
+ * on the first boot of a release with the new default: a new install stores
+ * its settings without a provider too, and must not be taken for an old one
+ * on its second launch.
+ */
+export function keepEarlierProvider(): Promise<void> {
+    return queueWrite(async () => {
+        if (isWebMode() || (await kv().get(PROVIDER_KEPT_KEY)) !== null) return;
+        await kv().set(PROVIDER_KEPT_KEY, '1');
+        const raw = await kv().get(KEY);
+        if (raw === null) return;
+        const stored = parseStoredSettings(raw);
+        if (Object.hasOwn(stored, 'defaultProvider')) return;
+        await kv().set(KEY, JSON.stringify({ ...stored, defaultProvider: 'ollama' }));
+    });
 }
 
 /** Save the settings, storing only the active picks (fieldsToStore). */

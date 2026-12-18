@@ -91,8 +91,9 @@ export function providerNeedsKey(p: Provider): boolean {
 
 /**
  * Pick a provider that can actually run in the current mode, given a seeded
- * default. The app default is 'ollama' (desktop-only), so a fresh web setup must
- * not stay on it, or the model picker shows a nonsensical "Install Ollama".
+ * default. A setting saved on the desktop may name one a browser can't run
+ * (Ollama, the subscription), and the model picker must not show a
+ * nonsensical "Install Ollama" there.
  * On web, an unavailable seed falls back to the first available provider, then
  * to 'aloud' when none is reachable, so the picker surfaces the "cloud
  * unreachable" message rather than the Ollama one. Local mode returns the seed
@@ -349,7 +350,7 @@ export const defaultSetup: SessionSetup = {
     selectedPreset: null,
     presetInUse: false,
     language: 'en',
-    provider: 'ollama',
+    provider: 'aloud',
     model: '',
     voice: null,
     ttsRate: 140,

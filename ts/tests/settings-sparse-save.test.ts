@@ -31,6 +31,13 @@ vi.mock('../ui/src/is-desktop.js', async (importOriginal) => {
     return { ...actual, isCapacitor: () => native, isTauri: () => false };
 });
 
+/** null: the build's own mode. */
+let webMode: boolean | null = null;
+vi.mock('../ui/src/app-mode.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../ui/src/app-mode.js')>();
+    return { ...actual, isWebMode: () => webMode ?? actual.isWebMode() };
+});
+
 function mapStorage(m: Map<string, string>): Storage {
     return {
         getItem: (k: string) => m.get(k) ?? null,
@@ -68,7 +75,57 @@ beforeEach(() => {
     local.clear();
     session.clear();
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+    vi.unstubAllGlobals();
+    webMode = null;
+});
+
+describe('the default provider', () => {
+    it('is aloud cloud on a fresh install, with nothing written', async () => {
+        webMode = false;
+        const { keepEarlierProvider, loadAppSettings } = await launch();
+        await keepEarlierProvider();
+        expect((await loadAppSettings()).defaultProvider).toBe('aloud');
+        expect(stored('app:settings')).toBeNull();
+    });
+
+    it('stays Ollama for a desktop install that was running on the old default', async () => {
+        webMode = false;
+        local.set('aloud:app:settings', JSON.stringify({ defaultModel: 'gemma3:12b' }));
+        const { keepEarlierProvider, loadAppSettings } = await launch();
+        await keepEarlierProvider();
+        expect(stored('app:settings')).toEqual({ defaultModel: 'gemma3:12b', defaultProvider: 'ollama' });
+        expect((await loadAppSettings()).defaultProvider).toBe('ollama');
+    });
+
+    it('does not take a new install for an old one on its second launch', async () => {
+        webMode = false;
+        const first = await launch();
+        await first.keepEarlierProvider();
+        await first.saveAppSettings({ ...(await first.loadAppSettings()), themeMode: 'dark' });
+        const second = await launch();
+        await second.keepEarlierProvider();
+        expect(stored('app:settings')).toEqual({ themeMode: 'dark' });
+        expect((await second.loadAppSettings()).defaultProvider).toBe('aloud');
+    });
+
+    it('leaves a chosen provider alone', async () => {
+        webMode = false;
+        local.set('aloud:app:settings', JSON.stringify({ defaultProvider: 'anthropic' }));
+        const { keepEarlierProvider, loadAppSettings } = await launch();
+        await keepEarlierProvider();
+        expect((await loadAppSettings()).defaultProvider).toBe('anthropic');
+    });
+
+    it('pins nothing on the web or a phone, where Ollama never ran', async () => {
+        webMode = true;
+        local.set('aloud:app:settings', JSON.stringify({ themeMode: 'dark' }));
+        const { keepEarlierProvider, loadAppSettings } = await launch();
+        await keepEarlierProvider();
+        expect(stored('app:settings')).toEqual({ themeMode: 'dark' });
+        expect((await loadAppSettings()).defaultProvider).toBe('aloud');
+    });
+});
 
 describe('fieldsToStore', () => {
     it('leaves out a field nobody changed and writes one that differs', async () => {

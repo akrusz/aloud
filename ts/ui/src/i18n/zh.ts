@@ -904,7 +904,6 @@ export const ZH: Record<string, string> = {
     "Session transcripts are saved on this device by default.": "冥想记录默认保存在本设备上。",
     "You can turn that off, or also back them up to {cloud}.": "可以关闭，也可以同时备份到 {cloud}。",
     "Rarely needed things, like the one-page setup screen and setup resets.": "不常用的选项，比如单页设置界面和重置冥想设置。",
-    "The AI behind the facilitator. aloud cloud needs no setup.": "引导者背后的 AI。aloud cloud 无需任何设置。",
     "Session transcripts stay on this device.": "冥想记录只保存在本设备上。",
     "Text size": "文字大小",
     "Whisper model": "Whisper 模型",
