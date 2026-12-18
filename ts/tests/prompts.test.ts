@@ -330,7 +330,7 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
         const CLOSING = 'Do not mention the session settings directly.';
         const AGAIN =
             'An opening heard every time stops being heard, so open another way, ' +
-            'without giving them a scene or metaphor to picture.';
+            'still asking plainly, without giving them a scene or metaphor to picture.';
         const exploration = (directiveness = 3, language: 'en' | 'zh-CN' = 'en'): PromptBuilder =>
             new PromptBuilder({ config: { focuses: ['emotions'], directiveness, language } });
         const feltSense = (): PromptBuilder => new PromptBuilder({ mode: FELT_SENSE_MODE, random: DETERMINISTIC_RNG });
@@ -380,7 +380,7 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
 
         it('leaves the language reminder last in a 中文 session', () => {
             const prompt = exploration(3, 'zh-CN').buildOpenerPrompt('', { heardOpenings: ['慢慢来。'] });
-            expect(prompt).toMatch(/"慢慢来。" An opening heard every time stops being heard, so open another way, without giving them a scene or metaphor to picture\. Do not mention/);
+            expect(prompt).toMatch(/"慢慢来。" An opening heard every time stops being heard, so open another way, still asking plainly, without giving them a scene or metaphor to picture\. Do not mention/);
             expect(prompt).toMatch(/Say it in Simplified Chinese\.$/);
         });
 

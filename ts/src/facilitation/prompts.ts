@@ -771,7 +771,7 @@ function openingsHeardNote(openings: readonly string[]): string {
     return (
         `Their last${count} session${quoted.length > 1 ? 's' : ''} began: ${quoted.join(' / ')} ` +
         'An opening heard every time stops being heard, so open another way, ' +
-        'without giving them a scene or metaphor to picture.'
+        'still asking plainly, without giving them a scene or metaphor to picture.'
     );
 }
 
