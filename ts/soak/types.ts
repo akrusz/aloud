@@ -54,10 +54,12 @@ export interface Scenario {
     id: string;
     title: string;
     persona: Persona;
-    modeId: 'exploration' | 'felt_sense';
+    modeId: 'exploration' | 'felt_sense' | 'outcome_chain';
+    /** A staged mode's phase id to start in; its first phase if unset. */
+    phase?: string;
     focuses?: Focus[];
     qualities?: Quality[];
-    /** Guidance level 1-5; in felt sense this is the check-in pace. */
+    /** Guidance level 1-5; in a staged mode this is the check-in pace. */
     directiveness?: number;
     verbosity?: Verbosity;
     intention?: string;

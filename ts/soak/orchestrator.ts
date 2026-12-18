@@ -130,7 +130,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         },
         mode,
     });
-    const stager = mode.phases ? new StagedModeController(mode) : null;
+    const stager = mode.phases ? new StagedModeController(mode, scenario.phase) : null;
     const session = new SessionManager({ contextStrategy: 'full' });
     session.startSession(mode.id);
     if (stager) {

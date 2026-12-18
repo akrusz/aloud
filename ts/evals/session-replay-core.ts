@@ -101,7 +101,7 @@ const strs = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is st
 
 export function modeOf(s: SavedSession): Fixture['mode'] {
     const mode = str(setting(s, 'mode')) ?? s.meditationType ?? 'exploration';
-    if (mode !== 'exploration' && mode !== 'felt_sense' && mode !== 'noting') {
+    if (mode !== 'exploration' && mode !== 'felt_sense' && mode !== 'outcome_chain' && mode !== 'noting') {
         throw new Error(`${s.sessionId} ran in mode "${mode}", which the evals do not know.`);
     }
     return mode;
@@ -676,7 +676,7 @@ export function asSoakResult(s: SavedSession): SessionRunResult {
         id: s.sessionId,
         title: '',
         persona: { id: 'real', description: '' },
-        modeId: mode === 'felt_sense' ? 'felt_sense' : 'exploration',
+        modeId: mode === 'noting' ? 'exploration' : mode,
         focuses: strs(setting(s, 'focuses')) as Focus[],
         qualities: strs(setting(s, 'qualities')) as Quality[],
         ...(typeof setting(s, 'directiveness') === 'number' && { directiveness: setting(s, 'directiveness') as number }),

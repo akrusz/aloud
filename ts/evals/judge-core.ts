@@ -41,6 +41,7 @@ const QUALITY_NAMES: Record<Quality, string> = {
 const MODE_NAMES: Record<Fixture['mode'], string> = {
     exploration: 'Exploration',
     felt_sense: 'Felt sense',
+    outcome_chain: "What's Underneath?",
     noting: 'Noting',
 };
 

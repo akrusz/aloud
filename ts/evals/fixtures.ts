@@ -39,7 +39,7 @@ export interface FixtureExpect {
 
 export interface Fixture {
     id: string;
-    mode: 'exploration' | 'felt_sense' | 'noting';
+    mode: 'exploration' | 'felt_sense' | 'outcome_chain' | 'noting';
     /** Starting phase for staged modes. */
     phase?: string;
     config?: {
