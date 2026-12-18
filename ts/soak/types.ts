@@ -106,6 +106,9 @@ export interface TurnRecord {
     text: string;
     /** Raw model output before token parsing, assistant turns only. */
     raw?: string;
+    /** The raw reply that moved the stage before this one was asked for
+     *  (ModeSpec.reaskOnStageChange): never spoken or kept. */
+    movedBy?: string;
     /** Real wall-clock latency of the LLM call behind this turn. */
     latencyMs?: number;
     /** Spoken while a silence hold was active. */

@@ -15,6 +15,7 @@ import {
     TurnDecision,
     parseTurnSignals,
     turnSignalNames,
+    type StageSignal,
     looksLikeTtsEcho,
     previewLooksLikeTtsEcho,
     getMode,
@@ -111,6 +112,7 @@ import {
     streamCompletionWithChunkedTts,
     type StreamCompletionResult,
 } from '../streaming-tts.js';
+import { stageMoveHush } from '../stage-hush.js';
 import {
     PLAYBACK_TAIL_MS,
     bargesInOnOwnStream as streamBargesIn,
@@ -462,6 +464,9 @@ export async function mountSessionView(
     const stager = mode.phases
         ? new StagedModeController(mode, continueFrom?.modePhase)
         : null;
+    // A reply that moves the stage is not the turn's reply: the new stage's
+    // note goes in and the model is asked again (respondTo).
+    const reaskOnMove = stager?.spec.reaskOnStageChange === true;
     const session = new SessionManager({ contextStrategy: 'full' });
     session.startSession(mode.id);
     const autosave = sessionAutosave(sessionStore);
@@ -2868,12 +2873,19 @@ export async function mountSessionView(
             let bubble = createAssistantReveal();
             reveal = bubble;
             const turnStart = Date.now();
+            // The stage move this turn made and asked again for (reaskOnMove,
+            // below), 'none' until then, and the raw reply that made it.
+            let moved: StageSignal = 'none';
+            let movedFrom: string | null = null;
             const attemptCompletion = (
                 target: typeof bubble,
                 gated?: { signal: AbortSignal; speakGate: () => Promise<boolean> }
             ) => {
                 const messages = session.getContextMessages();
                 const signal = gated?.signal ?? myFullAbort.signal;
+                // Unheard from its first word if it opens with a move it would
+                // be asked again for. Asked again, it is the turn's reply.
+                const hush = stager && reaskOnMove && moved === 'none' ? stageMoveHush(stager, myTtsAbort.signal) : null;
                 return facilitationRequest(
                     messages,
                     system,
@@ -2884,7 +2896,8 @@ export async function mountSessionView(
                             wholeReply: replyWhole(),
                             onTtsError: handleTtsError,
                             signal,
-                            ttsSignal: myTtsAbort.signal,
+                            ttsSignal: hush?.signal ?? myTtsAbort.signal,
+                            ...(hush && { onTextDelta: hush.watch }),
                             ...(gated && { speakGate: gated.speakGate }),
                             onSpeakStart: (sentence) => {
                                 if (!superseded()) {
@@ -2984,23 +2997,31 @@ export async function mountSessionView(
             // fallback the server already tried it (anthropic.ts
             // takesRefusalFallback), so a retry only adds dead air. A reply
             // that was only the model's reasoning is blank too: it was never
-            // spoken (streaming-tts.ts) and is never stored.
-            const firstReasoning = parseTurnSignals(rawText).reasoning;
-            if (
-                cloudSmooth &&
-                (!rawText.trim() || firstReasoning) &&
-                finishReason !== BILLING_PAUSED_FINISH &&
-                finishReason !== 'refusal'
-            ) {
+            // spoken (streaming-tts.ts) and is never stored. So is a reply
+            // asked again after a move that is only a stage token, which is
+            // not taken (stageOnly). Returns false once the turn is superseded.
+            const retryIfBlank = async (): Promise<boolean> => {
+                const firstReasoning = parseTurnSignals(rawText).reasoning;
+                const firstStageOnly = stageOnly(rawText);
+                if (
+                    !cloudSmooth ||
+                    !(!rawText.trim() || firstReasoning || firstStageOnly) ||
+                    finishReason === BILLING_PAUSED_FINISH ||
+                    finishReason === 'refusal'
+                ) {
+                    return true;
+                }
+                const why = firstReasoning ? ' reasoning' : firstStageOnly ? ' stage-only' : '';
                 console.warn(
-                    `[turn] empty completion finish=${finishReason ?? 'null'} raw=${rawText.length} chars${firstReasoning ? ' of reasoning' : ''} - retrying once`
+                    `[turn] empty completion finish=${finishReason ?? 'null'} raw=${rawText.length} chars${why} - retrying once`
                 );
                 tapEvent('error', 'empty-completion-retry', {
                     finish: finishReason ?? 'null',
                     ...(firstReasoning && { reasoning: true }),
+                    ...(firstStageOnly && { stageOnly: true }),
                 });
                 reportCloudIncident('client_llm_empty_retry', {
-                    detail: `finish=${finishReason ?? 'null'}${firstReasoning ? ' reasoning' : ''}`,
+                    detail: `finish=${finishReason ?? 'null'}${why}`,
                     model: setup.model,
                 });
                 bubble.discard();
@@ -3009,7 +3030,50 @@ export async function mountSessionView(
                 ({ text: rawText, ttsDone, usage, finishReason, heard } = await attemptCompletion(bubble));
                 if (superseded()) {
                     bubble.discard();
-                    return;
+                    return false;
+                }
+                return true;
+            };
+            /** Asked again after a move, a reply that carries nothing the
+             *  turn takes: only a stage token (one move a turn). */
+            const stageOnly = (raw: string): boolean => {
+                if (moved === 'none') return false;
+                const p = parseTurnSignals(raw);
+                return !p.reasoning && p.stage !== 'none' && !p.cleanText && !p.hold && p.waitSec === null;
+            };
+            if (!(await retryIfBlank())) return;
+            // A reply that opens with a move (ModeSpec.reaskOnStageChange) was
+            // never heard (stageMoveHush) and is not kept, only its usage. The
+            // new stage's note goes in behind the meditator's words, and the
+            // model is asked again with it: that reply is the turn's. A trouble
+            // note on this turn goes in again behind the stage note, so the
+            // note asking for a step out is still the last thing before the
+            // reply, and still unanswered if none comes. A clamped move asks
+            // nothing again and the reply stands, as in a mode without this.
+            if (reaskOnMove && stager && finishReason !== BILLING_PAUSED_FINISH) {
+                const lead = parseTurnSignals(rawText).stage;
+                if (stager.moves(lead)) {
+                    stager.apply(lead);
+                    moved = lead;
+                    session.recordLlmUsage(usage);
+                    session.setModePhase(stager.phase.id);
+                    session.appendSystemNote(stager.phaseNote(), 'phase');
+                    if (troubled) session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
+                    tapEvent('stage', lead, { phase: stager.phase.id });
+                    tapFlags({ phase: stager.phase.id });
+                    setPhaseHint();
+                    movedFrom = rawText;
+                    bubble.discard();
+                    bubble = createAssistantReveal();
+                    reveal = bubble;
+                    const askedAgainAt = Date.now();
+                    ({ text: rawText, ttsDone, usage, finishReason, heard } = await attemptCompletion(bubble));
+                    tapCall('stage-reask', Date.now() - askedAgainAt);
+                    if (superseded()) {
+                        bubble.discard();
+                        return;
+                    }
+                    if (!(await retryIfBlank())) return;
                 }
             }
             clearSlowResponseStatus();
@@ -3024,7 +3088,9 @@ export async function mountSessionView(
             // Staged modes: apply the LLM's movement signal (clamped at the ends
             // of the arc) and persist the new phase for resume.
             if (stager && !ephemeral && stage !== 'none') {
-                if (stager.apply(stage)) {
+                if (moved !== 'none') {
+                    tapEvent('stage', 'ignored', { signal: stage, phase: stager.phase.id });
+                } else if (stager.apply(stage)) {
                     session.setModePhase(stager.phase.id);
                     session.queueSystemNote(stager.phaseNote(), 'phase');
                     tapEvent('stage', stage, { phase: stager.phase.id });
@@ -3058,7 +3124,8 @@ export async function mountSessionView(
             // no question was asked, so the meditator's next words are a
             // normal turn, not an answer. (meditation-pal-9era)
             if (!ephemeral && !cleanText.trim()) {
-                if (rawText.trim() && !reasoning) {
+                const lastStageOnly = stageOnly(rawText);
+                if (rawText.trim() && !reasoning && !lastStageOnly) {
                     // The model chose to say nothing beyond its signals. That
                     // is a legitimate turn shape (a bare "[WAIT:8m]" after
                     // someone says they want to sit quietly), so go back to
@@ -3096,10 +3163,11 @@ export async function mountSessionView(
                 tapEvent('error', 'empty-completion-fallback', {
                     finish: finishReason ?? 'null',
                     ...(reasoning && { reasoning: true }),
+                    ...(lastStageOnly && { stageOnly: true }),
                     ...(withheld && { withheld: true }),
                 });
                 reportCloudIncident('client_llm_empty_fallback', {
-                    detail: `finish=${finishReason ?? 'null'}${reasoning ? ' reasoning' : ''}`,
+                    detail: `finish=${finishReason ?? 'null'}${reasoning ? ' reasoning' : lastStageOnly ? ' stage-only' : ''}`,
                     model: setup.model,
                 });
                 if (withheld) {
@@ -3132,7 +3200,10 @@ export async function mountSessionView(
             }
             let replyEntry: Exchange | null = null;
             if (!ephemeral) {
-                session.addAssistantMessage(cleanText, undefined, usage, turnSignalNames({ hold, stage, waitSec }));
+                // A turn that moved and asked again names the move, which its
+                // reply no longer carries.
+                const named = turnSignalNames({ hold, stage: moved === 'none' ? stage : moved, waitSec });
+                session.addAssistantMessage(cleanText, undefined, usage, named);
                 replyEntry = lastLogged();
                 replyGenerated(true);
             }
@@ -3157,7 +3228,11 @@ export async function mountSessionView(
             lateTrouble?.replySettled(replyEntry);
             if (said.trim()) {
                 bubble.finalize(said);
-                tapTurn('assistant', 'reply', said, { raw: rawText, latencyMs: turnLatencyMs });
+                tapTurn('assistant', 'reply', said, {
+                    raw: rawText,
+                    latencyMs: turnLatencyMs,
+                    ...(movedFrom !== null && { movedBy: movedFrom }),
+                });
             } else {
                 bubble.discard();
                 if (!superseded()) hideTyping();
