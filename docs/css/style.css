@@ -82,30 +82,13 @@
   /* A crest's height (.ridge). */
   --ridge:         clamp(84px, 13vw, 190px);
 
-  /* The orb: nine flat bands, the gradient sampled at even steps from the light
-     (up and left of the middle) to the magenta at the lower right edge
+  /* The orb: nine flat bands as latitudes of a sphere, counted from the light
+     (up and left of the middle) round to the magenta at the lower right edge
      (dev-docs/style.md, "The orb"). The same as the app's
-     (ts/ui/src/app-base.css). Each band's edge is blended over a pixel, since
-     CSS leaves a hard stop jagged. */
-  --orb-fill: radial-gradient(circle at 44.7% 44.7%,
-      #fff4c0 calc(8.39% - 0.5px),
-      #fbf3a6 calc(8.39% + 0.5px) calc(16.78% - 0.5px),
-      #f8f289 calc(16.78% + 0.5px) calc(25.17% - 0.5px),
-      #f7e766 calc(25.17% + 0.5px) calc(33.57% - 0.5px),
-      #f5db37 calc(33.57% + 0.5px) calc(41.96% - 0.5px),
-      #fbc613 calc(41.96% + 0.5px) calc(50.35% - 0.5px),
-      #fba715 calc(50.35% + 0.5px) calc(58.74% - 0.5px),
-      #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
-      #e71f75 calc(67.13% + 0.5px));
-  /* The same for an orb of a dozen pixels, where nine bands blur into a smooth
-     gradient: every other one of its colors, in bands wide enough to see. The
-     magenta is half a band at its thickest. */
-  --orb-fill-tiny: radial-gradient(circle at 44.7% 44.7%,
-      #fff4c0 calc(16.34% - 0.25px),
-      #f8f289 calc(16.34% + 0.25px) calc(32.68% - 0.25px),
-      #f5db37 calc(32.68% + 0.25px) calc(49.02% - 0.25px),
-      #fba715 calc(49.02% + 0.25px) calc(65.36% - 0.25px),
-      #e71f75 calc(65.36% + 0.25px));
+     (ts/ui/src/app-base.css), drawn by scripts/assets/orb-fill.mjs. */
+  --orb-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CclipPath id='o'%3E%3Ccircle r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23o)' transform='rotate(-135)'%3E%3Crect x='-60' y='-60' width='120' height='120' fill='%23e71f75'/%3E%3Cpath fill='%23f18123' d='M23.8,43.97A47.35,49.51 0 1 1 23.8,-43.97L28.56,-52.77A60,60 0 0 1 28.56,52.77Z'/%3E%3Cpath fill='%23fba715' d='M-39.86,0A44.89,46.94 0 1 0 49.92,0A44.89,46.94 0 1 0 -39.86,0Z'/%3E%3Cpath fill='%23fbc613' d='M-32.84,0A40.58,42.43 0 1 0 48.31,0A40.58,42.43 0 1 0 -32.84,0Z'/%3E%3Cpath fill='%23f5db37' d='M-24.74,0A34.77,36.36 0 1 0 44.81,0A34.77,36.36 0 1 0 -24.74,0Z'/%3E%3Cpath fill='%23f7e766' d='M-16.02,0A27.9,29.17 0 1 0 39.77,0A27.9,29.17 0 1 0 -16.02,0Z'/%3E%3Cpath fill='%23f8f289' d='M-7.19,0A20.41,21.35 0 1 0 33.63,0A20.41,21.35 0 1 0 -7.19,0Z'/%3E%3Cpath fill='%23fbf3a6' d='M1.28,0A12.81,13.39 0 1 0 26.89,0A12.81,13.39 0 1 0 1.28,0Z'/%3E%3Cpath fill='%23fff4c0' d='M8.89,0A5.63,5.89 0 1 0 20.15,0A5.63,5.89 0 1 0 8.89,0Z'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  /* The same for a bead of a dozen pixels, in three bands wide enough to see. */
+  --orb-fill-tiny: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CclipPath id='o'%3E%3Ccircle r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23o)' transform='rotate(-135)'%3E%3Crect x='-60' y='-60' width='120' height='120' fill='%23e71f75'/%3E%3Cpath fill='%23fba715' d='M23.8,43.97A47.35,49.51 0 1 1 23.8,-43.97L28.56,-52.77A60,60 0 0 1 28.56,52.77Z'/%3E%3Cpath fill='%23f8f289' d='M-16.02,0A27.9,29.17 0 1 0 39.77,0A27.9,29.17 0 1 0 -16.02,0Z'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
 
   /* Two content widths, so the page keeps two edges instead of five. Grids
      and the screenshot fill the section (.section's 880px less its padding);
@@ -779,9 +762,7 @@ code {
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
-  /* The orb, turned so its magenta is at the right. */
   background: var(--orb-fill);
-  rotate: -45deg;
 }
 .sun::before,
 .sun::after {

@@ -1,6 +1,6 @@
 /**
  * Kasina gazing mode, shared by the exploration and noting session views. The
- * orb leaves the nav to become a 140px center gaze object (.orb-kasina),
+ * orb leaves the nav to become a 140px center gaze object, 154px on a wide screen (.orb-kasina),
  * draggable anywhere, with a shake or 4 quick clicks toggling the rainbow easter
  * egg, and 2 the orb's bands (orb-look.ts). Otherwise it is a bare disc, which
  * the app's voice doesn't move; a click, or the end of a drag, sends one ring

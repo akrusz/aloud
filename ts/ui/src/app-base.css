@@ -2131,11 +2131,9 @@ input[type="range"].slider-stops {
 [data-theme="light"] .hills-sun i:nth-child(1) { opacity: 0.28; }
 [data-theme="light"] .hills-sun i:nth-child(2) { opacity: 0.16; }
 
-/* The orb, turned so its magenta is at the right. */
 .hills-sun b {
     --rr: var(--r);
     background: var(--orb-fill);
-    rotate: -45deg;
 }
 
 .hills-sun .hills-voice {
@@ -5039,28 +5037,26 @@ body:has(.voice-modal-overlay:not(.hidden)) {
     inherits: false;
 }
 
-/* The orb: nine flat bands, the gradient sampled at even steps from the light
-   (up and left of the middle) to the magenta at the lower right edge, and
-   nothing round it: rings leave it when there is something to say
-   (dev-docs/style.md, "The orb"). Each band's edge is blended over a pixel,
-   since CSS leaves a hard stop jagged. */
+/* The orb: nine flat bands as latitudes of a sphere, counted from the light
+   (up and left of the middle) round to the magenta at the lower right edge,
+   and nothing round it: rings leave it when there is something to say
+   (dev-docs/style.md, "The orb"). A small orb has five of them, so it never
+   blurs into a gradient; the rainbow egg has the same shapes, and the smooth
+   looks the same sphere in fine steps. Drawn by scripts/assets/orb-fill.mjs:
+   change its numbers there and paste what it prints, here and in
+   docs/css/style.css. */
 :root {
-    --orb-fill: radial-gradient(circle at 44.7% 44.7%,
-        #fff4c0 calc(8.39% - 0.5px),
-        #fbf3a6 calc(8.39% + 0.5px) calc(16.78% - 0.5px),
-        #f8f289 calc(16.78% + 0.5px) calc(25.17% - 0.5px),
-        #f7e766 calc(25.17% + 0.5px) calc(33.57% - 0.5px),
-        #f5db37 calc(33.57% + 0.5px) calc(41.96% - 0.5px),
-        #fbc613 calc(41.96% + 0.5px) calc(50.35% - 0.5px),
-        #fba715 calc(50.35% + 0.5px) calc(58.74% - 0.5px),
-        #f18123 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
-        #e71f75 calc(67.13% + 0.5px));
+    --orb-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CclipPath id='o'%3E%3Ccircle r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23o)' transform='rotate(-135)'%3E%3Crect x='-60' y='-60' width='120' height='120' fill='%23e71f75'/%3E%3Cpath fill='%23f18123' d='M23.8,43.97A47.35,49.51 0 1 1 23.8,-43.97L28.56,-52.77A60,60 0 0 1 28.56,52.77Z'/%3E%3Cpath fill='%23fba715' d='M-39.86,0A44.89,46.94 0 1 0 49.92,0A44.89,46.94 0 1 0 -39.86,0Z'/%3E%3Cpath fill='%23fbc613' d='M-32.84,0A40.58,42.43 0 1 0 48.31,0A40.58,42.43 0 1 0 -32.84,0Z'/%3E%3Cpath fill='%23f5db37' d='M-24.74,0A34.77,36.36 0 1 0 44.81,0A34.77,36.36 0 1 0 -24.74,0Z'/%3E%3Cpath fill='%23f7e766' d='M-16.02,0A27.9,29.17 0 1 0 39.77,0A27.9,29.17 0 1 0 -16.02,0Z'/%3E%3Cpath fill='%23f8f289' d='M-7.19,0A20.41,21.35 0 1 0 33.63,0A20.41,21.35 0 1 0 -7.19,0Z'/%3E%3Cpath fill='%23fbf3a6' d='M1.28,0A12.81,13.39 0 1 0 26.89,0A12.81,13.39 0 1 0 1.28,0Z'/%3E%3Cpath fill='%23fff4c0' d='M8.89,0A5.63,5.89 0 1 0 20.15,0A5.63,5.89 0 1 0 8.89,0Z'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    --orb-fill-small: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CclipPath id='o'%3E%3Ccircle r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23o)' transform='rotate(-135)'%3E%3Crect x='-60' y='-60' width='120' height='120' fill='%23e71f75'/%3E%3Cpath fill='%23fba715' d='M23.8,43.97A47.35,49.51 0 1 1 23.8,-43.97L28.56,-52.77A60,60 0 0 1 28.56,52.77Z'/%3E%3Cpath fill='%23f5db37' d='M-32.84,0A40.58,42.43 0 1 0 48.31,0A40.58,42.43 0 1 0 -32.84,0Z'/%3E%3Cpath fill='%23f8f289' d='M-16.02,0A27.9,29.17 0 1 0 39.77,0A27.9,29.17 0 1 0 -16.02,0Z'/%3E%3Cpath fill='%23fff4c0' d='M1.28,0A12.81,13.39 0 1 0 26.89,0A12.81,13.39 0 1 0 1.28,0Z'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    --orb-rainbow-bands: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CclipPath id='o'%3E%3Ccircle r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23o)' transform='rotate(-135)'%3E%3Crect x='-60' y='-60' width='120' height='120' fill='%23b2b7f0'/%3E%3Cpath fill='%2397d7f0' d='M23.8,43.97A47.35,49.51 0 1 1 23.8,-43.97L28.56,-52.77A60,60 0 0 1 28.56,52.77Z'/%3E%3Cpath fill='%2396e1de' d='M-39.86,0A44.89,46.94 0 1 0 49.92,0A44.89,46.94 0 1 0 -39.86,0Z'/%3E%3Cpath fill='%23a4e6c6' d='M-32.84,0A40.58,42.43 0 1 0 48.31,0A40.58,42.43 0 1 0 -32.84,0Z'/%3E%3Cpath fill='%23dbe5a4' d='M-24.74,0A34.77,36.36 0 1 0 44.81,0A34.77,36.36 0 1 0 -24.74,0Z'/%3E%3Cpath fill='%23f5d58f' d='M-16.02,0A27.9,29.17 0 1 0 39.77,0A27.9,29.17 0 1 0 -16.02,0Z'/%3E%3Cpath fill='%23f5b68f' d='M-7.19,0A20.41,21.35 0 1 0 33.63,0A20.41,21.35 0 1 0 -7.19,0Z'/%3E%3Cpath fill='%23f5a4a1' d='M1.28,0A12.81,13.39 0 1 0 26.89,0A12.81,13.39 0 1 0 1.28,0Z'/%3E%3Cpath fill='%23f798ba' d='M8.89,0A5.63,5.89 0 1 0 20.15,0A5.63,5.89 0 1 0 8.89,0Z'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    --orb-fill-smooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CclipPath id='o'%3E%3Ccircle r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23o)' transform='rotate(-135)'%3E%3Crect x='-60' y='-60' width='120' height='120' fill='%23e71f75'/%3E%3Cpath fill='%23e71f75' d='M-43.6,24.47A46.24,48.35 0 0 1 -43.6,-24.47L-52.32,-29.37A60,60 0 1 1 -52.32,29.37Z'/%3E%3Cpath fill='%23e71f75' d='M-37.14,33.48A46.67,48.81 0 0 1 -37.14,-33.48L-44.56,-40.18A60,60 0 1 1 -44.56,40.18Z'/%3E%3Cpath fill='%23e71f75' d='M-30.61,39.53A47.04,49.19 0 0 1 -30.61,-39.53L-36.74,-47.44A60,60 0 1 1 -36.74,47.44Z'/%3E%3Cpath fill='%23e71f75' d='M-24.05,43.84A47.34,49.5 0 0 1 -24.05,-43.84L-28.86,-52.61A60,60 0 1 1 -28.86,52.61Z'/%3E%3Cpath fill='%23e71f75' d='M-17.44,46.86A47.57,49.74 0 0 1 -17.44,-46.86L-20.93,-56.23A60,60 0 1 1 -20.93,56.23Z'/%3E%3Cpath fill='%23e71f75' d='M-10.81,48.82A47.72,49.9 0 0 1 -10.81,-48.82L-12.98,-58.58A60,60 0 1 1 -12.98,58.58Z'/%3E%3Cpath fill='%23e71f75' d='M-4.17,49.83A47.8,49.99 0 0 1 -4.17,-49.83L-5,-59.79A60,60 0 1 1 -5,59.79Z'/%3E%3Cpath fill='%23e71f75' d='M2.49,49.94A47.81,49.99 0 1 1 2.49,-49.94L2.98,-59.93A60,60 0 0 1 2.98,59.93Z'/%3E%3Cpath fill='%23e93a6a' d='M9.14,49.16A47.75,49.93 0 1 1 9.14,-49.16L10.96,-58.99A60,60 0 0 1 10.96,58.99Z'/%3E%3Cpath fill='%23ea505b' d='M15.77,47.45A47.61,49.79 0 1 1 15.77,-47.45L18.93,-56.94A60,60 0 0 1 18.93,56.94Z'/%3E%3Cpath fill='%23ec6247' d='M22.38,44.71A47.4,49.57 0 1 1 22.38,-44.71L26.86,-53.65A60,60 0 0 1 26.86,53.65Z'/%3E%3Cpath fill='%23ed722a' d='M28.96,40.76A47.12,49.28 0 1 1 28.96,-40.76L34.75,-48.91A60,60 0 0 1 34.75,48.91Z'/%3E%3Cpath fill='%23ef7925' d='M35.5,35.21A46.77,48.91 0 1 1 35.5,-35.21L42.59,-42.26A60,60 0 0 1 42.59,42.26Z'/%3E%3Cpath fill='%23f18024' d='M41.98,27.17A46.35,48.47 0 1 1 41.98,-27.17L50.37,-32.6A60,60 0 0 1 50.37,32.6Z'/%3E%3Cpath fill='%23f38722' d='M48.39,12.58A45.86,47.96 0 1 1 48.39,-12.58L58.07,-15.09A60,60 0 0 1 58.07,15.09Z'/%3E%3Cpath fill='%23f58e20' d='M-40.62,0A45.3,47.37 0 1 0 49.98,0A45.3,47.37 0 1 0 -40.62,0Z'/%3E%3Cpath fill='%23f6941e' d='M-39.46,0A44.67,46.71 0 1 0 49.88,0A44.67,46.71 0 1 0 -39.46,0Z'/%3E%3Cpath fill='%23f89b1b' d='M-38.23,0A43.97,45.98 0 1 0 49.71,0A43.97,45.98 0 1 0 -38.23,0Z'/%3E%3Cpath fill='%23faa218' d='M-36.95,0A43.21,45.18 0 1 0 49.47,0A43.21,45.18 0 1 0 -36.95,0Z'/%3E%3Cpath fill='%23fca914' d='M-35.61,0A42.38,44.32 0 1 0 49.15,0A42.38,44.32 0 1 0 -35.61,0Z'/%3E%3Cpath fill='%23fdaf0f' d='M-34.22,0A41.49,43.38 0 1 0 48.76,0A41.49,43.38 0 1 0 -34.22,0Z'/%3E%3Cpath fill='%23ffb607' d='M-32.78,0A40.53,42.38 0 1 0 48.29,0A40.53,42.38 0 1 0 -32.78,0Z'/%3E%3Cpath fill='%23febb09' d='M-31.28,0A39.51,41.32 0 1 0 47.75,0A39.51,41.32 0 1 0 -31.28,0Z'/%3E%3Cpath fill='%23fdc00e' d='M-29.74,0A38.44,40.19 0 1 0 47.13,0A38.44,40.19 0 1 0 -29.74,0Z'/%3E%3Cpath fill='%23fbc513' d='M-28.16,0A37.3,39.01 0 1 0 46.45,0A37.3,39.01 0 1 0 -28.16,0Z'/%3E%3Cpath fill='%23faca16' d='M-26.53,0A36.11,37.76 0 1 0 45.69,0A36.11,37.76 0 1 0 -26.53,0Z'/%3E%3Cpath fill='%23f8cf1a' d='M-24.86,0A34.86,36.46 0 1 0 44.87,0A34.86,36.46 0 1 0 -24.86,0Z'/%3E%3Cpath fill='%23f7d41d' d='M-23.15,0A33.56,35.1 0 1 0 43.98,0A33.56,35.1 0 1 0 -23.15,0Z'/%3E%3Cpath fill='%23f5d822' d='M-21.41,0A32.21,33.69 0 1 0 43.02,0A32.21,33.69 0 1 0 -21.41,0Z'/%3E%3Cpath fill='%23f5da32' d='M-19.64,0A30.81,32.22 0 1 0 41.99,0A30.81,32.22 0 1 0 -19.64,0Z'/%3E%3Cpath fill='%23f6dd3e' d='M-17.83,0A29.37,30.71 0 1 0 40.91,0A29.37,30.71 0 1 0 -17.83,0Z'/%3E%3Cpath fill='%23f6df49' d='M-16,0A27.88,29.15 0 1 0 39.76,0A27.88,29.15 0 1 0 -16,0Z'/%3E%3Cpath fill='%23f6e152' d='M-14.15,0A26.35,27.55 0 1 0 38.55,0A26.35,27.55 0 1 0 -14.15,0Z'/%3E%3Cpath fill='%23f6e45b' d='M-12.27,0A24.78,25.91 0 1 0 37.28,0A24.78,25.91 0 1 0 -12.27,0Z'/%3E%3Cpath fill='%23f7e663' d='M-10.38,0A23.17,24.22 0 1 0 35.95,0A23.17,24.22 0 1 0 -10.38,0Z'/%3E%3Cpath fill='%23f7e86b' d='M-8.47,0A21.52,22.5 0 1 0 34.58,0A21.52,22.5 0 1 0 -8.47,0Z'/%3E%3Cpath fill='%23f7eb73' d='M-6.54,0A19.84,20.75 0 1 0 33.14,0A19.84,20.75 0 1 0 -6.54,0Z'/%3E%3Cpath fill='%23f8ed7a' d='M-4.61,0A18.14,18.97 0 1 0 31.66,0A18.14,18.97 0 1 0 -4.61,0Z'/%3E%3Cpath fill='%23f8f081' d='M-2.67,0A16.4,17.15 0 1 0 30.13,0A16.4,17.15 0 1 0 -2.67,0Z'/%3E%3Cpath fill='%23f8f289' d='M-0.73,0A14.64,15.31 0 1 0 28.56,0A14.64,15.31 0 1 0 -0.73,0Z'/%3E%3Cpath fill='%23f9f290' d='M1.22,0A12.86,13.45 0 1 0 26.94,0A12.86,13.45 0 1 0 1.22,0Z'/%3E%3Cpath fill='%23faf396' d='M3.16,0A11.06,11.57 0 1 0 25.28,0A11.06,11.57 0 1 0 3.16,0Z'/%3E%3Cpath fill='%23faf39d' d='M5.1,0A9.24,9.67 0 1 0 23.59,0A9.24,9.67 0 1 0 5.1,0Z'/%3E%3Cpath fill='%23fbf3a4' d='M7.03,0A7.41,7.75 0 1 0 21.85,0A7.41,7.75 0 1 0 7.03,0Z'/%3E%3Cpath fill='%23fcf3ab' d='M8.95,0A5.57,5.82 0 1 0 20.09,0A5.57,5.82 0 1 0 8.95,0Z'/%3E%3Cpath fill='%23fdf4b2' d='M10.86,0A3.72,3.89 0 1 0 18.29,0A3.72,3.89 0 1 0 10.86,0Z'/%3E%3Cpath fill='%23fef4bb' d='M12.75,0A1.86,1.94 0 1 0 16.47,0A1.86,1.94 0 1 0 12.75,0Z'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    --orb-rainbow-smooth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CclipPath id='o'%3E%3Ccircle r='50'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23o)' transform='rotate(-135)'%3E%3Crect x='-60' y='-60' width='120' height='120' fill='%2382577e'/%3E%3Cpath fill='%23805980' d='M-43.6,24.47A46.24,48.35 0 0 1 -43.6,-24.47L-52.32,-29.37A60,60 0 1 1 -52.32,29.37Z'/%3E%3Cpath fill='%237d5a81' d='M-37.14,33.48A46.67,48.81 0 0 1 -37.14,-33.48L-44.56,-40.18A60,60 0 1 1 -44.56,40.18Z'/%3E%3Cpath fill='%237b5b83' d='M-30.61,39.53A47.04,49.19 0 0 1 -30.61,-39.53L-36.74,-47.44A60,60 0 1 1 -36.74,47.44Z'/%3E%3Cpath fill='%23785c85' d='M-24.05,43.84A47.34,49.5 0 0 1 -24.05,-43.84L-28.86,-52.61A60,60 0 1 1 -28.86,52.61Z'/%3E%3Cpath fill='%23775f88' d='M-17.44,46.86A47.57,49.74 0 0 1 -17.44,-46.86L-20.93,-56.23A60,60 0 1 1 -20.93,56.23Z'/%3E%3Cpath fill='%237f6996' d='M-10.81,48.82A47.72,49.9 0 0 1 -10.81,-48.82L-12.98,-58.58A60,60 0 1 1 -12.98,58.58Z'/%3E%3Cpath fill='%238673a5' d='M-4.17,49.83A47.8,49.99 0 0 1 -4.17,-49.83L-5,-59.79A60,60 0 1 1 -5,59.79Z'/%3E%3Cpath fill='%238d7eb4' d='M2.49,49.94A47.81,49.99 0 1 1 2.49,-49.94L2.98,-59.93A60,60 0 0 1 2.98,59.93Z'/%3E%3Cpath fill='%239189be' d='M9.14,49.16A47.75,49.93 0 1 1 9.14,-49.16L10.96,-58.99A60,60 0 0 1 10.96,58.99Z'/%3E%3Cpath fill='%239594c6' d='M15.77,47.45A47.61,49.79 0 1 1 15.77,-47.45L18.93,-56.94A60,60 0 0 1 18.93,56.94Z'/%3E%3Cpath fill='%23989fcf' d='M22.38,44.71A47.4,49.57 0 1 1 22.38,-44.71L26.86,-53.65A60,60 0 0 1 26.86,53.65Z'/%3E%3Cpath fill='%239babd7' d='M28.96,40.76A47.12,49.28 0 1 1 28.96,-40.76L34.75,-48.91A60,60 0 0 1 34.75,48.91Z'/%3E%3Cpath fill='%2399b2da' d='M35.5,35.21A46.77,48.91 0 1 1 35.5,-35.21L42.59,-42.26A60,60 0 0 1 42.59,42.26Z'/%3E%3Cpath fill='%2396badd' d='M41.98,27.17A46.35,48.47 0 1 1 41.98,-27.17L50.37,-32.6A60,60 0 0 1 50.37,32.6Z'/%3E%3Cpath fill='%2393c1df' d='M48.39,12.58A45.86,47.96 0 1 1 48.39,-12.58L58.07,-15.09A60,60 0 0 1 58.07,15.09Z'/%3E%3Cpath fill='%238fc8e1' d='M-40.62,0A45.3,47.37 0 1 0 49.98,0A45.3,47.37 0 1 0 -40.62,0Z'/%3E%3Cpath fill='%238ad0e3' d='M-39.46,0A44.67,46.71 0 1 0 49.88,0A44.67,46.71 0 1 0 -39.46,0Z'/%3E%3Cpath fill='%238bd4e3' d='M-38.23,0A43.97,45.98 0 1 0 49.71,0A43.97,45.98 0 1 0 -38.23,0Z'/%3E%3Cpath fill='%238dd8e1' d='M-36.95,0A43.21,45.18 0 1 0 49.47,0A43.21,45.18 0 1 0 -36.95,0Z'/%3E%3Cpath fill='%2390dbdf' d='M-35.61,0A42.38,44.32 0 1 0 49.15,0A42.38,44.32 0 1 0 -35.61,0Z'/%3E%3Cpath fill='%2393dedd' d='M-34.22,0A41.49,43.38 0 1 0 48.76,0A41.49,43.38 0 1 0 -34.22,0Z'/%3E%3Cpath fill='%2396e1db' d='M-32.78,0A40.53,42.38 0 1 0 48.29,0A40.53,42.38 0 1 0 -32.78,0Z'/%3E%3Cpath fill='%2398e3d7' d='M-31.28,0A39.51,41.32 0 1 0 47.75,0A39.51,41.32 0 1 0 -31.28,0Z'/%3E%3Cpath fill='%2399e4d3' d='M-29.74,0A38.44,40.19 0 1 0 47.13,0A38.44,40.19 0 1 0 -29.74,0Z'/%3E%3Cpath fill='%239be5ce' d='M-28.16,0A37.3,39.01 0 1 0 46.45,0A37.3,39.01 0 1 0 -28.16,0Z'/%3E%3Cpath fill='%239de6c9' d='M-26.53,0A36.11,37.76 0 1 0 45.69,0A36.11,37.76 0 1 0 -26.53,0Z'/%3E%3Cpath fill='%23a9e6c3' d='M-24.86,0A34.86,36.46 0 1 0 44.87,0A34.86,36.46 0 1 0 -24.86,0Z'/%3E%3Cpath fill='%23b5e6bd' d='M-23.15,0A33.56,35.1 0 1 0 43.98,0A33.56,35.1 0 1 0 -23.15,0Z'/%3E%3Cpath fill='%23c0e6b6' d='M-21.41,0A32.21,33.69 0 1 0 43.02,0A32.21,33.69 0 1 0 -21.41,0Z'/%3E%3Cpath fill='%23cbe5af' d='M-19.64,0A30.81,32.22 0 1 0 41.99,0A30.81,32.22 0 1 0 -19.64,0Z'/%3E%3Cpath fill='%23d6e5a8' d='M-17.83,0A29.37,30.71 0 1 0 40.91,0A29.37,30.71 0 1 0 -17.83,0Z'/%3E%3Cpath fill='%23e0e4a0' d='M-16,0A27.88,29.15 0 1 0 39.76,0A27.88,29.15 0 1 0 -16,0Z'/%3E%3Cpath fill='%23eae498' d='M-14.15,0A26.35,27.55 0 1 0 38.55,0A26.35,27.55 0 1 0 -14.15,0Z'/%3E%3Cpath fill='%23f5e38f' d='M-12.27,0A24.78,25.91 0 1 0 37.28,0A24.78,25.91 0 1 0 -12.27,0Z'/%3E%3Cpath fill='%23f5dd8f' d='M-10.38,0A23.17,24.22 0 1 0 35.95,0A23.17,24.22 0 1 0 -10.38,0Z'/%3E%3Cpath fill='%23f6d690' d='M-8.47,0A21.52,22.5 0 1 0 34.58,0A21.52,22.5 0 1 0 -8.47,0Z'/%3E%3Cpath fill='%23f6d194' d='M-6.54,0A19.84,20.75 0 1 0 33.14,0A19.84,20.75 0 1 0 -6.54,0Z'/%3E%3Cpath fill='%23f6cd98' d='M-4.61,0A18.14,18.97 0 1 0 31.66,0A18.14,18.97 0 1 0 -4.61,0Z'/%3E%3Cpath fill='%23f6c89b' d='M-2.67,0A16.4,17.15 0 1 0 30.13,0A16.4,17.15 0 1 0 -2.67,0Z'/%3E%3Cpath fill='%23f6c49f' d='M-0.73,0A14.64,15.31 0 1 0 28.56,0A14.64,15.31 0 1 0 -0.73,0Z'/%3E%3Cpath fill='%23f6c0a3' d='M1.22,0A12.86,13.45 0 1 0 26.94,0A12.86,13.45 0 1 0 1.22,0Z'/%3E%3Cpath fill='%23f6bda7' d='M3.16,0A11.06,11.57 0 1 0 25.28,0A11.06,11.57 0 1 0 3.16,0Z'/%3E%3Cpath fill='%23f7beb1' d='M5.1,0A9.24,9.67 0 1 0 23.59,0A9.24,9.67 0 1 0 5.1,0Z'/%3E%3Cpath fill='%23f8bfba' d='M7.03,0A7.41,7.75 0 1 0 21.85,0A7.41,7.75 0 1 0 7.03,0Z'/%3E%3Cpath fill='%23f9c1c2' d='M8.95,0A5.57,5.82 0 1 0 20.09,0A5.57,5.82 0 1 0 8.95,0Z'/%3E%3Cpath fill='%23f9c3cb' d='M10.86,0A3.72,3.89 0 1 0 18.29,0A3.72,3.89 0 1 0 10.86,0Z'/%3E%3Cpath fill='%23fac5d4' d='M12.75,0A1.86,1.94 0 1 0 16.47,0A1.86,1.94 0 1 0 12.75,0Z'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 /* Smooth while gazing, for whoever tapped it so (orb-look.ts): the same
    gradient unbroken, in a glow. */
 html[data-orb-look='smooth'] .orb-kasina {
-    --orb-fill: radial-gradient(circle at 45% 45% in oklab, #fff4c0 0%, #f8f288 18%, #f5d820 38%, #ffb805 49%, #ed7326 65%, #e71f75 71%);
+    --orb-fill: var(--orb-fill-smooth);
     --orb-glow:
         0 0 calc(var(--orb-size) * 0.43) rgba(231, 31, 117, 0.34),
         0 0 calc(var(--orb-size) * 0.86) rgba(231, 31, 117, 0.30),
@@ -5071,13 +5067,17 @@ html[data-orb-look='smooth'] .orb-kasina {
     width: var(--orb-size, 48px);
     height: var(--orb-size, 48px);
     border-radius: 50%;
-    background: var(--orb-fill);
+    background: var(--orb-fill-small);
     filter: saturate(var(--orb-saturation)) brightness(var(--orb-brightness));
     transition: --orb-saturation 3s ease;
 }
 
 .orb-idle {
-    opacity: 0.6;
+    opacity: 0.7;
+}
+.orb-nav {
+    --breath-out: 0.6;
+    --breath-in: 0.9;
 }
 
 /* The bar's blue would show through. */
@@ -5169,6 +5169,7 @@ body::before {
     inset: 0;
     margin: auto;
     --orb-size: 140px;
+    background: var(--orb-fill);
     /* Above the sticky nav (z-index: 100) so the centered gaze object - and
        its FLIP transition / drag near the top - floats over the bar. */
     z-index: 150;
@@ -5176,6 +5177,11 @@ body::before {
     box-shadow: var(--orb-glow, none);
     animation: kasinaPulse 8s ease-in-out infinite, orbFlicker 4.3s ease-in-out infinite;
     opacity: 1;
+}
+@media (min-width: 768px) and (min-height: 501px) {
+    .orb-kasina {
+        --orb-size: 154px;
+    }
 }
 
 /* Under a session's overlay (the leave confirm, "Saving..."), whose words sit
@@ -5222,46 +5228,19 @@ body:has(.session-ended-overlay:not(.hidden)) > .orb-kasina {
 
 /* In bands, as every orb is. */
 .orb-kasina {
-    --orb-rainbow-look: radial-gradient(circle at 44.7% 44.7%,
-        #f798ba calc(8.39% - 0.5px),
-        #f5a4a1 calc(8.39% + 0.5px) calc(16.78% - 0.5px),
-        #f5b68f calc(16.78% + 0.5px) calc(25.17% - 0.5px),
-        #f5d58f calc(25.17% + 0.5px) calc(33.57% - 0.5px),
-        #dbe5a4 calc(33.57% + 0.5px) calc(41.96% - 0.5px),
-        #a4e6c6 calc(41.96% + 0.5px) calc(50.35% - 0.5px),
-        #96e1de calc(50.35% + 0.5px) calc(58.74% - 0.5px),
-        #97d7f0 calc(58.74% + 0.5px) calc(67.13% - 0.5px),
-        #b2b7f0 calc(67.13% + 0.5px));
+    --orb-rainbow-look: var(--orb-rainbow-bands);
     --orb-rainbow-glow: none;
 }
 
-/* Smooth, where the orb is (orb-look.ts): three still layers. A soft highlight, then a shade toward the
-   rim, as the everyday orb turns magenta there, both in greys so the
-   hue rotation leaves them be, over the rainbow. Keep them still: rainbowRotate
+/* Smooth, where the orb is (orb-look.ts): the rainbow round the sphere with a
+   soft highlight at the light and a shade toward the rim, as the everyday orb
+   turns magenta there, both mixed in as greys so the hue rotation leaves them
+   be (scripts/assets/orb-fill.mjs). Keep it still: rainbowRotate
    (hue-rotate) is a GPU-composited filter pass and carries the color cycle,
    while scrolling the stops repainted the gradient every frame and pegged the
    GPU process on Firefox/WebRender. */
 html[data-orb-look='smooth'] .orb-kasina {
-    --orb-rainbow-look:
-        radial-gradient(circle at 45% 45%, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 26%),
-        radial-gradient(
-            circle at 45% 45%,
-            rgba(0, 0, 0, 0) 49%,
-            rgba(0, 0, 0, 0.1) 65%,
-            rgba(0, 0, 0, 0.24) 71%,
-            rgba(0, 0, 0, 0.42) 76%
-        ),
-        radial-gradient(
-            circle at 45% 45% in oklab,
-            #f798ba 0%,
-            #f4ac8f 14%,
-            #f5e38f 29%,
-            #9ce6ca 43%,
-            #90ddf0 57%,
-            #bba8f0 71%,
-            #e892d5 86%,
-            #f798ba 100%
-        );
+    --orb-rainbow-look: var(--orb-rainbow-smooth);
     --orb-rainbow-glow:
         0 0 60px rgba(200, 160, 220, 0.35),
         0 0 120px rgba(168, 230, 207, 0.2),
@@ -8049,6 +8028,7 @@ body.guide-running .info-panel-link {
 /* The hills in small: their colours, the sun's bands and rings as the hills'
    own (.hills-sun), stars in dark and a cloud in light. */
 .mini-hills-sky { fill: var(--bg-primary); }
+.mini-hills-orb { width: 100%; height: 100%; border-radius: 50%; background: var(--orb-fill-small); }
 .mini-hills-star { fill: #ffe3ad; }
 .mini-hills-cloud { display: none; }
 [data-theme="light"] .mini-hills-star { display: none; }
