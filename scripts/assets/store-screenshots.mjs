@@ -130,7 +130,7 @@ const SHOTS = [
         theme: 'dark',
         firstRun: true,
         session: false,
-        caption: ['one question at a time', 'what to pay attention to, then a vibe, then begin.'],
+        caption: ['start in one tap', 'pick a preset, or build your own in three steps.'],
     },
     {
         id: 'session',
