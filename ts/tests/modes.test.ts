@@ -401,6 +401,29 @@ describe('StagedModeController', () => {
         expect(c.phase.id).toBe('one');
     });
 
+    it('bareStageToken finds a reply of only a stage token the turn does not take', () => {
+        const REASK_TINY = { ...TINY_STAGED, reaskOnStageChange: true };
+        const first = new StagedModeController(REASK_TINY);
+        const last = new StagedModeController(REASK_TINY, 'three');
+        // Clamped at an end of the arc, before any move.
+        expect(first.bareStageToken('[BACK]', false)).toBe('clamped-only');
+        expect(last.bareStageToken(' [NEXT] ', false)).toBe('clamped-only');
+        expect(last.bareStageToken('**[NEXT]**', false)).toBe('clamped-only');
+        // A move that goes through is asked again for, not blank.
+        expect(first.bareStageToken('[NEXT]', false)).toBeNull();
+        // After a move, any stage token alone (one move a turn).
+        expect(first.bareStageToken('[NEXT]', true)).toBe('stage-only');
+        expect(last.bareStageToken('[BACK]', true)).toBe('stage-only');
+        // Words, [HOLD] or [WAIT] beside it, no token at all, or reasoning.
+        for (const reply of ['[NEXT] Take your time.', '[NEXT] [HOLD]', '[NEXT] [WAIT:3m]', '[HOLD]', '', 'Mm.']) {
+            expect(last.bareStageToken(reply, false), reply).toBeNull();
+            expect(last.bareStageToken(reply, true), reply).toBeNull();
+        }
+        // Never in a mode that does not ask again.
+        expect(new StagedModeController(TINY_STAGED, 'three').bareStageToken('[NEXT]', false)).toBeNull();
+        expect(new StagedModeController(FELT_SENSE_MODE, 'receiving').bareStageToken('[NEXT]', true)).toBeNull();
+    });
+
     it('phaseNote names the active stage and carries its guidance only', () => {
         const c = new StagedModeController(TINY_STAGED, 'two');
         const note = c.phaseNote();

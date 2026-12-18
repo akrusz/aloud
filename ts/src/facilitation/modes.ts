@@ -96,6 +96,10 @@ export interface ModeSpec {
 
 export type StageSignal = 'advance' | 'back' | 'none';
 
+/** A stage token that is the whole of a reply the turn takes nothing from
+ *  (StagedModeController.bareStageToken). */
+export type BareStageToken = 'stage-only' | 'clamped-only';
+
 /** Literal tokens the LLM prefixes to a reply to move through the arc. What the
  *  prompts ask for; the parser below also accepts sloppier renderings. */
 export const NEXT_PREFIX = '[NEXT]';
@@ -387,6 +391,22 @@ export class StagedModeController {
     opensWithMove(soFar: string): boolean {
         const lead = parseTurnSignals(soFar);
         return lead.cleanText !== '' && this.moves(lead.stage);
+    }
+
+    /**
+     * In a mode that asks again on a move: the reply's only signal is a stage
+     * token the turn does not take, so it is a blank reply. 'stage-only' on
+     * the reply asked again after a move (one move a turn); 'clamped-only'
+     * before one, for a move the arc clamps ([NEXT] on the last stage, [BACK]
+     * on the first), since the frame asks for a bare token and the app has
+     * nothing to ask again for. Null otherwise, and in every other mode.
+     */
+    bareStageToken(reply: string, movedThisTurn: boolean): BareStageToken | null {
+        if (this.spec.reaskOnStageChange !== true) return null;
+        const p = parseTurnSignals(reply);
+        if (p.reasoning || p.stage === 'none' || p.cleanText || p.hold || p.waitSec !== null) return null;
+        if (movedThisTurn) return 'stage-only';
+        return this.moves(p.stage) ? null : 'clamped-only';
     }
 
     private target(signal: StageSignal): number {

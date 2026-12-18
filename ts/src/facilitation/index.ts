@@ -271,6 +271,7 @@ export {
     type ModePhase,
     type ModeComposes,
     type StageSignal,
+    type BareStageToken,
     type TurnSignals,
 } from './modes.js';
 

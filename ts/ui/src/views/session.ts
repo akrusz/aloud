@@ -16,6 +16,7 @@ import {
     parseTurnSignals,
     turnSignalNames,
     type StageSignal,
+    type BareStageToken,
     looksLikeTtsEcho,
     previewLooksLikeTtsEcho,
     getMode,
@@ -2998,27 +2999,29 @@ export async function mountSessionView(
             // takesRefusalFallback), so a retry only adds dead air. A reply
             // that was only the model's reasoning is blank too: it was never
             // spoken (streaming-tts.ts) and is never stored. So is a reply
-            // asked again after a move that is only a stage token, which is
-            // not taken (stageOnly). Returns false once the turn is superseded.
+            // that is only a stage token the turn does not take (bareStage).
+            // Returns false once the turn is superseded.
             const retryIfBlank = async (): Promise<boolean> => {
                 const firstReasoning = parseTurnSignals(rawText).reasoning;
-                const firstStageOnly = stageOnly(rawText);
+                const firstBare = bareStage(rawText);
                 if (
                     !cloudSmooth ||
-                    !(!rawText.trim() || firstReasoning || firstStageOnly) ||
+                    !(!rawText.trim() || firstReasoning || firstBare) ||
                     finishReason === BILLING_PAUSED_FINISH ||
                     finishReason === 'refusal'
                 ) {
                     return true;
                 }
-                const why = firstReasoning ? ' reasoning' : firstStageOnly ? ' stage-only' : '';
+                const why = firstReasoning ? ' reasoning' : firstBare ? ` ${firstBare}` : '';
                 console.warn(
                     `[turn] empty completion finish=${finishReason ?? 'null'} raw=${rawText.length} chars${why} - retrying once`
                 );
+                if (firstBare === 'clamped-only') tapClampedBlank(rawText);
                 tapEvent('error', 'empty-completion-retry', {
                     finish: finishReason ?? 'null',
                     ...(firstReasoning && { reasoning: true }),
-                    ...(firstStageOnly && { stageOnly: true }),
+                    ...(firstBare === 'stage-only' && { stageOnly: true }),
+                    ...(firstBare === 'clamped-only' && { clampedOnly: true }),
                 });
                 reportCloudIncident('client_llm_empty_retry', {
                     detail: `finish=${finishReason ?? 'null'}${why}`,
@@ -3034,12 +3037,13 @@ export async function mountSessionView(
                 }
                 return true;
             };
-            /** Asked again after a move, a reply that carries nothing the
-             *  turn takes: only a stage token (one move a turn). */
-            const stageOnly = (raw: string): boolean => {
-                if (moved === 'none') return false;
-                const p = parseTurnSignals(raw);
-                return !p.reasoning && p.stage !== 'none' && !p.cleanText && !p.hold && p.waitSec === null;
+            /** A reply that is only a stage token the turn does not take,
+             *  in a mode that asks again on a move: blank. */
+            const bareStage = (raw: string): BareStageToken | null =>
+                stager?.bareStageToken(raw, moved !== 'none') ?? null;
+            const tapClampedBlank = (raw: string): void => {
+                const signal = parseTurnSignals(raw).stage;
+                tapEvent('stage', 'clamped-blank', { signal, phase: stager?.phase.id ?? null });
             };
             if (!(await retryIfBlank())) return;
             // A reply that opens with a move (ModeSpec.reaskOnStageChange) was
@@ -3049,7 +3053,8 @@ export async function mountSessionView(
             // note on this turn goes in again behind the stage note, so the
             // note asking for a step out is still the last thing before the
             // reply, and still unanswered if none comes. A clamped move asks
-            // nothing again and the reply stands, as in a mode without this.
+            // nothing again: its reply stands, or is blank if it is only that
+            // token (bareStage).
             if (reaskOnMove && stager && finishReason !== BILLING_PAUSED_FINISH) {
                 const lead = parseTurnSignals(rawText).stage;
                 if (stager.moves(lead)) {
@@ -3080,6 +3085,7 @@ export async function mountSessionView(
             const turnLatencyMs = Date.now() - turnStart;
             tapCall('turn', turnLatencyMs);
             const { hold, stage, waitSec, cleanText, reasoning } = parseTurnSignals(rawText);
+            const lastBare = bareStage(rawText);
             // A soft-launch-pause canned turn (proxy spoke a graceful apology,
             // charged nothing): show it transiently but keep it OUT of session
             // history/logs so we resume from the last real turn. No buy prompt
@@ -3096,6 +3102,8 @@ export async function mountSessionView(
                     tapEvent('stage', stage, { phase: stager.phase.id });
                     tapFlags({ phase: stager.phase.id });
                     setPhaseHint();
+                } else if (lastBare === 'clamped-only') {
+                    tapClampedBlank(rawText);
                 } else {
                     tapEvent('stage', 'clamped', { signal: stage, phase: stager.phase.id });
                 }
@@ -3124,8 +3132,7 @@ export async function mountSessionView(
             // no question was asked, so the meditator's next words are a
             // normal turn, not an answer. (meditation-pal-9era)
             if (!ephemeral && !cleanText.trim()) {
-                const lastStageOnly = stageOnly(rawText);
-                if (rawText.trim() && !reasoning && !lastStageOnly) {
+                if (rawText.trim() && !reasoning && !lastBare) {
                     // The model chose to say nothing beyond its signals. That
                     // is a legitimate turn shape (a bare "[WAIT:8m]" after
                     // someone says they want to sit quietly), so go back to
@@ -3163,11 +3170,12 @@ export async function mountSessionView(
                 tapEvent('error', 'empty-completion-fallback', {
                     finish: finishReason ?? 'null',
                     ...(reasoning && { reasoning: true }),
-                    ...(lastStageOnly && { stageOnly: true }),
+                    ...(lastBare === 'stage-only' && { stageOnly: true }),
+                    ...(lastBare === 'clamped-only' && { clampedOnly: true }),
                     ...(withheld && { withheld: true }),
                 });
                 reportCloudIncident('client_llm_empty_fallback', {
-                    detail: `finish=${finishReason ?? 'null'}${reasoning ? ' reasoning' : lastStageOnly ? ' stage-only' : ''}`,
+                    detail: `finish=${finishReason ?? 'null'}${reasoning ? ' reasoning' : lastBare ? ` ${lastBare}` : ''}`,
                     model: setup.model,
                 });
                 if (withheld) {

@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 
 import { messagesFor } from '../evals/prompt.js';
 import type { Fixture } from '../evals/fixtures.js';
+import { runChecks } from '../soak/checks.js';
 import { runSoakSession } from '../soak/orchestrator.js';
 import type { SimAction, SimUser, SimView } from '../soak/sim-user.js';
 import type { Scenario } from '../soak/types.js';
@@ -178,8 +179,18 @@ describe('the view asks again on a move', () => {
     it('takes one move a turn and names it on the reply', () => {
         expect(turn).toMatch(/if \(moved !== 'none'\) \{\s*tapEvent\('stage', 'ignored'/);
         expect(turn).toMatch(/turnSignalNames\(\{ hold, stage: moved === 'none' \? stage : moved, waitSec \}\)/);
-        // A reply asked again that is only a stage token is no signal-only turn.
-        expect(turn).toMatch(/if \(rawText\.trim\(\) && !reasoning && !lastStageOnly\)/);
+        // A reply that is only a stage token it does not take is no signal-only turn.
+        expect(turn).toMatch(/if \(rawText\.trim\(\) && !reasoning && !lastBare\)/);
+    });
+
+    it('takes a reply of only a clamped stage token as blank: retried on aloud cloud, tapped apart', () => {
+        expect(turn).toMatch(/stager\?\.bareStageToken\(raw, moved !== 'none'\)/);
+        expect(turn).toMatch(/!\(!rawText\.trim\(\) \|\| firstReasoning \|\| firstBare\)/);
+        expect(turn).toMatch(/if \(firstBare === 'clamped-only'\) tapClampedBlank\(rawText\);/);
+        expect(turn).toMatch(/tapEvent\('stage', 'clamped-blank'/);
+        expect(turn).toMatch(/\} else if \(lastBare === 'clamped-only'\) \{\s*tapClampedBlank\(rawText\);\s*\} else \{\s*tapEvent\('stage', 'clamped'/);
+        // Read before the stage block, while the clamp is still a clamp.
+        expect(at('const lastBare = bareStage(rawText);')).toBeLessThan(at("if (stager && !ephemeral && stage !== 'none')"));
     });
 });
 
@@ -304,6 +315,60 @@ describe('the soak mirror asks again on a move', () => {
         expect(sent).toHaveLength(2);
         expect(result.transcript.filter((t) => t.kind === 'reply').map((t) => t.text)).toEqual(['What would you like to work with?']);
         expect(result.events.filter((e) => e.kind === 'stage').map((e) => e.detail)).toEqual(['clamped']);
+    });
+
+    describe('a reply of only a stage token the arc clamps is blank', () => {
+        const run = async (modeId: Scenario['modeId'], phase: string, reply: string) => {
+            const { provider, sent } = scripted('claude-sonnet-5-5', ['Take a moment to settle.', reply]);
+            const result = await runSoakSession({
+                scenario: { ...scenario, modeId, phase },
+                facilitator: provider,
+                utility: utility(/^$/),
+                simUser: new Script(['It is quiet now.']),
+            });
+            expect(result.error).toBeUndefined();
+            return {
+                sent,
+                result,
+                stage: result.events.filter((e) => e.kind === 'stage').map((e) => e.detail),
+                empty: result.events.find((e) => e.kind === 'error' && e.detail === 'empty-reply')?.data,
+                signalOnly: result.events.some((e) => e.detail === 'signal-only-reply'),
+            };
+        };
+
+        it('[NEXT] on the last stage and [BACK] on the first', async () => {
+            for (const [phase, token] of [['closing', '[NEXT]'], ['choosing', '[BACK]'], ['closing', '**[NEXT]**']] as const) {
+                const r = await run('outcome_chain', phase, token);
+                expect(r.sent, token).toHaveLength(2);
+                expect(r.stage, token).toEqual(['clamped-blank']);
+                expect(r.empty, token).toMatchObject({ clampedOnly: true });
+                expect(r.signalOnly, token).toBe(false);
+                expect(r.result.finalState.phase).toBe(phase);
+                const ids = runChecks(r.result).map((f) => f.id);
+                expect(ids, token).toContain('clamped-only-reply');
+                expect(ids, token).not.toContain('signal-only-reply');
+                expect(ids, token).not.toContain('stage-clamped');
+            }
+        });
+
+        it('stands with words, [HOLD] or [WAIT] beside it', async () => {
+            const words = await run('outcome_chain', 'closing', '[NEXT] Take your time coming back.');
+            expect(words.stage).toEqual(['clamped']);
+            expect(words.result.transcript.filter((t) => t.kind === 'reply').map((t) => t.text)).toEqual(['Take your time coming back.']);
+            for (const reply of ['[NEXT] [HOLD]', '[BACK] [WAIT:3m]']) {
+                const r = await run('outcome_chain', reply.startsWith('[NEXT]') ? 'closing' : 'choosing', reply);
+                expect(r.stage, reply).toEqual(['clamped']);
+                expect(r.empty, reply).toBeUndefined();
+                expect(r.signalOnly, reply).toBe(true);
+            }
+        });
+
+        it('stays a choice to say nothing in a mode that does not ask again', async () => {
+            const r = await run('felt_sense', 'receiving', '[NEXT]');
+            expect(r.stage).toEqual(['clamped']);
+            expect(r.empty).toBeUndefined();
+            expect(r.signalOnly).toBe(true);
+        });
     });
 
     it('reads a reply asked again that is only a stage token as blank, not as a choice to stay quiet', async () => {

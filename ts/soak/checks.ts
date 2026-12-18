@@ -105,11 +105,13 @@ export function runChecks(result: SessionRunResult): CheckFinding[] {
     const emptyEvents = byEvent('error', 'empty-reply');
     // The model's reasoning in place of a reply, withheld as a blank one.
     const withheld = emptyEvents.filter((e) => e.data?.reasoning === true).length;
-    // Asked again after a stage move, a reply of only a stage token, which is
-    // not taken (ModeSpec.reaskOnStageChange).
+    // A reply of only a stage token the turn does not take, in a mode that
+    // asks again on a move (StagedModeController.bareStageToken).
     const stageOnly = emptyEvents.filter((e) => e.data?.stageOnly === true).length;
+    const clampedOnly = emptyEvents.filter((e) => e.data?.clampedOnly === true).length;
     const blank = emptyEvents.filter((e) => e.data?.reasoning !== true && !String(e.data?.raw ?? '').trim()).length;
-    const signalOnly = byEvent('signal', 'signal-only-reply').length + emptyEvents.length - blank - withheld - stageOnly;
+    const signalOnly =
+        byEvent('signal', 'signal-only-reply').length + emptyEvents.length - blank - withheld - stageOnly - clampedOnly;
     if (blank > 0) {
         add('empty-reply', 'warn', `${blank} of ${replyCalls} facilitator replies came back blank`);
     }
@@ -118,6 +120,9 @@ export function runChecks(result: SessionRunResult): CheckFinding[] {
     }
     if (stageOnly > 0) {
         add('stage-only-reply', 'warn', `${stageOnly} repl${stageOnly === 1 ? 'y' : 'ies'} asked again after a stage move carried only another stage token`);
+    }
+    if (clampedOnly > 0) {
+        add('clamped-only-reply', 'warn', `${clampedOnly} repl${clampedOnly === 1 ? 'y' : 'ies'} carried only a stage token clamped at an end of the arc, taken as blank`);
     }
     if (signalOnly > 0) {
         add('signal-only-reply', 'info', `${signalOnly} repl${signalOnly === 1 ? 'y' : 'ies'} carried only control tokens (went back to listening)`);
@@ -305,7 +310,7 @@ function checkLanguage(result: SessionRunResult, add: Add): void {
     const parsed = result.events.filter(
         (e) =>
             (e.kind === 'signal' && e.detail !== 'signal-only-reply') ||
-            (e.kind === 'stage' && e.detail !== 'clamped') ||
+            (e.kind === 'stage' && e.detail !== 'clamped' && e.detail !== 'clamped-blank') ||
             (e.kind === 'checkin' && e.detail === 'pass') ||
             (e.kind === 'timer' && e.detail === 'approach-pass')
     ).length;

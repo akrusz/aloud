@@ -393,9 +393,9 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             return;
         }
         const { hold, stage, waitSec, cleanText, reasoning } = parseTurnSignals(raw);
-        // Asked again after a move, a reply of only a stage token carries
-        // nothing the turn takes: blank, as in the view.
-        const stageOnly = moved !== 'none' && !reasoning && stage !== 'none' && !cleanText && !hold && waitSec === null;
+        // A reply of only a stage token the turn does not take (asked again
+        // after a move, or clamped at an end of the arc) is blank, as in the view.
+        const bare = stager?.bareStageToken(raw, moved !== 'none') ?? null;
         // Signals first, so a reply that carried nothing BUT signals still lands
         // its intent before the empty turn is dropped (mirrors views/session.ts).
         if (stager && stage !== 'none') {
@@ -407,7 +407,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                 session.queueSystemNote(stager.phaseNote(), 'phase');
                 event('stage', stage, { phase: stager.phase.id });
             } else {
-                event('stage', 'clamped', { signal: stage, phase: stager.phase.id });
+                event('stage', bare === 'clamped-only' ? 'clamped-blank' : 'clamped', { signal: stage, phase: stager.phase.id });
             }
         }
         if (waitSec !== null) {
@@ -422,7 +422,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         // so record nothing, speak nothing, and leave awaitingHoldConfirm alone -
         // a bare [HOLD] asked no question. (meditation-pal-9era)
         if (!cleanText.trim()) {
-            if (raw.trim() && !reasoning && !stageOnly) {
+            if (raw.trim() && !reasoning && !bare) {
                 // Signals and no words ("[WAIT:8m]" after someone asks to sit
                 // quietly): a turn shape the view goes back to listening on.
                 event('signal', 'signal-only-reply', { raw });
@@ -432,7 +432,13 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                 event(
                     'error',
                     'empty-reply',
-                    reasoning ? { reasoning: true } : stageOnly ? { stageOnly: true, raw } : undefined
+                    reasoning
+                        ? { reasoning: true }
+                        : bare === 'stage-only'
+                          ? { stageOnly: true, raw }
+                          : bare === 'clamped-only'
+                            ? { clampedOnly: true, raw }
+                            : undefined
                 );
             }
             await settleLate(null);
