@@ -27,6 +27,7 @@ Every script lives in a folder named for what it does; the top level holds short
 - `ios-archive.sh`: archive the iOS app and upload it to TestFlight.
 - `min-version.sh`: show or raise the oldest app version aloud cloud serves.
 - `release.sh`: checks, version bump, tag, push, GitHub release, mobile builds.
+- `store-versions.sh`: which version Google Play and the App Store have live, looked up now; for iOS before the App Store, the last TestFlight upload from this Mac.
 
 ## voice/
 

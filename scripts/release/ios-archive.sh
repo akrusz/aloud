@@ -25,12 +25,15 @@
 #                                                    send it to App Store
 #                                                    Connect (needs Xcode signed in)
 #
-# Output: ts/ios/App/archive/App.xcarchive
+# Output: ts/ios/App/archive/App.xcarchive, and after an upload
+# ts/ios/App/archive/testflight-upload, the version and date that
+# scripts/release/store-versions.sh reports for TestFlight
 
 set -e
 
 # Run from project root regardless of caller cwd.
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+. scripts/lib/store-versions.sh
 
 IOS_DIR=ts/ios/App
 PBXPROJ=$IOS_DIR/App.xcodeproj/project.pbxproj
@@ -107,6 +110,7 @@ if [ "$UPLOAD" = true ]; then
     (cd "$IOS_DIR" && xcodebuild -exportArchive -archivePath archive/App.xcarchive \
         -exportOptionsPlist ExportOptions.plist -exportPath archive/export \
         -allowProvisioningUpdates)
+    store_record_testflight "$ARCHIVED"
     echo
     echo "uploaded $ARCHIVED - it shows in App Store Connect -> TestFlight once processed"
     exit 0

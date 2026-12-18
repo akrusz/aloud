@@ -8,9 +8,11 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 
 ## Where we are (2026-12-09)
 
+Which version each store has live: `scripts/release/store-versions.sh`.
+
 - **Android**: open beta, public on Play
-  (`https://play.google.com/store/apps/details?id=app.aloud.meditation`), with
-  2.25.0 live. Production access is granted. `scripts/release/android-aab.sh`
+  (`https://play.google.com/store/apps/details?id=app.aloud.meditation`).
+  Production access is granted. `scripts/release/android-aab.sh`
   bumps `versionCode` in `ts/android/app/build.gradle`; the repo's count runs
   two ahead of Play's (two re-releases bumped it without a build), which is
   harmless.
@@ -20,10 +22,10 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
   iOS's stays through TestFlight.
 - **iOS**: external TestFlight, joined from the link on
   `docs/mobile-beta/index.html`. A dozen or more have signed up and a few have
-  run it (Alex, 2026-11-27). 2.25.0 is on TestFlight. Sign in with
-  Apple works; no Google sign-in. Alex has no iPhone and is hesitant to
-  submit without one: a friend is giving him her iPhone 14, expected by
-  about 2026-12-18 and his to keep (said 2026-12-11).
+  run it (Alex, 2026-11-27). Sign in with Apple works; no Google sign-in.
+  Alex has no iPhone and is hesitant to submit without one: a friend is
+  giving him her iPhone 14, expected by about 2026-12-18 and his to keep
+  (said 2026-12-11).
   The App Store listing is filled in but not submitted (section 2 holds
   what blocks it).
 - **The stores go separately** (Alex, 2026-11-27): Android to production

@@ -541,11 +541,13 @@ terminal, checks again on Enter, and quits on `q` (`wait_for_clean_tree` in
 during the wait after the check go through the lint and advisory checks again.
 
 On a stable release the check also recommends whether to raise the oldest app
-version aloud cloud serves (Part D of the checklist). The script shows its
-reasoning and the change, asks (Enter is yes), and writes and commits
-`ts/server/src/min-client-version.ts` ahead of the version bump
-(`scripts/lib/min-version.sh`). It never lowers a minimum and skips the step
-for a prerelease. What the minimum does: [ts-server.md](ts-server.md#minimum-client-version).
+version aloud cloud serves (Part D of the checklist), handed what Play and the
+App Store have live (`scripts/release/store-versions.sh`, looked up just
+before it). The script shows its reasoning and the change, asks (Enter is yes),
+and writes and commits `ts/server/src/min-client-version.ts` ahead of the
+version bump (`scripts/lib/min-version.sh`). It never lowers a minimum, never
+raises a phone above what its store has live (Enter is no when it could not
+look the store up), and skips the step for a prerelease. What the minimum does: [ts-server.md](ts-server.md#minimum-client-version).
 
 The checklist's Part E lists the prompts changed since the last release
 (`scripts/prompts/check-prompts.sh`); Alex restamps the ledger himself in a

@@ -9,12 +9,15 @@
 # or, naming only the platforms to raise, "MINVERSION: desktop=2.21.0
 # android=2.17.0". release.sh shows it, asks, and on yes writes the file and
 # commits it ahead of the version bump. A minimum never goes down, and only a
-# plain X.Y.Z no newer than the release being cut is written.
+# plain X.Y.Z no newer than the release being cut, nor for a phone than what
+# its store has live (scripts/lib/store-versions.sh), is written.
 #
 # scripts/release/min-version.sh raises one by hand (force_min_versions).
 #
 # Sourced by both from the repo root; ts/tests/release-min-version.test.ts
 # exercises it. bash 3.2 (macOS): no associative arrays.
+
+. "$(dirname "${BASH_SOURCE[0]}")/store-versions.sh"
 
 MIN_VERSION_FILE=ts/server/src/min-client-version.ts
 MIN_VERSION_PLATFORMS="desktop android ios"
@@ -62,14 +65,43 @@ minver_reasoning() {
     '
 }
 
+# The ceiling for platform $1 in ceilings $2 ("android=3.0.0 ios=2.25.0", from
+# store_ceilings), or nothing. Desktop has none.
+minver_ceiling() {
+    local pair
+    [ "$1" != desktop ] || return 0
+    for pair in $2; do
+        if [ "${pair%%=*}" = "$1" ] && minver_is_version "${pair#*=}"; then
+            printf '%s\n' "${pair#*=}"
+            return 0
+        fi
+    done
+}
+
+# The phone platforms in plan $1 (minver_plan's lines) with no ceiling in
+# ceilings $2, as "android and ios", or nothing.
+minver_unconfirmed() {
+    local plan=$1 ceilings=$2 platform old new out=""
+    while read -r platform old new; do
+        case "$platform" in android|ios) ;; *) continue ;; esac
+        if [ -z "$(minver_ceiling "$platform" "$ceilings")" ]; then
+            out="${out:+$out and }$platform"
+        fi
+    done <<EOF
+$plan
+EOF
+    if [ -n "$out" ]; then printf '%s\n' "$out"; fi
+}
+
 # Check recommendation $1 against minimum file $2 and release version $3, and
 # print one "platform old new" line per minimum it raises. Anything malformed
 # (an unknown platform, a version not shaped X.Y.Z, a platform named twice, a
-# minimum newer than the release being cut) refuses the whole recommendation:
+# minimum newer than the release being cut, or a phone's newer than its
+# ceiling in the optional ceilings $4) refuses the whole recommendation:
 # status 1, the reason on stderr, nothing printed. A pair at or below the
 # current minimum is dropped with a note on stderr.
 minver_plan() {
-    local rec file=$2 release=$3 pair platform version current seen="" out=""
+    local rec file=$2 release=$3 ceilings=${4:-} pair platform version current ceiling seen="" out=""
     rec=$(printf '%s' "$1" | tr 'A-Z,' 'a-z ')
     if [ -z "$rec" ] || [ "$rec" = none ]; then return 0; fi
     if ! minver_is_version "$release"; then
@@ -97,6 +129,11 @@ minver_plan() {
         seen="$seen $platform"
         if minver_newer "$version" "$release"; then
             echo "$platform=$version is newer than the release being cut ($release)" >&2
+            return 1
+        fi
+        ceiling=$(minver_ceiling "$platform" "$ceilings")
+        if [ -n "$ceiling" ] && minver_newer "$version" "$ceiling"; then
+            echo "$platform=$version is newer than the version in its store ($ceiling)" >&2
             return 1
         fi
         current=$(minver_current "$platform" "$file")
@@ -132,19 +169,20 @@ $plan
 EOF
 }
 
-# The whole step, for release.sh: the check's reply $1, the release version $2.
-# Shows the recommendation with its reasoning and asks (Enter is yes); on yes
-# writes MIN_VERSION_FILE and commits it. Nothing to raise, or a malformed
-# recommendation, changes nothing.
+# The whole step, for release.sh: the check's reply $1, the release version $2,
+# and the ceilings $3 (store_ceilings, from the lookup the check was handed).
+# Shows the recommendation with its reasoning and asks (Enter is yes, but no
+# when a phone it raises has no ceiling); on yes writes MIN_VERSION_FILE and
+# commits it. Nothing to raise, or a refused recommendation, changes nothing.
 propose_min_versions() {
-    local reply=$1 release=$2 rec plan reasoning answer summary
+    local reply=$1 release=$2 rec plan reasoning answer unconfirmed=""
     rec=$(minver_recommendation "$reply")
     if [ -z "$rec" ]; then
         echo "  Minimum versions: the check made no recommendation, so none is raised."
         return 0
     fi
-    if ! plan=$(minver_plan "$rec" "$MIN_VERSION_FILE" "$release"); then
-        echo "  Minimum versions: ignoring a malformed recommendation (MINVERSION: $rec)."
+    if ! plan=$(minver_plan "$rec" "$MIN_VERSION_FILE" "$release" "${3:-}"); then
+        echo "  Minimum versions: refused, so none is raised (MINVERSION: $rec)."
         return 0
     fi
     if [ -z "$plan" ]; then return 0; fi
@@ -153,11 +191,22 @@ propose_min_versions() {
     reasoning=$(minver_reasoning "$reply")
     if [ -n "$reasoning" ]; then printf '%s\n' "$reasoning" | sed 's/^/    /'; fi
     printf '%s\n' "$plan" | awk 'NF { printf "    %s: %s -> %s\n", $1, $2, $3 }'
-    printf "  Raise them? [Y/n] "
-    read -r answer
-    case "$answer" in
-        n|N) echo "  Minimum versions left as they are."; return 0 ;;
-    esac
+    if [ $# -ge 3 ]; then unconfirmed=$(minver_unconfirmed "$plan" "$3"); fi
+    if [ -n "$unconfirmed" ]; then
+        echo "  Could not confirm what is live in the store for $unconfirmed (scripts/release/store-versions.sh)."
+        printf "  Raise them anyway? [y/N] "
+        read -r answer || answer=""
+        case "$answer" in
+            y|Y) ;;
+            *) echo "  Minimum versions left as they are."; return 0 ;;
+        esac
+    else
+        printf "  Raise them? [Y/n] "
+        read -r answer || answer=""
+        case "$answer" in
+            n|N) echo "  Minimum versions left as they are."; return 0 ;;
+        esac
+    fi
     minver_commit "$plan"
 }
 
@@ -172,15 +221,28 @@ minver_commit() {
 }
 
 # Raise minimums by hand, whatever the check said: pairs $1 ("desktop=2.21.0
-# android=2.17.0"), none newer than version $2. Same rules as a recommended
-# raise (minver_plan); a malformed pair is an error here, not ignored.
+# android=2.17.0"), none newer than version $2 nor than the ceilings $3
+# (store_ceilings, looked up here when not given). Same rules as a recommended
+# raise (minver_plan); a malformed pair is an error here, not ignored. A phone
+# with no ceiling is asked about first, and Enter leaves it.
 force_min_versions() {
-    local plan
-    plan=$(minver_plan "$1" "$MIN_VERSION_FILE" "$2") || return 1
+    local plan ceilings unconfirmed answer
+    if [ $# -ge 3 ]; then ceilings=$3; else ceilings=$(store_ceilings); fi
+    plan=$(minver_plan "$1" "$MIN_VERSION_FILE" "$2" "$ceilings") || return 1
     if [ -z "$plan" ]; then
         echo "  Nothing to raise."
         return 0
     fi
     printf '%s\n' "$plan" | awk 'NF { printf "  %s: %s -> %s\n", $1, $2, $3 }'
+    unconfirmed=$(minver_unconfirmed "$plan" "$ceilings")
+    if [ -n "$unconfirmed" ]; then
+        echo "  Could not confirm what is live in the store for $unconfirmed (scripts/release/store-versions.sh)."
+        printf "  Raise anyway? [y/N] "
+        read -r answer || answer=""
+        case "$answer" in
+            y|Y) ;;
+            *) echo "  Minimum versions left as they are."; return 0 ;;
+        esac
+    fi
     minver_commit "$plan"
 }

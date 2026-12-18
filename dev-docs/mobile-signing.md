@@ -36,7 +36,8 @@ scripts/release/ios-archive.sh                   # sync MARKETING_VERSION from t
 scripts/release/ios-archive.sh --version 2.18.0  # the same, stamped 2.18.0 instead
 # → ts/ios/App/archive/App.xcarchive
 scripts/release/ios-archive.sh --upload  # sign that archive for distribution and send
-                                         # it to App Store Connect
+                                         # it to App Store Connect, and record the
+                                         # version for scripts/release/store-versions.sh
 ```
 
 `scripts/release.sh` asks at the end of a release which stores to build for

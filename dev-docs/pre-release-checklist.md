@@ -8,8 +8,8 @@ Claude: work through the parts below against the current diff / recent changes.
 Report what's stale and propose fixes; don't assume - grep and read the actual files.
 Part D is a decision rather than drift: whether this release raises the oldest
 app version aloud cloud serves. Part E is a read: the prompts changed since the
-last release, for Alex. Part F is what waits on a later release: say which
-entries are due.
+last release, for Alex. Part F is what waits on a later release: report an
+entry only when it is due, and when none is, say nothing about Part F.
 
 Also before a release, by hand: `scripts/smoke-test.sh`, the suite the web
 deploy runs afterwards, against a local build of this tree
@@ -141,11 +141,10 @@ check each of these still reflects reality:
 - **`dev-docs/`** - dev/build/feature docs (index: `dev-docs/README.md`).
   The cheatsheet's **dev URL params** table and **Developer mode** section drift
   fastest: a new `?param` or Settings → Developer switch belongs in both.
-  The build status in `store-submission-checklist.md` → "Where we are" (the
-  Play versionCode, the TestFlight build) is **expected to trail** the release
-  being cut: the mobile builds come after it (`release.sh` offers them at the
-  end) and the dev uploads them, then updates the status. Leave it alone and
-  don't report it.
+  `store-submission-checklist.md` → "Where we are" is the dev's to update as
+  the store work moves, and it gives no store versions: what each store has
+  live comes from `scripts/release/store-versions.sh`, and the mobile builds
+  come after the release anyway. Leave it alone and don't report it.
 - **`CLAUDE.md`** - the architecture section (commands, modules, data flow,
   pacing/check-in behavior) and any conventions. It's the only agent-instruction
   file; if `bd` regenerates an `AGENTS.md`, that's tool scaffolding, not a
@@ -268,8 +267,9 @@ check each of these still reflects reality:
   `ui/src/setup-actions.ts` and its outcome's line in `setup-lines.ts`, the Jev
   asks in `setup-command-specs.ts` and a rerun of
   `scripts/evals/score-setup-judge.sh`, `scripts/evals/score-setup-voice.sh
-  --summary-only` (local and free; commit the `misheard.ts` and
-  `results/summary.txt` it rewrites, which the judge scoring reads), the
+  --summary-only` (local and free; the release's pre-release check runs it
+  itself and commits the `misheard.ts` and `results/summary.txt` it rewrites,
+  which the judge scoring reads), the
   read-aloud sheet in `manual-smoke.md`, and a rerun of
   `scripts/test/check-voice-loop.sh`.
 - **Edited a spoken setup line** (`SETUP_LINES` in `setup-lines.ts`, en or zh)
@@ -425,13 +425,19 @@ speaks the new server), not simply the newest one:
 - **Desktop** may go as far as the version being released. A desktop build
   blocks only once the updater offers a version at or above the minimum, so
   the minutes before the release's bundles exist strand nobody.
-- **Android and iOS** may go only to a version already live in that store
-  (Play's track, TestFlight, later the App Store: "Where we are" in
-  [store-submission-checklist.md](store-submission-checklist.md)), never to
-  the version being released, which no phone can install yet. Phones trail.
-  Each release also asks whether a phone can now catch up to a cutoff desktop
-  got earlier. When a phone raise has to wait for a build to go live, file a
-  bead for it (the platform, the version, the reason).
+- **Android and iOS** may go only to a version already live in that store,
+  never to the version being released, which no phone can install yet. Phones
+  trail. What is live is the store lookup `scripts/release.sh` hands the check
+  at the end of its prompt (`scripts/release/store-versions.sh` prints the same
+  lines by hand), not any doc: Play's public listing, Apple's public App Store
+  lookup, and for iOS while it is not on the App Store, the last TestFlight
+  upload `scripts/release/ios-archive.sh --upload` recorded on this Mac. An
+  upload reaches testers only once it is in the external group, so one from
+  the same day may not be live yet. A phone the lookup reports as unknown gets
+  no raise: say the lookup failed. Each release also asks whether a phone can
+  now catch up to a cutoff desktop got earlier. When a phone raise has to wait
+  for a build to go live, file a bead for it (the platform, the version, the
+  reason).
 - Never lower a minimum, and leave it alone on a prerelease: the script
   refuses the first and skips the step for the second.
 
@@ -440,14 +446,18 @@ reasoning, and a last line `MINVERSION: none`, or `MINVERSION:` with only the
 platforms to raise (`MINVERSION: desktop=2.21.0 android=2.17.0`). Don't edit
 the file: the script shows the reasoning and the change, asks (Enter is yes),
 then writes and commits it ahead of the version bump
-(`scripts/lib/min-version.sh`).
+(`scripts/lib/min-version.sh`). It refuses a phone above the version the
+lookup found, and for a phone the lookup could not tell it says so, and Enter
+is no.
 
 **By hand.** `scripts/release/min-version.sh desktop=2.21.0 android=2.17.0`
 raises and commits a minimum whatever the check said (no arguments shows the
-current ones). It keeps the same rules: never lower, nothing newer than the
-version being released. Use it when the check recommended nothing but you want
-a cutoff, when the check was skipped, and before `scripts/release.sh retry`,
-which skips the check. The rule for phones above is yours to keep here.
+current ones and what the stores have live). It keeps the same rules: never
+lower, nothing newer than the version being released, and no phone above what
+its store has live, which it looks up itself; for a phone it cannot look up it
+says so and asks, and Enter leaves it. Use it when the check recommended
+nothing but you want a cutoff, when the check was skipped, and before
+`scripts/release.sh retry`, which skips the check.
 
 ## Part E - prompts since the last release
 
@@ -509,4 +519,5 @@ verifies a Chinese piece as it does any other.
 ## Part F - waiting on a later release
 
 Things to do once a change has been out for a while. Check each entry at every
-release, tell Alex which are due, and delete an entry once it is done.
+release and tell Alex only about the ones that are due; with none due, or no
+entries, the report has no line for Part F. Delete an entry once it is done.

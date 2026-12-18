@@ -58,7 +58,10 @@ asking. The site's share cards are redrawn and committed on their own when
 they changed; a card that cannot be drawn is shown and skipped. Then the
 pre-release doc check: Y run, n skip, q abort; if it leaves
 items, f fixes them in a claude session here. When it recommends raising the minimum app
-version aloud cloud serves, Enter writes and commits it, n leaves it.
+version aloud cloud serves, Enter writes and commits it, n leaves it. It is
+handed what Play and the App Store have live, looked up just before it
+(scripts/release/store-versions.sh): a phone minimum above that is refused,
+and for a phone whose store could not be looked up Enter leaves it.
 To raise one it did not recommend, or before a retry: scripts/release/min-version.sh.
 
 Last, once the release is out, the mobile builds: Enter both, a App Store
@@ -87,6 +90,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 . scripts/lib/prompt-ledger.sh
 . scripts/lib/evals-page.sh
 . scripts/lib/share-cards.sh
+. scripts/lib/min-version.sh
 
 # The version/title/notes approved for a release in progress, so a run that
 # fails after approval can be finished by 'retry'. Lives in .git/, so it's
@@ -495,9 +499,10 @@ No headings, no preamble, no closing note. No em-dashes (use ' - ' or a comma). 
     # preloaded (fix together, commit, exit to resume the release), [c]
     # continues without fixing.
     # The check also recommends whether to raise the minimum app version aloud
-    # cloud serves (scripts/lib/min-version.sh), applied below on your yes. Not
-    # on a prerelease: the desktop updater never offers one, and a phone
-    # minimum waits for a stable release.
+    # cloud serves (scripts/lib/min-version.sh), applied below on your yes,
+    # from what the phone stores have live (scripts/lib/store-versions.sh),
+    # which it is handed. Not on a prerelease: the desktop updater never
+    # offers one, and a phone minimum waits for a stable release.
     # Ahead of it, since it is quick and the check is not: what the prompt
     # ledger holds for you, and an offer to run the stamp. Skippable. Then the
     # model evals page, rebuilt and committed if it is out of date. After it,
@@ -513,7 +518,7 @@ No headings, no preamble, no closing note. No em-dashes (use ' - ' or a comma). 
     if [ "$PRERELEASE" = false ]; then
         MINVERSION_ASK="
 
-Last, the minimum client version for this release, v${VERSION}: follow Part D of the checklist (minimum client version), reading ts/server/src/min-client-version.ts and the store state, but never edit that file yourself. After the PRERELEASE line, end your reply with a line 'Minimum versions:', then two to four plain lines of reasoning (per platform: raise or not, to which version, and why), then a final line that is exactly 'MINVERSION: none' or 'MINVERSION: ' followed by platform=version pairs for only the platforms to raise, e.g. 'MINVERSION: desktop=${VERSION} android=2.17.0'."
+Last, the minimum client version for this release, v${VERSION}: follow Part D of the checklist (minimum client version), reading ts/server/src/min-client-version.ts, and for what each phone store has live, the store lookup at the end of this message rather than any doc. Never edit that file yourself. After the PRERELEASE line, end your reply with a line 'Minimum versions:', then two to four plain lines of reasoning (per platform: raise or not, to which version, and why), then a final line that is exactly 'MINVERSION: none' or 'MINVERSION: ' followed by platform=version pairs for only the platforms to raise, e.g. 'MINVERSION: desktop=${VERSION} android=2.17.0'."
     fi
     printf "  Run the pre-release check? [Y/n/q] "
     read -r PRECHECK
@@ -528,20 +533,29 @@ Last, the minimum client version for this release, v${VERSION}: follow Part D of
             if command -v claude >/dev/null 2>&1; then
                 echo "  Running pre-release check via Claude (changes since v${CURRENT})…"
                 echo ""
-                # Handed to the check, which is not allowed to run scripts.
+                # Handed to the check, which can run no script but the setup
+                # voice rescore. The store lookup runs here, not inside $(...),
+                # so propose_min_versions below reuses it.
                 PROMPT_CHECK=$(cd ts && npm run --silent prompts:check 2>/dev/null) || PROMPT_CHECK="(it could not be run)"
+                store_lookup
+                STORE_REPORT=$(store_versions_report)
                 CHECK_OUT=$(claude --model "$RELEASE_MODEL" --permission-mode acceptEdits \
-                    --allowedTools "Bash(git add:*),Bash(git commit:*)" \
+                    --allowedTools "Bash(git add:*),Bash(git commit:*),Bash(scripts/evals/score-setup-voice.sh --summary-only)" \
                     -p "Run the pre-release check. Work through dev-docs/pre-release-checklist.md against the changes since the last release - review the diff and commits in v${CURRENT}..HEAD. Find documentation or product copy (website, README, privacy policy, store listings, settings UI text, CLAUDE.md, config comments, etc.) that has drifted out of sync with the code, plus downstream consequences. Read the actual files; don't guess.
 
 Fix what you find ONLY when it's safely developer-facing or mechanical: dev-docs/, README.md, CLAUDE.md, code and config comments, and perfunctory legal pages (privacy policy, terms). HOLD OFF and report instead when a change would face a user in the app (settings/UI copy, toasts, store listings), a non-perfunctory website page (landing, FAQ, anything marketing-toned), or an internal LLM prompt (the facilitation prompts) - the developer words those himself. Commit only the files you fixed, message 'docs: pre-release sync'.
 
 For Part E you cannot run scripts/prompts/check-prompts.sh yourself: its output, from a moment ago, is at the end of this message. It sees only the prompts that ts/scripts/prompt-ledger/registry.ts lists, so look in the diff for a prompt added since the last release that the registry misses, add it there and commit it with your other fixes. The developer has already been shown which prompts wait for him, so report only a prompt you had to register. The stamp is his to run, not yours.
 
-Be concise: what you fixed (one line each), then a punch list of anything left for the developer. Then a line that is exactly 'PRERELEASE: CLEAN' if nothing needed changing, 'PRERELEASE: FIXED' if you fixed everything you found, or 'PRERELEASE: ISSUES' if anything still needs the developer.${MINVERSION_ASK}
+When Part B's row for something sayable on the setup screen applies, run scripts/evals/score-setup-voice.sh --summary-only from the repo root, exactly as written, and commit the ts/scripts/setup-voice/misheard.ts and ts/scripts/setup-voice/results/summary.txt it rewrites with your other fixes. It is the only script you can run.
+
+Be concise: what you fixed (one line each), then a punch list of anything left for the developer. The punch list holds only what he has to do or decide: a part of the checklist with nothing to report gets no line, not even one saying so. Then a line that is exactly 'PRERELEASE: CLEAN' if nothing needed changing, 'PRERELEASE: FIXED' if you fixed everything you found, or 'PRERELEASE: ISSUES' if anything still needs the developer.${MINVERSION_ASK}
 
 Output of scripts/prompts/check-prompts.sh:
-${PROMPT_CHECK}" </dev/null)
+${PROMPT_CHECK}
+
+What the phone stores have live, looked up a moment ago (scripts/release/store-versions.sh):
+${STORE_REPORT}" </dev/null)
                 printf '%s\n\n' "$CHECK_OUT"
                 if printf '%s' "$CHECK_OUT" | grep -q 'PRERELEASE: CLEAN'; then
                     : # clean - proceed silently
@@ -578,8 +592,7 @@ ${CHECK_OUT}"
     # Raise the minimum app version if the check recommended it and you agree:
     # written and committed here, ahead of the version bump. No check, no bump.
     if [ -n "$CHECK_OUT" ] && [ "$PRERELEASE" = false ]; then
-        . scripts/lib/min-version.sh
-        propose_min_versions "$CHECK_OUT" "$VERSION"
+        propose_min_versions "$CHECK_OUT" "$VERSION" "$(store_ceilings)"
     fi
 
     # The check or a fix session may have registered a prompt or changed one.
