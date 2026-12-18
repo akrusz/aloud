@@ -294,7 +294,7 @@ scores fixed asks and extracts no names.
   it (`namedIn`).
 
 **The steps** (`ui/src/setup-steps.ts`). Where the setup screen shows in
-steps (not Settings' full setup screen), "next" and "back" said with no tour up
+steps (not Settings' one-page setup screen), "next" and "back" said with no tour up
 and the voice picker closed move them, read as the tour reads them
 (`stepCommand`, `parseTourCommand`), with nothing said back: the step that
 opens is the answer. One that can't move (back on the first step) is heard as

@@ -114,7 +114,6 @@ const KV: Record<string, string> = {
     'aloud-index-guide-done': '1',
     'aloud-client-id': '1',
     'aloud-tour-quiet': '1',
-    'aloud-tour-dismissed': '1',
     'aloud-narrator-notice-seen': '1',
     'aloud-setup-voice-hints': '3',
     'aloud-intros-heard': '["felt_sense","unwind"]',
@@ -139,7 +138,6 @@ const LOCAL: Record<string, string> = {
 };
 
 const SESSION: Record<string, string> = {
-    'aloud-tour-remind-later': '1',
     continueFrom: 's1',
 };
 
@@ -230,11 +228,9 @@ const TIPS_CLEARED = [
     'kv:aloud-intros-heard',
     'kv:aloud-narrator-notice-seen',
     'kv:aloud-setup-voice-hints',
-    'kv:aloud-tour-dismissed',
     'kv:aloud-tour-quiet',
     'local:aloud:voiceHint:introSessions',
     'local:aloud:voiceHint:speed',
-    'session:aloud-tour-remind-later',
 ];
 
 beforeEach(() => {

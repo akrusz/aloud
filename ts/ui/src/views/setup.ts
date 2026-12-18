@@ -2544,7 +2544,7 @@ export async function mountSetupView(
         }
     }
 
-    /** "Take the full tour", on the full form. */
+    /** "Take the full tour", on the one-page form. */
     function takeTour(): void {
         // The tour walks every mode's tab, which a continuation locks.
         if (continuationMode() !== null) {

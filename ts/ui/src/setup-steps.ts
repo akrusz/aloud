@@ -5,8 +5,8 @@
  * "Presets" (core setup-presets.ts), one to pick and Begin with; "Custom",
  * which is Exploration in three steps (what to pay attention to, a vibe, the
  * rest); and "Other Types", a step with a card to each of them, a step each.
- * Settings' full setup screen (AppSettings.fullSetup) shows the whole form on
- * one page instead.
+ * Settings' one-page setup screen (AppSettings.fullSetup) shows the whole form
+ * instead.
  *
  * A way through the form, not a second form: views/setup.ts renders the one
  * form (renderSetupHTML) with each part tagged by the steps it shows on

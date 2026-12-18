@@ -1,10 +1,10 @@
 /**
  * Info panels and guided tour for the setup (index) page. Each section's ?
  * button toggles an inline info panel; the guide walks all panels in sequence
- * with a spotlight overlay, reusing the settings tour's .tour-* CSS.
+ * with a spotlight overlay, in the .tour-* CSS it shares with the settings tour.
  *
  * Nothing starts it on its own: "Take the full tour" under the methods' ?
- * does, on the full form (the steps have no ?).
+ * does, on the one-page form (the steps have no ?).
  *
  * The tour is also the voiced onboarding. Where the setup view hands it a
  * voice (TourVoice), each step is spoken as it goes up (core setup-lines.ts),
@@ -665,8 +665,7 @@ function showSection(section: Section): void {
 
             // Every section ends in Next - including the last, which advances
             // to showDone(). Ending a section on "Got it" instead would skip
-            // that card entirely and leave the last dot permanently dark
-            // (settings-tour.ts closes the same way).
+            // that card entirely and leave the last dot permanently dark.
             showCard(stepFooter(true), 'tour-tooltip');
             if (cardEl) placeCard(cardEl, target.getBoundingClientRect());
             linkDotToSpotlight(target);

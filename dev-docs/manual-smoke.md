@@ -58,7 +58,7 @@ exist only here.
 - [ ] **Say "mute"** as a whole utterance. The mic goes off; only the button
       brings it back.
 - [ ] **Spoken commands** (signed in; on a BYOK/local sit, turn Voice commands
-      on first - Settings → Advanced, or the ⓘ panel's row mid-sit). Make the
+      in sessions on first - Settings → Advanced, or the ⓘ panel's row mid-sit). Make the
       very first thing you say a command: "can you cancel the timer?" A cold
       judge used to lose exactly that one. Then two at once ("talk slower and
       show me the orb"), "mute the speaker" / "unmute the speaker", and one
@@ -199,7 +199,7 @@ meant to work.
       patched plugin's `biasPhrases`; compiled, never run). If the setup mic
       fails on Android 13+ where sessions don't, `adb logcat -s AloudSTT`
       right after `startListening`.
-- [ ] **The tour, spoken.** A fresh profile, the full setup screen on in
+- [ ] **The tour, spoken.** A fresh profile, the one-page setup screen on in
       Settings, "Take the full tour". Where the mic
       is not yet allowed: the first card offers to turn it on and a voice
       reads it; allow it. The voice card: both voices introduce themselves,
@@ -305,7 +305,7 @@ Intention, check-ins, the mic:
     What can I say?
     Stop listening.
 
-On the steps (not Settings' full setup screen):
+On the steps (not Settings' one-page setup screen):
 
     Next.                                    → the next step, nothing said
     Go back.                                 → the step before

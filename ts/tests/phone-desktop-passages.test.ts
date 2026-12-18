@@ -1,10 +1,9 @@
 /**
  * The phone apps leave out the passages that describe another platform, which
- * a store reviewer on an iPhone or iPad can reach through Settings: the setup
- * guide's voice step and the LLM "?" panel. An iPad's web view says MacIntel,
- * so "a Mac" excludes the apps.
+ * a store reviewer on an iPhone or iPad can reach through Settings: the LLM
+ * "?" panel.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const build = vi.hoisted(() => {
     const storage = (): Storage => {
@@ -37,47 +36,11 @@ vi.mock('../ui/src/is-desktop.js', async (importOriginal) => {
     };
 });
 
-import { voiceChoicesHtml } from '../ui/src/tour/settings-tour.js';
-import { llmInfoPanelHtml, settingsTourOptions } from '../ui/src/views/settings.js';
-
-const WINDOWS_LINE = 'On Windows, Edge and the desktop app include high-quality natural voices.';
-
-function onPlatform(platform: string): void {
-    vi.stubGlobal('navigator', { platform, userAgent: '' });
-}
+import { llmInfoPanelHtml } from '../ui/src/views/settings.js';
 
 beforeEach(() => {
     build.capacitor = false;
     build.desktop = false;
-});
-afterEach(() => vi.unstubAllGlobals());
-
-describe('the setup guide in the phone apps', () => {
-    it('treats an iPad as no Mac, so offers no macOS voices or System Settings', () => {
-        build.capacitor = true;
-        onPlatform('MacIntel');
-        const options = settingsTourOptions();
-        expect(options.isMac).toBe(false);
-        const html = voiceChoicesHtml(options);
-        expect(html).not.toContain('macOS');
-        expect(html).not.toContain('System Settings');
-    });
-
-    it('keeps the browser voices choice without the Windows line', () => {
-        build.capacitor = true;
-        onPlatform('iPhone');
-        const html = voiceChoicesHtml(settingsTourOptions());
-        expect(html).toContain('Browser voices');
-        expect(html).not.toContain('Windows');
-        expect(html).toContain('aloud cloud');
-    });
-
-    it('still says both on the desktop and the web', () => {
-        onPlatform('MacIntel');
-        expect(voiceChoicesHtml(settingsTourOptions())).toContain('Premium macOS voices');
-        onPlatform('Win32');
-        expect(voiceChoicesHtml(settingsTourOptions())).toContain(WINDOWS_LINE);
-    });
 });
 
 describe('the LLM "?" panel', () => {

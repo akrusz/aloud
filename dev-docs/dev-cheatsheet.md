@@ -459,7 +459,7 @@ and `mobile-shell.mjs` for the native shell),
 at each console's exact pixel size: App Store iPhone large and medium display
 (medium is the required slot) and iPad 13", Play phone 9:16 and 10" tablet.
 One set per device: the setup screen's first step as a first run sees it (dark), an exploration session
-(light), the full setup screen (light), gazing at the orb with the embers at
+(light), the one-page setup screen (light), gazing at the orb with the embers at
 level 4 (dark), a noting circle (dark), each with its theme in `SHOTS`. They land in the gitignored
 `assets/store/screenshots/<device>/` as `raw-*.png`, plus a captioned copy
 of each as `cap-*.png`: the headline and line in `SHOTS[].caption` over the

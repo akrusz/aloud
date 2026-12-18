@@ -191,7 +191,7 @@ The embers follow the countdown too, going out over its last two minutes:
 ## The setup steps and a first session
 
 The setup screen is one form, shown in steps (`ui/src/setup-steps.ts`) unless
-Settings asks for the full setup screen (`AppSettings.fullSetup`). The first
+Settings asks for the one-page setup screen (`AppSettings.fullSetup`). The first
 step (`start`), "Exploration", is three orbs: a tap opens one to its line
 (`openOrb`), a tap on it open goes, and a tap elsewhere closes it. Said aloud, a
 name goes at once. "Presets" opens the presets
@@ -212,7 +212,7 @@ session before (`isFirstRun` in `tour/index-guide.ts`) gets "Begin now" on the
 first step and Exploration's first two (`stepFooter`); on the first it begins
 the setup as it stands and is named for it (a play mark and "Unwind", `liveName`). A fresh install's first look sets a 10 minute timer
 (`FIRST_LENGTH_MINUTES`) so Begin alone works. The tour starts only from "Take
-the full tour" on the full setup screen.
+the full tour" on the one-page setup screen.
 
 The AI provider and model are chosen in Settings alone: `loadSetup` copies
 them from the app settings whatever an older setup stored, and a save drops
@@ -264,7 +264,7 @@ the tips reset plays them all again.
 The steps' rocker, labelled "Timer", sets only the timer and its minutes, as
 a length said aloud does (`setTimer` and `clearTimer` on `SetupForm`): off is
 the elapsed clock. Whether the clock shows and whether the session ends at the
-timer are the full setup screen's Session clock dialog's.
+timer are the one-page setup screen's Session clock dialog's.
 
 ## Noting
 

@@ -152,7 +152,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         sessionClockMode: 'elapsed', saveSessionLogs: false, autoQuitAfterSilence: false,
         showAllModels: true, enableByok: true, voiceCommandsViaCloud: false, fullSetup: true }, ${JSON.stringify(settings)}));
     localStorage.setItem(P + 'apikey:openai', 'sk-test-not-real');
-    // The full setup screen (fullSetup above), which shows Begin from the
+    // The one-page setup screen (fullSetup above), which shows Begin from the
     // start, where the steps open on a choice of cards with none; and a
     // returning visitor, so Begin is no first session.
     localStorage.setItem(P + 'aloud-client-id', '1');

@@ -22,7 +22,7 @@ export interface Hill {
 }
 
 /** A hill's outline: two sines over the picture's width, around BASE. */
-interface Ridge {
+export interface Ridge {
     a1: number;
     p1: number;
     a2: number;
@@ -76,6 +76,48 @@ function skyHTML(): string {
             <div class="hills-sun"><i></i><i></i><i class="hills-voice"></i><b></b></div>
             ${cloud(1)}${cloud(2)}
         </div>`;
+}
+
+/** The small picture's ridges, back to front: the first falls away under the
+ *  sun, the second rises at the right, the third at the left. */
+const MINI_RIDGES: readonly Ridge[] = [
+    { a1: 26, p1: 3.67, a2: 5, p2: 1 },
+    { a1: 24, p1: 2.1, a2: 6, p2: 0 },
+    { a1: 18, p1: 4.0, a2: 5, p2: 2 },
+];
+/** Each ridge's place in the picture, [down, squash]: the outline's BASE
+ *  lands at down + squash * BASE. */
+const MINI_PLACES: ReadonlyArray<readonly [number, number]> = [
+    [30, 0.42],
+    [50, 0.34],
+    [72, 0.3],
+];
+const MINI_H = 96;
+const MINI_SUN = { x: 286, y: 46, r: 24 };
+const MINI_STARS: ReadonlyArray<readonly [number, number, number]> = [
+    [30, 16, 1.4], [86, 34, 1.8], [146, 12, 1.4], [196, 30, 1.2], [232, 10, 1.5], [366, 14, 1.6],
+];
+
+/**
+ * The hills in small, for the top of a card (the Settings tour's first): the
+ * sun behind the first ridge and two more in front, under stars in dark and a
+ * cloud in light. Decoration, hidden from screen readers; the colours are the
+ * hills' (app-base.css, .mini-hills).
+ */
+export function miniHillsHTML(): string {
+    const { x, y, r } = MINI_SUN;
+    const circle = (cls: string, k: number): string => `<circle class="${cls}" cx="${x}" cy="${y}" r="${(r * k).toFixed(2)}"/>`;
+    const stars = MINI_STARS.map(([sx, sy, sr]) => `<circle class="mini-hills-star" cx="${sx}" cy="${sy}" r="${sr}"/>`).join('');
+    const cloud = `<svg class="mini-hills-cloud" x="40" y="6" width="60" height="39" viewBox="150 -665 940 615"><g transform="scale(1,-1)">${CLOUD}</g></svg>`;
+    const sun =
+        circle('mini-hills-ring mini-hills-ring-outer', 1.32) +
+        circle('mini-hills-ring mini-hills-ring-inner', 1.16) +
+        [1, 0.875, 0.75, 0.625].map((k, i) => circle(`mini-hills-band-${i + 1}`, k)).join('');
+    const ridges = MINI_RIDGES.map((ridge, i) => {
+        const [down, squash] = MINI_PLACES[i]!;
+        return `<path class="mini-hills-ridge-${i + 1}" transform="translate(0 ${down}) scale(1 ${squash})" d="${ridgePath(ridge)}"/>`;
+    }).join('');
+    return `<svg class="mini-hills" viewBox="0 0 ${WIDTH} ${MINI_H}" aria-hidden="true" focusable="false"><rect class="mini-hills-sky" width="${WIDTH}" height="${MINI_H}"/>${stars}${cloud}${sun}${ridges}</svg>`;
 }
 
 export function hillsHTML(hills: readonly Hill[]): string {

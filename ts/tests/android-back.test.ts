@@ -148,7 +148,7 @@ describe('back with an overlay open', () => {
     });
 
     it('lets an overlay that stepped aside by leaving the page come back', () => {
-        // The settings tour detaches itself while its voice picker is up.
+        // As one might while a picker it opened is up.
         const tour = overlay();
         const closeTour = vi.fn();
         trackOverlay(tour, closeTour);

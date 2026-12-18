@@ -16,7 +16,6 @@ import { unsetAppSettings, type AppSettings } from './app-settings.js';
 import { unsetSetupFields, unsetSetupFieldsExcept, type SessionSetup } from './settings.js';
 import { forgetModelPickerState } from './model-picker.js';
 import { forgetGuideProgress } from './tour/index-guide.js';
-import { forgetSettingsTourDismissal } from './tour/settings-tour.js';
 import { forgetVoiceHints } from './voice-command-hints.js';
 import { forgetNarratorNotice } from './cloud-gate.js';
 import { forgetHeardIntros } from './first-sit.js';
@@ -78,7 +77,6 @@ export async function resetTourAndTips(): Promise<void> {
     await forgetGuideProgress();
     await forgetHeardIntros(sharedKv);
     await sharedKv.delete(WELCOMED_KEY);
-    await forgetSettingsTourDismissal();
     await forgetNarratorNotice();
     await sharedKv.delete(SETUP_VOICE_HINT_KEY);
     forgetVoiceHints();

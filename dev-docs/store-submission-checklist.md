@@ -368,8 +368,8 @@ these are exposure rather than known blocks):
 - [ ] **Look at on an iPhone, both themes**: the sign-in modal (the Apple
       button is the widest and tallest there, white on dark and black on
       light); Settings → Setup guide and the LLM "?" panel carry no macOS,
-      Windows, Ollama or Claude subscription text (on an iPad too, whose web
-      view reports itself as a Mac); device voices in the voice picker wear
+      Windows, Ollama, Claude subscription or "your computer" text (on an
+      iPad too, whose web view reports itself as a Mac); device voices in the voice picker wear
       a "macOS" badge (`isMac()` in `voice-picker.ts`), which wants another
       label.
 - [ ] Submit for App Store review (a few days). First rename the version
@@ -442,7 +442,7 @@ later, not for approval.
       both consoles.
 - [ ] Data handling changed? Data Safety + App Privacy change with the privacy
       policy, same pass.
-- [ ] The setup steps, the full setup screen, a session, the gaze orb or noting changed? `scripts/store-screenshots.sh`.
+- [ ] The setup steps, the one-page setup screen, a session, the gaze orb or noting changed? `scripts/store-screenshots.sh`.
 - [ ] Promo video rebuilt? A new YouTube id. Play takes the full `watch?v=`
       URL (no `youtu.be`, playlist or timestamp params, age restriction or
       ads). The site carries the same id (`#film` in `docs/index.html`).

@@ -10,6 +10,7 @@ import { mountSetupView, type SetupViewHandle } from './views/setup.js';
 import { openAbout, runUpdateNudge } from './about.js';
 import { openBugReport } from './bug-report.js';
 import { closeIfActive as closeGuideIfActive } from './tour/index-guide.js';
+import { closeSettingsTour } from './tour/settings-tour.js';
 import { mountSessionView, type SessionViewHandle } from './views/session.js';
 import {
     mountNotingSessionView,
@@ -468,12 +469,13 @@ async function routeTo(
 }
 
 function setActiveNav(view: View): void {
-    // The onboarding tour's overlay lives on <body>, not the view root, so
-    // navigating away would leave it floating over the new view (and with its
-    // setup targets gone it would skip to the "you're ready" screen).
+    // The tours' overlays live on <body>, not the view root, so navigating
+    // away would leave one floating over the new view (and with its setup
+    // targets gone the setup guide would skip to the "you're ready" screen).
     // setActiveNav is the one chokepoint every go* transition passes through.
     // Method-tab switches don't route here, so the tour's tab-stepping is safe.
     closeGuideIfActive();
+    closeSettingsTour();
     // Throttled to once an hour inside runUpdateNudge, so cheap per transition.
     runUpdateNudge();
     currentView = view;

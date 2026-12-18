@@ -115,7 +115,7 @@ import { escapeHtml } from '../escape-html.js';
 import { routePath } from '../route-base.js';
 import { readNdjson } from '../ndjson.js';
 import { browserVoicesSettled } from '../voices.js';
-import { resetAndStart as resetSettingsTour, type TourOptions } from '../tour/settings-tour.js';
+import { startSettingsTour } from '../tour/settings-tour.js';
 import { confirmDialog, alertDialog } from '../dialog.js';
 import {
     TYPESAFE_KEY_HINT,
@@ -147,8 +147,7 @@ export interface SettingsViewHandle {
 export async function mountSettingsView(root: HTMLElement): Promise<SettingsViewHandle> {
     const settings = await loadAppSettings();
     // Before first render so the provider menu shows only what's reachable
-    // (also populates the is-desktop cache the TTS engine hint and the tour
-    // read).
+    // (also populates the is-desktop cache the TTS engine hint reads).
     await detectCapabilities();
     let scoredVoices: ScoredVoice[] = [];
     let sessionPrefs = pickSessionPrefs(await loadSetup());
@@ -727,7 +726,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         const micPickApplies = pcmSttChosen(settings);
         root.querySelector<HTMLElement>('#s-stt-speculation-group')?.classList.toggle('hidden', !micPickApplies);
         const canEnumerate = !!navigator.mediaDevices?.enumerateDevices;
-        root.querySelector<HTMLElement>('#s-mic-device-row')?.classList.toggle(
+        root.querySelector<HTMLElement>('#s-mic-device-group')?.classList.toggle(
             'hidden',
             !micPickApplies || !canEnumerate
         );
@@ -1534,11 +1533,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
 
         root.querySelector('#btn-about')?.addEventListener('click', () => openAbout());
 
-        // Relaunch the onboarding tour: reset the dismiss flags and walk the
-        // wizard from the welcome step.
-        root.querySelector('#btn-show-tour')?.addEventListener('click', () => {
-            void resetSettingsTour(settingsTourOptions());
-        });
+        root.querySelector('#btn-show-tour')?.addEventListener('click', () => startSettingsTour());
 
         // Only shown when the app backend has the route: the desktop shell
         // does, the web Hono doesn't. Never probed on native mobile - there's
@@ -1643,13 +1638,6 @@ export function ttsEngineHintHtml(engine: TtsEngineChoice): string {
 function isMacPlatform(): boolean {
     if (isCapacitor()) return false;
     return /Mac/.test(typeof navigator !== 'undefined' ? navigator.platform || '' : '');
-}
-
-/** What the Settings "Setup guide" offers on this platform. Piper is provided
- *  by the desktop (Rust) shell; the hosted web app has no local TTS, so the
- *  tour must not recommend it there. */
-export function settingsTourOptions(): TourOptions {
-    return { piperAvailable: isDesktopSync(), isMac: isMacPlatform() };
 }
 
 type BooleanSettingKey = {
@@ -1942,10 +1930,10 @@ function renderByokOptIn(s: AppSettings): string {
             </div>`;
 }
 
-/** Speech recognition and, beside it, the Whisper model it may need: in
- *  Voice and language in the desktop app, which installs and runs Whisper,
- *  and under Advanced everywhere else. */
-function renderSttControls(s: AppSettings): string {
+/** Speech recognition and the Whisper model it may need, two fields with
+ *  `cls` added to each: in Voice and language in the desktop app, which
+ *  installs and runs Whisper, and under Advanced everywhere else. */
+function sttFieldsHTML(s: AppSettings, cls: string): string {
     // Mode-aware sources: Whisper is local-only, browser speech appears when
     // the API exists, hosted is always offered. The value is the resolved
     // choice; there's no "automatic" entry.
@@ -1955,13 +1943,12 @@ function renderSttControls(s: AppSettings): string {
         sttSelected
     );
     return `
-        <div class="form-row">
-            <div class="form-group form-group-half">
+            <div class="form-group${cls}">
                 <label for="s-stt-engine">${t('Speech recognition')}</label>
                 <select id="s-stt-engine" name="stt_engine">${sttOptions}</select>
                 <span class="form-hint" id="s-stt-engine-hint"></span>
             </div>
-            <div class="form-group form-group-half${sttSelected === 'whisper' ? '' : ' slot-hidden'}" id="s-whisper-model-group">
+            <div class="form-group${cls}${sttSelected === 'whisper' ? '' : ' slot-hidden'}" id="s-whisper-model-group">
                 <label for="s-whisper-model">${t('Whisper model')}</label>
                 <select id="s-whisper-model" name="whisper_model">
                     <option value="tiny">${t('Tiny (fastest)')}</option>
@@ -1975,8 +1962,7 @@ function renderSttControls(s: AppSettings): string {
                     <button type="button" class="btn btn-small btn-secondary hidden" id="s-whisper-model-action"></button>
                     <span class="form-hint hidden" id="s-whisper-model-status"></span>
                 </div>
-            </div>
-        </div>`;
+            </div>`;
 }
 
 /** The desktop app's TTS engine menu, which manages real installs (Piper
@@ -1995,59 +1981,65 @@ function renderTtsEngineControls(s: AppSettings): string {
         s.ttsEngine
     );
     return `
-        <div class="form-row">
-            <div class="form-group form-group-half">
-                <label for="s-tts-engine">${t('Voice engine')}</label>
-                <select id="s-tts-engine" name="tts_engine">${opts}</select>
-                <span class="form-hint" id="s-tts-engine-hint"></span>
-            </div>
-            <div class="form-group form-group-half slot-hidden" aria-hidden="true"></div>
-        </div>`;
+                <div class="form-group">
+                    <label for="s-tts-engine">${t('Voice engine')}</label>
+                    <select id="s-tts-engine" name="tts_engine">${opts}</select>
+                    <span class="form-hint" id="s-tts-engine-hint"></span>
+                </div>`;
 }
 
 /** Leads the page so someone who can't read the UI's language finds the
  *  language first; its "(A/文)" is for them too. The id is the no-voices
- *  banners' anchor. */
+ *  banners' anchor. In columns, so that neither side runs long: the desktop
+ *  app adds a row of its two engines, speech recognition and the voice's. */
 function renderVoiceSection(s: AppSettings): string {
     const langOptions = optionsHTML(LANGUAGES, s.language);
     return `
     <section class="settings-section" id="settings-tts">
         <h2>${t('Voice and language')}</h2>
         <div class="form-row">
-            <div class="form-group form-group-half">
-                <label for="s-language">${t('Language')} (A/文)</label>
-                <select id="s-language" name="language">${langOptions}</select>
-                <span class="form-hint">${t('The language you and the facilitator speak in sessions.')}</span>
+            <div class="form-group-half settings-col">
+                <div class="form-group">
+                    <label for="s-language">${t('Language')} (A/文)</label>
+                    <select id="s-language" name="language">${langOptions}</select>
+                    <span class="form-hint">${t('The language you and the facilitator speak in sessions.')}</span>
+                </div>
+                <!-- Only while the STT source captures through us
+                     (updateMicDeviceVisibility). -->
+                <div class="form-group${pcmSttChosen(s) ? '' : ' hidden'}" id="s-mic-device-group">
+                    <label for="s-mic-device">${t('Microphone')}</label>
+                    <select id="s-mic-device" name="mic_device">
+                        <option value="">${t('System default')}</option>
+                    </select>
+                    ${
+                        // On a phone a Bluetooth headset is on its call link with
+                        // any mic, so the warning would point at the wrong thing.
+                        isCapacitor() ? '' : `<span class="form-hint">${t('Using a wireless mic may reduce sound quality.')}</span>`
+                    }
+                </div>
             </div>
-            <div class="form-group form-group-half" id="s-voice-group">
-                <label for="s-voice-btn">${t('Voice')}</label>
-                <button type="button" id="s-voice-btn" class="setup-voice-btn">${t('Choose voice')}</button>
+            <div class="form-group-half settings-col">
+                <div class="form-group" id="s-voice-group">
+                    <label for="s-voice-btn">${t('Voice')}</label>
+                    <button type="button" id="s-voice-btn" class="setup-voice-btn">${t('Choose voice')}</button>
+                </div>
+                <div class="form-group" id="s-setup-voice-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="s-setup-voice"${s.setupVoice ? ' checked' : ''}>
+                        <span>${t('Voice control on the setup screen')} · <a href="#" id="s-voice-commands-examples">${t('What can I say?')}</a></span>
+                    </label>
+                    <span class="form-hint">${t('Set up and begin a session by speaking. The mic may sleep when idle.')}</span>
+                </div>
             </div>
         </div>
-        <!-- Only while the STT source captures through us
-             (updateMicDeviceVisibility). -->
-        <div class="form-row${pcmSttChosen(s) ? '' : ' hidden'}" id="s-mic-device-row">
-            <div class="form-group form-group-half">
-                <label for="s-mic-device">${t('Microphone')}</label>
-                <select id="s-mic-device" name="mic_device">
-                    <option value="">${t('System default')}</option>
-                </select>
-                ${
-                    // On a phone a Bluetooth headset is on its call link with
-                    // any mic, so the warning would point at the wrong thing.
-                    isCapacitor() ? '' : `<span class="form-hint">${t('Using a wireless mic may reduce sound quality.')}</span>`
-                }
-            </div>
-            <div class="form-group form-group-half slot-hidden" aria-hidden="true"></div>
-        </div>
-        ${isTauri() ? renderSttControls(s) + renderTtsEngineControls(s) : ''}
-        <div class="form-group" id="s-setup-voice-group">
-            <label class="checkbox-label">
-                <input type="checkbox" id="s-setup-voice"${s.setupVoice ? ' checked' : ''}>
-                <span>${t('Voice control on the setup screen')} · <a href="#" id="s-voice-commands-examples">${t('What can I say?')}</a></span>
-            </label>
-            <span class="form-hint">${t('Set up and begin a session by speaking. The mic may sleep when idle.')}</span>
-        </div>
+        ${
+            isTauri()
+                ? `<div class="form-row">
+            <div class="form-group-half settings-col">${sttFieldsHTML(s, '')}</div>
+            <div class="form-group-half settings-col">${renderTtsEngineControls(s)}</div>
+        </div>`
+                : ''
+        }
     </section>`;
 }
 
@@ -2145,19 +2137,19 @@ function pcmSttChosen(s: AppSettings): boolean {
  */
 function renderAdvancedSettingsSection(s: AppSettings): string {
     return `
-    <section class="settings-section">
+    <section class="settings-section" id="settings-advanced">
         <h2>${t('Advanced')}</h2>
         <button type="button" class="btn btn-secondary settings-advanced-toggle" id="s-advanced-toggle"
             aria-expanded="false" aria-controls="s-advanced-body">${t('Show advanced settings')}</button>
         <div class="settings-advanced-body hidden" id="s-advanced-body">
-            ${isTauri() ? '' : renderSttControls(s)}
+            ${isTauri() ? '' : `<div class="form-row">${sttFieldsHTML(s, ' form-group-half')}</div>`}
             <div class="form-row">
                 <div class="form-group form-group-half">
                     <label class="checkbox-label">
                         <input type="checkbox" id="s-full-setup"${s.fullSetup ? ' checked' : ''}>
-                        <span>${t('Full setup screen')}</span>
+                        <span>${t('One-page setup screen')}</span>
                     </label>
-                    <span class="form-hint">${t('Every option on one page, instead of step by step.')}</span>
+                    <span class="form-hint">${t('Complicated but customizable.')}</span>
                 </div>
                 <div class="form-group form-group-half">
                     <label class="checkbox-label">
@@ -2190,7 +2182,7 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
                 <div class="form-group form-group-half${s.defaultProvider === 'aloud' ? ' hidden' : ''}" id="s-voice-commands-group">
                     <label class="checkbox-label">
                         <input type="checkbox" id="s-voice-commands">
-                        <span>${t('Voice commands')}</span>
+                        <span>${t('Voice commands in sessions')}</span>
                     </label>
                     <span class="form-hint" id="s-voice-commands-hint"></span>
                     ${

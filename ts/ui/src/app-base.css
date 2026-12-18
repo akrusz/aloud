@@ -106,6 +106,11 @@ html { font-size: 16px; }
        the wash (0.29), where it sank out of sight. */
     --sweep-groove-l: 0.38;
     --sweep-groove-c: 0.07;
+    /* Exploration's hills (setup-hills.ts), deeper and greyer than light's so
+       the sun is the brightest thing there. */
+    --hill-gold: #e5a823;
+    --hill-orange: #d4652b;
+    --hill-magenta: #951650;
     --tab-idle-text: var(--text-secondary);
     --tab-idle-rail: var(--hairline);
     /* A hairline that still reads when --border is nearly the surface it sits
@@ -223,6 +228,9 @@ html[data-platform="android"] {
     --sweep-wash-c-pink: 0.055;
     --sweep-groove-l: 0.86;
     --sweep-groove-c: 0.10;
+    --hill-gold: #ffc21a;
+    --hill-orange: #f47a2a;
+    --hill-magenta: #b7155a;
     /* Greyer than --text-secondary and --border, whose warm browns sit too
        close to a picked tab's gold. */
     --tab-idle-text: #55636f;
@@ -2009,12 +2017,9 @@ input[type="range"].slider-stops {
     pointer-events: none;
 }
 
-.hill[data-go="presets"] { --hill: #e5a823; --hill-ink: #6d0c34; }
-.hill[data-go="focus"] { --hill: #d4652b; --hill-ink: #3a0319; }
-.hill[data-go="types"] { --hill: #951650; --hill-ink: #fff4d6; }
-[data-theme="light"] .hill[data-go="presets"] { --hill: #ffc21a; }
-[data-theme="light"] .hill[data-go="focus"] { --hill: #f47a2a; }
-[data-theme="light"] .hill[data-go="types"] { --hill: #b7155a; }
+.hill[data-go="presets"] { --hill: var(--hill-gold); --hill-ink: #6d0c34; }
+.hill[data-go="focus"] { --hill: var(--hill-orange); --hill-ink: #3a0319; }
+.hill[data-go="types"] { --hill: var(--hill-magenta); --hill-ink: #fff4d6; }
 
 .hill-shape {
     position: absolute;
@@ -6963,7 +6968,8 @@ p.clouds-hint-row {
    a visibly bigger gap than between rows (which only have the label
    margin). Keep just the flex gap inside a stacked row. */
 @media (max-width: 767px) {
-    .settings-section .form-row > .form-group:not(:first-child) > label {
+    .settings-section .form-row > .form-group:not(:first-child) > label,
+    .settings-section .form-row > .settings-col:not(:first-child) > .form-group:first-child > label {
         margin-top: 0;
     }
 }
@@ -6998,6 +7004,17 @@ p.clouds-hint-row {
 .settings-section > .form-group:first-of-type > label,
 .settings-section > .form-row:first-of-type .form-group > label {
     margin-top: var(--space-xs);
+}
+
+/* A column of fields (Voice and language): the ones under its first keep a
+   label's usual room above them, first row or not. */
+.settings-section .settings-col > .form-group + .form-group > label {
+    margin-top: var(--space-md);
+}
+
+/* A column has no slot to keep for a field it hides (style.css, .slot-hidden). */
+.settings-col > .form-group.slot-hidden {
+    display: none;
 }
 
 .input-with-action {
@@ -7642,6 +7659,19 @@ p.clouds-hint-row {
 
 /* ---- Onboarding Tour ---- */
 
+/* The page behind a tour card is dimmed the same with a spotlight or without,
+   so stepping between a centered card and a spotlit one doesn't flash. Light
+   dims toward a deeper blue: a grey over the sky reads dirty. */
+.tour-overlay,
+.tour-spotlight {
+    --tour-dim: rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="light"] .tour-overlay,
+[data-theme="light"] .tour-spotlight {
+    --tour-dim: rgba(38, 88, 120, 0.45);
+}
+
 .tour-overlay {
     position: fixed;
     inset: 0;
@@ -7649,16 +7679,9 @@ p.clouds-hint-row {
     animation: fadeIn 0.15s ease;
 }
 
-/* Applied when the card is centered with no spotlight target (welcome / done).
-   Dark: a yellow tint + a low-alpha brightness shift. Light: a deeper blue,
-   yellow over its blue going green. Both push the page behind the card away from the foreground. */
+/* A centered card, with no spotlight to do the dimming. */
 .tour-overlay.tour-overlay-flat {
-    background-color: color-mix(in srgb, var(--brand-stroke) 30%, transparent);
-    background-image: linear-gradient(rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.18));
-}
-
-[data-theme="light"] .tour-overlay.tour-overlay-flat {
-    background: rgba(38, 88, 120, 0.45);
+    background: var(--tour-dim);
 }
 
 .tour-spotlight {
@@ -7666,13 +7689,9 @@ p.clouds-hint-row {
     z-index: 55;
     border-radius: var(--radius);
     border: 2px solid var(--accent);
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55), 0 0 20px var(--accent-glow), inset 0 0 20px var(--accent-glow);
+    box-shadow: 0 0 0 9999px var(--tour-dim);
     pointer-events: none;
     transition: top 0.3s ease, left 0.3s ease, width 0.3s ease, height 0.3s ease;
-}
-
-[data-theme="light"] .tour-spotlight {
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35), 0 0 16px var(--accent-glow);
 }
 
 .tour-spotlight-fixed {
@@ -7685,15 +7704,15 @@ p.clouds-hint-row {
     z-index: 70;
     max-width: 520px;
     width: calc(100vw - 2rem);
-    background: var(--bg-card);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
+    background: var(--bg-note);
+    border: 1.5px solid var(--accent);
+    border-radius: var(--radius-card);
     padding: 1.25rem;
     color: var(--text-primary);
     font-size: 0.9rem;
     line-height: 1.55;
     animation: tour-tooltip-in 0.2s ease;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+    box-shadow: 3px 3px 0 var(--border);
 }
 
 @keyframes tour-tooltip-in {
@@ -7702,10 +7721,10 @@ p.clouds-hint-row {
 }
 
 .tour-tooltip h3 {
-    font-size: 1rem;
+    font-size: 1.1rem;
     font-weight: 600;
-    margin: 0 0 0.5rem;
-    color: var(--accent);
+    margin: 0 0 0.4rem;
+    color: var(--heading);
     font-family: var(--font-display);
 }
 
@@ -7830,9 +7849,9 @@ p.clouds-hint-row {
     transform: translate(-50%, -50%);
     max-width: 420px;
     width: calc(100vw - 2rem);
-    background: var(--bg-card);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
+    background: var(--bg-note);
+    border: 1.5px solid var(--accent);
+    border-radius: var(--radius-card);
     padding: 1.5rem;
     color: var(--text-primary);
     font-size: 0.9rem;
@@ -7841,7 +7860,7 @@ p.clouds-hint-row {
        translate(-50%, -50%), otherwise it clobbers it and the card flashes
        in with its top-left corner at screen-center before snapping. */
     animation: tour-welcome-in 0.2s ease;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+    box-shadow: 3px 3px 0 var(--border);
     text-align: center;
 }
 
@@ -7850,11 +7869,26 @@ p.clouds-hint-row {
     to { opacity: 1; transform: translate(-50%, -50%); }
 }
 
-/* A centered card takes focus as a dialog (index-guide.ts holdPage) so it is
-   announced; it isn't a control, and a ring round the whole card on a first
-   visit reads as a glitch. Its buttons keep theirs. */
-.tour-welcome:focus {
+/* A card takes focus as a dialog (index-guide.ts holdPage, settings-tour.ts)
+   so it is announced; it isn't a control, and a ring round the whole card on
+   a first visit reads as a glitch. Its buttons keep theirs. */
+.tour-welcome:focus,
+.tour-tooltip:focus {
     outline: none;
+}
+
+/* The settings tour's first card opens on the hills in small
+   (setup-hills.ts miniHillsHTML), edge to edge under its top border. */
+.tour-has-art {
+    overflow: hidden;
+    padding-top: 0;
+}
+
+.tour-has-art .mini-hills {
+    display: block;
+    width: calc(100% + 3rem);
+    height: auto;
+    margin: 0 -1.5rem 1.1rem;
 }
 
 /* Skip's slot in a tour footer, shared with the speaker that switches the
@@ -7925,16 +7959,17 @@ p.clouds-hint-row {
 }
 
 .tour-welcome h3 {
-    font-size: 1.1rem;
+    font-size: 1.25rem;
     font-weight: 600;
     margin: 0 0 0.5rem;
-    color: var(--accent);
+    color: var(--heading);
     font-family: var(--font-display);
 }
 
 .tour-welcome p {
     margin: 0 0 1rem;
     color: var(--text-secondary);
+    text-wrap: balance;
 }
 
 /* Choice buttons for wizard steps */
@@ -7943,42 +7978,6 @@ p.clouds-hint-row {
     flex-direction: column;
     gap: 0.5rem;
     margin: 0.75rem 0;
-}
-
-/* A card that does not fit under the box it is about (tour-common.ts
-   placeCard) pairs its choices up, where there is the width for two columns of
-   them: half the height, at the settings column's own width. An odd one out
-   keeps the full row. */
-@media (min-width: 601px) {
-    .tour-tooltip:has(> .tour-choices-paired) {
-        max-width: 640px;
-    }
-    .tour-choices-paired {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-    }
-    /* A button centers its content; side by side, titles should line up. */
-    .tour-choices-paired > .tour-choice {
-        display: flex;
-        flex-direction: column;
-    }
-    .tour-choices-paired > .tour-choice:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
-    }
-}
-
-/* One still too tall for the screen scrolls them, keeping the heading and the
-   Skip / Back row in place. Only then: a scroll container would clip the hover
-   glow off every other card's choices. The fade says there is more under the
-   last one showing. */
-.tour-choices-capped {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-.tour-choices-more {
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
 }
 
 .tour-choice {
@@ -8012,37 +8011,6 @@ p.clouds-hint-row {
     color: var(--text-muted);
     font-size: 0.875rem;
 }
-.tour-choice a {
-    color: var(--accent-text);
-}
-.tour-choice a:hover {
-    text-decoration: underline;
-}
-
-
-/* Sub-choices (API key providers) */
-.tour-choice-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-top: 0.5rem;
-}
-
-.tour-choice-sm {
-    padding: 0.4rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    font-family: var(--font);
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: border-color 0.15s ease;
-}
-
-.tour-choice-sm:hover {
-    border-color: var(--accent);
-}
 
 /* Elevate spotlighted sections above the overlay during guided tour */
 .guide-elevated {
@@ -8071,7 +8039,34 @@ body.guide-running .info-panel-link {
         max-width: calc(100vw - 1.5rem);
         padding: 1rem;
     }
+    .tour-has-art {
+        padding-top: 0;
+    }
+    .tour-has-art .mini-hills {
+        width: calc(100% + 2rem);
+        margin: 0 -1rem 0.9rem;
+    }
 }
+
+/* The hills in small: their colours, the sun's bands and rings as the hills'
+   own (.hills-sun), stars in dark and a cloud in light. */
+.mini-hills-sky { fill: var(--bg-primary); }
+.mini-hills-star { fill: #ffe3ad; }
+.mini-hills-cloud { display: none; }
+[data-theme="light"] .mini-hills-star { display: none; }
+[data-theme="light"] .mini-hills-cloud { display: inline; }
+.mini-hills-ring { fill: none; stroke: #e71f75; stroke-width: 1.4; }
+.mini-hills-ring-inner { opacity: 0.6; }
+.mini-hills-ring-outer { opacity: 0.35; }
+[data-theme="light"] .mini-hills-ring-inner { opacity: 0.28; }
+[data-theme="light"] .mini-hills-ring-outer { opacity: 0.16; }
+.mini-hills-band-1 { fill: #e71f75; }
+.mini-hills-band-2 { fill: #ed7326; }
+.mini-hills-band-3 { fill: #ffb805; }
+.mini-hills-band-4 { fill: #f5d820; }
+.mini-hills-ridge-1 { fill: var(--hill-gold); }
+.mini-hills-ridge-2 { fill: var(--hill-orange); }
+.mini-hills-ridge-3 { fill: var(--hill-magenta); }
 
 /* ============================================
    Mobile bottom nav + utilities

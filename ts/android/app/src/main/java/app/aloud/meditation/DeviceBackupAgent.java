@@ -64,7 +64,6 @@ public class DeviceBackupAgent extends BackupAgent {
             "model-picks-off-shortlist",
             "aloud-client-id",
             "aloud-index-guide-done",
-            "aloud-tour-dismissed",
             "aloud-tour-quiet",
             "aloud-narrator-notice-seen",
             "aloud-setup-voice-hints"));

@@ -227,7 +227,7 @@ export function configForScenario(
         appSettings: {
             defaultProvider: opts.provider,
             defaultModel: opts.model,
-            // The full setup screen, which keeps the mode seeded here and
+            // The one-page setup screen, which keeps the mode seeded here and
             // shows Begin from the start (the steps open on a choice of cards).
             fullSetup: true,
             sttEngine: opts.sttEngine,

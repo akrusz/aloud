@@ -119,7 +119,7 @@ const aiParticipant = (voice) => ({ type: 'llm', voice: `aloud:${voice}`, reacti
  *  session; any other boots a returning one, with `setup` seeded over the
  *  default session setup and `settings` over its app settings. Either opens
  *  on the setup screen's first step, its cards, unless `settings` asks for
- *  the full setup screen (fullSetup), which keeps `setup`'s mode.
+ *  the one-page setup screen (fullSetup), which keeps `setup`'s mode.
  *  `session` begins one and stages `turns` (SAMPLE_TURNS unless given) with
  *  `status` on the status line, at ember level `embers` if given, gazing if
  *  `kasina`. `caption` is the headline and line under it on the captioned

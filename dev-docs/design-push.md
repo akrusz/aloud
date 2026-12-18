@@ -57,7 +57,7 @@ The brand is loud at the edges (wordmark, orb, the yellow-shadowed Begin) and
 the middle of setup is a well-made preferences screen: about a dozen decisions
 before a session. It now opens in steps (`setup-steps.ts`): what to pay
 attention to, a vibe, then the rest, with "Begin now" from the first step for
-anyone who has begun a session before; Settings' full setup screen shows the
+anyone who has begun a session before; Settings' one-page setup screen shows the
 whole form instead.
 
 - Lead with one line of last time's setup ("Exploration · body, emotions ·
