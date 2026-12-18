@@ -34,18 +34,15 @@ When a cloud item comes back, merge its branch into main on the Mac.
 | 1a | Split `views/session.ts` and `views/setup.ts` | Cloud | Ready, on a branch; after item 5 is merged |
 | 1b | Split `app-base.css` by screen | Cloud if Chrome runs there, else the Mac | Ready, on a branch |
 | 2 | Trim the facilitation system prompt | Mac | Ready; best after 3 |
-| 3 | Eval fixture pass | Mac | Ready, except one part waiting on your answer (B) |
+| 3 | Eval fixture pass | Mac | Ready |
 | 4 | Pricing and catalog audit | Cloud, probes on the Mac | Ready |
 | 5 | Small bugs with a known fix | Cloud | Ready |
 | 6 | Email plumbing | Cloud | Waiting on your answer (D) |
 | 7 | Admin panel pass | Cloud | Ready |
 | 8 | A `[CLOSE]` bid the meditator answers | Mac | Waiting on item 2 |
 
-Questions for you, one line each is enough (A and C are answered, in items 1 and 2):
+Questions for you, one line each is enough (A, B and C are answered, in items 1, 3 and 2):
 
-- **B.** On 2026-12-13 you said of the question-rate fixtures (ll5w) "fix
-  later, not now". Does the trip count as later? Item 3 runs without that part
-  if not.
 - **D.** Item 6: yes or no to Resend as the email provider (the comparison is
   in the notes of meditation-pal-o3z3), and the three answers the item lists.
 
@@ -336,7 +333,10 @@ Size, a guess: one to three days elapsed, paced across 5-hour windows. Eval-heav
   the runs, and the Jev key in `ts/server/.env` for the resume corpus. Writing the
   fixtures and the two tooling fixes could happen in the cloud, but running them
   cannot.
-- Status: ready, except the question-rate part, which waits on question B.
+- Status: ready, all of it. Alex, 2026-12-17: eval work is reading-intensive
+  for him, so this is a first draft on the session's own judgement, with
+  metrics for the change he can glance over; his read of the new fixtures
+  comes later, under meditation-pal-cov4.
 - Issues: meditation-pal-ll5w, meditation-pal-cev8, meditation-pal-cs7a,
   meditation-pal-9fpv, meditation-pal-vwhf (the late note only),
   meditation-pal-eh0h, and a `dev-docs/friction.md` entry with no issue.
@@ -408,7 +408,7 @@ Fix the `--fixtures` path bug.
    silence. Add it to the `resume` corpus in `ts/scripts/jev-ab.ts`, labelled
    resume, and run `scripts/evals/score-silence-judge.sh resume --runs 3`. Report
    what each classifier answers; change no threshold or question.
-7. **ll5w, question rate** (only if the answer to B is yes). In the scripted
+7. **ll5w, question rate.** In the scripted
    fixtures nearly every model ends about nine replies in ten with a question
    (2026-12-13-full, ordinary fixtures: Opus 89%, Haiku 88%, Sol 96%, Terra
    92%); over five of Alex's real sessions replayed (187 turns) they separate
@@ -438,9 +438,14 @@ rubric text in the note) or to the `- sweeps:` line of
 `ts/evals/site-page.md`. New fixture text is dev reach: commit it as a draft
 (`dev-docs/prompt-writing.md`, "When you touch a prompt").
 
-**Back to Alex.** Commits for each step; a short report in the sweep's folder:
-what each new fixture shows per model, the late-note results, the resume
-corpus answer, and for ll5w the question share before and after. He decides:
+**Back to Alex.** Commits for each step, and a short report in the sweep's
+folder that he can take in at a glance, not a reading task: it opens with one
+table of question share per model on the old fixtures, on the new ones, and in
+the real-session replays, and says in a line whether the new fixtures now
+separate the models as the replays do; then what each new fixture shows per
+model, the late-note results and the resume corpus answer. Append the table
+and the new fixture ids to the notes of meditation-pal-cov4, the issue under
+which he reads the fixtures themselves when he is back. He decides, then:
 any cap change, whether question share goes on the site page, and what to do
 about eh0h. Close later: 9fpv, cs7a, cev8 (if every point is covered), ll5w,
 eh0h once he decides. vwhf stays open.
