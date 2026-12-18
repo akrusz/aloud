@@ -109,7 +109,7 @@ It is **nine flat bands**, to go with the flat lettering. They are the gradient 
 
 **Nothing stands round it, and rings leave it.** At rest the app's orb is a bare disc. Thin magenta rings go out from it when there is something to say: the hello, the app speaking, a tap while gazing (below). A still picture of it, the site's hero or the sun on the hills, wears two of them, evenly spaced at 1.16 and 1.32 of its radius, fainter on light; the 13px bead wears one. (The site still has the older halo, three filled bands, until its redesign ships: meditation-pal-pjiv.) Always the magenta, never yellow or orange, and always lines, not filled bands or a glow.
 
-**Gazing.** The orb is a plain disc, as a kasina is. The app's voice doesn't move it. A tap, or letting go after a drag, sends out one ring at the speed of the speaking ones (`.orb-gaze-ring`).
+**Gazing.** The orb is a plain disc, as a kasina is. The app's voice doesn't move it. A tap, or letting go after a drag, sends out one ring at the speed of the speaking ones (`.orb-gaze-ring`). It floats: a phone tilted or moved carries it up to 10px the way the embers go, and it comes back to its place (`ui/src/orb-drift.ts`; Android only until iOS motion is asked for, and not under reduced motion).
 
 **Smooth, for whoever finds it.** In the app, two quick taps on the orb while gazing at it swap its bands for the gradient unbroken in a soft magenta glow, and keep the pick for the next time. Only that orb: the rest of the app's stay in bands (`ts/ui/src/orb-look.ts`). It isn't mentioned in the app and isn't one of the eggs. The rainbow comes in whichever look the orb is in, and two taps change it there too.
 

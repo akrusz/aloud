@@ -249,10 +249,10 @@ html[data-platform="android"] {
 }
 
 /* Words and lines on the cream. */
-[data-theme="light"] :is(.bottom-nav, .settings-footer) {
+[data-theme="light"] .bottom-nav {
     --text-secondary: #5d4636;
 }
-[data-theme="light"] :is(.bottom-nav, .settings-footer, .setup-footer) {
+[data-theme="light"] :is(.bottom-nav, .setup-footer) {
     border-color: #ecd29a;
 }
 
@@ -300,8 +300,12 @@ body {
        The top pad absorbs the status-bar / notch inset on mobile (env is 0 on
        desktop + non-notched, so the bar is unchanged there); the sides use
        max() so a landscape notch can't clip the brand or links (bead 3or7). */
-    padding: calc(0.8rem + var(--safe-top)) max(2rem, var(--safe-right))
-        0.8rem max(2rem, var(--safe-left));
+    padding: calc(0.8rem + var(--safe-top)) max(var(--nav-side), var(--safe-right))
+        0.8rem max(var(--nav-side), var(--safe-left));
+    /* The bar's sides and the room between its links close up as the window
+       narrows, so a long ☁ balance or the Update pill doesn't push the theme
+       button past the edge. Both are at their full size from about 1225px. */
+    --nav-side: clamp(1rem, 4vw - 1rem, 2rem);
     border-bottom: 1px solid var(--border);
     background: var(--bg-bar);
     flex-shrink: 0;
@@ -363,7 +367,7 @@ body[data-session-active] .nav-brand {
 .nav-links {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    gap: clamp(0.7rem, 3.4vw - 1.1rem, 1.5rem);
     grid-column: 3;
     justify-self: end;
 }
@@ -6032,7 +6036,8 @@ html:has(.nav-brand.has-update) .update-btn {
 
 @media (max-width: 1000px) {
     .nav-word-session,
-    .nav-word-new {
+    .nav-word-new,
+    .update-btn span {
         display: none;
     }
 }
@@ -6823,6 +6828,10 @@ p.clouds-hint-row {
     gap: var(--space-sm);
 }
 
+.settings-reset-actions + .settings-reset-actions {
+    margin-top: var(--space-sm);
+}
+
 .info-btn {
     display: inline-flex;
     align-items: center;
@@ -7294,39 +7303,50 @@ p.clouds-hint-row {
     font-size: 0.875rem;
 }
 
+/* Undo, over the window's corner: there only while something can be undone
+   (views/settings.ts updateUndoState). Not a bar: the page shows round it. */
 .settings-footer {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: var(--bg-foot);
-    border-top: 1px solid var(--border);
-    padding: 0.5rem 1.5rem;
+    right: 1.5rem;
+    bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
     z-index: 30;
+    transition: opacity 0.2s ease, translate 0.2s ease, visibility 0.2s;
 }
 
-.settings-footer-inner {
+.settings-footer.is-idle {
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-footer {
+        transition: none;
+    }
+}
+
+/* The page's name, with the ways out of it at the row's end. */
+.settings-head {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     gap: var(--space-sm);
-    max-width: 640px;
-    margin: 0 auto;
-    min-height: 2.5rem;
-    position: relative;
+    margin-bottom: var(--space-md);
 }
 
-.settings-footer-spacer {
-    flex: 1;
+.settings-head .settings-title {
+    margin-bottom: 0;
 }
 
-.settings-footer-secondary {
+.settings-head-actions {
     display: flex;
-    align-items: center;
     gap: var(--space-sm);
 }
 
-/* Setup-footer (index page) - same fixed-bar pattern as settings-footer
+/* Setup-footer (index page) - a fixed bar
    so the Begin Session button is always reachable, even mid-scroll.
    z-index sits above the tour spotlight/overlay (55, or 65 when fixed) but
    below the tour tooltip card (70): the opaque bar stays on top of the
@@ -7569,13 +7589,17 @@ p.clouds-hint-row {
 }
 
 /* Pad the bottom of the form so content isn't hidden behind the fixed
-   footer (setup-footer on index, settings-footer on settings). 7rem
-   clears either footer plus a comfortable buffer. */
+   footer (setup-footer on index) or Settings' Undo. 7rem clears either plus
+   a comfortable buffer. */
 .setup-container {
     padding-bottom: 7rem;
 }
 
 .settings-saved {
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
     color: var(--success);
     font-size: 0.9rem;
     animation: settings-fade-in 0.3s ease;
@@ -8018,26 +8042,6 @@ p.clouds-hint-row {
 
 .tour-choice-sm:hover {
     border-color: var(--accent);
-}
-
-/* "Show setup guide" button in footer - matches btn-config-path */
-.tour-show-btn {
-    padding: 0.35rem 0.85rem;
-    font-size: 0.875rem;
-    font-family: var(--font);
-    border: 1px solid var(--text-muted);
-    border-radius: var(--radius-sm);
-    background: var(--bg-primary);
-    color: var(--text-muted);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
-
-.tour-show-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: var(--bg-card);
 }
 
 /* Elevate spotlighted sections above the overlay during guided tour */
@@ -8598,13 +8602,11 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         line-height: 1.3;
     }
 
-    /* Slimmer settings footer: the desktop bar's padding reads chunky
-       stacked on the bottom nav. */
+    /* Undo stands a little over the bottom nav, in from the edge as the
+       column is. */
     .settings-footer {
-        padding: 0.25rem 1rem;
-    }
-    .settings-footer-inner {
-        min-height: 0;
+        right: 1rem;
+        margin-bottom: 0.6rem;
     }
     .settings-footer .btn {
         padding: 0.35rem 1rem;
@@ -8941,10 +8943,9 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     .setup-footer {
         padding-bottom: calc(0.3rem + var(--safe-bottom-clear));
     }
-    /* Side padding: its buttons sit at the row's ends, so line them up with
-       the column above. */
     .settings-footer {
-        padding: 0.25rem var(--chrome-gutter) calc(0.25rem + var(--safe-bottom-clear));
+        right: var(--chrome-gutter);
+        margin-bottom: calc(0.6rem + var(--safe-bottom-clear));
     }
     .setup-container {
         padding-bottom: calc(5rem + var(--safe-bottom-clear));
@@ -9069,15 +9070,6 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     }
 }
 
-@media (max-width: 450px) {
-    /* Settings footer: stack Setup guide + Open config folder vertically
-       so the row no longer overflows the viewport. */
-    .settings-footer-secondary {
-        flex-direction: column;
-        align-items: stretch;
-    }
-}
-
 /* screen-dim.ts: a session on battery goes black between touches. True black
    rather than a theme color, so an OLED panel is off, and above everything so
    nothing stays lit. touch-action keeps a drag from scrolling the page under it. */
@@ -9178,12 +9170,12 @@ body.keyboard-up .setup-view[data-view="steps"] .setup-footer {
    are. */
 @media (pointer: coarse) {
     :where(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
-        .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
+        .clouds-help, .voice-row-preview, .continue-banner-close,
         .about-eggs-btn, .setup-step-back, .setup-begin-now) {
         position: relative;
     }
     :is(.btn, .btn-link, .info-btn, .voice-modal-close, .participant-remove,
-        .clouds-help, .voice-row-preview, .tour-show-btn, .continue-banner-close,
+        .clouds-help, .voice-row-preview, .continue-banner-close,
         .about-eggs-btn, .setup-step-back, .setup-begin-now)::after {
         content: '';
         position: absolute;

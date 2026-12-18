@@ -457,29 +457,13 @@ function waitForPickerClose(cb: () => void): void {
 
 function showDoneStep(): void {
     currentStep = 3;
-    const footer = document.querySelector<HTMLElement>('.settings-footer');
-    if (!footer) {
-        completeTour();
-        return;
-    }
-
-    // The footer is position:fixed, so the spotlight must be too.
-    positionSpotlight(footer, true);
+    hideSpotlight();
 
     let html = '<h3>' + t('You’re All Set') + '</h3>';
     html += '<p>' + t('Your settings apply as you go, so you’re ready to begin your first meditation. You can always come back to change them later.') + '</p>';
     html += footerHtml({ back: true, done: true, skip: false });
 
-    showCard(html, 'tour-tooltip');
-    if (!cardEl) return;
-
-    // Above the footer, clamped into the viewport.
-    const footerRect = footer.getBoundingClientRect();
-    const tipRect = cardEl.getBoundingClientRect();
-    cardEl.style.top = footerRect.top - tipRect.height - 12 + 'px';
-    let left = footerRect.left + (footerRect.width - tipRect.width) / 2;
-    left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
-    cardEl.style.left = left + 'px';
+    showCard(html, 'tour-welcome');
 }
 
 function goToStep(step: number): void {

@@ -414,12 +414,14 @@ function onTouchMove(e: TouchEvent): void {
     if (t) feedPointer(t.clientX, t.clientY, e.timeStamp, t.identifier);
 }
 
-function screenAngle(): number {
+export function screenAngle(): number {
     const legacy = (window as { orientation?: number }).orientation;
     return screen.orientation?.angle ?? legacy ?? 0;
 }
 
-function onMotion(e: DeviceMotionEvent): void {
+/** The pull a motion event reports (m/s², device frame, x and y), or null
+ *  when it carries none. */
+export function motionPull(e: DeviceMotionEvent): [number, number] | null {
     // By the spec, and on Android, a phone lying still face up reads z = +9.8:
     // the reading is the phone's acceleration less gravity, so what floats
     // inside it feels the opposite. iOS Safari has historically reported this
@@ -427,11 +429,16 @@ function onMotion(e: DeviceMotionEvent): void {
     // (meditation-pal-5v4q). Without gravity, only moves are felt, not tilt.
     const g = e.accelerationIncludingGravity;
     const r = g && g.x !== null && g.y !== null ? g : e.acceleration;
-    if (!r || r.x === null || r.y === null) return;
+    return r && r.x !== null && r.y !== null ? [r.x, r.y] : null;
+}
+
+function onMotion(e: DeviceMotionEvent): void {
+    const r = motionPull(e);
+    if (!r) return;
     const t = e.timeStamp;
     const dt = lastMotion ? clamp((t - lastMotion) / 1000, 0, 0.1) : 0;
     lastMotion = t;
-    const [px, py] = slosh.feed(dt, r.x, r.y);
+    const [px, py] = slosh.feed(dt, r[0], r[1]);
     if ((px === 0 && py === 0) || dt === 0) return;
     const [sx, sy] = deviceToScreen(px, py, screenAngle());
     sloshVx -= sx * SLOSH_GAIN * dt;

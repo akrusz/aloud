@@ -592,7 +592,8 @@
    so a bumped --text-scale widens content without moving the breakpoint and
    these rows overflow. Let them reflow intrinsically - wraps on overflow from
    any cause (narrow viewport or large text), independent of the px breakpoints. */
-.settings-footer-secondary {
+.settings-head,
+.settings-head-actions {
     flex-wrap: wrap;
 }
 .btn-begin {

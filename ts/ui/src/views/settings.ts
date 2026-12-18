@@ -131,6 +131,7 @@ import { isCloudBuild } from '../cloud-base.js';
 import { privacyPolicyLink } from '../legal-links.js';
 import { showErrorToast, showSavedTick, showSuccessToast } from '../toast.js';
 import { resetModelAndVoicePicks, resetSessionSetup, resetTourAndTips } from '../settings-reset.js';
+import { absorbRepair } from '../settings-undo.js';
 import {
     SIGNATURE_SOUNDS,
     previewSignatureSound,
@@ -187,8 +188,17 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         changed();
     }
 
-    /** Something was just saved, here or in the stored setup. */
+    /** The snapshot as of the last save. */
+    let lastSaved = baseline;
+
+    /** Something was just saved, here or in the stored setup. A save while
+     *  the view is still opening is its own repair (a model filled in, a
+     *  voice replaced), not a change the person made, so the entry snapshot
+     *  takes it: Undo has nothing to show for it. */
     function changed(): void {
+        const now = undoSnapshot();
+        if (!announceSaves) baseline = absorbRepair(baseline, lastSaved, now);
+        lastSaved = now;
         updateUndoState();
         if (announceSaves) {
             clearTimeout(savedTickTimer);
@@ -201,9 +211,15 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         return undoSnapshot() !== baseline;
     }
 
+    /** Undo shows only while there is something to undo, and "Reverted"
+     *  for a moment after it. */
     function updateUndoState(): void {
         const undoBtn = root.querySelector<HTMLButtonElement>('#s-undo');
-        if (undoBtn) undoBtn.disabled = !isUndoable();
+        if (!undoBtn) return;
+        const undoable = isUndoable();
+        undoBtn.disabled = !undoable;
+        const reverted = root.querySelector('#settings-saved:not(.hidden)') !== null;
+        undoBtn.closest('.settings-footer')?.classList.toggle('is-idle', !undoable && !reverted);
     }
 
     /** Text size and theme on the live page. 'auto' is resolved here too:
@@ -1471,7 +1487,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
                     await refresh();
                     // After the redraw, whose self-repairs (a provider this
                     // build can't offer) are part of the defaults.
-                    baseline = undoSnapshot();
+                    baseline = lastSaved = undoSnapshot();
                     storedAtEntry = await storedAppSettingFields();
                     setAdvancedShown(true);
                     window.scrollTo(0, scrollY);
@@ -1486,7 +1502,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     // ---- Footer --------------------------------------------------------
 
     function wireFooter(): void {
-        // Everything auto-applies, so the bottom button is Undo: revert the
+        // Everything auto-applies, so the one button is Undo: revert the
         // whole settings object to the entry snapshot, text size and theme
         // included.
         const undoBtn = root.querySelector<HTMLButtonElement>('#s-undo');
@@ -1506,7 +1522,10 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             void unsetAppSettings((Object.keys(restored.s) as (keyof AppSettings)[]).filter((k) => !storedAtEntry.has(k)));
             if (revertedEl) {
                 revertedEl.classList.remove('hidden');
-                setTimeout(() => revertedEl.classList.add('hidden'), 1200);
+                setTimeout(() => {
+                    revertedEl.classList.add('hidden');
+                    updateUndoState();
+                }, 1200);
             }
             // Re-render from the restored settings so every control snaps back.
             void refresh().then(updateUndoState);
@@ -1676,7 +1695,13 @@ function pickSessionPrefs({ verbosity, customInstructions }: SessionSetup): Sess
 function renderHTML(s: AppSettings, prefs: SessionPrefs): string {
     return `
     <div class="setup-container">
-        <h1 class="settings-title">${t('Settings')}</h1>
+        <div class="settings-head">
+            <h1 class="settings-title">${t('Settings')}</h1>
+            <div class="settings-head-actions">
+                <button type="button" class="btn btn-small" id="btn-show-tour">${t('Setup guide')}</button>
+                <button type="button" class="btn btn-small" id="btn-about">${t('About')}</button>
+            </div>
+        </div>
 
         <form id="settings-form" class="setup-form">
             ${renderVoiceSection(s)}
@@ -1696,19 +1721,11 @@ function renderHTML(s: AppSettings, prefs: SessionPrefs): string {
         </form>
     </div>
 
-    <div class="settings-footer">
-        <div class="settings-footer-inner">
-            <button id="s-undo" type="button" class="btn btn-secondary btn-begin" disabled>
-                ${t('Undo')}<span class="settings-word">&nbsp;${t('Changes')}</span>
-            </button>
-            <span class="settings-saved hidden" id="settings-saved">${t('Reverted')}</span>
-            <div class="settings-footer-spacer"></div>
-            <div class="settings-footer-secondary">
-                <button type="button" class="tour-show-btn" id="btn-about">${t('About')}</button>
-                <button type="button" class="tour-show-btn" id="btn-show-tour">${t('Setup guide')}</button>
-                <button type="button" class="btn-config-path hidden" id="btn-open-config-folder">${t('Open config folder')}</button>
-            </div>
-        </div>
+    <div class="settings-footer is-idle">
+        <span class="settings-saved hidden" id="settings-saved">${t('Reverted')}</span>
+        <button id="s-undo" type="button" class="btn btn-secondary btn-begin" disabled>
+            ${t('Undo')}<span class="settings-word">&nbsp;${t('Changes')}</span>
+        </button>
     </div>
 
     ${renderVoiceModalHTML({
@@ -2213,6 +2230,9 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
                 <button type="button" class="btn btn-small btn-secondary" id="s-reset-picks">${t('Reset model and voice picks')}</button>
                 <button type="button" class="btn btn-small btn-secondary" id="s-reset-setup">${t('Reset session setup')}</button>
                 <button type="button" class="btn btn-small btn-secondary" id="s-reset-tips">${t('Show the tour and tips again')}</button>
+            </div>
+            <div class="settings-reset-actions">
+                <button type="button" class="btn btn-small btn-secondary hidden" id="btn-open-config-folder">${t('Open config folder')}</button>
             </div>
         </div>
     </section>`;

@@ -3726,7 +3726,7 @@ export async function mountSessionView(
 
     function updateVoicePickerLabel(): void {
         const name = stripVoicePrefix(setup.voice);
-        if (name) voicePickerBtn.textContent = `${voiceLabel(name)} · ${voiceRateLabel(name, scoredVoices, setup.ttsRate)}`;
+        if (name) voicePickerBtn.textContent = voiceLabel(name);
         else voicePickerBtn.textContent = t('Voice');
     }
 

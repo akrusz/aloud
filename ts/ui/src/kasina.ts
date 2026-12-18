@@ -4,7 +4,7 @@
  * draggable anywhere, with a shake or 4 quick clicks toggling the rainbow easter
  * egg, and 2 the orb's bands (orb-look.ts). Otherwise it is a bare disc, which
  * the app's voice doesn't move; a click, or the end of a drag, sends one ring
- * out of it. Clicking outside (or re-toggling) exits. Forces dark theme while
+ * out of it, and a phone tilted carries it a few px (orb-drift.ts). Clicking outside (or re-toggling) exits. Forces dark theme while
  * gazing.
  *
  * The window/document listeners (drag, outside-click) outlive the view's own
@@ -14,6 +14,7 @@
 
 import { markEggFound } from './eggs.js';
 import { setRainbow } from './embers.js';
+import { floatOrb } from './orb-drift.js';
 import { createOrbTaps, toggleOrbLook } from './orb-look.js';
 
 export interface KasinaOptions {
@@ -219,7 +220,11 @@ export function initKasinaMode(opts: KasinaOptions): void {
     }
 
     const taps = createOrbTaps(toggleBands, () => toggleRainbow(Date.now()));
-    signal.addEventListener('abort', () => taps.reset());
+    let stopFloating: (() => void) | null = null;
+    signal.addEventListener('abort', () => {
+        taps.reset();
+        stopFloating?.();
+    });
 
     // Grow-on-hover/press affordance for the nav orb (.orb-grown,
     // app-base.css). Latched: once a grow/shrink transition starts, intent
@@ -295,6 +300,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             orb.classList.remove('orb-grown', 'orb-breathing', 'orb-nav');
             orb.classList.add('orb-kasina');
             document.body.appendChild(orb);
+            stopFloating = floatOrb(orb, () => orbDragging);
             sessionContainer?.classList.add('kasina-active');
             const currentTheme = document.documentElement.getAttribute('data-theme');
             if (currentTheme !== 'dark') {
@@ -302,6 +308,8 @@ export function initKasinaMode(opts: KasinaOptions): void {
                 document.documentElement.setAttribute('data-theme', 'dark');
             }
         } else {
+            stopFloating?.();
+            stopFloating = null;
             orb.classList.remove('orb-kasina', 'orb-rainbow');
             orb.querySelectorAll('.orb-look-fade, .orb-gaze-ring').forEach((old) => old.remove());
             const wasRainbow = orbRainbow;
