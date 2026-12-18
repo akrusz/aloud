@@ -573,3 +573,20 @@ export async function bestEmberFrame(cdp, { keep = null } = {}) {
     console.log(`  kept frame ${best.i} of ${EMBER_FRAMES} (${best.score.shown} embers showing)`);
     return best.png;
 }
+
+/** The vibes picked in the Custom shots (QUALITIES values in core). */
+export const SAMPLE_VIBES = ['playful', 'feeling_good'];
+
+/** From the first step to Custom's vibe step, with exactly `vibes` picked. */
+export async function toVibeStep(cdp, vibes) {
+    await cdp.eval(`document.querySelector('[data-go="focus"]').click()`);
+    await sleep(500);
+    await cdp.eval(`document.querySelector('#setup-next-btn').click()`);
+    await sleep(500);
+    await cdp.eval(`(() => {
+        const want = new Set(${JSON.stringify(vibes)});
+        for (const box of document.querySelectorAll('input[name="quality"]')) {
+            if (box.checked !== want.has(box.value)) box.click();
+        }
+    })()`);
+}

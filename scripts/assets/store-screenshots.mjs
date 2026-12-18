@@ -62,7 +62,9 @@ import {
     preflight,
     quietOrb,
     SAMPLE_TURNS,
+    SAMPLE_VIBES,
     sleep,
+    toVibeStep,
     waitFor,
 } from '../lib/app-shots.mjs';
 import { DEVICES, dressAsMobile, emulateDevice } from '../lib/mobile-shell.mjs';
@@ -120,6 +122,7 @@ const aiParticipant = (voice) => ({ type: 'llm', voice: `aloud:${voice}`, reacti
  *  default session setup and `settings` over its app settings. Either opens
  *  on the setup screen's first step, its cards, unless `settings` asks for
  *  the one-page setup screen (fullSetup), which keeps `setup`'s mode.
+ *  `vibes` walks on to Custom's vibe step and leaves exactly those picked.
  *  `session` begins one and stages `turns` (SAMPLE_TURNS unless given) with
  *  `status` on the status line, at ember level `embers` if given, gazing if
  *  `kasina`. `caption` is the headline and line under it on the captioned
@@ -139,11 +142,12 @@ const SHOTS = [
         caption: ['meditate by talking', "say what you're noticing. it listens, and asks short questions back."],
     },
     {
+        // Named for the one-page form it once showed.
         id: 'setup',
         theme: 'light',
         session: false,
-        settings: { fullSetup: true },
-        caption: ['three ways to practice', 'exploration, felt sense, and noting. choose what it focuses on and how much it leads.'],
+        vibes: SAMPLE_VIBES,
+        caption: ['customize your session', 'make the practice your own by choosing the focus and vibe'],
     },
     {
         id: 'kasina',
@@ -233,7 +237,7 @@ async function renderCaption(cdp, { shotPath, rawPath, theme, device, caption: [
             background-size: calc(100% - 0.5em) 0.26em; background-position: 50% 94%; background-repeat: no-repeat;
             padding: 0.05em 0.35em;
         }
-        p { font-size: ${px(19)}; line-height: 1.4; color: ${c.secondary}; margin: ${px(12)} 0 0; text-align: center; max-width: ${px(380)}; }
+        p { font-size: ${px(19)}; line-height: 1.4; color: ${c.secondary}; margin: ${px(12)} 0 0; text-align: center; text-wrap: balance; max-width: ${px(380)}; }
         .frame {
             flex: 1; min-height: 0; margin-top: ${px(30)};
             padding: ${px(10)}; background: ${c.card};
@@ -312,6 +316,7 @@ async function main() {
                 });
                 await waitFor(cdp, '#begin-btn');
                 await dressAsMobile(cdp, device, theme);
+                if (shot.vibes) await toVibeStep(cdp, shot.vibes);
                 if (shot.session) await enterSession(cdp, shot.turns);
                 if (shot.embers > EMBERS_TOP) await emberEgg(cdp);
                 if (shot.kasina) await gaze(cdp);
