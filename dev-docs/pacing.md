@@ -212,9 +212,11 @@ session before (`isFirstRun` in `tour/index-guide.ts`) gets "Begin now" on the
 first step and Exploration's first two (`stepFooter`); on the first it begins
 the setup as it stands and is named for it (a play mark and "Unwind", `liveName`). A fresh install's first look sets a 10 minute timer
 (`FIRST_LENGTH_MINUTES`) so Begin alone works. The tour starts only from "Take
-the full tour" on the one-page setup screen. Someone who has begun sessions, none of them from
-the steps (no `last-begun`), is told once that the one-page screen is in
-Settings under Advanced (`stepsNoticeDue` in `ui/src/setup-steps-notice.ts`).
+the full tour" on the one-page setup screen. Someone who has begun sessions, none of them since
+the steps came (no `last-begun`, which every Begin has written since, from
+either screen), is told once on the steps that the one-page screen is in
+Settings under Advanced; "Open Settings" goes there with Advanced unfolded
+(`stepsNoticeDue` in `ui/src/setup-steps-notice.ts`).
 
 The AI provider and model are chosen in Settings alone: `loadSetup` copies
 them from the app settings whatever an older setup stored, and a save drops
