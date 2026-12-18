@@ -9,8 +9,8 @@
  *   easy           aloud-easy-{light,dark}.webp     the setup screen's first
  *                                                   step, as a first run sees
  *                                                   it
- *   setup          aloud-screen-{light,dark}.webp   the full setup screen
- *                                                   (Settings' fullSetup)
+ *   setup          aloud-screen-{light,dark}.webp   Custom's second step,
+ *                                                   the vibes, two picked
  *   kasina         aloud-kasina-dark.webp           a session gazing at the orb,
  *                                                   embers at the easter egg's
  *                                                   level (dark only: gazing
@@ -141,18 +141,22 @@ const THEMES = ['light', 'dark'];
  *  picture, bottom right of the session view. */
 const LOCAL_VOICE = 'browser:Ava (Premium)';
 
+/** The vibes picked in the Custom shots (QUALITIES values in core). */
+const VIBES = ['playful', 'feeling_good'];
+
 /** What gets shot, in carousel order. Each entry writes `file(theme)` in each
  *  of `themes` (default both). `phone` shoots it on PHONE rather than as the
  *  desktop window. `firstRun` boots a profile that has never started a
  *  session; any other boots a returning one, with `settings` over its app
- *  settings. Either opens on the setup screen's first step, unless `settings`
- *  asks for the full setup screen (fullSetup). `session` begins one and
+ *  settings. Either opens on the setup screen's first step; `vibes` walks on
+ *  to Custom's vibe step and leaves exactly those picked. `session` begins one and
  *  stages `turns` (SAMPLE_TURNS unless given), at ember level `embers` if
  *  given, gazing if `kasina`. `extra` shots are taken only when named by
  *  --only.
  *
- *  The "easy" shots keep the name of the screen they once showed, and the
- *  desktop setup form its historic aloud-screen-*: the site points at them. */
+ *  The "easy" and "setup" shots keep the names of the screens they once
+ *  showed, and the desktop one its historic aloud-screen-*: the site points
+ *  at them. */
 const SHOTS = [
     {
         id: 'phone-session',
@@ -170,7 +174,7 @@ const SHOTS = [
         id: 'phone-setup',
         file: (theme) => `aloud-phone-setup-${theme}.webp`,
         phone: true,
-        settings: { fullSetup: true },
+        vibes: VIBES,
     },
     {
         id: 'session',
@@ -185,7 +189,7 @@ const SHOTS = [
     {
         id: 'setup',
         file: (theme) => `aloud-screen-${theme}.webp`,
-        settings: { fullSetup: true },
+        vibes: VIBES,
     },
     {
         id: 'kasina',
@@ -305,6 +309,20 @@ async function emulateDesktop(cdp) {
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 }
 
+/** From the first step to Custom's vibe step, with exactly `vibes` picked. */
+async function toVibeStep(cdp, vibes) {
+    await cdp.eval(`document.querySelector('[data-go="focus"]').click()`);
+    await sleep(500);
+    await cdp.eval(`document.querySelector('#setup-next-btn').click()`);
+    await sleep(500);
+    await cdp.eval(`(() => {
+        const want = new Set(${JSON.stringify(vibes)});
+        for (const box of document.querySelectorAll('input[name="quality"]')) {
+            if (box.checked !== want.has(box.value)) box.click();
+        }
+    })()`);
+}
+
 /** Stage one shot in one theme and take it, as a PNG. */
 async function shoot(cdp, shot, theme, keepPrefix) {
     const { phone, session } = shot;
@@ -333,6 +351,7 @@ async function shoot(cdp, shot, theme, keepPrefix) {
         if (session) await enterSession(cdp, session.turns);
         await dressAsDesktop(cdp, theme);
     }
+    if (shot.vibes) await toVibeStep(cdp, shot.vibes);
     if (session?.embers > EMBERS_TOP) await emberEgg(cdp);
     if (session?.kasina) await gaze(cdp);
     // Let the orb's entrance animation and the theme transition finish before

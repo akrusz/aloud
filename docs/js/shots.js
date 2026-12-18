@@ -41,16 +41,17 @@
     {
       name: 'easy',
       themeSpot: true,
-      caption: zh ? '简易设置：选一个就开始' : 'Easy setup: pick one and begin',
-      alt: zh ? 'aloud 的简易设置页面：六个预设可选，还有计时、声音和开始按钮'
-        : "aloud's easy setup screen: six presets to pick from, the timer and voice, and a begin button"
+      caption: zh ? '选个预设马上开始，或者定制自己的冥想' : 'Start right away with a preset, or customize your own session',
+      alt: zh ? 'aloud 的第一个页面，三座小山可选：预设、自定义和其他方式。发光的光球在山后升起'
+        : "aloud's first screen, three hills to choose from: Presets, Custom and Other Types. The glowing orb rising behind them"
     },
     {
       name: 'screen',
       themeSpot: true,
-      caption: zh ? '自己搭配：定制你的冥想' : 'Make your own: customize your sessions',
-      alt: zh ? 'aloud 的完整设置页面：三种模式、可选的意图，以及可以自由搭配的焦点和氛围'
-        : "aloud's full setup screen: the three modes, an optional intention, and the focuses and vibes to mix and match"
+      caption: zh ? '自定义：先选注意力放在哪里，再选你喜欢的氛围'
+        : "Custom: pick something to put your attention on, then select the vibe you'd like",
+      alt: zh ? '自定义的第二步“选一种氛围”：六种氛围，选中了“轻松有玩心”和“感觉不错”'
+        : "Custom's second step, Choose a vibe: six vibes, with Playful & light and Feeling good picked"
     },
     {
       // Gazing turns the app dark in either theme, so one picture serves both.
