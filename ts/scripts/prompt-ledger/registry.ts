@@ -35,7 +35,6 @@ import {
 } from '../../src/facilitation/felt-sense.js';
 import {
     OUTCOME_CHAIN_MODE,
-    OUTCOME_CHAIN_OPENER_ANGLES,
     OUTCOME_CHAIN_PHASES,
     OUTCOME_CHAIN_SYSTEM_PROMPT,
 } from '../../src/facilitation/outcome-chain.js';
@@ -246,15 +245,14 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         })(),
         feltOpener(0, FELT_SENSE_OPENER_ANGLES.length).buildOpenerPrompt('{intention}', { heardOpenings: sixHeard })
     )));
-    const underneathOpener = (i: number, all: number): PromptBuilder =>
-        new PromptBuilder({ mode: OUTCOME_CHAIN_MODE, random: () => i / all });
+    const underneathOpener = (): PromptBuilder => new PromptBuilder({ mode: OUTCOME_CHAIN_MODE });
     add('session', UNDERNEATH, 'outcome-chain/opener', own(variants(
-        ...OUTCOME_CHAIN_OPENER_ANGLES.map((_, i, all) => underneathOpener(i, all.length).buildOpenerPrompt('{intention}')),
+        underneathOpener().buildOpenerPrompt('{intention}'),
         (() => {
-            const first = underneathOpener(0, OUTCOME_CHAIN_OPENER_ANGLES.length);
+            const first = underneathOpener();
             return first.buildOpenerPrompt('', { intro: first.openingIntro(true) });
         })(),
-        underneathOpener(0, OUTCOME_CHAIN_OPENER_ANGLES.length).buildOpenerPrompt('{intention}', { heardOpenings: sixHeard })
+        underneathOpener().buildOpenerPrompt('{intention}', { heardOpenings: sixHeard })
     )));
 
     add('session', 'ts/src/facilitation/smart-checkin.ts', 'smart-checkin/buildSmartCheckinEvent', variants(

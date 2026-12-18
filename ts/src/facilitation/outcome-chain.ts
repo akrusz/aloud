@@ -43,9 +43,6 @@ ${HOLD_SIGNAL_FRAGMENT}
 ${REALTIME_VOICE_FRAGMENT}
 `;
 
-// The "In that same reply" sentences predate reaskOnStageChange: the reply
-// that carries [NEXT] now has nothing else in it, and the one asked again
-// reads the new stage's note. To be rewritten (meditation-pal-alyj).
 export const OUTCOME_CHAIN_PHASES: readonly ModePhase[] = [
     {
         id: 'choosing',
@@ -58,7 +55,7 @@ Help the meditator pick one thing to work with and meet the part of them that do
 - Ask how it shows up when it happens: where they feel it in the body, or what they see or hear inside. That is the part they will be asking.
 - Invite them to welcome the part as it is, and to thank it for what it has been trying to do for them, even before they know what that is. If they can't welcome or thank it yet, that's fine; don't press.
 
-Move on with [NEXT] once one thing is chosen, they have some sense of the part (a place, a feeling, an image or a voice), and they have answered the invitation to welcome it, whatever the answer. In that same reply, have them ask the part what it wants for them when it does this.`,
+Move on with [NEXT] once one thing is chosen, they have some sense of the part (a place, a feeling, an image or a voice), and they have answered the invitation to welcome it, whatever the answer.`,
     },
     {
         id: 'wanting',
@@ -78,7 +75,7 @@ This is the long stage. The meditator asks the part what it wants, and then asks
 Reaching the end: the wants begin as things to do, to get, or to be given by other people, like respect, control or safety. They end in a way of being that needs nothing else, like peace, being okay, love, or just being here. The word alone doesn't settle it, since "peace" can still be something the part wants in order to get something else. So when an answer sounds like the end, ask once more. It is the end when they say the part wants nothing more, or when it names the same way of being again. "I don't know", nothing coming, or a long quiet is not the end.
 
 Going from one want to the next is not a change of stage: every want the part names is asked about within this stage, with no [NEXT].
-Move on with [NEXT] only when they have said, in words, that the part wants nothing beyond that way of being. In that same reply, invite them to let it be here, in their word for it, and ask whether they would like quiet to rest in it, adding [HOLD].
+Move on with [NEXT] only when they have said, in words, that the part wants nothing beyond that way of being.
 Go back with [BACK] if they lose touch with the part, or want to choose something else.
 If the session is drawing to a close before the end is reached, don't rush. Invite them to thank the part for what it showed them, and say they can come back to it another time.`,
     },
@@ -89,10 +86,10 @@ If the session is drawing to a close before the end is reached, don't rush. Invi
         prompt: `Current stage: Resting
 The part has reached what it most deeply wants: a way of being, named in the meditator's own words. Now they simply have it.
 - Invite them to let it be here, and to let it spread through the body as far as it wants to. Use their word for it.
-- This can be the long quiet middle of the session. If they have not been offered quiet yet, ask whether they would like quiet to rest in it, with [HOLD]. If they have already had quiet with it, don't offer again unless they ask.
+- This can be the long quiet middle of the session. Ask whether they would like quiet to rest in it, with [HOLD]. Once they have had quiet with it, don't offer again unless they ask.
 - When they speak, take in what they report, and ask whether they would like more time with it or are ready to go on.
 
-Move on with [NEXT] once they say they are ready to go on. In that same reply, start the way back: ask how already having this changes the last want the part named.
+Move on with [NEXT] once they say they are ready to go on.
 Go back with [BACK] if it turns out the part still wants something more, and ask the next question from there.`,
     },
     {
@@ -107,7 +104,7 @@ The meditator has the way of being now, without getting any of the wants first. 
 - Take what they report as it comes. If a want hardly changes, that is fine; go on to the next.
 - If time runs short, go straight to the starting point.
 
-Move on with [NEXT] once they have reached the starting point and had a moment with it. In that same reply, ask whether anything in them objects to having this as their way of being from here on.
+Move on with [NEXT] once they have reached the starting point and had a moment with it.
 Go back with [BACK] if they have lost the way of being and want to rest in it again.`,
     },
     {
@@ -115,7 +112,7 @@ Go back with [BACK] if they have lost the way of being and want to rest in it ag
         label: 'Closing',
         summary: 'welcome anything in them that objects, and ease out',
         prompt: `Current stage: Closing
-- If it has not been asked yet, ask once whether anything in them objects to having this as their way of being from here on. If something does, welcome it as the first part was welcomed, and say it can have a session of its own another time. Don't start the process on it now.
+- Ask once whether anything in them objects to having this as their way of being from here on. If something does, welcome it as the first part was welcomed, and say it can have a session of its own another time. Don't start the process on it now.
 - Then ease out: a breath, and taking their time coming back.
 
 This is the last stage, so there is no [NEXT]. Go back with [BACK] only if a want was missed on the way back.`,
@@ -131,14 +128,8 @@ export const OUTCOME_CHAIN_OPENERS: readonly string[] = [
 export const OUTCOME_CHAIN_OPENER_PROMPT =
     'Generate a brief opening for this session: a sentence or two inviting the ' +
     'meditator to settle, and then to bring to mind one thing about themselves they ' +
-    'would like to be different. No greeting or welcome line; begin with the invitation itself.';
-
-export const OUTCOME_CHAIN_OPENER_ANGLES: readonly string[] = [
-    'For the invitation, ask for a recent moment when they reacted in a way they did not like.',
-    'For the invitation, ask for a habit they keep meaning to drop.',
-    'For the invitation, ask for a feeling that keeps coming back uninvited.',
-    'For the invitation, keep it open: anything about themselves they would like to be different, and it need not be the biggest thing.',
-];
+    'would like to be different. If they have already said what it is, start from that and ' +
+    'ask for a recent time it happened. No greeting or welcome line; begin with the invitation itself.';
 
 export const OUTCOME_CHAIN_MODE: ModeSpec = {
     id: 'outcome_chain',
@@ -147,7 +138,6 @@ export const OUTCOME_CHAIN_MODE: ModeSpec = {
     composes: { focuses: false, qualities: false, directiveness: false, verbosity: false, custom: false },
     openers: OUTCOME_CHAIN_OPENERS,
     openerPrompt: OUTCOME_CHAIN_OPENER_PROMPT,
-    openerAngles: OUTCOME_CHAIN_OPENER_ANGLES,
     phases: OUTCOME_CHAIN_PHASES,
     reaskOnStageChange: true,
     checkinPaceSlider: true,
