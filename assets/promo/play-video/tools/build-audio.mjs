@@ -54,8 +54,10 @@ const ETHAN_DIR = join(BUILD_DIR, 'audition', 'ethan');
 /**
  * The narrator's take for each line script.md marks `narrator`: Ethan, the
  * app's other house voice, at his own speed (render-line.mts, rate 1). A line
- * marked `caption` stays silent whatever is named here. c1, c11 and c12 have
- * takes but stay captions: spoken, each stretched its beat by 0.7s or more.
+ * marked `caption` stays silent whatever is named here. He says the opening
+ * line only: c17 was narrated for one cut and went back, as one narrated line
+ * mid-film did not help, and c1, c11 and c12, spoken, each stretched their
+ * beat by 0.7s or more.
  * A quicker rate does not help: it wraps the text in a prosody tag, and MAI
  * voices answer that with long pauses mid-line.
  */
@@ -70,14 +72,16 @@ const GAP = { f0_e1: 0.6, e1_f1: 0.5 };
 const JOIN = 0.55;
 /** The opening, in seconds from the first frame: when c16 comes in, the taps
  *  on the app's first screens (the Presets hill, a preset, Begin) and when
- *  the session opens. */
-const OPENING = { caption: 0.15, taps: [1.25, 2.35, 3.1], session: 3.3 };
+ *  the session opens. The gaps give the finger time to glide between taps
+ *  (film.js makePointer). */
+const OPENING = { caption: 0.15, taps: [1.25, 2.35, 3.4], session: 3.6 };
 /** Where the first line's clip starts after the session opens: the opening
  *  sound has the time before it (the default's body is over by 2s; its tail
  *  runs under f0). */
 const FIRST_VOICE = 2.0;
-/** The boxes ticked under c17, in seconds after it comes in. */
-const CUSTOMIZE_TICKS = [0.55, 1.15];
+/** The boxes ticked under c17, in seconds after it comes in: late enough for
+ *  the finger to glide to each, early enough to see the second land. */
+const CUSTOMIZE_TICKS = [0.7, 1.6];
 /** How long each silent caption holds. */
 const HOLD = {
     c1: 4.2,
@@ -102,14 +106,15 @@ const SIGNATURE_CLOSE = join(REPO_ROOT, 'ts/ui/public/audio/signature/bloom-clos
 const NOTING_BOWL = join(REPO_ROOT, 'ts/ui/public/audio/bowl.mp3');
 const NOTING_RIN = join(REPO_ROOT, 'ts/ui/public/audio/rin.mp3');
 /**
- * Sound levels, as plain gain on each file as it is. The opening and closing
- * sounds sit 3 dB under Harper, as a session plays them (signature-sound.ts,
- * whose files carry their level); the bowls and rins are there so no stretch of
+ * Sound levels, as plain gain on each file as it is. The closing sound sits
+ * 3 dB under Harper, as a session plays it (signature-sound.ts, whose files
+ * carry their level); the opening one 2 dB over that, a choice for the film's
+ * mix, not the app's level. The bowls and rins are there so no stretch of
  * captions plays over dead air, and are kept well under the voices. Zero one
  * to drop it.
  */
 const LEVEL = {
-    open: 0.5,
+    open: 0.63,
     /** A rin as the picture cuts away from the exchange; rings under 3. */
     cut: 0.18,
     noting: 0.6,

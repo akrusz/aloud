@@ -14,10 +14,10 @@ How it reads:
 - **caption** = on-screen text only, nobody speaks it.
 - **narrator** = a caption that is also spoken, by Ethan, the app's other
   house voice, at his own speed, so he reads as a narrator and not as the
-  facilitator. Only lines that fit their beat are spoken: c1, c11 and c12
-  each stretched theirs by 0.7s or more, so they stay captions. Change one
-  to `narrator` to hear it: its takes are rendered, and the beat stretches
-  to fit.
+  facilitator. He says the opening line only: c17 was narrated for one cut
+  and went back, as one narrated line mid-film did not help, and c1, c11 and
+  c12 each stretched their beats by 0.7s or more. Change one to `narrator` to
+  hear it: its takes are rendered, and the beat stretches to fit.
 - Times are targets. The edit follows the audio, so if a line runs
   long, that beat stretches.
 - `> note:` lines are for me. Add your own the same way ("snappier here",
@@ -34,9 +34,9 @@ narrator [c16]: pick a preset and start in seconds
 
 > note: the phone opens close on the app's first screen as a returning person
 > sees it, the hills under the sun filling the frame, and pulls back to its
-> usual size as Presets is tapped. Taps on Presets, "Playful and pleasant" and
-> Begin, each shown, with c16 beside them; the session that opens is the
-> hook's. The app's opening sound plays as it opens, not before.
+> usual size as Presets is tapped. A fingertip rises from the lower right and
+> glides from tap to tap: Presets, "Playful and pleasant", Begin, with c16
+> beside them; the session that opens is the hook's. The app's opening sound plays as it opens, not before.
 
 ## 2. the hook: caring for yourself (3-25s)
 
@@ -74,7 +74,7 @@ aloud   [f3]: When you're ready, just notice what in your body or mind is pullin
 
 ## 6. yours to tune (40-47s)
 
-narrator [c17]: or customize your meditation
+caption [c17]: or customize your meditation
 you     [v1]: set a timer for ten minutes.
 
 > note: c17 answers c16. One shot of Custom's vibe step, two boxes ticked

@@ -438,31 +438,51 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
 }
 
 /**
- * A finger on the screen, drawn flat: a disc comes down on the spot, presses,
- * lifts at `at` (the click: when the app answers), and a ring leaves it.
- * `size` is the disc's diameter in stage px, times `scale`. With `before`,
- * the whole mark is over by `at`, for a tap that takes the app to another
- * screen: drawn on after it, it would sit over the next screen's controls.
+ * A fingertip, drawn flat: one disc that fades in at a starting point, glides
+ * to each tap in turn, comes down on it and presses as the tap lands (its
+ * `t`, when the app answers), with a ring leaving it, then lifts and glides
+ * on. It fades out after the last tap unless the scene cuts away first. The
+ * returned draw takes `spot(i)`, where tap i (or the starting point, for -1)
+ * is on the stage at that moment, so the disc stays on its target while what
+ * holds it moves, and `scale`, which sizes the disc with it.
  */
-function makeTap(parent, size = 58) {
+const POINTER = { size: 58, enter: 0.5, glide: 0.45, settle: 0.25, rest: 0.35 };
+function makePointer(parent, taps, { enter = POINTER.enter, glide = POINTER.glide, settle = POINTER.settle } = {}) {
     const ring = h('div', 'abs tap-ring', parent);
     const disc = h('div', 'abs tap', parent);
-    const place = (el, x, y, d, opacity) => {
+    const place = (el, { x, y }, d, opacity) => {
         el.style.width = el.style.height = `${d}px`;
         el.style.opacity = opacity;
         el.style.transform = `translate(${x - d / 2}px, ${y - d / 2}px)`;
     };
-    return (t, at, x, y, { before = false, scale = 1 } = {}) => {
-        const up = before ? at - 0.2 : at;
-        const down = ramp(t, up - 0.36, up - 0.2);
-        const lift = ramp(t, up, up + (before ? 0.2 : 0.22));
-        const d = size * scale;
-        if (show(disc, down > 0 && lift < 1)) {
-            const press = easeInOut(ramp(t, up - 0.14, up - 0.04)) * (1 - lift);
-            place(disc, x, y, d * (1.25 - 0.25 * easeOut(down) - 0.16 * press), easeOut(down) * (1 - lift));
-        }
-        const p = ramp(t, up - 0.06, before ? at : up + 0.44);
-        if (show(ring, p > 0 && p < 1)) place(ring, x, y, d * (0.9 + 1.1 * easeOut(p)), (1 - p) ** 1.3);
+    // Over each tap a little before it lands; set off for it as long before
+    // that as the glide takes, once the last tap's ring has had its time.
+    const legs = taps.map((tap, i) => {
+        const arrive = tap.t - settle;
+        return { arrive, leave: arrive - (i === 0 ? enter : Math.min(glide, arrive - taps[i - 1].t - POINTER.rest)) };
+    });
+    const last = taps.at(-1);
+    return (t, spot, scale = 1) => {
+        const on = taps.length > 0 && t >= legs[0].leave && t < last.t + 0.55;
+        show(ring, false);
+        if (!show(disc, on)) return;
+        const k = legs.findLastIndex((leg) => t >= leg.leave);
+        const leg = legs[k];
+        const p = easeInOut(ramp(t, leg.leave, leg.arrive));
+        const from = spot(k - 1);
+        const to = spot(k);
+        const at = { x: lerp(from.x, to.x, p), y: lerp(from.y, to.y, p) };
+        // Down on the glass from arriving until it sets off again.
+        const next = legs[k + 1]?.leave;
+        const down = ramp(t, leg.arrive - 0.06, leg.arrive + 0.08) * (next === undefined ? 1 : 1 - ramp(t, next, next + 0.1));
+        const press = easeInOut(ramp(t, taps[k].t - 0.14, taps[k].t - 0.04)) * (1 - ramp(t, taps[k].t, taps[k].t + 0.12));
+        const fade = ramp(t, legs[0].leave, legs[0].leave + 0.15) * (1 - ramp(t, last.t + 0.3, last.t + 0.55));
+        const d = POINTER.size * scale;
+        place(disc, at, d * (1.12 - 0.12 * down - 0.16 * press), fade * (0.8 + 0.2 * down));
+        // The ring stays where its tap landed, while the disc moves on.
+        const j = taps.findLastIndex((tap) => t >= tap.t - 0.06);
+        const q = j < 0 ? 0 : ramp(t, taps[j].t - 0.06, taps[j].t + 0.44);
+        if (show(ring, q > 0 && q < 1)) place(ring, spot(j), d * (0.9 + 1.1 * easeOut(q)), (1 - q) ** 1.3);
     };
 }
 
@@ -505,9 +525,10 @@ if (B.opening) {
     // Over the phone: the finger is on its screen.
     layer.style.zIndex = 5;
     const shot = UI.shots.opening;
-    // The first tap (Presets) changes the screen; the others act on the one
-    // they are on.
-    const taps = (shot?.taps ?? []).map((tap, i) => ({ ...tap, before: i === 0, draw: makeTap(layer) }));
+    const taps = shot?.taps ?? [];
+    // The finger rises from low on the right of the screen, where a thumb rests.
+    const FROM = { x: 320, y: 750 };
+    const pointer = makePointer(layer, taps);
     const c16 = L.c16;
     // "pick a preset / and start in seconds": the second half comes in as it
     // is said, or, silent, as the preset is picked.
@@ -523,10 +544,8 @@ if (B.opening) {
         if (!show(layer, t < (c16?.end ?? B.opening.end) || during(t, B.opening))) return;
         const at = phoneAt(t);
         // Gone with the cut to the session: the last ring would carry on over it.
-        for (const tap of taps) {
-            const spot = onPhone(tap.x, tap.y, at);
-            tap.draw(during(t, B.opening) ? t : -1, tap.t, spot.x, spot.y, { before: tap.before, scale: at.scale });
-        }
+        const spot = (i) => onPhone((taps[i] ?? FROM).x, (taps[i] ?? FROM).y, at);
+        pointer(during(t, B.opening) ? t : -1, spot, at.scale);
         if (caption) {
             const box = caption(t, c16.start, partsAt);
             box.style.transform = `translateX(${lerp(CAPTION_X.close, CAPTION_X.back, pulled(t))}px)`;
@@ -696,14 +715,22 @@ if (B.tune) {
             const y = 540 - (height * scale) / 2;
             return { line: L[id], shot, card, img, box, lines, partsAt, x, y, scale, tilt: n % 2 ? 2.5 : -2.5 };
         });
-    // The finger on the enlarged control, over every card.
+    // The finger on the enlarged control, over every card. It comes in from
+    // the card's lower right as the card lands; its taps fit inside c17's
+    // time, so its glides are a little quicker than the opening's.
     const fingers = h('div', 'layer');
-    for (const c of controls) c.taps = (UI.shots[c.shot].taps ?? []).map((tap) => ({ ...tap, draw: makeTap(fingers) }));
+    for (const c of controls) {
+        const taps = UI.shots[c.shot].taps ?? [];
+        const from = { x: UI.shots[c.shot].width * 0.85, y: UI.shots[c.shot].height * 0.92 };
+        const pointer = makePointer(fingers, taps, { enter: 0.45, glide: 0.4, settle: 0.2 });
+        const spot = (i) => ({ x: c.x + (taps[i] ?? from).x * c.scale, y: c.y + (taps[i] ?? from).y * c.scale });
+        c.pointer = (t) => pointer(t, spot);
+    }
     scenes.push((t) => {
         for (const c of controls) {
             const on = during(t, c.line);
             // Points on the card at rest: a tap must come after it has landed square.
-            for (const tap of c.taps) tap.draw(on ? t : -1, tap.t, c.x + tap.x * c.scale, c.y + tap.y * c.scale);
+            c.pointer(on ? t : -1);
             show(c.box, on);
             if (!show(c.card, on)) continue;
             setFrame(c.img, c.shot, t);
