@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
     getMode,
@@ -372,6 +373,34 @@ describe('StagedModeController', () => {
         expect(new StagedModeController(TINY_STAGED).promptSection()).toBe(section);
     });
 
+    it('moves says what apply would do, and moves nothing', () => {
+        const c = new StagedModeController(TINY_STAGED, 'three');
+        expect(c.moves('advance')).toBe(false);
+        expect(c.moves('back')).toBe(true);
+        expect(c.moves('none')).toBe(false);
+        expect(c.phase.id).toBe('three');
+        const first = new StagedModeController(TINY_STAGED);
+        expect(first.moves('back')).toBe(false);
+        expect(first.moves('advance')).toBe(true);
+        expect(first.phase.id).toBe('one');
+    });
+
+    it('opensWithMove waits for the words after the tokens, and only for a move that changes the stage', () => {
+        const c = new StagedModeController(TINY_STAGED);
+        // The leading run may still be arriving.
+        expect(c.opensWithMove('')).toBe(false);
+        expect(c.opensWithMove('[NE')).toBe(false);
+        expect(c.opensWithMove('[NEXT]')).toBe(false);
+        expect(c.opensWithMove('[NEXT] [HOLD]')).toBe(false);
+        expect(c.opensWithMove('[NEXT] [HOLD] L')).toBe(true);
+        expect(c.opensWithMove('**[NEXT]** Let it be here.')).toBe(true);
+        // Not a move: no token, a misplaced one, one the first stage clamps.
+        expect(c.opensWithMove('Let it be here.')).toBe(false);
+        expect(c.opensWithMove('Let it be here. [NEXT]')).toBe(false);
+        expect(c.opensWithMove('[BACK] Let it be here.')).toBe(false);
+        expect(c.phase.id).toBe('one');
+    });
+
     it('phaseNote names the active stage and carries its guidance only', () => {
         const c = new StagedModeController(TINY_STAGED, 'two');
         const note = c.phaseNote();
@@ -380,6 +409,57 @@ describe('StagedModeController', () => {
         expect(note).not.toContain('Guidance one.');
         c.apply('advance');
         expect(c.phaseNote()).toContain('Guidance three.');
+    });
+});
+
+/**
+ * The frame of a mode that asks again on a move (ModeSpec.reaskOnStageChange)
+ * says so; every other staged mode's frame is the one it shipped with.
+ */
+describe('the stage frame, asking again on a move or not', () => {
+    const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
+
+    // Felt sense ships: its frame, notes and composed prompt are pinned to the
+    // bytes they had before reaskOnStageChange existed (2026-12-18). A change
+    // here is a change to what felt-sense sessions are sent.
+    it("leaves felt sense's frame, notes and system prompt byte for byte as they were", () => {
+        expect(FELT_SENSE_MODE.reaskOnStageChange).toBeUndefined();
+        const c = new StagedModeController(FELT_SENSE_MODE);
+        const notes = FELT_SENSE_MODE.phases!.map((p) => new StagedModeController(FELT_SENSE_MODE, p.id).phaseNote());
+        const system = new PromptBuilder({ mode: FELT_SENSE_MODE, config: { waitSignal: true } }).buildSystemPrompt(
+            c.promptSection()
+        );
+        expect(sha(c.promptSection())).toBe('713da1186b4d097bf94bbb3eb953b43549ad6dedc2318bc56af64a069b3f42d5');
+        expect(sha(notes.join('\n---\n'))).toBe('62b8717b08ec99be00f97fda90ddd88a7c5f48656b13bea3ef349cae08025694');
+        expect(sha(system)).toBe('4b89e04df3a42499dc95ce32b8a4c29358948ceee6c303753452b9b9068939c4');
+    });
+
+    it('is on for What\'s Underneath?', () => {
+        expect(OUTCOME_CHAIN_MODE.reaskOnStageChange).toBe(true);
+    });
+
+    const off = new StagedModeController(TINY_STAGED).promptSection();
+    const on = new StagedModeController({ ...TINY_STAGED, reaskOnStageChange: true }).promptSection();
+
+    it('tells the model a reply with a move holds nothing else, and why', () => {
+        expect(on).toContain(`A reply that starts with ${NEXT_PREFIX} or ${BACK_PREFIX} should contain nothing else.`);
+        expect(on).toContain("adds the new stage's note and asks you again");
+        expect(on).toContain('That reply stays in the new stage');
+        expect(off).not.toContain('should contain nothing else');
+    });
+
+    it('drops what only fits a reply that is heard: facilitating the next stage in it, and [NEXT] [HOLD]', () => {
+        expect(off).toContain('The rest of that same reply should already be facilitating the next stage');
+        expect(off).toContain(`"${NEXT_PREFIX} [HOLD] Take all the time you need."`);
+        expect(on).not.toContain('The rest of that same reply');
+        expect(on).not.toContain(`${NEXT_PREFIX} [HOLD]`);
+    });
+
+    it('keeps the arc and the rest of the protocol as they are', () => {
+        for (const line of off.split('\n')) {
+            if (line.includes('same reply') || line.includes('can combine with [HOLD]')) continue;
+            expect(on).toContain(line);
+        }
     });
 });
 

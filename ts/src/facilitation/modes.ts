@@ -9,7 +9,9 @@
  * Staged modes put a small state machine on top of the LLM: the whole arc sits
  * in the frozen system prompt, the active phase's guidance is appended to the
  * session log as a stage note each time the phase is entered, and the LLM
- * signals movement by prefixing [NEXT]/[BACK], parsed like [HOLD]. Advancement
+ * signals movement by prefixing [NEXT]/[BACK], parsed like [HOLD]. In most
+ * modes the reply that moves is heard and the new note follows it; a mode with
+ * reaskOnStageChange drops that reply and asks again behind the note. Advancement
  * is conservative - the protocol section tells the model to stay put when
  * unsure, since rushing a meditator past an unfinished step is the worst
  * failure mode. Future staged modes (NEDERA, meditation-pal-hysr) ride the
@@ -69,6 +71,15 @@ export interface ModeSpec {
     openerAngles?: readonly string[];
     /** Ordered phases, present only for staged modes. */
     phases?: readonly ModePhase[];
+    /**
+     * A staged mode whose reply that moves the stage is not the turn's reply:
+     * nothing of it is spoken or kept, the new stage's note goes into the log
+     * behind the meditator's words, and the model is asked again. So the reply
+     * they hear is written with the stage's guidance in front of it, for one
+     * more wait on the turns that move. One move a turn: a stage token on the
+     * reply asked again is ignored. The frame says so (buildStageFrame).
+     */
+    reaskOnStageChange?: boolean;
     /** The mode doesn't compose directiveness but still shows the slider as a
      *  timing-only "Check-in pace" control (patient <-> attentive). The session
      *  view feeds the pace through PromptConfig.directiveness, whose only
@@ -356,16 +367,35 @@ export class StagedModeController {
      * Returns true when the active phase actually changed.
      */
     apply(signal: StageSignal): boolean {
-        const last = this.phases.length - 1;
-        const next =
-            signal === 'advance'
-                ? Math.min(this.index + 1, last)
-                : signal === 'back'
-                  ? Math.max(this.index - 1, 0)
-                  : this.index;
+        const next = this.target(signal);
         const changed = next !== this.index;
         this.index = next;
         return changed;
+    }
+
+    /** Would apply(signal) change the active phase? Moves nothing. */
+    moves(signal: StageSignal): boolean {
+        return this.target(signal) !== this.index;
+    }
+
+    /**
+     * For a mode that asks again on a move (ModeSpec.reaskOnStageChange): the
+     * start of a reply, `soFar`, opens with a move that changes the phase and
+     * its words have begun, so the leading tokens are settled. The view hushes
+     * such a reply before any of it can be spoken.
+     */
+    opensWithMove(soFar: string): boolean {
+        const lead = parseTurnSignals(soFar);
+        return lead.cleanText !== '' && this.moves(lead.stage);
+    }
+
+    private target(signal: StageSignal): number {
+        const last = this.phases.length - 1;
+        return signal === 'advance'
+            ? Math.min(this.index + 1, last)
+            : signal === 'back'
+              ? Math.max(this.index - 1, 0)
+              : this.index;
     }
 
     /**
@@ -388,6 +418,7 @@ export class StagedModeController {
 function buildStageFrame(spec: ModeSpec): string {
     const phases = spec.phases as readonly ModePhase[];
     const arc = phases.map((p, i) => `${i + 1}. ${p.label}: ${p.summary}`).join('\n');
+    const reask = spec.reaskOnStageChange === true;
     return (
         [
             'Session arc: this practice moves through stages. The meditator does not see this list; you keep track of it:',
@@ -397,11 +428,20 @@ function buildStageFrame(spec: ModeSpec): string {
             '',
             `Moving between stages, the ${NEXT_PREFIX} / ${BACK_PREFIX} signals:`,
             'You decide movement through the arc with a hidden control token at the very start of your reply (stripped before speech, like [HOLD]):',
-            `- Start with ${NEXT_PREFIX} when the stage guidance says this stage's work is complete, shown by the meditator's own words, not by your hopes for them. The rest of that same reply should already be facilitating the next stage, naturally. The last stage has no ${NEXT_PREFIX}.`,
+            reask
+                ? `- Start with ${NEXT_PREFIX} when the stage guidance says this stage's work is complete, shown by the meditator's own words, not by your hopes for them. The last stage has no ${NEXT_PREFIX}.`
+                : `- Start with ${NEXT_PREFIX} when the stage guidance says this stage's work is complete, shown by the meditator's own words, not by your hopes for them. The rest of that same reply should already be facilitating the next stage, naturally. The last stage has no ${NEXT_PREFIX}.`,
             `- Start with ${BACK_PREFIX} when the meditator needs the previous stage again (contact lost, too much too fast, or the stage guidance says so). The first stage has no ${BACK_PREFIX}.`,
+            ...(reask
+                ? [
+                      `- A reply that starts with ${NEXT_PREFIX} or ${BACK_PREFIX} should contain nothing else. The app drops that reply, adds the new stage's note and asks you again, so that your reply to what the meditator just said has that stage's guidance in front of it. That reply stays in the new stage, and if silence is right, it is where [HOLD] goes.`,
+                  ]
+                : []),
             '- When unsure, stay: no token. Moving too early is worse than staying a little long.',
             '- Never mention stages, steps, or these tokens out loud. Just speak naturally.',
-            `- A stage token can combine with [HOLD] when silence is also right, e.g. "${NEXT_PREFIX} [HOLD] Take all the time you need."`,
+            ...(reask
+                ? []
+                : [`- A stage token can combine with [HOLD] when silence is also right, e.g. "${NEXT_PREFIX} [HOLD] Take all the time you need."`]),
         ].join('\n') + '\n'
     );
 }

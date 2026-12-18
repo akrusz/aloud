@@ -43,8 +43,9 @@ ${HOLD_SIGNAL_FRAGMENT}
 ${REALTIME_VOICE_FRAGMENT}
 `;
 
-// A stage's note reaches the model only after the reply that carried [NEXT],
-// so each [NEXT] line says what that same reply should do.
+// The "In that same reply" sentences predate reaskOnStageChange: the reply
+// that carries [NEXT] now has nothing else in it, and the one asked again
+// reads the new stage's note. To be rewritten (meditation-pal-alyj).
 export const OUTCOME_CHAIN_PHASES: readonly ModePhase[] = [
     {
         id: 'choosing',
@@ -148,6 +149,7 @@ export const OUTCOME_CHAIN_MODE: ModeSpec = {
     openerPrompt: OUTCOME_CHAIN_OPENER_PROMPT,
     openerAngles: OUTCOME_CHAIN_OPENER_ANGLES,
     phases: OUTCOME_CHAIN_PHASES,
+    reaskOnStageChange: true,
     checkinPaceSlider: true,
 };
 

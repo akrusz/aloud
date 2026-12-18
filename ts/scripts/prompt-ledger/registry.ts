@@ -188,6 +188,9 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     });
     add('session', MODES, 'felt-sense/stage-frame', standInArc.promptSection());
     add('session', MODES, 'felt-sense/stage-note', standInArc.phaseNote());
+    // A mode that asks again on a move frames the signals its own way.
+    const standInReask = new StagedModeController({ ...standInArc.spec, reaskOnStageChange: true });
+    add('session', MODES, 'outcome-chain/stage-frame', standInReask.promptSection());
 
     // Every composing option on, so the assembly shows each wrapper and the order.
     const everything: Partial<PromptConfig> = {
@@ -203,7 +206,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     add('session', PROMPTS, 'felt-sense/buildSystemPrompt', own(new PromptBuilder({ mode: FELT_SENSE_MODE, config: everything })
         .buildSystemPrompt(standInArc.promptSection())));
     add('session', PROMPTS, 'outcome-chain/buildSystemPrompt', own(new PromptBuilder({ mode: OUTCOME_CHAIN_MODE, config: everything })
-        .buildSystemPrompt(standInArc.promptSection())));
+        .buildSystemPrompt(standInReask.promptSection())));
 
     // Spoken, not sent as an instruction, but every first session's opener
     // prompt quotes it, and the assemblies below fold it to its id.
