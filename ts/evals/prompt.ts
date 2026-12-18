@@ -78,9 +78,11 @@ export function messagesFor(fx: Fixture): Message[] {
  *  history from the facilitator's opening line. A staged mode starts at its
  *  first stage, whose note lands right after the opener instruction; a
  *  facilitator line that starts with [NEXT] or [BACK] moves the stage, and the
- *  new note lands after the next meditator turn. Turn signals are kept in the
- *  fixture, as the model said them, and stripped here, as the app stores
- *  only the clean text. */
+ *  new note lands after the next meditator turn. In a mode that asks again on
+ *  a move (ModeSpec.reaskOnStageChange) it lands in front of that line
+ *  instead, which stands for the reply asked again with it. Turn signals are
+ *  kept in the fixture, as the model said them, and stripped here, as the app
+ *  stores only the clean text. */
 function sessionLog(fx: Fixture): Message[] {
     const mode = getMode(fx.mode);
     const builder = new PromptBuilder({ ...(mode && { mode }), ...(fx.config && { config: fx.config }), random: () => 0 });
@@ -99,7 +101,10 @@ function sessionLog(fx: Fixture): Message[] {
             continue;
         }
         const { stage, cleanText } = parseTurnSignals(h.content);
-        if (stager && stage !== 'none' && stager.apply(stage)) note = stager.phaseNote();
+        if (stager && stage !== 'none' && stager.apply(stage)) {
+            note = stager.phaseNote();
+            if (mode?.reaskOnStageChange && messages[messages.length - 1]?.role !== 'assistant') flush();
+        }
         messages.push({ role: 'assistant', content: cleanText });
     }
     return messages;

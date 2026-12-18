@@ -47,6 +47,8 @@ export function addUsage(into: CallUsage, more: CallUsage): void {
 export const FACILITATOR_CALL_KINDS: ReadonlySet<string> = new Set([
     'opener',
     'turn',
+    // The reply asked again after a stage move (ModeSpec.reaskOnStageChange).
+    'stage-reask',
     'checkin',
     'timer-approach',
     'timer-completion',

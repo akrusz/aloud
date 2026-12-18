@@ -105,13 +105,19 @@ export function runChecks(result: SessionRunResult): CheckFinding[] {
     const emptyEvents = byEvent('error', 'empty-reply');
     // The model's reasoning in place of a reply, withheld as a blank one.
     const withheld = emptyEvents.filter((e) => e.data?.reasoning === true).length;
+    // Asked again after a stage move, a reply of only a stage token, which is
+    // not taken (ModeSpec.reaskOnStageChange).
+    const stageOnly = emptyEvents.filter((e) => e.data?.stageOnly === true).length;
     const blank = emptyEvents.filter((e) => e.data?.reasoning !== true && !String(e.data?.raw ?? '').trim()).length;
-    const signalOnly = byEvent('signal', 'signal-only-reply').length + emptyEvents.length - blank - withheld;
+    const signalOnly = byEvent('signal', 'signal-only-reply').length + emptyEvents.length - blank - withheld - stageOnly;
     if (blank > 0) {
         add('empty-reply', 'warn', `${blank} of ${replyCalls} facilitator replies came back blank`);
     }
     if (withheld > 0) {
         add('reasoning-withheld', 'warn', `${withheld} of ${replyCalls} facilitator replies were the model's reasoning, withheld as blank`);
+    }
+    if (stageOnly > 0) {
+        add('stage-only-reply', 'warn', `${stageOnly} repl${stageOnly === 1 ? 'y' : 'ies'} asked again after a stage move carried only another stage token`);
     }
     if (signalOnly > 0) {
         add('signal-only-reply', 'info', `${signalOnly} repl${signalOnly === 1 ? 'y' : 'ies'} carried only control tokens (went back to listening)`);
@@ -217,6 +223,9 @@ export function runChecks(result: SessionRunResult): CheckFinding[] {
     // Stage clamps: the model pushing past the arc's ends.
     const clamps = byEvent('stage', 'clamped').length;
     if (clamps > 0) add('stage-clamped', 'info', `${clamps} stage signal(s) clamped at an end of the arc`);
+    // A second move on the reply asked again after one (one move a turn).
+    const ignored = byEvent('stage', 'ignored').length;
+    if (ignored > 0) add('stage-ignored', 'info', `${ignored} stage signal(s) ignored on a reply asked again after a move`);
 
     // Imperative rate: at low guidance the prompt asks for invitations, not
     // commands ("Pay attention to X"), but the register's training data is

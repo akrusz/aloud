@@ -226,6 +226,85 @@ describe.each(['claude-fable-5-2', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'cla
 });
 
 /**
+ * A mode that asks again on a move (ModeSpec.reaskOnStageChange): the reply
+ * that moved is never logged, so the request asked again is the one that drew
+ * it plus the new stage's note, and the reply to it follows the note. Driven
+ * through the soak orchestrator, which mirrors the view's turn.
+ */
+describe.each(['claude-sonnet-5-5', 'claude-haiku-4-5-20251001'])('asking again on a stage move (%s)', (model) => {
+    async function runUnderneath(): Promise<WireBody[]> {
+        const { provider, bodies } = recordingFacilitator(model, {
+            turns: [
+                'Take a moment to settle.',
+                '[NEXT]',
+                'Ask it what it wants for you when it does this.',
+                'Let it have that, completely. What does it want through having it?',
+                '[NEXT] Let it be here. Would you like some quiet?',
+                'Let it be here, in your body. Would you like some quiet to rest in it?',
+                'Mm. Stay with that.',
+                '[BACK]',
+                '[NEXT] And what does it want through having peace?',
+            ],
+            checkins: ['[PASS]', 'I am still here with you.'],
+        });
+        const sim = new ScriptedSimUser([
+            { waitSec: 20, text: 'I snap at my partner. It is a heat in my chest. I can welcome it.' },
+            { waitSec: 30, text: 'To be heard.' },
+            { waitSec: 30, text: 'Peace. Nothing more.' },
+            // A long quiet: check-ins fire (one pass, one spoken).
+            { waitSec: 400, text: 'no, I want to rest a while' },
+            { waitSec: 20, text: 'actually it still wants something' },
+            { waitSec: 30, end: true },
+        ]);
+        const result = await runSoakSession({
+            scenario: { ...scenario, id: 'cache-prefix-underneath', modeId: 'outcome_chain' },
+            facilitator: provider,
+            utility: utilityStub,
+            simUser: sim,
+        });
+        expect(result.error).toBeUndefined();
+        return bodies;
+    }
+
+    it('every request extends the one before it, with one frozen system prompt', async () => {
+        const bodies = await runUnderneath();
+        const system = JSON.stringify(bodies[0]!.system);
+        for (const b of bodies) expect(JSON.stringify(b.system)).toBe(system);
+        for (let i = 1; i < bodies.length; i++) {
+            const prev = bodies[i - 1]!.messages.map(plain);
+            const next = bodies[i]!.messages.map(plain);
+            if (startsWith(next, prev)) continue;
+            const prevLast = prev[prev.length - 1]!;
+            expect(isSyntheticEventTurn(prevLast.text), `request ${i} broke the prefix`).toBe(true);
+            expect(startsWith(next, prev.slice(0, -1)), `request ${i} broke the prefix`).toBe(true);
+        }
+    });
+
+    it('asks again with only the stage note added, and logs no reply that moved', async () => {
+        const bodies = await runUnderneath();
+        const all = bodies.map((b) => b.messages.map(plain));
+        const asked = all.filter((m, i) => i > 0 && all[i - 1]!.length + 1 === m.length && m.at(-1)!.text.includes('Stage note'));
+        // The two moves that went through, and the [BACK]: three asked again.
+        expect(asked).toHaveLength(3);
+        const last = all.at(-1)!;
+        for (const moved of ['Let it be here. Would you like some quiet?', 'And what does it want through having peace?']) {
+            expect(last.some((m) => m.text.includes(moved)), moved).toBe(false);
+        }
+        // Every stage note after the first sits right behind the meditator's
+        // words, and a reply follows it (the last request is still asking
+        // for its own).
+        const notes = last.map((m, i) => ({ m, i })).filter(({ m }) => m.text.includes('Stage note'));
+        expect(notes).toHaveLength(4);
+        for (const { i } of notes.slice(1)) {
+            expect(last[i - 1]!.role, `note at ${i}`).toBe('user');
+            expect(last[i - 1]!.text).not.toContain('Stage note');
+            if (i < last.length - 1) expect(last[i + 1]!.role, `note at ${i}`).toBe('assistant');
+        }
+        expect(notes.at(-1)!.i).toBe(last.length - 1);
+    });
+});
+
+/**
  * A spoken command's answer is logged with a note behind it saying it was the
  * app's, in full the first time and short after (SessionManager.addCommandAnswer). The soak harness has no spoken
  * commands, so this drives the session log as views/session.ts does: a turn

@@ -135,6 +135,14 @@ failure.
   as thinking out loud (Jev said "stay" to 15 of 16), so the check runs beside
   them in `handleSilenceUtterance`, and a yes ends the hold and carries the note
   into the reply.
+- **A stage move asked again.** In a staged mode with
+  `ModeSpec.reaskOnStageChange` (What's Underneath?), a reply that opens with
+  `[NEXT]` or `[BACK]` is dropped unheard, the new stage's note goes into the
+  log and the reply is asked for again (`respondTo` in `views/session.ts`). On
+  a turn with the note, the note goes in once more behind the stage note, so
+  it is still the last thing before the reply, and still unanswered
+  (`troubleNoteUnanswered`) if that reply comes back blank. The utterance is
+  still checked once, and the reply asked again waits for no verdict.
 
 **Latency.** The check never stands in front of a reply for long, on any
 machine.

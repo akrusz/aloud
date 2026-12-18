@@ -44,6 +44,7 @@ import {
     defaultWaitSeconds,
     getMode,
     parseTurnSignals,
+    turnSignalNames,
     pickTimerFallback,
     PromptBuilder,
     routeUtterance,
@@ -60,6 +61,7 @@ import {
     type ClassifyResumeIntentOptions,
     type Exchange,
     type LlmUsage,
+    type StageSignal,
     type TroubleVerdict,
 } from '../src/facilitation/index.js';
 import { OllamaProvider, type CompletionResult, type LLMProvider } from '../src/llm/index.js';
@@ -348,16 +350,41 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             late.replySettled(reply);
         };
 
-        let raw: string;
-        let latencyMs: number;
-        let usage: LlmUsage;
-        try {
-            const { result, latencyMs: lm } = await timedComplete('turn', () =>
+        let raw = '';
+        let latencyMs = 0;
+        let usage: LlmUsage = {};
+        // A stage move asked again for (reaskOnMove in the view), and the raw
+        // reply that made it.
+        let moved: StageSignal = 'none';
+        let movedBy: string | undefined;
+        const ask = async (kind: string): Promise<void> => {
+            const { result, latencyMs: lm } = await timedComplete(kind, () =>
                 facilitator.complete(session.getContextMessages(), { system: systemPrompt })
             );
             raw = result.text;
-            latencyMs = lm;
+            latencyMs += lm;
             usage = usageOf(result);
+        };
+        try {
+            await ask('turn');
+            // The view's re-ask: the reply that moves is never spoken or kept,
+            // only its usage; the note goes in behind the meditator's words
+            // (and a trouble note again behind it), and the reply asked for
+            // with it is the turn's.
+            if (stager && mode.reaskOnStageChange) {
+                const lead = parseTurnSignals(raw).stage;
+                if (stager.moves(lead)) {
+                    stager.apply(lead);
+                    moved = lead;
+                    movedBy = raw;
+                    session.recordLlmUsage(usage);
+                    session.setModePhase(stager.phase.id);
+                    session.appendSystemNote(stager.phaseNote(), 'phase');
+                    if (troubled) session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
+                    event('stage', lead, { phase: stager.phase.id });
+                    await ask('stage-reask');
+                }
+            }
         } catch (err) {
             event('error', 'turn-failed', { message: (err as Error).message });
             await settleLate(null);
@@ -366,11 +393,16 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
             return;
         }
         const { hold, stage, waitSec, cleanText, reasoning } = parseTurnSignals(raw);
+        // Asked again after a move, a reply of only a stage token carries
+        // nothing the turn takes: blank, as in the view.
+        const stageOnly = moved !== 'none' && !reasoning && stage !== 'none' && !cleanText && !hold && waitSec === null;
         // Signals first, so a reply that carried nothing BUT signals still lands
         // its intent before the empty turn is dropped (mirrors views/session.ts).
         if (stager && stage !== 'none') {
-            const applied = stager.apply(stage);
-            if (applied) {
+            const applied = moved === 'none' && stager.apply(stage);
+            if (moved !== 'none') {
+                event('stage', 'ignored', { signal: stage, phase: stager.phase.id });
+            } else if (applied) {
                 session.setModePhase(stager.phase.id);
                 session.queueSystemNote(stager.phaseNote(), 'phase');
                 event('stage', stage, { phase: stager.phase.id });
@@ -390,24 +422,33 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
         // so record nothing, speak nothing, and leave awaitingHoldConfirm alone -
         // a bare [HOLD] asked no question. (meditation-pal-9era)
         if (!cleanText.trim()) {
-            if (raw.trim() && !reasoning) {
+            if (raw.trim() && !reasoning && !stageOnly) {
                 // Signals and no words ("[WAIT:8m]" after someone asks to sit
                 // quietly): a turn shape the view goes back to listening on.
                 event('signal', 'signal-only-reply', { raw });
             } else {
                 // The view raises an error toast here (own-key sessions). A
                 // reply that was only the model's reasoning is one too.
-                event('error', 'empty-reply', reasoning ? { reasoning: true } : undefined);
+                event(
+                    'error',
+                    'empty-reply',
+                    reasoning ? { reasoning: true } : stageOnly ? { stageOnly: true, raw } : undefined
+                );
             }
             await settleLate(null);
             pacing.onResponseEnd();
             recordTurnGap();
             return;
         }
-        session.addAssistantMessage(cleanText, undefined, usage);
+        session.addAssistantMessage(
+            cleanText,
+            undefined,
+            usage,
+            turnSignalNames({ hold, stage: moved === 'none' ? stage : moved, waitSec })
+        );
         const exchanges = session.state!.exchanges;
         const replyEntry = exchanges[exchanges.length - 1]!;
-        record('assistant', 'reply', cleanText, { raw, latencyMs });
+        record('assistant', 'reply', cleanText, { raw, latencyMs, ...(movedBy !== undefined && { movedBy }) });
         speakAdvance(cleanText);
         await settleLate(replyEntry);
         let bid = !wasSilent && hold;
