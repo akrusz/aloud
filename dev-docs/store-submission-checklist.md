@@ -381,8 +381,9 @@ these are exposure rather than known blocks):
       2026-11-29): Sonnet as the hosted default if its sessions hold up
       beside Opus, and then a small aloud cloud fee. Ask him where it
       landed before he starts promoting a store release.
-- [ ] **Play video shows Custom's focus and vibe steps** (0:37 to 0:41). If
-      the setup steps change, run `capture-ui.mjs` (check its selectors) and
+- [ ] **Play video shows the setup steps**: the hills, the presets and Begin
+      in its first three seconds, and Custom's vibe step at about 0:40. If the
+      setup steps change, run `capture-ui.mjs` (check its selectors) and
       `render-film.mjs` again, and upload.
 - [ ] **Promo video from a real session** (shelved by Alex 2026-11-30
       until just before the mobile release): three treatments and rough
