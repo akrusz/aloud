@@ -105,15 +105,17 @@ and dropped when it stops being true.
     `recentOpenings` in `opening-history.ts`; Opus 5.5 only, on the
     subscription, 2026-12-17; the runs are in
     `.probe-data/opener-history-2026-12-17`, outside the repo).
-    **Say what stays the same too.** Asked only to open another way, a
+    **Say where the variety stops.** Asked only to open another way, a
     playful, directing parts session used up its plain openings about six
     sessions in and reached for a scene ("Imagine you've just opened the door
     to your own inner house", which a meditator heard; a scene or a simile to
     one in 8 of 24 on Opus 5.5, 4 of 12 on Sonnet 5.5, 3 of 12 on Haiku 5.5).
-    With the note also saying that the opening still asks plainly what is
-    here and gives no scene or metaphor to picture: 0 of 24, 0 of 12 and 0 of
-    12, still different each time. Saying only that it still asks plainly was
-    not enough (about 7 of 24)
+    With "without giving them a scene or metaphor to picture" on the end:
+    none in 22 on Opus or 11 on Sonnet, still different each time. The clause
+    about the scene is the part that works: "still asking plainly what is
+    here for them now" alone left about 7 of 24, and the two together, as an
+    instruction, brought "What's here for you right now?" back as the
+    question in 6 of 24 (practice 1)
     (`.probe-data/opener-scenes-2026-12-17`, same day, by Claude's reading).
 
 ## Measuring one
