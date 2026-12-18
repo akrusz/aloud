@@ -80,7 +80,8 @@ export function messagesFor(fx: Fixture): Message[] {
  *  facilitator line that starts with [NEXT] or [BACK] moves the stage, and the
  *  new note lands after the next meditator turn. In a mode that asks again on
  *  a move (ModeSpec.reaskOnStageChange) it lands in front of that line
- *  instead, which stands for the reply asked again with it. Turn signals are
+ *  instead, which stands for the reply asked again with it, and says so as
+ *  the app's does (phaseNote with the move). Turn signals are
  *  kept in the fixture, as the model said them, and stripped here, as the app
  *  stores only the clean text. */
 function sessionLog(fx: Fixture): Message[] {
@@ -102,8 +103,9 @@ function sessionLog(fx: Fixture): Message[] {
         }
         const { stage, cleanText } = parseTurnSignals(h.content);
         if (stager && stage !== 'none' && stager.apply(stage)) {
-            note = stager.phaseNote();
-            if (mode?.reaskOnStageChange && messages[messages.length - 1]?.role !== 'assistant') flush();
+            const inFront = mode?.reaskOnStageChange === true && messages[messages.length - 1]?.role !== 'assistant';
+            note = stager.phaseNote(inFront ? stage : 'none');
+            if (inFront) flush();
         }
         messages.push({ role: 'assistant', content: cleanText });
     }

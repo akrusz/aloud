@@ -379,7 +379,7 @@ export async function runSoakSession(opts: OrchestratorOptions): Promise<Session
                     movedBy = raw;
                     session.recordLlmUsage(usage);
                     session.setModePhase(stager.phase.id);
-                    session.appendSystemNote(stager.phaseNote(), 'phase');
+                    session.appendSystemNote(stager.phaseNote(lead), 'phase');
                     if (troubled) session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
                     event('stage', lead, { phase: stager.phase.id });
                     await ask('stage-reask');

@@ -161,7 +161,7 @@ describe('the view asks again on a move', () => {
     it('retries a blank first, then moves, notes behind their words, asks again, and only then reads the reply', () => {
         const firstRetry = at('if (!(await retryIfBlank())) return;');
         const moves = at('if (stager.moves(lead))', firstRetry);
-        const note = at("session.appendSystemNote(stager.phaseNote(), 'phase');", moves);
+        const note = at("session.appendSystemNote(stager.phaseNote(lead), 'phase');", moves);
         const trouble = at("if (troubled) session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');", note);
         const again = at('await attemptCompletion(bubble));', trouble);
         const tapped = at("tapCall('stage-reask'", again);
@@ -169,8 +169,10 @@ describe('the view asks again on a move', () => {
         const read = at('const { hold, stage, waitSec, cleanText, reasoning } = parseTurnSignals(rawText);', secondRetry);
         expect(at("tapCall('turn', turnLatencyMs);")).toBeLessThan(read);
         expect(at("tapCall('turn', turnLatencyMs);")).toBeGreaterThan(secondRetry);
-        // The move's note goes in now, never queued for after the reply.
+        // The move's note goes in now, never queued for after the reply, and
+        // says the reply is still owed; a move in a mode without this does not.
         expect(turn.slice(moves, again)).not.toMatch(/queueSystemNote/);
+        expect(turn).toMatch(/session\.queueSystemNote\(stager\.phaseNote\(\), 'phase'\);/);
         // The first reply's usage is tallied; it is never an entry.
         expect(turn.slice(moves, again)).toMatch(/session\.recordLlmUsage\(usage\)/);
         expect(turn.slice(moves, again)).not.toMatch(/addAssistantMessage/);
@@ -271,6 +273,8 @@ describe('the soak mirror asks again on a move', () => {
         expect(askedAgain.slice(-2).map((m) => m.role)).toEqual(['user', 'system']);
         expect(askedAgain.at(-2)!.content).toBe('I snap at my partner, it is in my chest.');
         expect(askedAgain.at(-1)!.content).toContain('stage 2 of 5');
+        expect(askedAgain.at(-1)!.content).toContain('You sent [NEXT], and the app has just moved to this stage.');
+        expect(sent[1]!.filter((m) => m.role === 'system').every((m) => !m.content.includes('You sent'))).toBe(true);
         expect(sent[2]!.slice(0, sent[1]!.length)).toEqual(sent[1]);
 
         // The second move's reply carried [BACK]: not taken, one move a turn.
@@ -402,6 +406,12 @@ describe("an eval fixture's log in a mode that asks again on a move", () => {
     });
     const shape = (messages: Message[]): string[] =>
         messages.map((m) => (m.role === 'system' ? `note:${/stage (\d)/.exec(m.content)?.[1]}` : `${m.role}:${m.content.slice(0, 12)}`));
+
+    it('puts the new note in front of the reply that stands for the one asked again, saying the move was made', () => {
+        const notes = messagesFor(fixture('outcome_chain')).filter((m) => m.role === 'system');
+        expect(notes.map((m) => m.content.includes('You sent [NEXT], and the app has just moved'))).toEqual([false, true]);
+        expect(messagesFor(fixture('felt_sense')).some((m) => m.content.includes('You sent'))).toBe(false);
+    });
 
     it('puts the new note in front of the reply that stands for the one asked again', () => {
         expect(shape(messagesFor(fixture('outcome_chain')))).toEqual([

@@ -295,6 +295,14 @@ describe.each(['claude-sonnet-5-5', 'claude-haiku-4-5-20251001'])('asking again 
         // for its own).
         const notes = last.map((m, i) => ({ m, i })).filter(({ m }) => m.text.includes('Stage note'));
         expect(notes).toHaveLength(4);
+        // The note a move enters says so, with the token that moved; the one
+        // the session started on does not.
+        expect(notes.map(({ m }) => /You sent (\[NEXT\]|\[BACK\]), and the app has just moved/.exec(m.text)?.[1] ?? null)).toEqual([
+            null,
+            '[NEXT]',
+            '[NEXT]',
+            '[BACK]',
+        ]);
         for (const { i } of notes.slice(1)) {
             expect(last[i - 1]!.role, `note at ${i}`).toBe('user');
             expect(last[i - 1]!.text).not.toContain('Stage note');

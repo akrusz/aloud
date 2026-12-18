@@ -3062,7 +3062,7 @@ export async function mountSessionView(
                     moved = lead;
                     session.recordLlmUsage(usage);
                     session.setModePhase(stager.phase.id);
-                    session.appendSystemNote(stager.phaseNote(), 'phase');
+                    session.appendSystemNote(stager.phaseNote(lead), 'phase');
                     if (troubled) session.appendSystemNote(STEPPING_OUT_NOTE, 'trouble');
                     tapEvent('stage', lead, { phase: stager.phase.id });
                     tapFlags({ phase: stager.phase.id });

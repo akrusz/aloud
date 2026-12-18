@@ -190,6 +190,7 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     // A mode that asks again on a move frames the signals its own way.
     const standInReask = new StagedModeController({ ...standInArc.spec, reaskOnStageChange: true });
     add('session', MODES, 'outcome-chain/stage-frame', standInReask.promptSection());
+    add('session', MODES, 'outcome-chain/stage-note-after-move', standInReask.phaseNote('advance'));
 
     // Every composing option on, so the assembly shows each wrapper and the order.
     const everything: Partial<PromptConfig> = {

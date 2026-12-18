@@ -464,6 +464,39 @@ describe('the stage frame, asking again on a move or not', () => {
     const off = new StagedModeController(TINY_STAGED).promptSection();
     const on = new StagedModeController({ ...TINY_STAGED, reaskOnStageChange: true }).promptSection();
 
+    it('says in the note entered by a move that the reply is still owed, in that mode only', () => {
+        const REASK_TINY = { ...TINY_STAGED, reaskOnStageChange: true };
+        const two = new StagedModeController(REASK_TINY, 'two');
+        const plain = two.phaseNote();
+        expect(plain).toBe('Stage note (from the app, not the meditator; never mention it aloud): stage 2 of 3, second.\n\nGuidance two.');
+        expect(two.phaseNote('none')).toBe(plain);
+        const advanced = two.phaseNote('advance');
+        expect(advanced.startsWith(`${plain}\n\n`)).toBe(true);
+        expect(advanced.slice(plain.length + 2)).toBe(
+            `You sent ${NEXT_PREFIX}, and the app has just moved to this stage. Your reply to what the meditator just said ` +
+                `is still owed, and it is the one they will hear: give it now, following this stage's guidance. ` +
+                `It needs no ${NEXT_PREFIX} or ${BACK_PREFIX}, since the move is already made.`
+        );
+        expect(two.phaseNote('back')).toContain(`You sent ${BACK_PREFIX}, and the app has just moved to this stage.`);
+        // Without the flag, a move changes nothing in the note: felt sense's
+        // notes stay the ones pinned above.
+        expect(new StagedModeController(TINY_STAGED, 'two').phaseNote('advance')).toBe(plain);
+        for (const p of FELT_SENSE_MODE.phases!) {
+            const c = new StagedModeController(FELT_SENSE_MODE, p.id);
+            expect(c.phaseNote('advance'), p.id).toBe(c.phaseNote());
+            expect(c.phaseNote('back'), p.id).toBe(c.phaseNote());
+        }
+        // The note a session starts or resumes on is the stage and its guidance, nothing more.
+        for (const mode of [FELT_SENSE_MODE, OUTCOME_CHAIN_MODE]) {
+            mode.phases!.forEach((p, i) => {
+                expect(new StagedModeController(mode, p.id).phaseNote(), p.id).toBe(
+                    `Stage note (from the app, not the meditator; never mention it aloud): ` +
+                        `stage ${i + 1} of ${mode.phases!.length}, ${p.label}.\n\n${p.prompt.trim()}`
+                );
+            });
+        }
+    });
+
     it('tells the model a reply with a move holds nothing else, and why', () => {
         expect(on).toContain(`A reply that starts with ${NEXT_PREFIX} or ${BACK_PREFIX} should contain nothing else.`);
         expect(on).toContain("adds the new stage's note and asks you again");

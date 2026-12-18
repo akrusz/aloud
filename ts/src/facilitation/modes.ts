@@ -429,9 +429,12 @@ export class StagedModeController {
     }
 
     /** The active phase's note: which stage is in force and its guidance.
-     *  Appended to the session log each time the phase is entered. */
-    phaseNote(): string {
-        return buildStageNote(this.spec, this.index);
+     *  Appended to the session log each time the phase is entered. `movedBy`:
+     *  the signal that entered it this turn, in a mode that asks again on a
+     *  move, whose note then says the reply is still owed. Every other note,
+     *  at session start and resume included, is the same without it. */
+    phaseNote(movedBy: StageSignal = 'none'): string {
+        return buildStageNote(this.spec, this.index, movedBy);
     }
 }
 
@@ -466,12 +469,19 @@ function buildStageFrame(spec: ModeSpec): string {
     );
 }
 
-function buildStageNote(spec: ModeSpec, index: number): string {
+function buildStageNote(spec: ModeSpec, index: number, movedBy: StageSignal): string {
     const phases = spec.phases as readonly ModePhase[];
     const phase = phases[index] as ModePhase;
-    return (
+    const note =
         `Stage note (from the app, not the meditator; never mention it aloud): ` +
-        `stage ${index + 1} of ${phases.length}, ${phase.label}.\n\n${phase.prompt.trim()}`
+        `stage ${index + 1} of ${phases.length}, ${phase.label}.\n\n${phase.prompt.trim()}`;
+    if (spec.reaskOnStageChange !== true || movedBy === 'none') return note;
+    const token = movedBy === 'advance' ? NEXT_PREFIX : BACK_PREFIX;
+    return (
+        `${note}\n\n` +
+        `You sent ${token}, and the app has just moved to this stage. Your reply to what the meditator just said ` +
+        `is still owed, and it is the one they will hear: give it now, following this stage's guidance. ` +
+        `It needs no ${NEXT_PREFIX} or ${BACK_PREFIX}, since the move is already made.`
     );
 }
 
