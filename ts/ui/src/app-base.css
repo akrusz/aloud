@@ -2131,13 +2131,11 @@ input[type="range"].slider-stops {
 [data-theme="light"] .hills-sun i:nth-child(1) { opacity: 0.28; }
 [data-theme="light"] .hills-sun i:nth-child(2) { opacity: 0.16; }
 
+/* The orb, turned so its magenta is at the right. */
 .hills-sun b {
     --rr: var(--r);
-    background: radial-gradient(circle closest-side,
-        #f5d820 calc(62.5% - 0.5px),
-        #ffb805 calc(62.5% + 0.5px) calc(75% - 0.5px),
-        #ed7326 calc(75% + 0.5px) calc(87.5% - 0.5px),
-        #e71f75 calc(87.5% + 0.5px));
+    background: var(--orb-fill);
+    rotate: -45deg;
 }
 
 .hills-sun .hills-voice {
@@ -8060,10 +8058,6 @@ body.guide-running .info-panel-link {
 .mini-hills-ring-outer { opacity: 0.35; }
 [data-theme="light"] .mini-hills-ring-inner { opacity: 0.28; }
 [data-theme="light"] .mini-hills-ring-outer { opacity: 0.16; }
-.mini-hills-band-1 { fill: #e71f75; }
-.mini-hills-band-2 { fill: #ed7326; }
-.mini-hills-band-3 { fill: #ffb805; }
-.mini-hills-band-4 { fill: #f5d820; }
 .mini-hills-ridge-1 { fill: var(--hill-gold); }
 .mini-hills-ridge-2 { fill: var(--hill-orange); }
 .mini-hills-ridge-3 { fill: var(--hill-magenta); }

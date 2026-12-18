@@ -94,6 +94,12 @@ const MINI_PLACES: ReadonlyArray<readonly [number, number]> = [
 ];
 const MINI_H = 96;
 const MINI_SUN = { x: 286, y: 46, r: 24 };
+/** The orb's nine bands from the light out (app-base.css, --orb-fill), how
+ *  far off centre the light is and how wide a band is, in radii. Here the
+ *  light is at the left, as the big sun has it. */
+const ORB_BANDS = ['#fff4c0', '#fbf3a6', '#f8f289', '#f7e766', '#f5db37', '#fbc613', '#fba715', '#f18123', '#e71f75'];
+const ORB_LIGHT = 0.15;
+const ORB_BAND = 0.1312;
 const MINI_STARS: ReadonlyArray<readonly [number, number, number]> = [
     [30, 16, 1.4], [86, 34, 1.8], [146, 12, 1.4], [196, 30, 1.2], [232, 10, 1.5], [366, 14, 1.6],
 ];
@@ -112,7 +118,13 @@ export function miniHillsHTML(): string {
     const sun =
         circle('mini-hills-ring mini-hills-ring-outer', 1.32) +
         circle('mini-hills-ring mini-hills-ring-inner', 1.16) +
-        [1, 0.875, 0.75, 0.625].map((k, i) => circle(`mini-hills-band-${i + 1}`, k)).join('');
+        `<clipPath id="mini-hills-sun"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><g clip-path="url(#mini-hills-sun)">` +
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="${ORB_BANDS[8]}"/>` +
+        ORB_BANDS.slice(0, 8)
+            .map((fill, i) => `<circle cx="${(x - r * ORB_LIGHT).toFixed(2)}" cy="${y}" r="${(r * ORB_BAND * (i + 1)).toFixed(2)}" fill="${fill}"/>`)
+            .reverse()
+            .join('') +
+        '</g>';
     const ridges = MINI_RIDGES.map((ridge, i) => {
         const [down, squash] = MINI_PLACES[i]!;
         return `<path class="mini-hills-ridge-${i + 1}" transform="translate(0 ${down}) scale(1 ${squash})" d="${ridgePath(ridge)}"/>`;
