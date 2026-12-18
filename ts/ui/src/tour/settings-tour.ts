@@ -1,5 +1,5 @@
 /**
- * Settings' "Setup guide": a short look round the page, one card per section
+ * Settings' "Quick tour": a short look round the page, one card per section
  * saying what it is for, after an opening card with the hills in small. It
  * sets nothing. Started only by its button by the Settings title
  * (views/settings.ts wireFooter).

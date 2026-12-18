@@ -1686,7 +1686,7 @@ function renderHTML(s: AppSettings, prefs: SessionPrefs): string {
         <div class="settings-head">
             <h1 class="settings-title">${t('Settings')}</h1>
             <div class="settings-head-actions">
-                <button type="button" class="btn btn-small" id="btn-show-tour">${t('Setup guide')}</button>
+                <button type="button" class="btn btn-small" id="btn-show-tour">${t('Quick tour')}</button>
                 <button type="button" class="btn btn-small" id="btn-about">${t('About')}</button>
             </div>
         </div>

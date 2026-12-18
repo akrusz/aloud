@@ -367,7 +367,7 @@ these are exposure rather than known blocks):
       repo.
 - [ ] **Look at on an iPhone, both themes**: the sign-in modal (the Apple
       button is the widest and tallest there, white on dark and black on
-      light); Settings → Setup guide and the LLM "?" panel carry no macOS,
+      light); Settings → Quick tour and the LLM "?" panel carry no macOS,
       Windows, Ollama, Claude subscription or "your computer" text (on an
       iPad too, whose web view reports itself as a Mac); device voices in the voice picker wear
       a "macOS" badge (`isMac()` in `voice-picker.ts`), which wants another

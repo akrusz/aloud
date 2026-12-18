@@ -461,7 +461,7 @@ export const ZH: Record<string, string> = {
     "Set up TTS in Settings": "在设置中配置语音合成",
     "Settling in": "安顿",
     "Settings": "设置",
-    "Setup guide": "设置向导",
+    "Quick tour": "快速导览",
     "Show": "显示",
     "Show advanced settings": "显示高级设置",
     "Show all available models ▼": "显示全部可用模型 ▼",
