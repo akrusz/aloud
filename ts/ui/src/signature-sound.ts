@@ -3,8 +3,8 @@
  * sibling that closes it. Several pairs ship as presets, picked in Settings
  * (Sessions, AppSettings.signatureSound). The files in
  * public/audio/signature/ are written by
- * assets/promo/signature-candidates/app_copies.py, 4 dB under the candidates
- * so they sit under the voice; its README says which candidate each preset is.
+ * assets/promo/signature-candidates/app_copies.py, which sets their level
+ * (APP_DB); its README says which candidate each preset is.
  *
  * Played on the sound player's open and close elements (sound-player.ts), not
  * the voice's: a sound sharing the voice's element would cut a line off or be

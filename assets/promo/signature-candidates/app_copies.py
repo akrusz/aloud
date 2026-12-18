@@ -22,10 +22,11 @@ from synth_signature import HERE, MP3_MATCH_LUFS, MP3_MATCH_WINDOW, SR, db, deco
 
 APP = os.path.join(HERE, '..', '..', '..', 'ts', 'ui', 'public', 'audio', 'signature')
 
-# How far under the candidates' level the app plays them: the audition page's
-# "under the voice" 6 dB, raised 2 dB by ear in the app (2026-10-14). Baked in
-# because iOS ignores an <audio> element's volume.
-APP_DB = -4.0
+# The app's level against the candidates': the audition page's "under the
+# voice" 6 dB, raised by ear in the app to 4 under (2026-10-14) and then to
+# the candidates' own level (2026-12-17). Baked in because iOS ignores an
+# <audio> element's volume.
+APP_DB = 0.0
 
 # Preset -> (opening, close), as in the README's Chosen table.
 PRESETS = {

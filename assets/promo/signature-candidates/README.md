@@ -61,12 +61,13 @@ to `ripples`.
 
 In the app the opening starts as soon as the session's mic is open, and the
 facilitator's first words wait for it to end; the close plays as the session
-ends. Both sit 4 dB under the candidates (the audition page's "under the
-voice" default of 6 dB, raised 2 dB by ear in the app), and the 4 dB is in the
-app's files: the app plays every sound through an `<audio>` element, and an
-iPhone ignores an element's volume (`dev-docs/audio-output.md`).
-`app_copies.py` takes each candidate's `.wav`, gives it the gain its `.mp3`
-got, less 4 dB, and encodes it as the `.mp3`s are (44.1 kHz stereo, 128k). A
+ends. Both play at the candidates' level (the audition page's "under the
+voice" default is 6 dB lower; the app was raised from it by ear, twice), and
+the level is in the app's files: the app plays every sound through an
+`<audio>` element, and an iPhone ignores an element's volume
+(`dev-docs/audio-output.md`). `app_copies.py` takes each candidate's `.wav`,
+gives it the gain its `.mp3` got plus `APP_DB`, and encodes it as the `.mp3`s
+are (44.1 kHz stereo, 128k). A
 new render reaches the app only when `uv run app_copies.py <preset>` writes
 it.
 
