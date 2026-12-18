@@ -1,7 +1,7 @@
 SETUP-SCREEN SPEECH THROUGH LOCAL WHISPER (synthetic voices)
 Synthetic macOS voices through one recognizer: good for systematic mishearings and the
 prompt's effect, not a measure of accuracy in a real room with a real voice.
-Scored with the parser as of 2026-11-26T08:29:20.196Z.
+Scored with the parser as of 2026-12-18T07:56:06.298Z.
 
 en: ggml-base.en.bin; voices: Samantha (English (US)), Daniel (English (UK)), Rishi (English (India)), Ava (Premium), Moira (English (Ireland)), Reed (English (US)), Karen, Eddy (English (UK)), Tessa (English (South Africa))
   scope: core voices clean+noisy on every phrase; every third phrase far (one core voice) and one extra voice clean+noisy
