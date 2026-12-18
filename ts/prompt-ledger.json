@@ -1,6 +1,6 @@
 {
-  "stampedAt": "4cf85c1fad8ff8415f1e3a05f36f8c9920eb0011",
-  "stampedOn": "2026-12-17",
+  "stampedAt": "ec351d1976fa972303848d3e9fb11f90366bff2f",
+  "stampedOn": "2026-12-18",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -321,10 +321,11 @@
       "status": "parked"
     },
     "session-intros/unwind/en": {
-      "hash": "fdb4bc8b396c7085",
+      "hash": "65544f9a51da579a",
       "reach": "session",
       "file": "ts/src/facilitation/session-intros.ts",
-      "status": "verified"
+      "status": "verified",
+      "note": "Alex's commit 1b3f239c"
     },
     "session-intros/unwind/zh-CN": {
       "hash": "0d0e2f771d1816ef",
@@ -369,13 +370,13 @@
       "status": "parked"
     },
     "prompts/buildOpenerPrompt": {
-      "hash": "9423b342f038f004",
+      "hash": "6107d905cbe25720",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "verified"
     },
     "felt-sense/opener": {
-      "hash": "7c947ca30c1364c6",
+      "hash": "659250455abd870e",
       "reach": "session",
       "file": "ts/src/facilitation/felt-sense.ts",
       "status": "verified"
@@ -1128,8 +1129,7 @@
       "hash": "cd99073a350b8250",
       "reach": "session",
       "file": "ts/src/facilitation/noting.ts",
-      "status": "draft",
-      "changedFrom": "1a172bc560922c1a5dbc2c0059268c5051307627"
+      "status": "verified"
     },
     "canned/NOTING_STATIC_OPENERS/zh-CN": {
       "hash": "9abcc46264b94253",
@@ -1154,8 +1154,7 @@
       "hash": "efcbde890dec1ede",
       "reach": "session",
       "file": "ts/src/facilitation/voice-command.ts",
-      "status": "draft",
-      "changedFrom": "1a172bc560922c1a5dbc2c0059268c5051307627"
+      "status": "verified"
     },
     "canned/COMMAND_LINES/zh-CN": {
       "hash": "f513969a5c8c0b3d",
@@ -1167,8 +1166,7 @@
       "hash": "1c016015608ccbb5",
       "reach": "session",
       "file": "ts/src/facilitation/setup-lines.ts",
-      "status": "draft",
-      "changedFrom": "1a172bc560922c1a5dbc2c0059268c5051307627"
+      "status": "verified"
     },
     "canned/SETUP_LINES/tour/en": {
       "hash": "02a1797c052c181e",
