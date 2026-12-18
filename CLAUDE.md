@@ -74,4 +74,3 @@ Feel free to be creative or playful when talking with the developer, and to take
 
 **Open reminders** - raise these at the start of a session, and delete each once it's done. Keep this list to a handful of one-liners: anything waiting on the mobile release goes into `meditation-pal-7hmr`, not here.
 - (2026-12-17) `dev-docs/travel-queue.md` holds work for sessions Alex starts from his phone on his trip: once he is back, move anything durable into beads and delete the file.
-- (2026-12-01) Alex wants to work through, in a local session, a "what aloud is for" section for this file: `dev-docs/claude-md-stance.md` has the candidates, which he has not yet sorted.

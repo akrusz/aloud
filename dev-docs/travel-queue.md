@@ -40,6 +40,7 @@ When a cloud item comes back, merge its branch into main on the Mac.
 | 6 | Email plumbing | Cloud | Waiting on your answer (D) |
 | 7 | Admin panel pass | Cloud | Ready |
 | 8 | A `[CLOSE]` bid the meditator answers | Mac | Waiting on item 2 |
+| 9 | A "what aloud is for" section for `CLAUDE.md` | Mac or cloud, with you answering | Ready |
 
 Questions for you, one line each is enough (A, B and C are answered, in items 1, 3 and 2):
 
@@ -55,6 +56,7 @@ What can run at once:
 - Item 1a moves code out of `views/session.ts` and `views/setup.ts`, which items
   5 and 8 edit: merge 5 before 1a starts, and do not run 8 while 1a is open.
 - Item 1b runs alongside anything except more setup redesign work.
+- Item 9 runs alongside anything.
 
 ## Rules for every session
 
@@ -875,6 +877,30 @@ line ships.
 Size, a guess: 4 to 6 hours plus the probe. Lightly eval-heavy.
 
 ---
+
+## 9. A "what aloud is for" section for `CLAUDE.md`
+
+- Where: the Mac or a cloud session. A conversation, not a job a session
+  carries alone: Alex answers as it goes.
+- Status: ready.
+- Issues: none.
+
+**Goal.** `CLAUDE.md` gets a short section saying what aloud is for, so a
+Claude making a design decision on Alex's behalf knows the goal. It was held
+for a local session until 2026-12-18, when Alex moved it here.
+
+**The work.** Read `dev-docs/claude-md-stance.md`. It lists eight candidates,
+Claude's reading of the docs; Alex said on 2026-12-01 that some are right, some
+are not and some matter less, and has not said which. Ask him about them one at
+a time (keep, drop, or matters less, and his own words for any he keeps), then
+ask what is missing. Write the section from his answers, in his wording, and
+keep it short: every session reads `CLAUDE.md`. A candidate he did not confirm
+stays out.
+
+**Back to Alex.** The section in `CLAUDE.md` for him to read once more;
+`dev-docs/claude-md-stance.md` and its row in `dev-docs/README.md` deleted.
+
+Size, a guess: 20 to 40 minutes, most of it his.
 
 ## Waiting on one thing from Alex
 
