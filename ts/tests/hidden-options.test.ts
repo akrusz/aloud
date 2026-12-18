@@ -49,7 +49,7 @@ const CATALOG: CloudVoice[] = [
 const MODELS = {
     models: [
         { provider: 'anthropic', model: 'claude-opus-5-5', creditsPerHour: 3, default: true },
-        { provider: 'openai', model: 'gpt-6-sol', creditsPerHour: 1, zhDefault: true },
+        { provider: 'openai', model: 'gpt-6-sol', creditsPerHour: 1, expanded: true, zhCurated: true, zhDefault: true },
         { provider: 'openrouter', model: 'moonshotai/kimi-k2', creditsPerHour: 0.5, expanded: true },
     ],
 };

@@ -479,19 +479,3 @@ elsewhere he can pass there without rereading it.
 
 Things to do once a change has been out for a while. Check each entry at every
 release, tell Alex which are due, and delete an entry once it is done.
-
-- **GPT-6 Sol or GPT-6.1 Terra leaves the shortlist** (meditation-pal-gfeo).
-  Which one is Alex's call once he has heard Terra in a session: the sweep
-  favours Terra at half the price, but replaying five real sessions Terra asked
-  "what's ... like" in 44% of its replies and Sol in 20%. Ask him at
-  each release until it is decided. Neither leaves before the third release
-  that holds `c24482df`, the picker's cost-aware follow-through (`nearestCost`
-  in `ts/ui/src/model-picker.ts`):
-  `git tag --contains c24482df | grep -c '^v'` counts the releases that already
-  do, and at 2 this one is the third. A build without it moves the demoted
-  model's people to Opus 5.5; with it they go to the other of the two. Then
-  give the one that leaves `expanded: true` in
-  `ts/server/src/pricing/providers.ts` (and move `zhDefault` if it is Sol),
-  take its `shortlist` flag off in `ts/evals/site-page.md`, and rebuild the
-  page and its card (`scripts/evals/build-evals-page.sh`,
-  `scripts/assets/evals-share-card.mjs`).

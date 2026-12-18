@@ -126,9 +126,9 @@ sweeps named under the title. -->
 | Claude Fable 5.2      | fable-5.2             | cloud, shortlist          | ++    |
 | Claude Sonnet 5.5     | sonnet-5.5            | cloud, shortlist          | -     |
 | GPT-6.1 Terra         | gpt-6.1-terra         | cloud, shortlist          | -     |
-| GPT-6 Sol             | gpt-6-sol             | cloud, shortlist          | -     |
+| GPT-6.3 Astra         | gpt-6.3-astra         | cloud, shortlist          | +     |
 | Claude Haiku 5.5      | haiku-5.5             | cloud, shortlist          | -     |
-| GPT-6.3 Astra         | gpt-6.3-astra         | cloud                     | +     |
+| GPT-6 Sol             | gpt-6-sol             | cloud                     | -     |
 | GPT-6 Luna            | gpt-6-luna            | cloud                     | -     |
 | Kimi K2.6             | kimi-k2.6             | cloud, 1                  | -     |
 | Gemini 3.5 Flash-Lite | gemini-3.5-flash-lite | dropped, 1, 2             | -     |

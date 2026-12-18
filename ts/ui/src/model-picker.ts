@@ -72,11 +72,13 @@ export function prettyModelName(model: string): string {
  * ⭐ TWEAK ME to change which models carry the "may be slower" note. Reasoning
  * is disabled wherever possible, so only models that must think before their
  * first token belong here (Fable at effort `low` measured close enough to Opus
- * on 2026-09-01 to drop off; Mythos stays until measured). Substring-matched
- * against the model id/alias, so one entry covers every variant - cloud
- * "provider/model" values and bare claude_proxy aliases alike.
+ * on 2026-09-01 to drop off; Mythos stays until measured). The Astras can't
+ * turn reasoning off: 6.3 took 1.23s to first text (p50) in the 2026-12-13
+ * sweep, 6 Sol 0.59s. Substring-matched against the model id/alias, so one
+ * entry covers every variant - cloud "provider/model" values, own-key ids and
+ * bare claude_proxy aliases alike.
  */
-export const SLOW_MODEL_MARKERS: readonly string[] = ['mythos'];
+export const SLOW_MODEL_MARKERS: readonly string[] = ['mythos', 'astra'];
 
 /** Off the hosted dropdown's shortlist in this language. In Chinese the
  *  shortlist is rebuilt from the zh flags (the GPT family reads native there;

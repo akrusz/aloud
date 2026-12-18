@@ -360,11 +360,13 @@ const MODELS: Record<string, ModelPricing> = {
     // 0.05x input like the Astras, and the reported 1.25x write fee (seen on
     // the wire in results/2026-12-11-terra-6.1). Takes effort 'none'
     // (openai.ts lowestReasoningEffort). Requests over 272K input bill 2x,
-    // which a session never reaches. Curated beside 6 Sol at half its price:
-    // as safe in the 2026-12-13 sweep (results/2026-12-13-full) and ahead on
-    // three other columns, but replaying five real sessions it asked "what's
-    // ... like" in 44% of replies to Sol's 20%, so which of the two stays is
-    // open (meditation-pal-gfeo). Not ear-tested.
+    // which a session never reaches. On the shortlist since 2026-12-12: as
+    // safe as 6 Sol in the 2026-12-13 sweep (results/2026-12-13-full) at half
+    // its price and ahead on three other columns, though replaying five real
+    // sessions it asked "what's ... like" in 44% of replies to Sol's 20%. It
+    // stayed when Sol left the English shortlist (meditation-pal-gfeo), and is
+    // where an English Sol pick now lands (ui model-picker.ts nearestCost).
+    // Not ear-tested.
     'openai:gpt-6.1-terra': {
         provider: 'openai',
         model: 'gpt-6.1-terra',
@@ -393,12 +395,15 @@ const MODELS: Record<string, ModelPricing> = {
     // wire as 6.2 (probed the same day): reasoning can't be turned off, so
     // openai.ts pins it to `low` and the meter gives its turns headroom
     // (meter.ts reasoningMandatory). Requests over 272K input bill 2x, which a
-    // session never reaches. Expanded until it is ear-tested; it costs about
-    // what Fable 5.2 does an hour.
+    // session never reaches. On the shortlist since 2026-12-17, in 6 Sol's
+    // English place (meditation-pal-gfeo): ahead of Sol on brevity, slips and
+    // approval in the 2026-12-13 sweep, but about Fable 5.2's hourly cost and
+    // twice Sol's time to first text (p50 1.23s to 0.59s), hence its "slower"
+    // note in the picker (ui model-picker.ts SLOW_MODEL_MARKERS). No zh flags,
+    // so it is on the zh shortlist too. Not ear-tested.
     'openai:gpt-6.3-astra': {
         provider: 'openai',
         model: 'gpt-6.3-astra',
-        expanded: true,
         input: 8 / M,
         output: 40 / M,
         cacheRead: 0.4 / M,
@@ -439,14 +444,17 @@ const MODELS: Record<string, ModelPricing> = {
     // Sol's $5/$30. Same caching contract as the 5.6 family: 0.1x reads, a
     // reported 1.25x write fee, no 1h tier. Reasoning defaults to `medium` but
     // takes 'none' (openai.ts lowestReasoningEffort). Requests over 272K input
-    // bill 2x, which a session never reaches. Whether 6.1 Terra replaces it
-    // is open (meditation-pal-gfeo). If it does, Sol STAYS SHORTLISTED (both
-    // languages) until the builds with cost-aware follow-through (ui
-    // model-picker.ts nearestCost) are what people run: older builds send a
-    // demoted Sol pick to the default, Opus in English.
+    // bill 2x, which a session never reaches. Off the English shortlist since
+    // 2026-12-17, when 6.3 Astra took its place there (meditation-pal-gfeo):
+    // an English Sol pick moves to 6.1 Terra, nearest in cost (ui
+    // model-picker.ts nearestCost), and in builds before v2.26.1 to the
+    // default. Still the zh default, so it must stay zhCurated: the picker
+    // takes the zh default only while it is on the zh shortlist.
     'openai:gpt-6-sol': {
         provider: 'openai',
         model: 'gpt-6-sol',
+        expanded: true,
+        zhCurated: true,
         zhDefault: true, // zh pre-select: GPT reads native, the Claudes accented
         input: 2 / M,
         output: 10 / M,
