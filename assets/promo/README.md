@@ -27,7 +27,7 @@ first when picking the work back up.
   and the last soft glows (the vignette, the phone's glow) are gone. The
   earlier renders are beside it, named by date (the 2026-12-17 ones before
   this are `-2026-12-17-first`, `-second` and `-third`, the last with c17
-  narrated too). The 2026-12-16 render is the one on YouTube (`eO47Y1hbou4`) until the new one is uploaded. "Building the
+  narrated too). The current render is the one on YouTube (`HPvwFuLgyKk`, uploaded 2026-12-17). "Building the
   video" below has how, and what in it is the dev's to judge.
 - **Play Store video script**: `play-video/script.md`, approved as written
   2026-10-08. The file is the source of truth; build from what it says, not

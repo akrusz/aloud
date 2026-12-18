@@ -57,7 +57,7 @@ docs/
     aloud-easy-{light,dark}.webp    ← the setup screen's first step, the three hills (3)
     aloud-screen-{light,dark}.webp  ← Custom's vibe step (4)
     aloud-kasina-dark.webp          ← gazing at the orb, embers at level 4 (5; dark only)
-    aloud-film-poster.webp  ← the video's poster, a frame of the cut (7.9s in)
+    aloud-film-poster.webp  ← the video's poster, a frame of the cut (11.0s in)
     sky-cloud.svg           ← the light sky's clouds: the ☁ art (ts/ui/src/assets/aloud-cloud.svg)
                               without its outline
     fonts/fredoka.woff2     ← headings and buttons, a copy of ts/ui/src/assets/fredoka.woff2
