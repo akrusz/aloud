@@ -741,6 +741,37 @@ function nearestDirectivenessKey(target: number): number {
     return keys.reduce((best, k) => (Math.abs(k - target) < Math.abs(best - target) ? k : best));
 }
 
+/** How many past openings an opener prompt quotes (openingsHeardNote), and so
+ *  how many recentOpenings looks for. */
+export const OPENINGS_HEARD_MAX = 6;
+const OPENING_START_WORDS = 10;
+/** For text with no spaces between words (中文). */
+const OPENING_START_CHARS = 20;
+
+/** The first words of an opening: the start is where openings repeat, and it
+ *  buys twice the sessions for the length of three whole ones. */
+function openingStart(text: string): string {
+    const words = text.trim().split(/\s+/);
+    let start: string;
+    if (words.length > OPENING_START_WORDS) start = words.slice(0, OPENING_START_WORDS).join(' ');
+    else if (words.length === 1 && text.trim().length > OPENING_START_CHARS) start = text.trim().slice(0, OPENING_START_CHARS);
+    else return text.trim();
+    return `${start.replace(/[\s,;:.!?，。；：！？、]+$/u, '')}...`;
+}
+
+/** Ends an opener prompt, ahead of OPENER_CLOSING, when this meditator's last
+ *  sessions of the mode began with `openings` (oldest first; core
+ *  opening-history.ts). Without it the same prompt gives nearly the same
+ *  opening every session. */
+function openingsHeardNote(openings: readonly string[]): string {
+    const quoted = openings.slice(-OPENINGS_HEARD_MAX).map((o) => `"${openingStart(o)}"`);
+    const count = ['', '', ' two', ' three', ' four', ' five', ' six'][quoted.length];
+    return (
+        `Their last${count} session${quoted.length > 1 ? 's' : ''} began: ${quoted.join(' / ')} ` +
+        'An opening heard every time stops being heard, so open another way.'
+    );
+}
+
 /** Last sentence of every opener prompt (buildOpenerPrompt). */
 const OPENER_CLOSING =
     'Do not mention the session settings directly. ' +
@@ -910,9 +941,14 @@ export class PromptBuilder {
      * @param intention The meditator's stated intention, if any.
      * @param options.intro What the app has just spoken ahead of the opener
      *   (openingIntro), if anything.
+     * @param options.heardOpenings How this meditator's last sessions of the
+     *   mode opened, oldest first (recentOpenings); the first words of the
+     *   last OPENINGS_HEARD_MAX are quoted.
      */
-    buildOpenerPrompt(intention = '', options: { intro?: string } = {}): string {
+    buildOpenerPrompt(intention = '', options: { intro?: string; heardOpenings?: readonly string[] } = {}): string {
         const lead = options.intro ? [introHeardNote(options.intro)] : [];
+        const heard = options.heardOpenings?.filter((o) => o.trim()) ?? [];
+        const history = heard.length > 0 ? [openingsHeardNote(heard)] : [];
         if (this.mode?.openerPrompt) {
             const parts: string[] = [...lead, this.mode.openerPrompt];
             // Rotate the entry invitation so openers don't all start the same
@@ -923,16 +959,24 @@ export class PromptBuilder {
             if (intention) {
                 parts.push(`The meditator has set an intention: "${intention}". You can refer to it.`);
             }
-            parts.push(OPENER_CLOSING);
+            parts.push(...history, OPENER_CLOSING);
             if (this.config.language === 'zh-CN') parts.push(ZH_OPENER_REMINDER);
             return parts.join(' ');
         }
+        // Without the reason Opus 5.5 opens cold on a question about the body.
+        // After a spoken introduction the opener is not the first thing heard.
+        const entry =
+            this.config.directiveness <= 1 || options.intro
+                ? 'No greeting or welcome line, and nothing about how good it is that they came; ' +
+                  'go straight to the invitation.'
+                : 'No greeting or welcome line, and nothing about how good it is that they came. ' +
+                  'These are the first words they hear in the session, ' +
+                  'and going straight to a question would sound abrupt.';
         const parts: string[] = [
             ...lead,
             'Generate a brief, natural opening for this meditation session. ' +
                 'Just a sentence or two that brings them into the session and invites them to begin. ' +
-                'No greeting or welcome line, and nothing about how good it is that they came; ' +
-                'go straight to the invitation.',
+                entry,
         ];
 
         const details: string[] = [];
@@ -963,7 +1007,7 @@ export class PromptBuilder {
             parts.push('You can suggest where to begin or what to notice.');
         }
 
-        parts.push(OPENER_CLOSING);
+        parts.push(...history, OPENER_CLOSING);
         if (this.config.language === 'zh-CN') parts.push(ZH_OPENER_REMINDER);
         return parts.join(' ');
     }

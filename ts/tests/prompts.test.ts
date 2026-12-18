@@ -19,6 +19,12 @@ import { SESSION_INTROS } from '../src/facilitation/session-intros.js';
 
 const DETERMINISTIC_RNG = () => 0; // always picks the first element
 
+// How the exploration opener's first part ends: above Following with no
+// introduction, and otherwise.
+const FIRST_WORDS =
+    'These are the first words they hear in the session, and going straight to a question would sound abrupt.';
+const STRAIGHT_IN = 'go straight to the invitation.';
+
 describe('parseHoldSignal', () => {
     it('extracts hold and strips the prefix', () => {
         expect(parseHoldSignal('[HOLD] resting here')).toEqual({
@@ -233,6 +239,16 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
         expect(prompt).toContain('Keep it very minimal');
     });
 
+    it('says why not to open on a question above Following, and goes straight to the invitation at Following', () => {
+        const opener = (directiveness: number): string => new PromptBuilder({ config: { directiveness } }).buildOpenerPrompt();
+        expect(opener(1)).toContain(`they came; ${STRAIGHT_IN}`);
+        expect(opener(1)).not.toContain(FIRST_WORDS);
+        for (const level of [2, 3, 4, 5]) {
+            expect(opener(level)).toContain(`they came. ${FIRST_WORDS}`);
+            expect(opener(level)).not.toContain(STRAIGHT_IN);
+        }
+    });
+
     it('invites suggestion when directiveness is high', () => {
         const builder = new PromptBuilder({ config: { directiveness: 5 } });
         const prompt = builder.buildOpenerPrompt();
@@ -255,12 +271,15 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
             `The meditator has just heard this introduction, spoken in your voice: "${intro}" ` +
             "Your opening follows straight on from it, so don't repeat or rephrase it. ";
 
-        it('leads the exploration opener with the introduction, and changes nothing else', () => {
+        it('leads the exploration opener with the introduction, and goes straight to the invitation after it', () => {
             const builder = new PromptBuilder({ config: { focuses: ['emotions'], directiveness: 4 } });
             const usual = builder.buildOpenerPrompt('settle');
             const intro = builder.openingIntro(true);
             expect(intro).toBe(FIRST_SESSION_INTRO.en);
-            expect(builder.buildOpenerPrompt('settle', { intro })).toBe(lead(intro) + usual);
+            expect(usual).toContain(`they came. ${FIRST_WORDS}`);
+            expect(builder.buildOpenerPrompt('settle', { intro })).toBe(
+                lead(intro) + usual.replace(`. ${FIRST_WORDS}`, `; ${STRAIGHT_IN}`)
+            );
             expect(usual).not.toContain('introduction');
         });
 
@@ -302,6 +321,95 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
             expect(feltSense().buildOpenerPrompt('', { intro })).toBe(lead(intro) + usual);
             const own = feltSense().openingIntro(false, 'felt_sense');
             expect(feltSense().buildOpenerPrompt('', { intro: own })).toBe(lead(SESSION_INTROS.felt_sense.en) + usual);
+        });
+    });
+
+    // The openings of their last sessions of the mode (opening-history.ts),
+    // quoted so this one opens another way.
+    describe('with the openings their last sessions heard', () => {
+        const CLOSING = 'Do not mention the session settings directly.';
+        const AGAIN = 'An opening heard every time stops being heard, so open another way.';
+        const exploration = (directiveness = 3, language: 'en' | 'zh-CN' = 'en'): PromptBuilder =>
+            new PromptBuilder({ config: { focuses: ['emotions'], directiveness, language } });
+        const feltSense = (): PromptBuilder => new PromptBuilder({ mode: FELT_SENSE_MODE, random: DETERMINISTIC_RNG });
+
+        it('quotes one to six, oldest first', () => {
+            const say = (heardOpenings: string[]): string => exploration().buildOpenerPrompt('', { heardOpenings });
+            expect(say(['Arrive.'])).toContain(`Their last session began: "Arrive." ${AGAIN}`);
+            expect(say(['Arrive.', 'Be here.'])).toContain(`Their last two sessions began: "Arrive." / "Be here." ${AGAIN}`);
+            expect(say(['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.'])).toContain(
+                `Their last six sessions began: "One." / "Two." / "Three." / "Four." / "Five." / "Six." ${AGAIN}`
+            );
+        });
+
+        it('quotes only the last six of more', () => {
+            const heardOpenings = ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.'];
+            const prompt = exploration().buildOpenerPrompt('', { heardOpenings });
+            expect(prompt).toContain(
+                `Their last six sessions began: "Two." / "Three." / "Four." / "Five." / "Six." / "Seven." ${AGAIN}`
+            );
+            expect(prompt).not.toContain('One.');
+        });
+
+        it('goes just before the closing, at every guidance level, with or without an introduction', () => {
+            const heardOpenings = ['Arrive.', 'Be here.'];
+            const note = `Their last two sessions began: "Arrive." / "Be here." ${AGAIN}`;
+            const intro = FIRST_SESSION_INTRO.en;
+            for (const level of [1, 2, 3, 4, 5]) {
+                for (const options of [{}, { intro }]) {
+                    const usual = exploration(level).buildOpenerPrompt('settle', options);
+                    expect(exploration(level).buildOpenerPrompt('settle', { ...options, heardOpenings })).toBe(
+                        usual.replace(CLOSING, `${note} ${CLOSING}`)
+                    );
+                }
+            }
+        });
+
+        it("goes just before the closing in felt sense's own opener prompt, after the intention", () => {
+            const heardOpenings = ['Arrive.'];
+            const note = `Their last session began: "Arrive." ${AGAIN}`;
+            for (const options of [{}, { intro: SESSION_INTROS.felt_sense.en }]) {
+                const usual = feltSense().buildOpenerPrompt('ease', options);
+                const prompt = feltSense().buildOpenerPrompt('ease', { ...options, heardOpenings });
+                expect(prompt).toBe(usual.replace(CLOSING, `${note} ${CLOSING}`));
+                expect(prompt).toContain(`You can refer to it. ${note}`);
+            }
+        });
+
+        it('leaves the language reminder last in a 中文 session', () => {
+            const prompt = exploration(3, 'zh-CN').buildOpenerPrompt('', { heardOpenings: ['慢慢来。'] });
+            expect(prompt).toMatch(/"慢慢来。" An opening heard every time stops being heard, so open another way\. Do not mention/);
+            expect(prompt).toMatch(/Say it in Simplified Chinese\.$/);
+        });
+
+        it('changes nothing with no openings', () => {
+            for (const builder of [exploration(), exploration(1), feltSense()]) {
+                const usual = builder.buildOpenerPrompt('settle');
+                expect(builder.buildOpenerPrompt('settle', { heardOpenings: [] })).toBe(usual);
+                expect(builder.buildOpenerPrompt('settle', { heardOpenings: ['  '] })).toBe(usual);
+            }
+        });
+
+        it('quotes the first ten words of a longer opening, and all of a shorter one', () => {
+            const say = (opening: string): string =>
+                /began: "([^"]*)"/.exec(exploration().buildOpenerPrompt('', { heardOpenings: [opening] }))![1]!;
+            expect(say('Take a moment to get comfortable, however suits you right now. What do you notice?')).toBe(
+                'Take a moment to get comfortable, however suits you right...'
+            );
+            expect(say('One two three four five six seven eight nine ten, eleven.')).toBe(
+                'One two three four five six seven eight nine ten...'
+            );
+            expect(say('One two three four five six seven eight nine ten.')).toBe(
+                'One two three four five six seven eight nine ten.'
+            );
+            expect(say('  Take your time.  ')).toBe('Take your time.');
+        });
+
+        it('quotes the first twenty characters of an opening with no spaces', () => {
+            const prompt = exploration(3, 'zh-CN').buildOpenerPrompt('', {
+                heardOpenings: ['让身体先安顿下来，不用刻意调整什么。看看此刻里面有什么正在发生。'],
+            });
+            expect(prompt).toContain('began: "让身体先安顿下来，不用刻意调整什么。看看..."');
         });
     });
 });

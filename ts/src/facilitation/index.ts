@@ -39,6 +39,12 @@ export {
     type ResumeContextOptions,
 } from './resume.js';
 export {
+    sessionOpening,
+    recentOpenings,
+    OPENING_SCAN_LIMIT,
+    type RecentOpeningsOptions,
+} from './opening-history.js';
+export {
     classifyResumeIntent,
     classifyHoldConfirm,
     classifyHoldRequest,

@@ -89,6 +89,22 @@ and dropped when it stops being true.
     or use uncommon phrasing that doesn't pay off the perplexity with greater accuracy.
     This causes downstream effects in addition to using more context than necessary.
     Creative turns of phrase that capture something special are fine and good!
+13. **A request sent the same way every session gets the same reply every
+    session.** The exploration opener came back as one sentence in 5 of 10 on
+    Opus 5.5. Giving the reason for a gentler start fixed the cold open and
+    left the sameness ("Take a moment to arrive", 12 of 16). A random first
+    word changed the sentence's shape and not its words ("arrive" or "land" in
+    19 of 24). A rotation of instructions works, but each comes back nearly
+    word for word. What held up was showing the model what this person heard
+    before: with the first ten words of their last six openings quoted and one
+    line asking it to open another way, ten simulated sessions in a row opened
+    differently in each of four setups, without drifting into strangeness. The
+    first words are enough: three openings quoted whole did no better and
+    reached half as far back
+    (`openingsHeardNote` in `ts/src/facilitation/prompts.ts`, read back by
+    `recentOpenings` in `opening-history.ts`; Opus 5.5 only, on the
+    subscription, 2026-12-17; the runs are in
+    `.probe-data/opener-history-2026-12-17`, outside the repo).
 
 ## Measuring one
 

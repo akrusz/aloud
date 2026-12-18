@@ -80,6 +80,7 @@ import {
     TIMER_CLOSE_FALLBACKS,
     TIMER_COMPLETION_FALLBACKS,
     sessionLanguageOf,
+    recentOpenings,
     localizePool,
     EMPTY_REPLY_FALLBACKS,
     RESUME_FALLBACKS,
@@ -489,6 +490,15 @@ export async function mountSessionView(
     // This kind of session's own introduction, if this device has not heard it
     // (first-sit.ts). Settled by the opener, which waits for it.
     const introKind = continueFrom ? Promise.resolve(null) : introToPlay(setup, { kv: sharedKv, sessions: sessionStore });
+    // How this person's last sessions of the mode opened, so this one opens
+    // another way. Settled by the opener, which waits for it.
+    const heardOpenings = continueFrom
+        ? Promise.resolve([])
+        : recentOpenings(sessionStore, {
+              mode: mode.id,
+              language: sessionLanguageOf(sessionLanguage),
+              ...(session.state && { except: session.state.sessionId }),
+          });
     // Tag every metered cloud call with one opaque grouping id so the server's
     // cost report attributes them to this session (cloud-session.ts). No
     // content/PII; cleared at endSession().
@@ -3919,13 +3929,14 @@ export async function mountSessionView(
     ): Promise<void> {
         if (turn.superseded()) return;
         const kind = await introKind;
+        const openings = await heardOpenings;
         if (turn.superseded()) return;
         const intro = resuming ? '' : builder.openingIntro(setup.firstSit === true, kind);
         const instruction = resuming
             ? 'The meditator is returning to continue from a previous session. ' +
               "Offer a brief, warm welcome back and gently acknowledge they're " +
               'picking up where they left off.'
-            : builder.buildOpenerPrompt(setup.intention.trim(), { intro });
+            : builder.buildOpenerPrompt(setup.intention.trim(), { intro, heardOpenings: openings });
         session.addControlMessage('user', instruction, 'opener');
         const reveal = createAssistantReveal();
         const onSpeakStart = (sentence: string): void => {
