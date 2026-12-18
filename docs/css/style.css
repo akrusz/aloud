@@ -117,11 +117,17 @@ html, body {
 html { background: var(--bg-primary); }
 
 /* The light sky's paler rings round a point just under the window's foot,
-   as the app's (--ground in ts/ui/src/app-base.css), fixed to the window. */
+   as the app's (--ground in ts/ui/src/app-base.css), fixed to the window.
+   Sized to the window with a phone's toolbar hidden (lvh): with inset: 0
+   it kept the toolbar's height, and a flat band showed where it slid away. */
 body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;
   z-index: -2;
   pointer-events: none;
   background: radial-gradient(circle at 50% calc(100% - 4rem),
