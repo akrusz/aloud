@@ -1,8 +1,8 @@
 /**
  * The prompt ledger's rules, apart from git and the registry so they can be
  * tested on made-up pieces: what differs from the ledger, who last changed a
- * piece, which pieces a stamp asks Alex about or offers him, what a restamp
- * or a mark records, and which piece a typed id means.
+ * piece, which pieces a stamp asks Alex about or offers him, what a restamp,
+ * a mark or an adoption records, and which piece a typed id means.
  */
 
 import { createHash } from 'node:crypto';
@@ -45,10 +45,11 @@ export interface Entry {
     file: string;
     status: Status;
     note?: string;
-    /** On a draft or parked piece whose text changed: the stamp commit at
-     *  which the text it had before it became draft can still be read, which
-     *  is what the stamp diffs against however many stamps it has waited
-     *  through. */
+    /** On a draft or parked piece whose text changed: the commit at which
+     *  the text it had before can still be read (the stamp before the change,
+     *  or for an adopted piece the commit before the date it was adopted
+     *  from), which is what the stamp diffs against however many stamps it
+     *  has waited through. */
     changedFrom?: string;
 }
 
@@ -223,6 +224,51 @@ export function markDraft(ledger: Ledger, id: string, piece: Piece | undefined):
     if (was?.note) entry.note = was.note;
     if (was?.changedFrom) entry.changedFrom = was.changedFrom;
     return { ...ledger, pieces: { ...ledger.pieces, [id]: entry } };
+}
+
+/** What adopting a piece knows of it: `cutoff`, the last commit before the
+ *  date it is adopted from; its hash there (`before`, unset where it was not
+ *  there or could not be read); and the commit of Alex's own that last
+ *  changed it since, if one did. */
+export interface AdoptFacts {
+    cutoff: string;
+    before?: string;
+    own?: string;
+}
+
+/** A piece new to the ledger as an adoption records it. Chinese: parked.
+ *  English unchanged since the cutoff: baseline, or verified with a note
+ *  when Alex has said he has heard those lines (`heardOn`, the date he
+ *  said it). Changed since: verified when his own commit last changed it,
+ *  else draft, diffed against its text at the cutoff where it had one. */
+export function adoptedEntry(p: Piece, facts: AdoptFacts, heardOn?: string): Entry {
+    const entry: Entry = { hash: p.hash, reach: p.reach, file: p.file, status: 'draft' };
+    if (isChinese(p)) entry.status = 'parked';
+    else if (facts.before === p.hash) {
+        entry.status = heardOn ? 'verified' : 'baseline';
+        if (heardOn) entry.note = `heard in the app, adopted ${heardOn}`;
+    } else if (facts.own) {
+        entry.status = 'verified';
+        entry.note = `Alex's commit ${facts.own.slice(0, 8)}`;
+    } else if (facts.before !== undefined) {
+        entry.changedFrom = facts.cutoff;
+    }
+    return entry;
+}
+
+/** The ledger with an entry from `entries` for each piece of `current` it
+ *  has none for, placed after the piece before it in `current`. Every entry
+ *  it has, and its stamp, stay as they are. */
+export function adopt(ledger: Ledger, current: readonly Piece[], entries: Readonly<Record<string, Entry>>): Ledger {
+    const out = Object.entries(ledger.pieces);
+    let at = 0;
+    for (const p of current) {
+        const i = out.findIndex(([id]) => id === p.id);
+        const entry = entries[p.id];
+        if (i >= 0) at = i + 1;
+        else if (entry) out.splice(at++, 0, [p.id, entry]);
+    }
+    return { ...ledger, pieces: Object.fromEntries(out) };
 }
 
 export class IdError extends Error {

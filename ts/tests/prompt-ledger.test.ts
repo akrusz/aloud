@@ -1,12 +1,14 @@
 /**
  * The prompt ledger's rules (scripts/prompt-ledger/ledger.ts) on made-up
- * pieces. Nothing here reads the real ledger, and only the last test runs the
- * real registry, to see which pieces it marks Chinese: editing a prompt's
- * wording never fails a test.
+ * pieces. Nothing here reads the real ledger, and only the last tests run the
+ * real registry, to see which pieces it marks Chinese and that every canned
+ * line set is there: editing a prompt's wording never fails a test.
  */
 
 import { describe, expect, it } from 'vitest';
 import {
+    adopt,
+    adoptedEntry,
     alexAlone,
     compare,
     devGroups,
@@ -190,6 +192,67 @@ describe('parked', () => {
     });
 });
 
+describe('adopt', () => {
+    // A ledger stamped before the registry listed the a/ and b/ pieces.
+    const ledger = stamp(null, [piece('x', '1'), piece('y', '2')], at('s1'));
+    const current = [piece('x', '1'), piece('a/en', '3'), zhPiece('a/zh-CN', '4'), piece('y', '9'), piece('b/en', '5'), piece('c/en', '6'), piece('n/en', '7')];
+    const facts = { cutoff: 'cccccccc1111' };
+
+    it('records English unchanged since the cutoff as baseline, or verified with a note once Alex says he has heard it', () => {
+        expect(adoptedEntry(piece('a/en', '3'), { ...facts, before: '3' })).toEqual({ hash: '3', reach: 'session', file: 'ts/a.ts', status: 'baseline' });
+        expect(adoptedEntry(piece('a/en', '3'), { ...facts, before: '3' }, '2026-12-17')).toEqual({
+            hash: '3',
+            reach: 'session',
+            file: 'ts/a.ts',
+            status: 'verified',
+            note: 'heard in the app, adopted 2026-12-17',
+        });
+    });
+
+    it('records English changed since as draft against its text at the cutoff, or whole where it is new, unless his own commit changed it', () => {
+        expect(adoptedEntry(piece('b/en', '5'), { ...facts, before: '2' }, '2026-12-17')).toEqual({
+            hash: '5',
+            reach: 'session',
+            file: 'ts/a.ts',
+            status: 'draft',
+            changedFrom: 'cccccccc1111',
+        });
+        expect(adoptedEntry(piece('n/en', '7'), facts, '2026-12-17')).toEqual({ hash: '7', reach: 'session', file: 'ts/a.ts', status: 'draft' });
+        expect(adoptedEntry(piece('c/en', '6'), { ...facts, before: '2', own: 'e9cb770b21e10d7c' }, '2026-12-17')).toMatchObject({
+            status: 'verified',
+            note: "Alex's commit e9cb770b",
+        });
+    });
+
+    it('parks all 中文, unchanged, changed or his own', () => {
+        expect(adoptedEntry(zhPiece('a/zh-CN', '4'), { ...facts, before: '4' }, '2026-12-17')).toEqual({ hash: '4', reach: 'session', file: 'ts/a.ts', status: 'parked' });
+        expect(adoptedEntry(zhPiece('a/zh-CN', '4'), { ...facts, before: '1', own: 'e9cb770b21e10d7c' })?.status).toBe('parked');
+    });
+
+    const entries = Object.fromEntries(current.map((p) => [p.id, adoptedEntry(p, { ...facts, before: p.id === 'b/en' ? '2' : p.hash }, '2026-12-17')]));
+    const adopted = adopt(ledger, current, entries);
+
+    it('adds the pieces the ledger lacks after the piece before them, and leaves every other entry and the stamp as they were', () => {
+        expect(Object.keys(adopted.pieces)).toEqual(['x', 'a/en', 'a/zh-CN', 'y', 'b/en', 'c/en', 'n/en']);
+        expect(adopted.pieces.x).toBe(ledger.pieces.x);
+        expect(adopted.pieces.y).toEqual({ hash: '2', reach: 'session', file: 'ts/a.ts', status: 'baseline' });
+        expect([adopted.stampedAt, adopted.stampedOn]).toEqual([ledger.stampedAt, ledger.stampedOn]);
+        expect(adopt(adopted, current, { x: { ...entries['a/en']!, status: 'draft' } })).toEqual(adopted);
+    });
+
+    it('holds through the next stamp: what it adopted is neither new nor changed, and only its drafts wait', () => {
+        const d = compare(adopted, current);
+        expect([...d.changed, ...d.added].map((p) => p.id)).toEqual(['y']);
+        const next = stamp(adopted, current, at('s2'));
+        for (const id of ['a/en', 'a/zh-CN', 'b/en', 'c/en', 'n/en']) expect(next.pieces[id]).toEqual(adopted.pieces[id]);
+        expect(toReview(next, adopted).map((r) => [r.id, r.since, r.entry.changedFrom])).toEqual([
+            ['y', 'changed', 's1'],
+            ['b/en', 'earlier', 'cccccccc1111'],
+        ]);
+        expect(toReview(next, adopted, [ZH_PASS]).map((r) => r.id)).toEqual(['a/zh-CN']);
+    });
+});
+
 describe('lastChanger', () => {
     it('is the newest commit whose hash for the piece differs from its parent', () => {
         const found = lastChanger('3', [touch('c3', '3', '3'), touch('c2', '3', '2', true), touch('c1', '2', '1')]);
@@ -366,14 +429,55 @@ describe('resolveId', () => {
 });
 
 describe('the registry', () => {
+    const pieces = promptPieces();
+
     // A piece written in Chinese must say so, or an agent's change to it
     // would wait for Alex instead of being parked (registry.ts, `add`).
     it('marks Chinese every piece written mostly in Chinese, and no other', async () => {
-        const pieces = await promptPieces();
-        const han = (text: string): number => (text.match(/\p{Script=Han}/gu) ?? []).length / Math.max(1, text.replace(/\s/g, '').length);
-        const written = pieces.filter((p) => han(p.text) > 0.5).map((p) => p.id);
-        expect(pieces.filter(isChinese).map((p) => p.id)).toEqual(written);
+        // Row keys (`slower: `) and stand-ins ({name}) are not the line.
+        const words = (text: string): string => text.replace(/^[\w ,-]+: /gm, '').replace(/\{\w+\}/g, '').replace(/\s/g, '');
+        const han = (text: string): number => (words(text).match(/\p{Script=Han}/gu) ?? []).length / Math.max(1, words(text).length);
+        const written = (await pieces).filter((p) => han(p.text) > 0.5).map((p) => p.id);
+        expect((await pieces).filter(isChinese).map((p) => p.id)).toEqual(written);
         expect(written).toContain('prompts/FIRST_SESSION_INTRO/zh-CN');
         expect(written).toContain('session-intros/unwind/zh-CN');
+        expect(written).toContain('canned/COMMAND_LINES/zh-CN');
+    });
+
+    // canned.ts reads each set by name, untyped, so a renamed constant would
+    // drop its piece without a word.
+    it('lists every canned line set, English and 中文', async () => {
+        const canned = (await pieces).filter((p) => p.id.startsWith('canned/')).map((p) => p.id);
+        const both = [
+            'EMPTY_REPLY_FALLBACKS',
+            'RESUME_FALLBACKS',
+            'CLAUDE_STALLED_APOLOGIES',
+            'HOLD_REENTRY_LINES',
+            'COMMON_OPENERS',
+            'MINIMAL_OPENERS',
+            'FOCUS_OPENERS',
+            'QUALITY_OPENERS',
+            'TIMER_APPROACH_FALLBACKS',
+            'TIMER_COMPLETION_FALLBACKS',
+            'TIMER_CLOSE_FALLBACKS',
+            'FELT_SENSE_OPENERS',
+            'NOTING_STATIC_OPENERS',
+            'CREDITS_LOW_LINES',
+            'COMMAND_LINES',
+        ];
+        expect(canned).toEqual([
+            ...both.flatMap((name) => [`canned/${name}/en`, `canned/${name}/zh-CN`]),
+            'canned/SETUP_LINES/en',
+            'canned/SETUP_LINES/tour/en',
+            'canned/SETUP_LINES/zh-CN',
+            'canned/SETUP_LINES/tour/zh-CN',
+            'canned/PREVIEW_PHRASE/en',
+            'canned/PREVIEW_PHRASE/zh-CN',
+            'canned/CANNED_MESSAGES/en',
+            'canned/model-switch/en',
+        ]);
+        const answers = (await pieces).find((p) => p.id === 'canned/SETUP_LINES/zh-CN')?.text ?? '';
+        expect(answers).toMatch(/^timer-set, other lengths: \S/m);
+        expect(answers).toMatch(/^model-set, a voice that synthesizes: \S/m);
     });
 });

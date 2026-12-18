@@ -8,6 +8,7 @@
  *   scripts/prompts/stamp-prompts.sh zh     (the parked 中文 pieces, ZH_PASS)
  *   scripts/stamp-prompts.sh                (no arguments: the menu, `stamp --choose`)
  *   npm --prefix ts run prompts:mark -- <id> draft
+ *   npm --prefix ts run prompts:adopt -- <YYYY-MM-DD> [--heard]
  *   npm --prefix ts run prompts:status      (scripts/lib/prompt-ledger.sh, for release.sh)
  *
  * `check` is a report and always exits 0. The stamp is Alex's to run, in a
@@ -24,6 +25,14 @@
  * the check counts them in its totals and lists them nowhere, and `status`
  * and the menu leave them out.
  *
+ * `adopt` gives the pieces the registry lists and the ledger does not an
+ * entry each (`adoptedEntry`), from their history since the date given:
+ * English text unchanged since then baseline, or verified with --heard when
+ * Alex has said he heard it in the app; changed since, draft unless his own
+ * commit changed it; 中文 parked. It touches no other entry and not the
+ * stamp, and leaves the commit to whoever ran it. For prompts that were in
+ * the app before the registry listed them, such as the canned lines.
+ *
  * The scripts/ entries are `npm --prefix ts run prompts:check` and
  * `prompts:stamp -- <args>`.
  */
@@ -37,11 +46,14 @@ import { fileURLToPath } from 'node:url';
 
 import { lastChangers, textsAt } from './history.js';
 import {
+    adopt,
+    adoptedEntry,
     compare,
     devGroups,
     differingForAlex,
     hashText,
     IdError,
+    isChinese,
     markDraft,
     resolveId,
     samePieces,
@@ -49,9 +61,11 @@ import {
     STATUSES,
     toReview,
     ZH_PASS,
+    type Entry,
     type Ledger,
     type Piece,
     type Reach,
+    type Touch,
 } from './ledger.js';
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -69,11 +83,13 @@ const REACHES: ReadonlyArray<[Reach, string]> = [
 
 const git = (...args: string[]): string => execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8', maxBuffer: 1 << 26 });
 /** What to type from the repo root: the scripts/ entry where there is one. */
-const cmd = (name: 'check' | 'stamp' | 'mark', args = ''): string =>
-    name === 'mark' ? `npm --prefix ts run prompts:mark${args ? ` -- ${args}` : ''}` : `scripts/prompts/${name}-prompts.sh${args ? ` ${args}` : ''}`;
+const cmd = (name: 'check' | 'stamp' | 'mark' | 'adopt', args = ''): string =>
+    name === 'mark' || name === 'adopt'
+        ? `npm --prefix ts run prompts:${name}${args ? ` -- ${args}` : ''}`
+        : `scripts/prompts/${name}-prompts.sh${args ? ` ${args}` : ''}`;
 /** The top-level shortcut: the stamp's menu. */
 const MENU = 'scripts/stamp-prompts.sh';
-const USAGE = `Usage: ${cmd('check')} | ${MENU} | ${cmd('stamp', `[<id-part> ...] (${ZH_PASS}: the parked 中文 pieces)`)} | ${cmd('mark', '<id> draft')}`;
+const USAGE = `Usage: ${cmd('check')} | ${MENU} | ${cmd('stamp', `[<id-part> ...] (${ZH_PASS}: the parked 中文 pieces)`)} | ${cmd('mark', '<id> draft')} | ${cmd('adopt', '<YYYY-MM-DD> [--heard]')}`;
 
 /** The local date: toISOString's is UTC's, a day ahead on an evening stamp here. */
 const today = (d = new Date()): string =>
@@ -484,12 +500,87 @@ async function markCommand([query, status]: readonly string[]): Promise<void> {
     console.log(`${id} is now ${marked.pieces[id]!.status} in ts/prompt-ledger.json.`);
 }
 
+async function adoptCommand(args: readonly string[]): Promise<void> {
+    const since = args.find((a) => /^\d{4}-\d{2}-\d{2}$/.test(a));
+    const heard = args.includes('--heard');
+    if (!since || args.some((a) => a !== since && a !== '--heard')) {
+        console.log(`Usage: ${cmd('adopt', '<YYYY-MM-DD> [--heard]')}`);
+        process.exitCode = 1;
+        return;
+    }
+    const ledger = readLedger();
+    if (!ledger) {
+        console.log(`There is no ledger yet: ${cmd('stamp')} starts one, and adopts nothing.`);
+        process.exitCode = 1;
+        return;
+    }
+    const current = await currentPieces();
+    const fresh = current.filter((p) => !ledger.pieces[p.id]);
+    if (!fresh.length) {
+        console.log('Every prompt has an entry in the ledger: nothing to adopt.');
+        return;
+    }
+    const committed = await textsAt('HEAD');
+    const dirty = committed
+        ? fresh.filter((p) => committed[p.id] !== p.text).map((p) => `${p.id}   ${p.file}`)
+        : git('status', '--porcelain', '--', ...new Set(fresh.map((p) => p.file))).trimEnd().split('\n').filter(Boolean);
+    if (dirty.length) {
+        console.log(`Commit these first: an adopted piece records its committed text.\n  ${dirty.join('\n  ')}`);
+        process.exitCode = 1;
+        return;
+    }
+    const cutoff = git('rev-list', '-1', '--first-parent', `--before=${since} 00:00`, 'HEAD').trim();
+    if (!cutoff) {
+        console.log(`No commit on this branch is older than ${since}.`);
+        process.exitCode = 1;
+        return;
+    }
+
+    const english = fresh.filter((p) => !isChinese(p));
+    const then = english.length ? await textsAt(cutoff) : {};
+    if (!then) console.log(`The prompts at ${cutoff.slice(0, 8)} could not be read, so every English piece counts as changed since.`);
+    const before = (p: Piece): string | undefined => (then?.[p.id] === undefined ? undefined : hashText(then[p.id]!));
+    const changed = english.filter((p) => before(p) !== p.hash);
+    let changers = new Map<string, Touch | undefined>();
+    try {
+        if (changed.length) changers = await lastChangers(cutoff, changed);
+    } catch (err) {
+        const why = (err as { stderr?: string }).stderr?.trim().split('\n')[0] || String(err);
+        console.log(`Could not look up who last changed each piece (${why}), so none counts as Alex's own.`);
+    }
+    const heardOn = heard ? today() : undefined;
+    const entries: Record<string, Entry> = {};
+    for (const p of fresh) {
+        const was = before(p);
+        const t = changers.get(p.id);
+        entries[p.id] = adoptedEntry(p, { cutoff, ...(was ? { before: was } : {}), ...(t?.alexAlone ? { own: t.sha } : {}) }, heardOn);
+    }
+    writeLedger(adopt(ledger, current, entries));
+
+    const by = (status: string): string[] => fresh.filter((p) => entries[p.id]!.status === status).map((p) => p.id);
+    const unchanged = `unchanged since ${since} (${cutoff.slice(0, 8)})`;
+    console.log(`Adopted ${fresh.length} prompts into ts/prompt-ledger.json; every other entry and the stamp are as they were.`);
+    const verified = by('verified');
+    const his = verified.filter((id) => !entries[id]!.note?.startsWith('heard'));
+    if (verified.length > his.length) console.log(`  verified, ${unchanged} and heard in the app: ${verified.length - his.length}`);
+    if (by('baseline').length) console.log(`  baseline, ${unchanged}: ${by('baseline').length}`);
+    for (const id of his) console.log(`  verified, ${entries[id]!.note}: ${id}`);
+    for (const id of by('draft')) {
+        const t = changers.get(id);
+        const last = t ? git('log', '-1', '--date=short', '--format=%h %ad %s', t.sha).trim() : 'who last changed it could not be told';
+        console.log(`  draft${entries[id]!.changedFrom ? '' : ', new since then'}: ${id}   (${last})`);
+    }
+    if (by('parked').length) console.log(`  parked, 中文: ${by('parked').length}`);
+    console.log('Commit ts/prompt-ledger.json.');
+}
+
 const [command, ...args] = process.argv.slice(2);
 try {
     if (command === 'check') await check();
     else if (command === 'status') await status();
     else if (command === 'stamp') await stampCommand(args);
     else if (command === 'mark') await markCommand(args);
+    else if (command === 'adopt') await adoptCommand(args);
     else {
         console.log(USAGE);
         process.exitCode = 1;

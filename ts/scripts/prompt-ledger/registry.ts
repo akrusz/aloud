@@ -8,7 +8,13 @@
  * A piece that embeds or assembles others holds them as {their id}
  * (`compose`), so an edit shows on the piece whose words changed and nowhere
  * else. A new prompt belongs here; one this file misses is a prompt the
- * release check cannot see.
+ * release check cannot see. The app's own fixed lines, which no model is
+ * sent, are here too, from canned.ts, so a change to what a meditator hears
+ * from the app waits for Alex the same way.
+ *
+ * A piece that was in the app before this file listed it enters the ledger
+ * through `npm --prefix ts run prompts:adopt -- <date>` (cli.ts), which reads
+ * its history since that date; a stamp alone would take it for new.
  */
 
 import { readFileSync } from 'node:fs';
@@ -51,6 +57,7 @@ import { LlmSimUser } from '../../soak/sim-user.js';
 import * as scenarios from '../../soak/scenarios.js';
 import { checkSubscriptionIsolation } from '../../soak/providers.js';
 import type { Persona, Scenario, SessionRunResult } from '../../soak/types.js';
+import { cannedPieces } from './canned.js';
 import type { Reach } from './ledger.js';
 
 export interface PromptPiece {
@@ -416,5 +423,8 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         ...INSTRUCTION_TREATMENTS.flatMap((t) => [0.8, 1, 1.2].map((rate) => instructionFor(t, rate) ?? '')).filter(Boolean)
     ));
 
+    // Session pieces, but last: listed before the assemblies above, a line
+    // an opener prompt quotes would fold into it and change its hash.
+    out.push(...(await cannedPieces()));
     return out;
 }

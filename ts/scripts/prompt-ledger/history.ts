@@ -3,12 +3,14 @@
  * stamp, for cli.ts. A piece is made from several constants and builders, so
  * this reads its hash from the registry as it was at each commit that touched
  * the piece's file and at that commit's parent, each run in a copy of that
- * commit's ts/ tree. lastChanger in ledger.ts decides from those.
+ * commit's ts/ tree. Today's canned.ts runs there too, so the app's fixed
+ * lines can be read at a commit whose registry did not list them yet.
+ * lastChanger in ledger.ts decides from those.
  */
 
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +22,9 @@ const run = promisify(execFile);
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const TS = join(REPO, 'ts');
 const HASHES = fileURLToPath(new URL('./hashes.ts', import.meta.url));
+const CANNED = fileURLToPath(new URL('./canned.ts', import.meta.url));
+/** Where the copy of canned.ts goes in a commit's tree, under ts/. */
+const CANNED_COPY = 'scripts/prompt-ledger/canned-now.ts';
 const AT_ONCE = 4;
 /** Each copy is ts/ less these, for speed. A registry that comes to read from
  *  one of them, or from outside ts/, fails in the copy, and every change
@@ -57,8 +62,10 @@ async function registryAt(sha: string, root: string, what: 'hashes' | 'texts'): 
         await run('tar', ['-xf', 'ts.tar'], { cwd: dir });
         await symlink(join(TS, 'node_modules'), join(dir, 'ts/node_modules'));
         if (existsSync(join(dir, 'ts/server'))) await symlink(join(TS, 'server/node_modules'), join(dir, 'ts/server/node_modules'));
+        await mkdir(join(dir, 'ts/scripts/prompt-ledger'), { recursive: true });
+        await copyFile(CANNED, join(dir, 'ts', CANNED_COPY));
         const tsx = join(TS, 'node_modules/.bin/tsx');
-        await run('nice', [tsx, '--tsconfig', 'server/tsconfig.json', HASHES, 'scripts/prompt-ledger/registry.ts', '../out.json', what], {
+        await run('nice', [tsx, '--tsconfig', 'server/tsconfig.json', HASHES, 'scripts/prompt-ledger/registry.ts', '../out.json', what, CANNED_COPY], {
             cwd: join(dir, 'ts'),
         });
         return JSON.parse(await readFile(join(dir, 'out.json'), 'utf8')) as Record<string, string>;

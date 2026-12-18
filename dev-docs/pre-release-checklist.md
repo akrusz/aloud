@@ -455,10 +455,21 @@ which skips the check. The rule for phones above is yours to keep here.
 `ts/prompt-ledger.json` was stamped, by reach with session first, the diff, and
 the pieces still `draft` (changed by an agent, not verified by Alex). It is a
 report and never fails. A prompt added since then shows only if
-`ts/scripts/prompt-ledger/registry.ts` lists it.
+`ts/scripts/prompt-ledger/registry.ts` lists it. Besides the prompts, the
+registry lists the app's own fixed lines in English and 中文, from
+`ts/scripts/prompt-ledger/canned.ts`: the fallbacks and canned openers, the
+answers to voice commands in a session and on the setup screen, the tour, the
+voice preview and the billing notices.
 
 The agent's part: run the check, add any prompt the registry misses, and tell
-Alex what waits for him (the check's last lines say how many).
+Alex what waits for him (the check's last lines say how many). A piece that
+was in the app before the registry listed it goes into the ledger with
+`npm --prefix ts run prompts:adopt -- <date>` rather than waiting for the
+stamp, which would take it for new: it reads the piece's history since the
+date and gives English text unchanged since then `baseline` (`verified`, with
+`--heard`, when Alex says he has heard it in the app), text changed since
+`draft` unless his own commit changed it, and 中文 `parked`. It adds entries
+only, and the agent commits them.
 
 Alex's part is the stamp, `scripts/prompts/stamp-prompts.sh`, run in a
 terminal. It shows each session and support piece that would be draft, as a

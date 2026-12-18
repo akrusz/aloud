@@ -967,6 +967,254 @@
       "reach": "dev",
       "file": "ts/server/scripts/audition/sources.ts",
       "status": "baseline"
+    },
+    "canned/EMPTY_REPLY_FALLBACKS/en": {
+      "hash": "c89351b1df39ca7b",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/EMPTY_REPLY_FALLBACKS/zh-CN": {
+      "hash": "2149aca2eac6f959",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/RESUME_FALLBACKS/en": {
+      "hash": "858eabb5c35077ce",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/RESUME_FALLBACKS/zh-CN": {
+      "hash": "0278feeaa3aabdaf",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/CLAUDE_STALLED_APOLOGIES/en": {
+      "hash": "8def6a77b632d6ff",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/CLAUDE_STALLED_APOLOGIES/zh-CN": {
+      "hash": "61689f98dcac8fc6",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/HOLD_REENTRY_LINES/en": {
+      "hash": "b3048e060ac2e546",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/HOLD_REENTRY_LINES/zh-CN": {
+      "hash": "696236b014f13ebc",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/COMMON_OPENERS/en": {
+      "hash": "cf4febd846462e4c",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/COMMON_OPENERS/zh-CN": {
+      "hash": "78aebce7ac196185",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/MINIMAL_OPENERS/en": {
+      "hash": "d9afb88f2e1175ab",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/MINIMAL_OPENERS/zh-CN": {
+      "hash": "d860a002a584d8be",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/FOCUS_OPENERS/en": {
+      "hash": "df6de79e7bbac16d",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/FOCUS_OPENERS/zh-CN": {
+      "hash": "735a89cc0eefefb5",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/QUALITY_OPENERS/en": {
+      "hash": "aac1750614ed3ef6",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/QUALITY_OPENERS/zh-CN": {
+      "hash": "9c9232015aa1c22f",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/TIMER_APPROACH_FALLBACKS/en": {
+      "hash": "0382828ea43769a7",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-timer.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/TIMER_APPROACH_FALLBACKS/zh-CN": {
+      "hash": "6adc8345ea263d61",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/TIMER_COMPLETION_FALLBACKS/en": {
+      "hash": "5bae4afc9ac4ef4a",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-timer.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/TIMER_COMPLETION_FALLBACKS/zh-CN": {
+      "hash": "8f8605018d826264",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/TIMER_CLOSE_FALLBACKS/en": {
+      "hash": "383cee45697d5c98",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-timer.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/TIMER_CLOSE_FALLBACKS/zh-CN": {
+      "hash": "a5c128a5ecfa588f",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/FELT_SENSE_OPENERS/en": {
+      "hash": "9c5addd21dfdbe5c",
+      "reach": "session",
+      "file": "ts/src/facilitation/felt-sense.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/FELT_SENSE_OPENERS/zh-CN": {
+      "hash": "bfdfb4d4ff884e44",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/NOTING_STATIC_OPENERS/en": {
+      "hash": "cd99073a350b8250",
+      "reach": "session",
+      "file": "ts/src/facilitation/noting.ts",
+      "status": "draft",
+      "changedFrom": "1a172bc560922c1a5dbc2c0059268c5051307627"
+    },
+    "canned/NOTING_STATIC_OPENERS/zh-CN": {
+      "hash": "9abcc46264b94253",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/CREDITS_LOW_LINES/en": {
+      "hash": "c6c51784f741a440",
+      "reach": "session",
+      "file": "ts/ui/src/low-balance.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/CREDITS_LOW_LINES/zh-CN": {
+      "hash": "3722828b9334115d",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
+    "canned/COMMAND_LINES/en": {
+      "hash": "efcbde890dec1ede",
+      "reach": "session",
+      "file": "ts/src/facilitation/voice-command.ts",
+      "status": "draft",
+      "changedFrom": "1a172bc560922c1a5dbc2c0059268c5051307627"
+    },
+    "canned/COMMAND_LINES/zh-CN": {
+      "hash": "f513969a5c8c0b3d",
+      "reach": "session",
+      "file": "ts/src/facilitation/voice-command.ts",
+      "status": "parked"
+    },
+    "canned/SETUP_LINES/en": {
+      "hash": "1c016015608ccbb5",
+      "reach": "session",
+      "file": "ts/src/facilitation/setup-lines.ts",
+      "status": "draft",
+      "changedFrom": "1a172bc560922c1a5dbc2c0059268c5051307627"
+    },
+    "canned/SETUP_LINES/tour/en": {
+      "hash": "02a1797c052c181e",
+      "reach": "session",
+      "file": "ts/src/facilitation/setup-lines.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/SETUP_LINES/zh-CN": {
+      "hash": "2224e469ac7e432b",
+      "reach": "session",
+      "file": "ts/src/facilitation/setup-lines.ts",
+      "status": "parked"
+    },
+    "canned/SETUP_LINES/tour/zh-CN": {
+      "hash": "cd82f4704247f1dc",
+      "reach": "session",
+      "file": "ts/src/facilitation/setup-lines.ts",
+      "status": "parked"
+    },
+    "canned/PREVIEW_PHRASE/en": {
+      "hash": "561943625f8a7e4e",
+      "reach": "session",
+      "file": "ts/server/src/providers/voice-catalog.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/PREVIEW_PHRASE/zh-CN": {
+      "hash": "cf03935dfa520fa1",
+      "reach": "session",
+      "file": "ts/server/src/providers/voice-catalog.ts",
+      "status": "parked"
+    },
+    "canned/CANNED_MESSAGES/en": {
+      "hash": "af14b3177dfb3fdd",
+      "reach": "session",
+      "file": "ts/server/src/admin/runtime-config.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
+    },
+    "canned/model-switch/en": {
+      "hash": "e1761a018b745301",
+      "reach": "session",
+      "file": "ts/ui/src/views/session.ts",
+      "status": "verified",
+      "note": "heard in the app, adopted 2026-12-18"
     }
   }
 }
