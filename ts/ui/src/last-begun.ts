@@ -4,7 +4,7 @@
  * changed, begun or not.
  */
 
-import type { SessionSetup } from './settings.js';
+import { isStagedMode, type SessionSetup } from './settings.js';
 
 interface Store {
     get(key: string): Promise<string | null>;
@@ -17,7 +17,7 @@ const KEY = 'last-begun';
 export function setupMark(setup: SessionSetup): string {
     const { meditationType: mode, intention } = setup;
     if (mode === 'noting') return JSON.stringify([mode]);
-    if (mode === 'felt_sense') {
+    if (isStagedMode(mode)) {
         return JSON.stringify([mode, intention, setup.feltSenseCheckins, setup.feltSensePace]);
     }
     return JSON.stringify([mode, intention, [...setup.focuses].sort(), [...setup.qualities].sort(), setup.directiveness]);

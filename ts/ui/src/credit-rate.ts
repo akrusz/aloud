@@ -60,12 +60,13 @@ export function rateUnits(creditsPerHour: number | null | undefined): number {
  *  rates suggest; scale a session estimate by the active mode before rounding.
  *  Applied to the composed session total, not the per-component picker badges,
  *  which stay exploration-calibrated with their own caveat. */
-export const MODE_RATE_MULTIPLIER: Record<'exploration' | 'noting' | 'felt_sense', number> = {
+export const MODE_RATE_MULTIPLIER: Record<'exploration' | 'noting' | 'felt_sense' | 'outcome_chain', number> = {
     exploration: 1,
     noting: 0.4,
-    // Full conversational turns like exploration; the practice's extra silence
-    // only makes the exploration-calibrated estimate conservative.
+    // Full conversational turns like exploration; the staged modes' extra
+    // silence only makes the exploration-calibrated estimate conservative.
     felt_sense: 1,
+    outcome_chain: 1,
 };
 
 /** Share of a cloud voice's per-hour rate that an AI-free noting circle

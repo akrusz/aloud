@@ -26,4 +26,12 @@ describe('setupMark', () => {
             expect(mark(patch)).not.toBe(mark({}));
         }
     });
+
+    it("tells the staged modes apart, and counts their shared check-in settings in each", () => {
+        const felt = mark({ meditationType: 'felt_sense' });
+        const underneath = mark({ meditationType: 'outcome_chain' });
+        expect(underneath).not.toBe(felt);
+        expect(mark({ meditationType: 'outcome_chain', feltSensePace: 5 })).not.toBe(underneath);
+        expect(mark({ meditationType: 'outcome_chain', directiveness: 5 })).toBe(underneath);
+    });
 });

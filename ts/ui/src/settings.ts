@@ -16,6 +16,7 @@ import { LocalStorageKv } from './adapters/localstorage-kv.js';
 import { isCapacitor } from './is-desktop.js';
 import { fieldsToStore, loadAppSettings, parseStoredSettings, type AppSettings } from './app-settings.js';
 import type { Capability, Capabilities } from './capabilities.js';
+import { offeredMode } from './beta-modes.js';
 
 export type Provider =
     | 'aloud'
@@ -118,7 +119,17 @@ export function resolveSetupProvider(
 /** The modes the setup tab bar offers - ModeSpec ids from facilitation/modes.ts.
  *  (SessionState.meditationType is a plain string for forward compatibility;
  *  this union is just the UI's closed list of tabs.) */
-export type MeditationType = 'exploration' | 'noting' | 'felt_sense';
+export type MeditationType = 'exploration' | 'noting' | 'felt_sense' | 'outcome_chain';
+
+/** The staged modes (ModeSpec.phases). They share one setup panel and its
+ *  check-in settings, feltSensePace and feltSenseCheckins, named for the
+ *  first of them; each keeps its own intention. */
+export const STAGED_MODES = ['felt_sense', 'outcome_chain'] as const satisfies readonly MeditationType[];
+export type StagedMode = (typeof STAGED_MODES)[number];
+
+export function isStagedMode(mode: string | undefined): mode is StagedMode {
+    return (STAGED_MODES as readonly string[]).includes(mode ?? '');
+}
 
 export interface SessionSetup {
     meditationType: MeditationType;
@@ -145,13 +156,14 @@ export interface SessionSetup {
     /** The guidance level, 1 (Following) to 5 (Directing). */
     directiveness: number;
     /**
-     * Felt sense's "Check-in pace" slider, 1 to 5 on the guidance scale but
-     * kept separate: it drives ONLY smart check-in timing (patient <->
-     * attentive), never the guidance, which the felt-sense protocol owns.
+     * The staged modes' "Check-in pace" slider (one for all of them, named
+     * for felt sense), 1 to 5 on the guidance scale but kept separate: it
+     * drives ONLY smart check-in timing (patient <-> attentive), never the
+     * guidance, which the mode's protocol owns.
      */
     feltSensePace: number;
     /**
-     * Felt sense's "Check in if I'm quiet" toggle. Felt sense owns its own
+     * The staged modes' "Check in if I'm quiet" toggle. They own their
      * check-in timing rather than deferring to the app-level Check-In Timing
      * setting (which isn't reachable from the setup page): on = smart timing
      * paced by feltSensePace, off = no silence check-ins at all.
@@ -471,6 +483,8 @@ export async function loadSetup(): Promise<SessionSetup> {
     // The app-level values win over anything an older 'preview:setup' has
     // (loadAppSettings has already normalized the language).
     for (const field of MIRRORED_FIELDS) Object.assign(merged, { [field]: base[field] });
+    // Read past, never rewritten: the stored pick comes back with the gate.
+    merged.meditationType = offeredMode(merged.meditationType);
     // `intention` is canonical for the active mode, so another tab's value
     // can't leak in.
     merged.intention = merged.intentionByMode[merged.meditationType] ?? '';

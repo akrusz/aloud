@@ -601,13 +601,17 @@ body[data-session-active] .nav-brand {
 
 /* The active tab's label and underline wear its mode's colour: pink for
    Exploration (the main mode gets the brand colour), orange for Felt Sense,
-   gold for Noting. */
+   gold for Noting, coral (halfway from orange to pink) for What's Underneath?. */
 .tab-btn.active {
     color: var(--accent-text);
     border-bottom-color: var(--accent);
 }
 .tab-btn.active[data-tab="felt_sense"] { color: var(--orb-orange-ink); border-bottom-color: var(--orb-orange); }
 .tab-btn.active[data-tab="noting"]     { color: var(--orb-yellow-ink); border-bottom-color: var(--orb-yellow-rail); }
+.tab-btn.active[data-tab="outcome_chain"] {
+    color: color-mix(in oklab, var(--orb-orange-ink), var(--accent-text));
+    border-bottom-color: color-mix(in oklab, var(--orb-orange), var(--accent));
+}
 
 .tab-panel {
     display: flex;
@@ -667,6 +671,11 @@ body[data-session-active] .nav-brand {
     border-radius: var(--radius-sm);
     background: var(--bg-note);
     transition: border-color var(--transition), background var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+/* The staged modes share the panel; each wears its own tab's colour. */
+#felt-sense-panel[data-mode="outcome_chain"] .checkin-card {
+    --sweep-at: 0.75;
 }
 
 @media (hover: hover) {
@@ -1775,7 +1784,8 @@ input[type="range"].slider-stops {
 .setup-view[data-step="vibe"] [data-on]:not([data-on~="vibe"]),
 .setup-view[data-step="finish"] [data-on]:not([data-on~="finish"]),
 .setup-view[data-step="felt_sense"] [data-on]:not([data-on~="felt_sense"]),
-.setup-view[data-step="noting"] [data-on]:not([data-on~="noting"]) {
+.setup-view[data-step="noting"] [data-on]:not([data-on~="noting"]),
+.setup-view[data-step="outcome_chain"] [data-on]:not([data-on~="outcome_chain"]) {
     display: none !important;
 }
 
@@ -2707,7 +2717,7 @@ input[type="range"].slider-stops {
     .setup-view[data-view="steps"] .setup-chips {
         margin: 1.9rem 4.6rem 0 6.2rem;
     }
-    .setup-view:is([data-step="presets"], [data-step="finish"], [data-step="felt_sense"], [data-step="noting"]) .setup-footer[data-primary="begin"] {
+    .setup-view:is([data-step="presets"], [data-step="finish"], [data-step="felt_sense"], [data-step="noting"], [data-step="outcome_chain"]) .setup-footer[data-primary="begin"] {
         margin-top: calc((var(--row) + 2.6rem) / -2);
     }
     .setup-view[data-view="steps"] .voice-start-mic {

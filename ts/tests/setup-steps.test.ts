@@ -44,7 +44,7 @@ describe('the way through the steps', () => {
     });
 
     it('gives the other modes a step each, behind their cards, with no Next', () => {
-        for (const step of ['felt_sense', 'noting'] as const) {
+        for (const step of ['felt_sense', 'noting', 'outcome_chain'] as const) {
             expect(nextStep(step)).toBeNull();
             expect(backStep(step, null)).toBe('types');
         }
@@ -67,6 +67,7 @@ describe('the way through the steps', () => {
         expect(stepMode('finish')).toBe('exploration');
         expect(stepMode('felt_sense')).toBe('felt_sense');
         expect(stepMode('noting')).toBe('noting');
+        expect(stepMode('outcome_chain')).toBe('outcome_chain');
     });
 
     it('opens on the first step, and on the held mode\'s last for a History "Continue"', () => {
@@ -82,6 +83,7 @@ describe('the way through the steps', () => {
         expect(backStep('focus', 'exploration')).toBeNull();
         expect(backStep('felt_sense', 'felt_sense')).toBeNull();
         expect(backStep('noting', 'noting')).toBeNull();
+        expect(backStep('outcome_chain', 'outcome_chain')).toBeNull();
     });
 });
 
@@ -104,6 +106,7 @@ describe('a mode named aloud', () => {
         expect(beginStep('exploration')).toBe('finish');
         expect(intentionStep('exploration')).toBe('finish');
         expect(intentionStep('felt_sense')).toBe('felt_sense');
+        expect(intentionStep('outcome_chain')).toBe('outcome_chain');
         expect(intentionStep('noting')).toBeNull();
     });
 });
@@ -128,7 +131,7 @@ describe('stepFooter', () => {
     });
 
     it('has Begin and the estimate where a mode is ready', () => {
-        for (const step of ['finish', 'felt_sense', 'noting'] as const) {
+        for (const step of ['finish', 'felt_sense', 'noting', 'outcome_chain'] as const) {
             expect(stepFooter(step, false)).toEqual({ primary: 'begin', beginNow: false, estimate: true });
         }
     });
@@ -141,6 +144,7 @@ describe('liveName', () => {
         expect(liveName(explore)).toBe('Custom Exploration');
         expect(liveName({ ...explore, mode: 'felt_sense' })).toBe('Felt Sense');
         expect(liveName({ ...explore, mode: 'noting' })).toBe('Noting');
+        expect(liveName({ ...explore, mode: 'outcome_chain' })).toBe("What's Underneath?");
     });
 });
 

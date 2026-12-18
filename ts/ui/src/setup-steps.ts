@@ -28,12 +28,13 @@ import {
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { trackOverlay } from './overlay-stack.js';
+import { betaModesEnabled } from './beta-modes.js';
 import { defaultSetup, type MeditationType, type SessionSetup } from './settings.js';
 import { hillsHTML, mountHills } from './setup-hills.js';
 import { mountSunrise, sunriseHTML } from './setup-sunrise.js';
 import { sweepAt, sweepAttrs } from './sweep.js';
 
-export type SetupStep = 'start' | 'presets' | 'types' | 'focus' | 'vibe' | 'finish' | 'felt_sense' | 'noting';
+export type SetupStep = 'start' | 'presets' | 'types' | 'focus' | 'vibe' | 'finish' | 'felt_sense' | 'noting' | 'outcome_chain';
 
 /** Exploration's steps in order. */
 export const EXPLORATION_STEPS: readonly SetupStep[] = ['focus', 'vibe', 'finish'];
@@ -41,7 +42,7 @@ export const EXPLORATION_STEPS: readonly SetupStep[] = ['focus', 'vibe', 'finish
 /** The mode a step belongs to, or null for a step of cards, which has none. */
 export function stepMode(step: SetupStep): MeditationType | null {
     if (step === 'start' || step === 'presets' || step === 'types') return null;
-    return step === 'felt_sense' || step === 'noting' ? step : 'exploration';
+    return step === 'felt_sense' || step === 'noting' || step === 'outcome_chain' ? step : 'exploration';
 }
 
 /** Where a mode said aloud lands: Exploration's first step, or the mode's own. */
@@ -78,6 +79,7 @@ const BACK: Readonly<Partial<Record<SetupStep, SetupStep>>> = {
     finish: 'vibe',
     felt_sense: 'types',
     noting: 'types',
+    outcome_chain: 'types',
 };
 
 /** Back from `step`, or null where there is none. While a continuation holds
@@ -107,7 +109,7 @@ export interface LiveSetup {
 
 /** What a session begun now would be, for the first step's "Begin now". */
 export function liveName(live: LiveSetup): string {
-    if (live.mode !== 'exploration') return live.mode === 'noting' ? 'Noting' : 'Felt Sense';
+    if (live.mode !== 'exploration') return MODE_NAMES[live.mode];
     const preset = live.preset ? SETUP_PRESETS.find((p) => p.id === live.selected) : undefined;
     return preset?.name ?? 'Custom Exploration';
 }
@@ -214,9 +216,15 @@ const CHEVRON_RIGHT =
     '<svg class="step-card-go" viewBox="0 0 14 24" width="9" height="15" aria-hidden="true" focusable="false" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M2 2 L12 12 L2 22"></path></svg>';
 
-/** The two other modes' lines, on their cards and under their headings. */
+/** The other modes' names and lines, on their cards and under their headings. */
+const MODE_NAMES: Readonly<Record<Exclude<MeditationType, 'exploration'>, string>> = {
+    felt_sense: 'Felt Sense',
+    noting: 'Noting',
+    outcome_chain: "What's Underneath?",
+};
 const FELT_SENSE_LINE = 'Stay with one thing on your mind, and find words for how it feels in your body.';
 const NOTING_LINE = 'Name what you notice, a word or two at a time, alone or taking turns.';
+const OUTCOME_CHAIN_LINE = 'Ask a habit or reaction what it wants for you, and follow the answers to what it wants most.';
 
 function head(step: SetupStep, title: string, line: string | null, quiet = false): string {
     const p = line === null ? '' : `<p class="${quiet ? 'setup-step-hint' : 'setup-step-line'}">${escapeHtml(t(line))}</p>`;
@@ -235,7 +243,7 @@ export function backHTML(): string {
 /** Each step's heading, ahead of the form. */
 export function stepHeadsHTML(firstRun: boolean): string {
     const sound = firstRun
-        ? `<p class="setup-step-hint setup-step-sound" data-on="presets finish felt_sense noting">${t('Be sure your sound is on.')}</p>`
+        ? `<p class="setup-step-hint setup-step-sound" data-on="presets finish felt_sense noting outcome_chain">${t('Be sure your sound is on.')}</p>`
         : '';
     return `
     ${head('start', 'Exploration', 'Our interactive speaking meditation')}
@@ -246,6 +254,7 @@ export function stepHeadsHTML(firstRun: boolean): string {
     ${head('finish', 'Final touches', 'All optional. You can just begin.', true)}
     ${head('felt_sense', 'Felt Sense', FELT_SENSE_LINE)}
     ${head('noting', 'Noting', NOTING_LINE)}
+    ${betaModesEnabled() ? head('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE) : ''}
     ${sound}`;
 }
 
@@ -273,9 +282,10 @@ function stepCardHTML(to: SetupStep, name: string, line: string, at: number): st
 
 /** The steps of cards: the presets pick, the rest go. Each is a run of the sweep
  *  from gold to pink, but the other modes keep their own colours (felt sense
- *  orange, noting gold). The sunrise stands under the last of
- *  them (setup-sunrise.ts). */
+ *  orange, noting gold, what's underneath coral). The sunrise stands under the
+ *  last of them (setup-sunrise.ts). */
 export function cardsHTML(): string {
+    const beta = betaModesEnabled();
     const presets = SETUP_PRESETS.map(
         (preset, i) => `
         <button type="button" class="step-card" data-preset="${escapeHtml(preset.id)}" aria-pressed="false" ${sweepAttrs(sweepAt(i, SETUP_PRESETS.length))}>
@@ -287,19 +297,20 @@ export function cardsHTML(): string {
     ${hillsHTML([
         { to: 'presets', name: 'Presets', line: 'Our favorite combinations, ready to start' },
         { to: 'focus', name: 'Custom', line: 'Build your own session in three easy steps' },
-        { to: 'types', name: 'Other Types', line: 'Felt Sense and Noting' },
+        { to: 'types', name: 'Other Types', line: beta ? 'Felt Sense, Noting and more' : 'Felt Sense and Noting' },
     ])}
     <div class="setup-cards" data-on="presets">${presets}</div>
     <div class="setup-cards" data-on="types">
         ${stepCardHTML('felt_sense', 'Felt Sense', FELT_SENSE_LINE, 0.5)}
         ${stepCardHTML('noting', 'Noting', NOTING_LINE, 0)}
+        ${beta ? stepCardHTML('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE, 0.75) : ''}
     </div>`;
 }
 
 /** The timer rocker and the voice chip, on each step with Begin. */
 export function chipsHTML(): string {
     return `
-    <div class="setup-chips" data-on="presets finish felt_sense noting">
+    <div class="setup-chips" data-on="presets finish felt_sense noting outcome_chain">
         <div class="setup-length" role="group" aria-label="${escapeHtml(t('Session length'))}">
             <button type="button" class="setup-length-btn" data-step="-1" aria-label="${escapeHtml(t('Decrease'))}">&minus;</button>
             <button type="button" class="setup-length-value"></button>
@@ -307,7 +318,7 @@ export function chipsHTML(): string {
         </div>
         <button type="button" class="setup-chip setup-voice-chip"><span></span></button>
     </div>
-    <div class="no-voices-banner inline hidden" role="alert" data-no-voices data-on="presets finish felt_sense noting">
+    <div class="no-voices-banner inline hidden" role="alert" data-no-voices data-on="presets finish felt_sense noting outcome_chain">
         <p>${t('No speech voices found.')} <a href="#" data-nav="settings" data-nav-anchor="settings-tts">${t('Set up TTS in Settings')}</a>.</p>
     </div>`;
 }

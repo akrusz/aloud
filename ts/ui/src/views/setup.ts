@@ -28,7 +28,10 @@ import {
     VERBOSITY_LABELS,
     loadSetup,
     saveSetup,
+    isStagedMode,
+    type StagedMode,
 } from '../settings.js';
+import { betaModesEnabled, isOfferedMode, offeredMode } from '../beta-modes.js';
 import type { SessionState } from '../../../src/facilitation/session.js';
 import type { SttEngine } from '../../../src/platform/index.js';
 import {
@@ -275,6 +278,7 @@ function resumeModeLabel(state: SessionState): string {
         exploration: 'Exploration',
         noting: 'Noting',
         felt_sense: 'Felt sense',
+        outcome_chain: "What's Underneath?",
     };
     return t(labels[state.meditationType ?? ''] ?? 'Session');
 }
@@ -430,7 +434,7 @@ export async function mountSetupView(
     function continuationMode(): MeditationType | null {
         if (pendingContinue?.reason !== 'history') return null;
         const t = pendingContinue.state.meditationType;
-        return t === 'exploration' || t === 'noting' || t === 'felt_sense' ? t : 'exploration';
+        return t === 'exploration' || t === 'noting' || isStagedMode(t) ? offeredMode(t) : 'exploration';
     }
 
     function clearContinueStorage(): void {
@@ -493,8 +497,8 @@ export async function mountSetupView(
 
         if (reason === 'resume') {
             const t = state.meditationType;
-            if (t !== 'exploration' && t !== 'felt_sense') {
-                // Not a resumable mode (noting / legacy): drop it silently.
+            if ((t !== 'exploration' && !isStagedMode(t)) || !isOfferedMode(t)) {
+                // Not a resumable mode (noting / legacy / not offered): drop it silently.
                 dropPendingContinue();
                 return;
             }
@@ -613,14 +617,21 @@ export async function mountSetupView(
         paintVerbosity();
     }
 
-    const INTENTION_FIELDS: ReadonlyArray<readonly [string, MeditationType]> = [
-        ['#intention', 'exploration'],
-        ['#felt-sense-intention', 'felt_sense'],
-    ];
+    /** The staged mode the shared panel is showing: the active one, or felt
+     *  sense while another kind of session is set up. */
+    function stagedOnPanel(): StagedMode {
+        return isStagedMode(setup.meditationType) ? setup.meditationType : 'felt_sense';
+    }
 
-    /** `mode`'s own field: exploration's intention and felt sense's
-     *  "something to sit with" are different inputs. setup.intention mirrors
-     *  the ACTIVE mode's, so sessions and prompts downstream stay single-field. */
+    /** Each mode's own intention field: exploration's intention and a staged
+     *  mode's are different inputs. The staged modes share one field, holding
+     *  whichever of them is on the panel. setup.intention mirrors the ACTIVE
+     *  mode's, so sessions and prompts downstream stay single-field. */
+    function intentionField(mode: MeditationType): string | null {
+        if (mode === 'exploration') return '#intention';
+        return mode === stagedOnPanel() ? '#felt-sense-intention' : null;
+    }
+
     /** The person's own exploration again, not a preset. */
     function ownExploration(): void {
         if (!setup.presetInUse) return;
@@ -632,7 +643,7 @@ export async function mountSetupView(
         setup.intentionByMode[mode] = text;
         if (setup.meditationType === mode) setup.intention = text;
         persist();
-        const selector = INTENTION_FIELDS.find(([, m]) => m === mode)?.[0];
+        const selector = intentionField(mode);
         const el = selector ? root.querySelector<HTMLTextAreaElement>(selector) : null;
         if (!el) return;
         // Typing in the field must not have its text put back under the caret.
@@ -748,7 +759,14 @@ export async function mountSetupView(
     }
 
     const setupForm: SetupForm = {
-        mode: () => (steps && stepMode(steps.step()) === null ? null : setup.meditationType),
+        // The voice layer knows no staged mode but felt sense, whose check-in
+        // settings every staged mode shares.
+        mode: () =>
+            steps && stepMode(steps.step()) === null
+                ? null
+                : setup.meditationType === 'outcome_chain'
+                  ? 'felt_sense'
+                  : setup.meditationType,
         selectMode: (mode) => {
             if (mode === 'exploration') ownExploration();
             return selectMode(mode);
@@ -1092,16 +1110,19 @@ export async function mountSetupView(
         wireInfoButtons();
         wireNotingPanel();
 
-        // Exploration's "intention" and felt sense's "something to sit with"
-        // are different inputs, so each textarea binds to its own
-        // intentionByMode slot. setup.intention mirrors the ACTIVE mode's value
-        // so sessions/prompts downstream stay single-field.
-        for (const [selector, mode] of INTENTION_FIELDS) {
-            const el = root.querySelector<HTMLTextAreaElement>(selector)!;
-            el.value = setup.intentionByMode[mode] ?? '';
-            autosizeIntention(el);
-            el.addEventListener('input', () => setIntention(mode, el.value, el));
-        }
+        // Exploration's "intention" and a staged mode's are different inputs,
+        // so each textarea binds to its own intentionByMode slot; the staged
+        // modes' shared one to the slot of whichever is on the panel.
+        // setup.intention mirrors the ACTIVE mode's value so sessions/prompts
+        // downstream stay single-field.
+        const explorationIntention = root.querySelector<HTMLTextAreaElement>('#intention')!;
+        explorationIntention.value = setup.intentionByMode.exploration ?? '';
+        autosizeIntention(explorationIntention);
+        explorationIntention.addEventListener('input', () =>
+            setIntention('exploration', explorationIntention.value, explorationIntention)
+        );
+        const stagedIntention = root.querySelector<HTMLTextAreaElement>('#felt-sense-intention')!;
+        stagedIntention.addEventListener('input', () => setIntention(stagedOnPanel(), stagedIntention.value, stagedIntention));
 
         // Focus + quality checkboxes, each group a list-valued setup field.
         paintModifiers('focus', setup.focuses);
@@ -2486,7 +2507,8 @@ export async function mountSetupView(
         root.querySelectorAll<HTMLButtonElement>('.tab-bar .tab-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const tab = btn.dataset['tab'];
-                if (tab !== 'exploration' && tab !== 'noting' && tab !== 'felt_sense') return;
+                if (tab !== 'exploration' && tab !== 'noting' && !isStagedMode(tab)) return;
+                if (!isOfferedMode(tab)) return;
                 selectMode(tab);
             });
         });
@@ -2512,15 +2534,32 @@ export async function mountSetupView(
         root.querySelectorAll<HTMLElement>('#info-methods [data-method]').forEach((block) => {
             block.classList.toggle('hidden', block.dataset['method'] !== active);
         });
-        for (const [mode, panelId] of MODE_PANELS) {
-            root.querySelector(`#${panelId}`)?.classList.toggle('hidden', active !== mode);
+        for (const [panelId, modes] of MODE_PANELS) {
+            root.querySelector(`#${panelId}`)?.classList.toggle('hidden', !modes.includes(active));
         }
+        paintStagedPanel();
         // Now that the active panel is visible, its intention box can measure.
         if (active === 'exploration') {
             autosizeIntention(root.querySelector<HTMLTextAreaElement>('#intention'));
-        } else if (active === 'felt_sense') {
+        } else if (isStagedMode(active)) {
             autosizeIntention(root.querySelector<HTMLTextAreaElement>('#felt-sense-intention'));
         }
+    }
+
+    /** The staged modes' shared panel, dressed for the one on it: its
+     *  colour, and its own intention under its own label. */
+    function paintStagedPanel(): void {
+        const panel = root.querySelector<HTMLElement>('#felt-sense-panel');
+        const field = root.querySelector<HTMLTextAreaElement>('#felt-sense-intention');
+        if (!panel || !field) return;
+        const mode = stagedOnPanel();
+        panel.dataset['mode'] = mode;
+        const words = STAGED_INTENTION_WORDS[mode];
+        const label = panel.querySelector<HTMLElement>('label[for="felt-sense-intention"] .intention-label');
+        if (label) label.textContent = t(words.label);
+        field.placeholder = t(words.placeholder);
+        const text = setup.intentionByMode[mode] ?? '';
+        if (field.value !== text) field.value = text;
     }
 
     /** "Take the full tour", on the one-page form. */
@@ -2996,11 +3035,24 @@ const MIC_OPENING_NOTE_AFTER_MS = 400;
  *  almost nothing. */
 const SETUP_ECHO_WINDOW_MS = 4000;
 
-const MODE_PANELS: ReadonlyArray<readonly [MeditationType, string]> = [
-    ['exploration', 'exploration-panel'],
-    ['noting', 'noting-panel'],
-    ['felt_sense', 'felt-sense-panel'],
+/** Each panel and the modes it is for: the staged modes share one. */
+const MODE_PANELS: ReadonlyArray<readonly [string, readonly MeditationType[]]> = [
+    ['exploration-panel', ['exploration']],
+    ['noting-panel', ['noting']],
+    ['felt-sense-panel', ['felt_sense', 'outcome_chain']],
 ];
+
+/** The shared staged panel's intention field, in each mode's words. */
+const STAGED_INTENTION_WORDS: Readonly<Record<StagedMode, { label: string; placeholder: string }>> = {
+    felt_sense: {
+        label: 'Something to sit with',
+        placeholder: 'e.g. the job decision, a conversation yesterday, this restless feeling lately...',
+    },
+    outcome_chain: {
+        label: 'Something to change',
+        placeholder: 'e.g. snapping when I am interrupted, putting things off, reaching for my phone',
+    },
+};
 
 /**
  * Say a stepped slider's position in the words drawn at its ends, which a
@@ -3129,6 +3181,7 @@ function renderSetupHTML(
     const verbosityOptions = VERBOSITY_OPTIONS.map(
         (v) => `<option value="${v.value}">${escapeHtml(t(v.label))}</option>`
     ).join('');
+    const beta = betaModesEnabled();
 
     return `
     <div class="setup-view" data-view="${stepped ? 'steps' : 'full'}">
@@ -3144,6 +3197,7 @@ function renderSetupHTML(
             <button type="button" class="tab-btn active" data-tab="exploration">${t('Exploration')}</button>
             <button type="button" class="tab-btn" data-tab="felt_sense">${t('Felt Sense')}</button>
             <button type="button" class="tab-btn" data-tab="noting">${t('Noting')}</button>
+            ${beta ? `<button type="button" class="tab-btn" data-tab="outcome_chain">${t("What's Underneath?")}</button>` : ''}
             <button type="button" class="info-btn" data-info="methods" aria-label="${t('About meditation methods')}">?</button>
         </div>
         <div class="info-panel hidden" id="info-methods">
@@ -3160,6 +3214,10 @@ function renderSetupHTML(
                 <p><strong>${t('Felt Sense')}</strong>: ${t('This mode follows a six step process: settling in, letting a vague body-sense of one thing form, finding words that fit it, checking them against the body, asking into it, and receiving whatever comes up. The facilitator keeps track of the steps; you talk and take your time.')}</p>
                 <p>${t('Adapted from')} <a href="https://focusing.org/" target="_blank" rel="noopener">${t("Eugene Gendlin's Focusing")}</a>${t(', which deserves the credit for the method.')}</p>
             </div>
+            ${beta ? `<div data-method="outcome_chain" class="hidden">
+                <p><strong>${t("What's Underneath?")}</strong>: ${t("Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.")}</p>
+                <p>${t('Adapted from')} <a href="https://www.coretransformation.org/" target="_blank" rel="noopener">${t('Core Transformation')}</a>${t(', by Connirae Andreas and Tamara Andreas.')}</p>
+            </div>` : ''}
             <p class="info-panel-link"><button type="button" class="btn btn-small btn-secondary" id="start-guide-link">${t('Take the full tour')}</button></p>
         </div>
     </div>
@@ -3273,9 +3331,9 @@ function renderSetupHTML(
             </div>
         </div>
 
-        <div class="tab-panel hidden" id="felt-sense-panel" data-on="felt_sense">
+        <div class="tab-panel hidden" id="felt-sense-panel" data-on="felt_sense outcome_chain">
             <div class="form-group">
-                <label for="felt-sense-intention">${t('Something to sit with')} <span class="optional">${t('(optional)')}</span></label>
+                <label for="felt-sense-intention"><span class="intention-label">${t('Something to sit with')}</span> <span class="optional">${t('(optional)')}</span></label>
                 <textarea id="felt-sense-intention" rows="2"
                     placeholder="${escapeHtml(t('e.g. the job decision, a conversation yesterday, this restless feeling lately...'))}"></textarea>
             </div>

@@ -150,7 +150,8 @@ export function setupPresetPhrases(language: 'en' | 'zh'): string[] {
 
 /** What a preset is matched against: the setup form as it stands. */
 export interface SetupPresetState {
-    mode: BeginMode;
+    /** A ModeSpec id, which may be one no preset or spoken command names. */
+    mode: string;
     focuses: readonly Focus[];
     qualities: readonly Quality[];
     guidance: number;
