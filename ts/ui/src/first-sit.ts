@@ -46,7 +46,7 @@ export const INTROS_HEARD_KEY = 'aloud-intros-heard';
 
 /** Saved sessions of these modes mean their introduction is not needed.
  *  Presets leave no such trace. */
-const MODES_FROM_HISTORY: readonly SessionIntroId[] = ['felt_sense'];
+const MODES_FROM_HISTORY: readonly SessionIntroId[] = ['felt_sense', 'outcome_chain'];
 
 export interface IntroStores {
     kv: KvStorage;

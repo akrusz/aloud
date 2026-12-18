@@ -8,6 +8,7 @@
  * whether this device has heard it, is ui/src/first-sit.ts.
  *
  * The English is Alex's wording; the 中文 is translated from it.
+ * Except outcome_chain's, a draft Alex has not read (meditation-pal-alyj).
  * A reword here is the whole edit: the opener prompt quotes whatever was
  * spoken (buildOpenerPrompt's `intro`). The keys are mode ids and preset ids,
  * so a renamed preset needs its key renamed here too.
@@ -23,6 +24,13 @@ export const SESSION_INTROS = {
             "You might be able to feel your body's response in a useful or surprising way.",
         'zh-CN':
             '在这个过程里，我们会一起走过六个步骤，帮助你向内倾听，找到压在你心上的那件事的根源。你也许会感觉到，身体给出有用的、或者出乎意料的回应。',
+    },
+    outcome_chain: {
+        en:
+            "This is a process for something in yourself you'd like to change, like a reaction or a habit. " +
+            "We'll ask the part of you that does it what it wants, and keep asking until we get to what's underneath.",
+        'zh-CN':
+            '这个过程适合你身上想要改变的某样东西，比如一种反应，或者一个习惯。我们会去问你内在做这件事的那个部分，它想要什么，然后一直问下去，直到看见底下是什么。',
     },
     unwind: {
         en:

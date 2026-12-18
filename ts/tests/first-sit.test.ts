@@ -83,7 +83,7 @@ describe('introductions', () => {
     }
 
     it('names a mode or a preset by each key, in both languages', () => {
-        const kinds = new Set<string>(['felt_sense', ...SETUP_PRESETS.map((p) => p.id)]);
+        const kinds = new Set<string>(['felt_sense', 'outcome_chain', ...SETUP_PRESETS.map((p) => p.id)]);
         for (const [kind, lines] of Object.entries(SESSION_INTROS)) {
             expect(kinds.has(kind), kind).toBe(true);
             expect(lines.en.trim(), kind).not.toBe('');
@@ -100,8 +100,9 @@ describe('introductions', () => {
         expect(await introToPlay(edited, stores())).toBeNull();
     });
 
-    it("is the mode's own in felt sense, and none for noting, whatever the exploration fields say", async () => {
+    it("is the mode's own in a staged mode, and none for noting, whatever the exploration fields say", async () => {
         expect(await introToPlay({ ...presetSetup('unwind'), meditationType: 'felt_sense' }, stores())).toBe('felt_sense');
+        expect(await introToPlay({ ...presetSetup('unwind'), meditationType: 'outcome_chain' }, stores())).toBe('outcome_chain');
         expect(await introToPlay({ ...edited, meditationType: 'noting' }, stores())).toBeNull();
     });
 
@@ -117,10 +118,11 @@ describe('introductions', () => {
     });
 
     it('counts a mode as heard where history holds a session of it, reading history once', async () => {
-        const s = stores([{ meditationType: 'exploration' }, { meditationType: 'felt_sense' }, {}]);
+        const s = stores([{ meditationType: 'exploration' }, { meditationType: 'felt_sense' }, { meditationType: 'outcome_chain' }, {}]);
         expect(await introToPlay({ ...edited, meditationType: 'felt_sense' }, s)).toBeNull();
+        expect(await introToPlay({ ...edited, meditationType: 'outcome_chain' }, s)).toBeNull();
         expect(await introToPlay(presetSetup('unwind'), s)).toBe('unwind');
-        expect(s.loads()).toBe(3);
+        expect(s.loads()).toBe(4);
     });
 
     it('plays every one again after the tips reset, history or not', async () => {
