@@ -42,7 +42,6 @@ docs/
                     corner peeks in the other theme)
   js/faq.js       ← FAQ expand/collapse-all control
   js/hero.js      ← hero ripple replay; the wordmark shrinking into the corner on scroll
-  js/settle.js    ← card settle-in entrance
   js/film.js      ← the promo video, click-to-load: nothing comes from YouTube until play
   assets/
     aloud.png               ← icon
@@ -59,6 +58,10 @@ docs/
     aloud-screen-{light,dark}.webp  ← Custom's vibe step (4)
     aloud-kasina-dark.webp          ← gazing at the orb, embers at level 4 (5; dark only)
     aloud-film-poster.webp  ← the video's poster, a frame of the cut (7.9s in)
+    sky-cloud.svg           ← the light sky's clouds: the ☁ art (ts/ui/src/assets/aloud-cloud.svg)
+                              without its outline
+    fonts/fredoka.woff2     ← headings and buttons, a copy of ts/ui/src/assets/fredoka.woff2
+                              (with its licence, fredoka-OFL.txt)
 ```
 
 What has to stay in sync with the product when it changes (copy, FAQ,

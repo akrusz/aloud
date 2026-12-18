@@ -34,13 +34,14 @@
   <link rel="alternate" hreflang="en" href="https://aloud.rest/voice-commands/">
   <link rel="alternate" hreflang="zh-Hans" href="https://aloud.rest/zh/voice-commands/">
   <link rel="alternate" hreflang="x-default" href="https://aloud.rest/voice-commands/">
-  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#add6ea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
 
   <link rel="icon" type="image/png" href="../../assets/aloud.png">
   <link rel="apple-touch-icon" href="../../assets/aloud.png">
 
   <link rel="preload" href="../../assets/wordmark.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="../../assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 
   <link rel="stylesheet" href="../../css/style.css">
 
@@ -60,16 +61,6 @@
     })();
   </script>
 
-  <style>
-    .legal { max-width: 720px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-    .legal h1 { font-size: 2.25rem; margin: 0 0 1.5rem; color: var(--text-primary); }
-    .legal h2 { font-size: 1.35rem; margin: 2.25rem 0 0.6rem; color: var(--text-primary); }
-    .legal p, .legal li { color: var(--text-secondary); line-height: 1.6; }
-    .legal ul { padding-left: 1.25rem; margin: 0.4rem 0 1rem; }
-    .legal li { margin-bottom: 0.4rem; }
-    .legal strong { color: var(--text-primary); }
-    .legal .lead { font-size: 1.1rem; color: var(--text-primary); }
-  </style>
 </head>
 <body>
 
@@ -83,9 +74,14 @@
   </nav>
   <p class="wip-badge">翻译仍在完善中<span lang="en">Translation work in progress</span></p>
 
-  <main class="legal">
-    <h1>语音指令和请求</h1>
-
+  <main>
+    <header class="page-sky">
+      <div class="sky-art" aria-hidden="true"><div class="stars"></div><i class="sky-cloud c1 wide"></i><i class="sky-cloud c2 wide"></i><div class="sun"></div></div>
+      <h1>语音指令和请求</h1>
+    </header>
+    <div class="land">
+      <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,63.4 C10.8,62.5 21.7,61.5 32.5,60.2 C43.3,58.8 54.2,57.1 65.0,55.0 C75.8,53.0 86.7,50.5 97.5,47.8 C108.3,45.1 119.2,42.1 130.0,39.1 C140.8,36.0 151.7,33.0 162.5,30.1 C173.3,27.3 184.2,24.8 195.0,22.8 C205.8,20.7 216.7,19.3 227.5,18.6 C238.3,17.8 249.2,17.8 260.0,18.6 C270.8,19.3 281.7,20.8 292.5,22.8 C303.3,24.8 314.2,27.4 325.0,30.3 C335.8,33.1 346.7,36.3 357.5,39.4 C368.3,42.5 379.2,45.6 390.0,48.4 V86 H0 Z"/></svg>
+      <div class="legal">
     <p class="lead">aloud 只靠声音操作，所以你想让应用做的事，大多都可以直接说出来。有一些在每次冥想里都管用，其余的是语音指令。用 aloud cloud 时，语音指令始终开启；用你自己的密钥或本地模型时，要你自己打开才会生效。</p>
 
     <h2>在任何一次冥想里</h2>
@@ -103,7 +99,7 @@
 
     <h2>语音指令</h2>
     <p>这些用来控制应用：计时、节奏、屏幕。一个小型分类模型（TypeSafe 的 Jev）会读你说的话，判断它是不是一条指令，所以怎么措辞都比较灵活。</p>
-    <p><strong>什么时候开启？</strong>用 aloud cloud 冥想时始终开启。用你自己的密钥或本地模型时，默认关闭，要在“设置 → 高级”里打开<strong>语音指令</strong>。它需要一个免费的 aloud cloud 账户，但不消耗积分。在桌面版里，你也可以改填自己的 TypeSafe 密钥，这样会直接发给 TypeSafe。</p>
+    <p><strong>什么时候开启？</strong>用 aloud cloud 冥想时始终开启。用你自己的密钥或本地模型时，默认关闭，要在“设置 → 高级”里打开<strong>冥想中的语音指令</strong>。它需要一个免费的 aloud cloud 账户，但不消耗积分。在桌面版里，你也可以改填自己的 TypeSafe 密钥，这样会直接发给 TypeSafe。</p>
     <ul>
       <li><strong>说话快慢：</strong>“说慢一点”、“说快一点”。</li>
       <li><strong>等你多久：</strong>“回应快一点”、“多等一会儿”。</li>
@@ -132,6 +128,9 @@
     <p>这些都在你的设备上处理。如果开了语音指令，应用匹配不上的话，会交给语音指令的分类模型再判断一次。</p>
 
     <p>第一次在冥想里开口说话？看看<a href="../how-to/">出声冥想的小建议</a>。</p>
+      </div>
+      <div class="land-foot" aria-hidden="true"><svg class="ridge back" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,42.5 C10.8,43.5 21.7,44.2 32.5,44.9 C43.3,45.5 54.2,46.1 65.0,46.7 C75.8,47.3 86.7,48.0 97.5,49.0 C108.3,49.9 119.2,51.2 130.0,52.7 C140.8,54.3 151.7,56.2 162.5,58.3 C173.3,60.4 184.2,62.8 195.0,65.2 C205.8,67.5 216.7,69.8 227.5,71.8 C238.3,73.8 249.2,75.5 260.0,76.6 C270.8,77.7 281.7,78.1 292.5,77.9 C303.3,77.6 314.2,76.6 325.0,74.9 C335.8,73.2 346.7,70.8 357.5,68.0 C368.3,65.1 379.2,61.9 390.0,58.5 V86 H0 Z"/></svg><svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,63.4 C10.8,62.5 21.7,61.5 32.5,60.2 C43.3,58.8 54.2,57.1 65.0,55.0 C75.8,53.0 86.7,50.5 97.5,47.8 C108.3,45.1 119.2,42.1 130.0,39.1 C140.8,36.0 151.7,33.0 162.5,30.1 C173.3,27.3 184.2,24.8 195.0,22.8 C205.8,20.7 216.7,19.3 227.5,18.6 C238.3,17.8 249.2,17.8 260.0,18.6 C270.8,19.3 281.7,20.8 292.5,22.8 C303.3,24.8 314.2,27.4 325.0,30.3 C335.8,33.1 346.7,36.3 357.5,39.4 C368.3,42.5 379.2,45.6 390.0,48.4 V86 H0 Z"/></svg></div>
+    </div>
   </main>
 
   <script src="../../js/theme.js" defer></script>

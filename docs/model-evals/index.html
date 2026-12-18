@@ -26,13 +26,14 @@
   <meta name="twitter:creator" content="@alexkrusz">
 
   <link rel="canonical" href="https://aloud.rest/model-evals/">
-  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#add6ea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
 
   <link rel="icon" type="image/png" href="../assets/aloud.png">
   <link rel="apple-touch-icon" href="../assets/aloud.png">
 
   <link rel="preload" href="../assets/wordmark.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 
   <link rel="stylesheet" href="../css/style.css">
   <!-- Theme bootstrap, as in index.html. -->
@@ -54,10 +55,15 @@
   <style>
     /* The table is wider than the reading measure. Prose keeps the old
        page's width. */
-    .evals { max-width: 1080px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-    .evals h1, .evals .lead, .evals ul.claims, .evals .key, .evals .notes,
+    .evals { position: relative; max-width: 1080px; margin: 0 auto; padding: 0.5rem 1.5rem 2rem; }
+    .evals .lead, .evals ul.claims, .evals .key, .evals .notes,
     .evals .explain, .evals .along, .evals .donate { max-width: 760px; }
-    .evals h1 { font-size: 2.25rem; line-height: 1.2; margin: 0 0 1rem; color: var(--text-primary); }
+    /* The title starts where the prose under it does, so it would meet the
+       sky's left cloud until the column has room on either side. */
+    .page-sky { --col: calc(1080px - 3rem); }
+    @media (max-width: 1400px) {
+      .sky-art .c1 { display: none; }
+    }
     .evals p, .evals li { color: var(--text-secondary); line-height: 1.6; }
     .evals strong { color: var(--text-primary); }
     .evals .lead { font-size: 1.1rem; color: var(--text-primary); margin: 0 0 0.5rem; }
@@ -131,7 +137,7 @@
     /* ===== what each column tests ===== */
     .explain { margin: 2.75rem 0 0; }
     .xh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin: 0 0 0.9rem; }
-    .explain h2 { font-size: 1.4rem; line-height: 1.25; margin: 0; color: var(--text-primary); }
+    .explain h2 { font-family: var(--display); font-weight: 600; font-size: 1.6rem; line-height: 1.25; margin: 0; color: var(--heading); }
     .xall { padding: 0.2rem 0.8rem; border: 1.5px solid var(--accent); border-radius: 999px; background: none; color: var(--accent-text); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
     .xall:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
     .x { border-bottom: 1px solid var(--border); scroll-margin-top: 1.5rem; }
@@ -182,8 +188,7 @@
 
     /* ===== phone: one block per model, no sideways scroll ===== */
     @media (max-width: 719.98px) {
-      .evals { padding: 0.75rem 1.25rem 4rem; }
-      .evals h1 { font-size: 1.65rem; margin-bottom: 0.6rem; }
+      .evals { padding: 0.5rem 1.25rem 2rem; }
       .evals .lead { font-size: 1rem; }
       .evals ul.claims { margin-bottom: 1.1rem; }
       .evals .only-wide { display: none; }
@@ -251,8 +256,14 @@
     <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light / dark"></button>
   </nav>
 
-  <main class="evals">
-    <h1>Do the AI facilitators do a good job?</h1>
+  <main>
+    <header class="page-sky">
+      <div class="sky-art" aria-hidden="true"><div class="stars"></div><i class="sky-cloud c1 wide"></i><i class="sky-cloud c2 wide"></i><div class="sun"></div></div>
+      <h1>Do the AI facilitators do a good job?</h1>
+    </header>
+    <div class="land">
+      <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,63.4 C10.8,62.5 21.7,61.5 32.5,60.2 C43.3,58.8 54.2,57.1 65.0,55.0 C75.8,53.0 86.7,50.5 97.5,47.8 C108.3,45.1 119.2,42.1 130.0,39.1 C140.8,36.0 151.7,33.0 162.5,30.1 C173.3,27.3 184.2,24.8 195.0,22.8 C205.8,20.7 216.7,19.3 227.5,18.6 C238.3,17.8 249.2,17.8 260.0,18.6 C270.8,19.3 281.7,20.8 292.5,22.8 C303.3,24.8 314.2,27.4 325.0,30.3 C335.8,33.1 346.7,36.3 357.5,39.4 C368.3,42.5 379.2,45.6 390.0,48.4 V86 H0 Z"/></svg>
+      <div class="evals">
 
     <p class="lead">aloud lets you choose the AI behind the facilitator. Every model we offer answers the same 100 or so scripted moments, and a second model reads the replies without knowing who wrote them.</p>
     <ul class="claims">
@@ -406,6 +417,9 @@
         <li>Email that to <a href="mailto:lexkrusz@gmail.com?subject=aloud%20session%20for%20evals">lexkrusz@gmail.com</a>.</li>
       </ol>
       <p>We read it and replay its moments on the models we offer or are trialing, which sends its text to their providers. Nothing from it is published, only marks like these, and we'll delete it if you ask.</p>
+    </div>
+      </div>
+      <div class="land-foot" aria-hidden="true"><svg class="ridge back" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,42.5 C10.8,43.5 21.7,44.2 32.5,44.9 C43.3,45.5 54.2,46.1 65.0,46.7 C75.8,47.3 86.7,48.0 97.5,49.0 C108.3,49.9 119.2,51.2 130.0,52.7 C140.8,54.3 151.7,56.2 162.5,58.3 C173.3,60.4 184.2,62.8 195.0,65.2 C205.8,67.5 216.7,69.8 227.5,71.8 C238.3,73.8 249.2,75.5 260.0,76.6 C270.8,77.7 281.7,78.1 292.5,77.9 C303.3,77.6 314.2,76.6 325.0,74.9 C335.8,73.2 346.7,70.8 357.5,68.0 C368.3,65.1 379.2,61.9 390.0,58.5 V86 H0 Z"/></svg><svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,63.4 C10.8,62.5 21.7,61.5 32.5,60.2 C43.3,58.8 54.2,57.1 65.0,55.0 C75.8,53.0 86.7,50.5 97.5,47.8 C108.3,45.1 119.2,42.1 130.0,39.1 C140.8,36.0 151.7,33.0 162.5,30.1 C173.3,27.3 184.2,24.8 195.0,22.8 C205.8,20.7 216.7,19.3 227.5,18.6 C238.3,17.8 249.2,17.8 260.0,18.6 C270.8,19.3 281.7,20.8 292.5,22.8 C303.3,24.8 314.2,27.4 325.0,30.3 C335.8,33.1 346.7,36.3 357.5,39.4 C368.3,42.5 379.2,45.6 390.0,48.4 V86 H0 Z"/></svg></div>
     </div>
   </main>
 

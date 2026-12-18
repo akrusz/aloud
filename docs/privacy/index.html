@@ -25,13 +25,14 @@
   <meta name="twitter:creator" content="@alexkrusz">
 
   <link rel="canonical" href="https://aloud.rest/privacy/">
-  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#add6ea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
 
   <link rel="icon" type="image/png" href="../assets/aloud.png">
   <link rel="apple-touch-icon" href="../assets/aloud.png">
 
   <link rel="preload" href="../assets/wordmark.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 
   <link rel="stylesheet" href="../css/style.css">
 
@@ -52,16 +53,7 @@
   </script>
 
   <style>
-    .legal { max-width: 720px; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
-    .legal h1 { font-size: 2.25rem; margin: 0 0 0.4rem; color: var(--text-primary); }
-    .legal .updated { color: var(--text-muted); font-size: 0.95rem; margin: 0 0 2rem; }
-    .legal h2 { font-size: 1.35rem; margin: 2.25rem 0 0.6rem; color: var(--text-primary); }
     .legal h3 { font-size: 1.05rem; margin: 1.4rem 0 0.35rem; color: var(--text-primary); }
-    .legal p, .legal li { color: var(--text-secondary); line-height: 1.6; }
-    .legal ul { padding-left: 1.25rem; margin: 0.4rem 0 1rem; }
-    .legal li { margin-bottom: 0.4rem; }
-    .legal strong { color: var(--text-primary); }
-    .legal .lead { font-size: 1.1rem; color: var(--text-primary); }
     .legal table { width: 100%; border-collapse: collapse; margin: 0.6rem 0 1.25rem; }
     .legal th, .legal td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem 0.45rem 0; border-bottom: 1px solid var(--border); color: var(--text-secondary); line-height: 1.5; }
     .legal thead th { color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
@@ -78,10 +70,15 @@
     <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light / dark"></button>
   </nav>
 
-  <main class="legal">
-    <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: December 15, 2026</p>
-
+  <main>
+    <header class="page-sky">
+      <div class="sky-art" aria-hidden="true"><div class="stars"></div><i class="sky-cloud c1 wide"></i><i class="sky-cloud c2 wide"></i><div class="sun"></div></div>
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: December 15, 2026</p>
+    </header>
+    <div class="land">
+      <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,63.4 C10.8,62.5 21.7,61.5 32.5,60.2 C43.3,58.8 54.2,57.1 65.0,55.0 C75.8,53.0 86.7,50.5 97.5,47.8 C108.3,45.1 119.2,42.1 130.0,39.1 C140.8,36.0 151.7,33.0 162.5,30.1 C173.3,27.3 184.2,24.8 195.0,22.8 C205.8,20.7 216.7,19.3 227.5,18.6 C238.3,17.8 249.2,17.8 260.0,18.6 C270.8,19.3 281.7,20.8 292.5,22.8 C303.3,24.8 314.2,27.4 325.0,30.3 C335.8,33.1 346.7,36.3 357.5,39.4 C368.3,42.5 379.2,45.6 390.0,48.4 V86 H0 Z"/></svg>
+      <div class="legal">
     <p class="lead">aloud is built to be private, and to give you a choice about where your data goes. You can run it locally with your own providers, so nothing touches us at all; or you can use <strong>aloud cloud</strong>, our optional hosted service that connects you to AI and voice providers without us keeping your sessions. This policy explains what happens to your data in each case.</p>
 
     <h2>The short version</h2>
@@ -106,7 +103,7 @@
 
     <h3>Voice commands and background functionality</h3>
     <p>On aloud cloud, short things you say (sometimes with a few recent lines from you or the facilitator) also go to a small classification model, to recognize spoken commands ("set a timer for ten minutes"), tell when you're calling the facilitator back from a silence, and notice if you might be frightened or unwell so the facilitator can react appropriately. That last check sometimes runs on a language model instead. If you say you might harm yourself or that you don't want to be alive, the app also shows a card with crisis resources. We keep a count of how many times that card is shown, and daily counts of the scores these checks return, with no account, session or words attached.</p>
-    <p>Locally or with your own keys these checks are <strong>off by default</strong>. Turning on <strong>Voice commands</strong> in Settings (a free aloud account, no credits) sends them through aloud cloud to the same model, even with an on-device facilitator; your conversation still goes only where it did before, and your API keys are never part of it. In the desktop app you can instead add your own TypeSafe key, which sends them straight from your device to TypeSafe, with no aloud account.</p>
+    <p>Locally or with your own keys these checks are <strong>off by default</strong>. Turning on <strong>Voice commands in sessions</strong> in Settings (a free aloud account, no credits) sends them through aloud cloud to the same model, even with an on-device facilitator; your conversation still goes only where it did before, and your API keys are never part of it. In the desktop app you can instead add your own TypeSafe key, which sends them straight from your device to TypeSafe, with no aloud account.</p>
     <p>The setup screen follows the same rule. Where these checks are on, a short request the app can't match on your device is checked the same way. Where they are off, no request goes to that model.</p>
 
     <h3>What stays on your device</h3>
@@ -169,6 +166,9 @@
 
     <h2>Changes and contact</h2>
     <p>We'll update this page as aloud and its providers change, and the date above with it. Questions, or want your account data deleted? Email <a href="mailto:lexkrusz@gmail.com?subject=aloud%20privacy">lexkrusz@gmail.com</a>.</p>
+      </div>
+      <div class="land-foot" aria-hidden="true"><svg class="ridge back" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,42.5 C10.8,43.5 21.7,44.2 32.5,44.9 C43.3,45.5 54.2,46.1 65.0,46.7 C75.8,47.3 86.7,48.0 97.5,49.0 C108.3,49.9 119.2,51.2 130.0,52.7 C140.8,54.3 151.7,56.2 162.5,58.3 C173.3,60.4 184.2,62.8 195.0,65.2 C205.8,67.5 216.7,69.8 227.5,71.8 C238.3,73.8 249.2,75.5 260.0,76.6 C270.8,77.7 281.7,78.1 292.5,77.9 C303.3,77.6 314.2,76.6 325.0,74.9 C335.8,73.2 346.7,70.8 357.5,68.0 C368.3,65.1 379.2,61.9 390.0,58.5 V86 H0 Z"/></svg><svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,63.4 C10.8,62.5 21.7,61.5 32.5,60.2 C43.3,58.8 54.2,57.1 65.0,55.0 C75.8,53.0 86.7,50.5 97.5,47.8 C108.3,45.1 119.2,42.1 130.0,39.1 C140.8,36.0 151.7,33.0 162.5,30.1 C173.3,27.3 184.2,24.8 195.0,22.8 C205.8,20.7 216.7,19.3 227.5,18.6 C238.3,17.8 249.2,17.8 260.0,18.6 C270.8,19.3 281.7,20.8 292.5,22.8 C303.3,24.8 314.2,27.4 325.0,30.3 C335.8,33.1 346.7,36.3 357.5,39.4 C368.3,42.5 379.2,45.6 390.0,48.4 V86 H0 Z"/></svg></div>
+    </div>
   </main>
 
   <script src="../js/theme.js" defer></script>

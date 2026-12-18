@@ -28,13 +28,14 @@
   <link rel="alternate" hreflang="en" href="https://aloud.rest/">
   <link rel="alternate" hreflang="zh-Hans" href="https://aloud.rest/zh/">
   <link rel="alternate" hreflang="x-default" href="https://aloud.rest/">
-  <meta name="theme-color" content="#fffdf2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#add6ea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#110d08" media="(prefers-color-scheme: dark)">
 
   <link rel="icon" type="image/png" href="assets/aloud.png">
   <link rel="apple-touch-icon" href="assets/aloud.png">
 
   <link rel="preload" href="assets/wordmark.svg" as="image" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
 
   <link rel="stylesheet" href="css/style.css">
 
@@ -67,12 +68,17 @@
     <button type="button" class="theme-toggle" id="theme-toggle" title="Toggle light / dark" aria-label="Toggle light / dark"></button>
   </nav>
 
+  <div class="hero-sky" aria-hidden="true">
+    <i class="sky-cloud c1"></i><i class="sky-cloud c2"></i><i class="sky-cloud c3 wide"></i><i class="sky-cloud c4 wide"></i>
+    <div class="stars"></div>
+  </div>
+
   <header class="hero">
     <div class="hero-mark">
-      <div class="orb" aria-hidden="true"></div>
+      <div class="orb" aria-hidden="true"><i class="orb-ring"></i><i class="orb-ring outer"></i></div>
       <h1 class="hero-title"><span class="brand-mark">aloud.</span></h1>
     </div>
-    <p class="hero-tagline">A meditation facilitator that listens and responds. Speak what you're noticing, and it asks questions to help you explore.</p>
+    <p class="hero-line">Meditate by speaking. <strong>aloud</strong> asks questions to help you explore.</p>
     <p class="hero-pun">Here, feeling good is aloud.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="app/">Open web app</a>
@@ -123,23 +129,39 @@
     </div>
   </section>
 
-  <section class="section section-practice" id="what">
-    <h2 class="section-title"><span class="hl">Three ways to practice</span></h2>
-    <div class="modes">
-      <article class="mode-card settle">
+  <section class="hills" id="what">
+    <div class="hills-sky">
+      <div class="stars" aria-hidden="true"></div>
+      <i class="sky-cloud c1" aria-hidden="true"></i><i class="sky-cloud c2" aria-hidden="true"></i>
+      <h2 class="section-title"><span class="hl">Three ways to practice</span></h2>
+      <div class="sun" aria-hidden="true"></div>
+    </div>
+    <article class="hill hill-explore">
+      <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,63.4 C10.8,62.5 21.7,61.5 32.5,60.2 C43.3,58.8 54.2,57.1 65.0,55.0 C75.8,53.0 86.7,50.5 97.5,47.8 C108.3,45.1 119.2,42.1 130.0,39.1 C140.8,36.0 151.7,33.0 162.5,30.1 C173.3,27.3 184.2,24.8 195.0,22.8 C205.8,20.7 216.7,19.3 227.5,18.6 C238.3,17.8 249.2,17.8 260.0,18.6 C270.8,19.3 281.7,20.8 292.5,22.8 C303.3,24.8 314.2,27.4 325.0,30.3 C335.8,33.1 346.7,36.3 357.5,39.4 C368.3,42.5 379.2,45.6 390.0,48.4 V86 H0 Z"/></svg>
+      <div class="hill-in">
         <h3>Exploration</h3>
         <p>You speak freely about what you're experiencing in the moment. <strong>aloud</strong> asks questions to help you go deeper, play, or follow another intention. It can be useful for <a href="#parts-work">parts work</a> and learning <a href="https://nadia.xyz/jhanas">the jhanas</a>.</p>
-      </article>
-      <article class="mode-card settle">
+      </div>
+    </article>
+    <article class="hill hill-felt">
+      <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,42.5 C10.8,43.5 21.7,44.2 32.5,44.9 C43.3,45.5 54.2,46.1 65.0,46.7 C75.8,47.3 86.7,48.0 97.5,49.0 C108.3,49.9 119.2,51.2 130.0,52.7 C140.8,54.3 151.7,56.2 162.5,58.3 C173.3,60.4 184.2,62.8 195.0,65.2 C205.8,67.5 216.7,69.8 227.5,71.8 C238.3,73.8 249.2,75.5 260.0,76.6 C270.8,77.7 281.7,78.1 292.5,77.9 C303.3,77.6 314.2,76.6 325.0,74.9 C335.8,73.2 346.7,70.8 357.5,68.0 C368.3,65.1 379.2,61.9 390.0,58.5 V86 H0 Z"/></svg>
+      <div class="hill-in">
         <h3>Felt sense</h3>
         <p>Bring an idea or situation from your life and sense how the whole of it sits in your body. <strong>aloud</strong> walks you through the steps, and answers tend to come up on their own. Inspired by Eugene Gendlin's Focusing.</p>
-      </article>
-      <article class="mode-card settle">
+      </div>
+    </article>
+    <article class="hill hill-noting">
+      <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,58.4 C10.8,56.9 21.7,54.9 32.5,52.6 C43.3,50.3 54.2,47.6 65.0,44.8 C75.8,41.9 86.7,38.9 97.5,36.0 C108.3,33.0 119.2,30.2 130.0,27.8 C140.8,25.4 151.7,23.4 162.5,22.0 C173.3,20.7 184.2,20.0 195.0,20.0 C205.8,20.0 216.7,20.8 227.5,22.1 C238.3,23.5 249.2,25.5 260.0,27.9 C270.8,30.3 281.7,33.1 292.5,35.9 C303.3,38.8 314.2,41.8 325.0,44.5 C335.8,47.3 346.7,49.8 357.5,52.0 C368.3,54.2 379.2,56.1 390.0,57.6 V86 H0 Z"/></svg>
+      <div class="hill-in">
         <h3>Noting</h3>
         <p>Name something in your awareness in one or two words, like "thinking" or "warmth", with customizable cues to keep you alert. Surf the cycle of <em>rest → cue → feel inward → notice → speak</em>.</p>
-      </article>
-    </div>
+      </div>
+    </article>
   </section>
+
+  <!-- The land: everything from here to the footer is inside it. -->
+  <div class="land">
+  <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,62.1 C10.8,62.5 21.7,62.6 32.5,62.7 C43.3,62.8 54.2,62.8 65.0,63.0 C75.8,63.2 86.7,63.5 97.5,63.9 C108.3,64.4 119.2,64.9 130.0,65.5 C140.8,66.1 151.7,66.7 162.5,67.1 C173.3,67.5 184.2,67.8 195.0,67.6 C205.8,67.5 216.7,66.9 227.5,65.9 C238.3,64.9 249.2,63.4 260.0,61.4 C270.8,59.4 281.7,56.9 292.5,54.1 C303.3,51.4 314.2,48.3 325.0,45.3 C335.8,42.3 346.7,39.2 357.5,36.5 C368.3,33.8 379.2,31.4 390.0,29.6 V86 H0 Z"/></svg>
 
   <!-- Screenshot carousel. The pictures are generated by
        scripts/site-screenshots.sh; js/shots.js holds the slides and shows
@@ -161,12 +183,12 @@
           <div class="fan-phone fan-middle">
             <img data-shot="phone-easy" width="844" height="1788"
                  src="assets/aloud-phone-easy-light.webp"
-                 alt="aloud's easy setup on a phone: six presets to pick from, the timer and voice, and a begin button" loading="lazy">
+                 alt="aloud's first screen on a phone, three hills to choose from: Presets, Custom and Other Types. The glowing orb rising behind them" loading="lazy">
           </div>
           <div class="fan-phone fan-right">
             <img data-shot="phone-setup" width="844" height="1788"
                  src="assets/aloud-phone-setup-light.webp"
-                 alt="aloud's full setup on a phone: the three modes, an optional intention, and the focuses and vibes to mix and match" loading="lazy">
+                 alt="Custom's second step on a phone, Choose a vibe: six vibes, with Playful &amp; light and Feeling good picked" loading="lazy">
             <img class="peek-over" data-shot="phone-setup" width="844" height="1788"
                  src="assets/aloud-phone-setup-dark.webp" alt="" loading="lazy">
             <!-- The cut, in the phone file's px, (555, 1788) to (844, 536),
@@ -249,6 +271,7 @@
   </section>
 
   <section class="section section-download" id="download">
+    <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,31.5 C10.8,31.7 21.7,32.1 32.5,32.5 C43.3,32.9 54.2,33.3 65.0,33.6 C75.8,34.0 86.7,34.3 97.5,34.6 C108.3,34.9 119.2,35.2 130.0,35.7 C140.8,36.2 151.7,36.8 162.5,37.8 C173.3,38.7 184.2,39.9 195.0,41.5 C205.8,43.1 216.7,45.0 227.5,47.3 C238.3,49.5 249.2,52.0 260.0,54.7 C270.8,57.4 281.7,60.2 292.5,62.8 C303.3,65.5 314.2,68.0 325.0,70.1 C335.8,72.3 346.7,74.0 357.5,75.2 C368.3,76.4 379.2,77.0 390.0,76.9 V86 H0 Z"/></svg>
     <h2 class="section-title"><span class="hl">Download</span></h2>
     <p class="section-lead">Latest release: <span id="release-version" class="version-chip">Checking…</span></p>
 
@@ -279,6 +302,7 @@
   </section>
 
   <section class="section section-faq" id="faq">
+    <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,42.5 C10.8,43.5 21.7,44.2 32.5,44.9 C43.3,45.5 54.2,46.1 65.0,46.7 C75.8,47.3 86.7,48.0 97.5,49.0 C108.3,49.9 119.2,51.2 130.0,52.7 C140.8,54.3 151.7,56.2 162.5,58.3 C173.3,60.4 184.2,62.8 195.0,65.2 C205.8,67.5 216.7,69.8 227.5,71.8 C238.3,73.8 249.2,75.5 260.0,76.6 C270.8,77.7 281.7,78.1 292.5,77.9 C303.3,77.6 314.2,76.6 325.0,74.9 C335.8,73.2 346.7,70.8 357.5,68.0 C368.3,65.1 379.2,61.9 390.0,58.5 V86 H0 Z"/></svg>
     <h2 class="section-title"><span class="hl">Questions</span></h2>
     <div class="faq-controls">
       <button type="button" class="faq-toggle-all" id="faq-toggle-all" aria-expanded="false">Expand all</button>
@@ -337,6 +361,8 @@
   </section>
 
   <footer class="footer">
+    <svg class="ridge back" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,42.5 C10.8,43.5 21.7,44.2 32.5,44.9 C43.3,45.5 54.2,46.1 65.0,46.7 C75.8,47.3 86.7,48.0 97.5,49.0 C108.3,49.9 119.2,51.2 130.0,52.7 C140.8,54.3 151.7,56.2 162.5,58.3 C173.3,60.4 184.2,62.8 195.0,65.2 C205.8,67.5 216.7,69.8 227.5,71.8 C238.3,73.8 249.2,75.5 260.0,76.6 C270.8,77.7 281.7,78.1 292.5,77.9 C303.3,77.6 314.2,76.6 325.0,74.9 C335.8,73.2 346.7,70.8 357.5,68.0 C368.3,65.1 379.2,61.9 390.0,58.5 V86 H0 Z"/></svg>
+    <svg class="ridge" viewBox="0 0 390 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0,63.4 C10.8,62.5 21.7,61.5 32.5,60.2 C43.3,58.8 54.2,57.1 65.0,55.0 C75.8,53.0 86.7,50.5 97.5,47.8 C108.3,45.1 119.2,42.1 130.0,39.1 C140.8,36.0 151.7,33.0 162.5,30.1 C173.3,27.3 184.2,24.8 195.0,22.8 C205.8,20.7 216.7,19.3 227.5,18.6 C238.3,17.8 249.2,17.8 260.0,18.6 C270.8,19.3 281.7,20.8 292.5,22.8 C303.3,24.8 314.2,27.4 325.0,30.3 C335.8,33.1 346.7,36.3 357.5,39.4 C368.3,42.5 379.2,45.6 390.0,48.4 V86 H0 Z"/></svg>
     <div class="footer-brand"><span class="brand-mark">aloud.</span></div>
     <div class="footer-links">
       <a href="/how-to/">How to</a>
@@ -361,13 +387,13 @@
     <p class="footer-fine"><a href="https://alexkrusz.substack.com/">Subscribe to my Substack</a> or <a href="https://x.com/AlexKrusz">follow me on Twitter</a> for news.</p>
     <p class="footer-fine">Made by <a href="https://krusz.net" target="_blank" rel="noopener">Alex Krusz</a>.</p>
   </footer>
+  </div>
 
   <script src="js/download.js" defer></script>
   <script src="js/theme.js" defer></script>
   <script src="js/film.js" defer></script>
   <script src="js/shots.js" defer></script>
   <script src="js/faq.js" defer></script>
-  <script src="js/settle.js" defer></script>
   <script src="js/hero.js" defer></script>
 </body>
 </html>
