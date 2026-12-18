@@ -8461,6 +8461,11 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         height: 1.75rem;
         stroke-width: 3;
     }
+    /* The gold of the round buttons below; dark's text colour reads as white
+       up here beside the orb. */
+    [data-theme="dark"] .session-hamburger {
+        color: var(--warm);
+    }
     .session-hamburger:hover,
     .session-hamburger:focus-visible {
         color: var(--accent);
