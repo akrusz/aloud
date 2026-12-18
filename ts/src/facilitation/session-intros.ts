@@ -26,7 +26,7 @@ export const SESSION_INTROS = {
     },
     unwind: {
         en:
-            "In this session, we'll stay with the sensations in your body and let them be as they are. Just say what you feel, as it comes. " +
+            "In this session, we'll stay with the sensations in your body and let them be as they are. Just say what you feel, as it happens. " +
             "I'll do a little more guiding than usual.",
         'zh-CN':
             '这次我们陪着你身体里的各种感觉，它们是什么样，就让它们是什么样。感觉到什么，就随口说出来。我会比平时多引导一点。',
