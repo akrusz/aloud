@@ -1,6 +1,6 @@
 {
-  "stampedAt": "5ee6f39378244a164a7ed5164edcbf6429583ef8",
-  "stampedOn": "2026-12-13",
+  "stampedAt": "4cf85c1fad8ff8415f1e3a05f36f8c9920eb0011",
+  "stampedOn": "2026-12-17",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -297,19 +297,79 @@
       "status": "verified"
     },
     "prompts/FIRST_SESSION_INTRO/en": {
-      "hash": "330e37cf2c05c15f",
+      "hash": "571b5e428604b680",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "verified"
     },
     "prompts/FIRST_SESSION_INTRO/zh-CN": {
-      "hash": "69454d0692540854",
+      "hash": "d589531a19469edb",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "verified"
     },
+    "session-intros/felt_sense/en": {
+      "hash": "1e2e774bac4d9ed7",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/felt_sense/zh-CN": {
+      "hash": "df0fba23ffd853e4",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/unwind/en": {
+      "hash": "fdb4bc8b396c7085",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/unwind/zh-CN": {
+      "hash": "0d0e2f771d1816ef",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/pleasant/en": {
+      "hash": "c734a97b0abdbf9a",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/pleasant/zh-CN": {
+      "hash": "e5ab91ae6a9382c4",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/kindness/en": {
+      "hash": "e6504ad3600d059c",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/kindness/zh-CN": {
+      "hash": "e94eafe56eb38621",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/parts-work/en": {
+      "hash": "058551db9fe2977a",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
+    "session-intros/parts-work/zh-CN": {
+      "hash": "5ffda4153b24e9dc",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "verified"
+    },
     "prompts/buildOpenerPrompt": {
-      "hash": "6659917ddeea9ee7",
+      "hash": "9423b342f038f004",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "verified"
@@ -495,13 +555,13 @@
       "status": "verified"
     },
     "jev/command-gate": {
-      "hash": "484f43b1e0ca0859",
+      "hash": "22bf56a01c18cdff",
       "reach": "support",
       "file": "ts/src/facilitation/voice-command-specs.ts",
-      "status": "baseline"
+      "status": "verified"
     },
     "jev/command": {
-      "hash": "6449c66263cdd4e2",
+      "hash": "cfab7618f4fd296f",
       "reach": "support",
       "file": "ts/src/facilitation/voice-command-specs.ts",
       "status": "verified"
