@@ -54,7 +54,7 @@ The hidden control tokens are the one exception: [HOLD], [NEXT], [BACK], [PASS],
 // thing in both languages (pickTimerFallback indexes by position).
 //
 // THIS MODULE IMPORTS NOTHING, deliberately. The pool owners (prompts.ts,
-// session-timer.ts, felt-sense.ts, noting.ts, and the app's
+// session-timer.ts, felt-sense.ts, outcome-chain.ts, noting.ts, and the app's
 // ui/src/low-balance.ts) import their zh twins from here
 // and register the en→zh pairing themselves (registerZhPool, at the end of
 // each module body). Importing the en pools here instead closes an import
@@ -122,6 +122,12 @@ export const ZH_FELT_SENSE_OPENERS: readonly string[] = [
     '不着急。当你准备好了，只需留意一下，身体或心里有什么在牵引你的注意。',
     '先来几个轻松的呼吸……然后向内听一听：此刻什么需要我的注意？',
     '什么时候开始都可以。你可以让注意力慢慢落到身体的中间，看看那里有什么。',
+];
+
+export const ZH_OUTCOME_CHAIN_OPENERS: readonly string[] = [
+    '花一点时间安顿下来……当你准备好了，想一想你身上有什么是你希望能有所不同的。一种反应、一个习惯，或者一种总会回来的感受。',
+    '不着急。当你准备好了，跟我说说有什么事，是你常做或者常有的感受，而你希望自己不再这样。',
+    '先来几个轻松的呼吸……然后看看会想到什么：你有哪种反应方式，是自己想要改变的。',
 ];
 
 export const ZH_NOTING_STATIC_OPENERS: readonly string[] = [

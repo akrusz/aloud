@@ -19,6 +19,7 @@
 import { BASE_SYSTEM_PROMPT } from './prompts.js';
 import { NOTING_SYSTEM_PROMPT, NOTING_STATIC_OPENERS } from './noting.js';
 import { FELT_SENSE_MODE } from './felt-sense.js';
+import { OUTCOME_CHAIN_MODE } from './outcome-chain.js';
 import { isReasoningAloud, stripReasoning } from './reasoning.js';
 
 export interface ModePhase {
@@ -436,10 +437,10 @@ export const NOTING_MODE: ModeSpec = {
     sparseSpeech: true,
 };
 
-// Built at load, so felt-sense.ts must never value-import this module back:
-// the cycle would leave FELT_SENSE_MODE uninitialized (TDZ) here.
+// Built at load, so felt-sense.ts and outcome-chain.ts must never value-import
+// this module back: the cycle would leave their modes uninitialized (TDZ) here.
 const MODES: ReadonlyMap<string, ModeSpec> = new Map(
-    [EXPLORATION_MODE, NOTING_MODE, FELT_SENSE_MODE].map((m) => [m.id, m])
+    [EXPLORATION_MODE, NOTING_MODE, FELT_SENSE_MODE, OUTCOME_CHAIN_MODE].map((m) => [m.id, m])
 );
 
 export function getMode(id: string | undefined): ModeSpec | undefined {

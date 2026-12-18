@@ -11,6 +11,7 @@
  */
 
 import type { ModePhase, ModeSpec } from './modes.js';
+import { registerZhPool, ZH_OUTCOME_CHAIN_OPENERS } from './language.js';
 import {
     VOICE_STYLE_FRAGMENT,
     HOLD_SIGNAL_FRAGMENT,
@@ -142,3 +143,6 @@ export const OUTCOME_CHAIN_MODE: ModeSpec = {
     phases: OUTCOME_CHAIN_PHASES,
     checkinPaceSlider: true,
 };
+
+// zh twins (language.ts registry; owner-registered).
+registerZhPool(OUTCOME_CHAIN_OPENERS, ZH_OUTCOME_CHAIN_OPENERS);

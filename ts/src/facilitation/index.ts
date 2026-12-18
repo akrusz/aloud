@@ -285,6 +285,14 @@ export {
 } from './felt-sense.js';
 
 export {
+    OUTCOME_CHAIN_MODE,
+    OUTCOME_CHAIN_SYSTEM_PROMPT,
+    OUTCOME_CHAIN_PHASES,
+    OUTCOME_CHAIN_OPENERS,
+    OUTCOME_CHAIN_OPENER_ANGLES,
+} from './outcome-chain.js';
+
+export {
     PromptBuilder,
     appControlsChangeNote,
     COMMAND_ANSWER_NOTE,

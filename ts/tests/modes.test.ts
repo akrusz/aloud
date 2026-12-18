@@ -13,6 +13,7 @@ import {
     stripRoleLeak,
 } from '../src/facilitation/modes.js';
 import { FELT_SENSE_MODE } from '../src/facilitation/felt-sense.js';
+import { OUTCOME_CHAIN_MODE } from '../src/facilitation/outcome-chain.js';
 import { BASE_SYSTEM_PROMPT, PromptBuilder } from '../src/facilitation/prompts.js';
 
 describe('mode registry', () => {
@@ -20,6 +21,7 @@ describe('mode registry', () => {
         expect(getMode('exploration')).toBe(EXPLORATION_MODE);
         expect(getMode('noting')).toBe(NOTING_MODE);
         expect(getMode('felt_sense')).toBe(FELT_SENSE_MODE);
+        expect(getMode('outcome_chain')).toBe(OUTCOME_CHAIN_MODE);
     });
 
     it('returns undefined for unknown or missing ids', () => {
