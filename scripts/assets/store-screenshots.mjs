@@ -186,11 +186,15 @@ function finish(rawPath, outPath, [w, h]) {
     if (r.status !== 0) throw new Error('ImageMagick failed');
 }
 
-/** The landing page's tokens (docs/css/style.css), per theme. */
+/** The landing page's tokens (docs/css/style.css), per theme: the land's
+ *  where it sets its own, since that is where the page's screenshot frame
+ *  sits. */
 const SITE = {
-    light: { ground: '#fffdf2', card: '#f6d8bf', text: '#1f1a18', secondary: '#5c4a44', border: '#e2d0b8', mark: 'rgba(255, 216, 32, 0.55)' },
-    dark: { ground: '#110d08', card: '#221a13', text: '#f5efe6', secondary: '#c4b49e', border: '#302618', mark: 'rgba(232, 184, 32, 0.30)' },
+    light: { ground: '#fff6dc', card: '#ffffff', heading: '#6d0c34', secondary: '#54402f', border: '#ecd693', mark: '#ffdf4d' },
+    dark: { ground: '#1c1510', card: '#221a13', heading: '#ffe3ad', secondary: '#c4b49e', border: '#3a2e1e', mark: '#7a5d10' },
 };
+/** The page's heading face (its 'aloud-display'). */
+const DISPLAY_FONT = pathToFileURL(join(ROOT, 'docs/assets/fonts/fredoka.woff2')).href;
 
 const escapeHtml = (text) =>
     text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -198,7 +202,7 @@ const escapeHtml = (text) =>
 /**
  * The captioned copy of a finished shot: a headline and a line under it,
  * over the shot in the landing page's screenshot frame - a section title with
- * its marker underline, the peach mat, the neutral sticker shadow. Rendered
+ * its marker underline, the mat, the neutral sticker shadow. Rendered
  * at the device's own metrics, so it comes out at the store size like the
  * plain one. Sizes are the site's at a 956px-tall phone, scaled to the device.
  */
@@ -211,9 +215,10 @@ async function renderCaption(cdp, { shotPath, rawPath, theme, device, caption: [
     const px = (n) => `${(n * s).toFixed(2)}px`;
     const html = `<!doctype html><html><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1"><style>
+        @font-face { font-family: 'aloud-display'; src: url('${DISPLAY_FONT}') format('woff2'); font-weight: 500 600; }
         html, body { margin: 0; height: 100%; }
         body {
-            background: ${c.ground}; color: ${c.text};
+            background: ${c.ground};
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
             -webkit-font-smoothing: antialiased;
             display: flex; flex-direction: column; align-items: center;
@@ -222,10 +227,10 @@ async function renderCaption(cdp, { shotPath, rawPath, theme, device, caption: [
         /* One height for every caption (a line of title, two of lead), so
            the frames line up across the set. */
         header { min-height: ${px(112)}; display: flex; flex-direction: column; align-items: center; }
-        h1 { font-size: ${px(34)}; font-weight: 700; line-height: 1.2; margin: 0; text-align: center; }
+        h1 { font-family: 'aloud-display', sans-serif; font-size: ${px(34)}; font-weight: 600; line-height: 1.2; color: ${c.heading}; margin: 0; text-align: center; }
         .hl {
-            background-image: linear-gradient(100deg, transparent 0.5%, ${c.mark} 4%, ${c.mark} 96%, transparent 99.5%);
-            background-size: 100% 0.3em; background-position: 0 92%; background-repeat: no-repeat;
+            background-image: linear-gradient(${c.mark}, ${c.mark});
+            background-size: calc(100% - 0.5em) 0.26em; background-position: 50% 94%; background-repeat: no-repeat;
             padding: 0.05em 0.35em;
         }
         p { font-size: ${px(19)}; line-height: 1.4; color: ${c.secondary}; margin: ${px(12)} 0 0; text-align: center; max-width: ${px(380)}; }
@@ -248,6 +253,9 @@ async function renderCaption(cdp, { shotPath, rawPath, theme, device, caption: [
     await writeFile(page, html);
     await cdp.send('Page.navigate', { url: pathToFileURL(page).href });
     await cdp.once('Page.loadEventFired');
+    // The load event doesn't wait for the heading face, and the fit below
+    // measures the title in it.
+    await cdp.eval(`document.fonts.load("600 34px aloud-display").then(() => true)`);
     // A title a little too wide for one line (the iPhones are the tightest)
     // is set smaller, down to TITLE_MIN_SCALE, rather than wrapped: a second
     // line pushes the frame down and out of line with the rest of the set.

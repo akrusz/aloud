@@ -142,6 +142,10 @@ export async function dressAsMobile(cdp, device, theme) {
             stt.prepend(new Option('Built-in transcription', 'capacitor', true, true));
             stt.dispatchEvent(new Event('change'));
         }
+        // A native build sells no ☁, so a tablet's top bar has no balance
+        // and + there (nav-balance.ts, gated on purchaseChannel()). Removed,
+        // not hidden: a balance arriving later would show it again.
+        document.getElementById('navBalance')?.remove();
         const bar = document.createElement('div');
         bar.innerHTML = ${JSON.stringify(statusBar(device.bar, top))};
         document.body.appendChild(bar);
