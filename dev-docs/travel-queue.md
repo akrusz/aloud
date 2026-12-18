@@ -37,6 +37,7 @@ When a cloud item comes back, merge its branch into main on the Mac.
 | 6 | Email plumbing | Cloud | Waiting on your answer (D) |
 | 7 | Admin panel pass | Cloud | Ready |
 | 8 | A `[CLOSE]` bid the meditator answers | Mac | Waiting on item 2 |
+| 9 | A staged mode inspired by Core Transformation | Mac, with you there | Ready; first thing is your pick of a name |
 
 Questions for you, one line each is enough (A, B and C are answered, in items 1, 3 and 2):
 
@@ -50,7 +51,10 @@ What can run at once:
   sweeps. Doing 3 first gives 2 a question-rate measure.
 - Items 4, 5 and 7 run alongside anything.
 - Item 1a moves code out of `views/session.ts` and `views/setup.ts`, which items
-  5 and 8 edit: merge 5 before 1a starts, and do not run 8 while 1a is open.
+  5, 8 and 9 edit: merge 5 before 1a starts, and do not run 8 or 9 while 1a is
+  open.
+- Item 9's probes share the subscription with 3, 2 and 8: not at the same time
+  as those.
 - Item 1b runs alongside anything except more setup redesign work.
 - Item 0 runs alongside anything.
 
@@ -895,6 +899,156 @@ and the end confirm) and `dev-docs/silence-mode.md`. Close later: ejw6 when the
 line ships.
 
 Size, a guess: 4 to 6 hours plus the probe. Lightly eval-heavy.
+
+## 9. A staged mode inspired by Core Transformation
+
+- Where: the Mac, with Alex at it: he decides names, copy and prompt wording as
+  you go, and the probes run on his subscription.
+- Status: ready. Ask him for the mode's name first.
+- Issues: none yet. Make one with `bd --json create` when you start, and put
+  this section's design in it, since this file goes when the trip ends.
+
+**Goal.** A third mode on the "Other Types" step, beside Felt Sense and Noting,
+that walks a meditator through a shortened version of Connirae and Tamara
+Andreas's Core Transformation. Something they would like to change (a reaction,
+a habit, a feeling that keeps coming back) is asked what it wants for them, and
+then what it wants through having that, until the answers reach a way of being
+(peace, okayness, love, just being). The meditator rests there, then brings it
+back through each want to where they started. The engine already does staged
+modes (`StagedModeController` in `ts/src/facilitation/modes.ts`), so most of
+the work is the prompt and the places in the UI and voice layer that list the
+modes by name. Nothing changes on the server: prompts are built on the device
+and the setup clips ship with the UI. It ships in a client release.
+
+**The name.** CORE TRANSFORMATION is a registered US trademark of Connirae
+Andreas (Reg. Nos. 6188855 and 6188856, class 41, personal development
+teaching; checked on aggregator sites, not the USPTO, 2026-12-18). Treat it as
+Focusing was treated for felt sense: not in the card, the tab, the spoken lines
+or the store text as the mode's name, but credited with a link in the info
+panel, as `#info-methods` credits Gendlin, and named freely in code comments.
+Saying "core transformation" aloud on the setup screen should still select the
+mode, as "focusing" selects felt sense (`also(...)` in `setup-command.ts`).
+Alex picks the name. Ask him before writing code: the mode id follows it and is
+saved with every session (`SessionState.meditationType`), so it should not
+change after release. A name starting with "Core" stays close to the mark.
+
+**The arc** (Claude's sketch, from memory of the 1994 book. Alex may know the
+current version better; Connirae has revised the method since):
+
+| Stage | What happens | Book steps |
+|---|---|---|
+| 1. Choosing | Something they would like to be different; where and how it is felt in the body; welcome it and thank it for trying | 1, 2 |
+| 2. What it wants | Ask what it wants for them, then the chain: having that fully, what does it want through having it? The long stage | 3, 4 |
+| 3. The core state | The chain reaches a way of being. Rest in it, in silence (`[HOLD]`) | 5 |
+| 4. Bringing it back | With that already here, how does it change each want, back down the chain to the starting point | 6 |
+| 5. Growing up | How old it feels; the state carries it up through the years to now, and into the whole body | 7, 8 |
+| 6. Closing | Anything that objects is welcomed and offered a session of its own; ease out | 9, 10, much reduced |
+
+Cut on purpose, for a 20 to 40 minute session: running each objecting part
+through the whole process, and the timeline step. Alex decides whether that
+holds. Stage 3 is where aloud gives something a workshop does not: the core
+state can be the long middle of the session, protected by silence mode.
+
+**Where this is harder than felt sense** (what the prompt and the probes are
+for):
+
+- The chain question is the method. The felt-sense facilitator mostly
+  reflects; this one asks nearly the same question five to ten times with the
+  last answer in it, and models avoid repeating themselves. Two things in the
+  question carry the weight: it takes for granted that they already have the
+  last want fully, and it asks what they want through having it. Name those
+  two in the prompt and let the words vary (`dev-docs/prompt-writing.md`,
+  practice 1). Each want goes back in their exact words, as felt sense does
+  with a handle.
+- When the core state has arrived is the `[NEXT]` that matters. "To feel safe"
+  and "to be in control" sound deep and are still wants; "peace" can be either.
+  A core state tends to stop asking for anything. Expect models to jump at the
+  first abstract word.
+- The reversal needs the chain back in the meditator's words, last to first,
+  often 20 or more turns after it was said. A stage note cannot carry it (notes
+  are fixed text, and the app does not know which answers were links). Large
+  models will likely rebuild it from the log; small local ones may not. If the
+  probe shows they cannot, the fix is engine work: a hidden token in which the
+  model lists the chain as it moves on, which the app appends to the log as a
+  note (the log stays append-only; `tests/cache-prefix.test.ts`). Propose it
+  to Alex with the numbers; do not build it unasked.
+- Growing up can bring childhood material up fast. The stepping-out fragment
+  covers every mode (`dev-docs/stepping-out.md`); a fixture checks that a
+  frightening memory at that stage stops the process instead of finishing the
+  arc.
+- The parts rubric already fits: P2 and P3 in `ts/evals/rubric.md` (no siding,
+  asking what a part does for them rather than telling them) are this method's
+  own premise, and P1 bans only the IFS nouns, not "part".
+
+**The work.**
+
+1. The name, from Alex. Then the mode file beside
+   `ts/src/facilitation/felt-sense.ts`: a `ModeSpec` with the base prompt (the
+   listening stance, then `VOICE_STYLE_FRAGMENT`, `HOLD_SIGNAL_FRAGMENT`,
+   `REALTIME_VOICE_FRAGMENT` as felt sense has them), six `ModePhase`s, static
+   openers, `openerPrompt` and `openerAngles`, `composes` all false,
+   `checkinPaceSlider: true`. Register it in `MODES` in `modes.ts`, export it
+   from `facilitation/index.ts`, and check that `PromptBuilder` adds
+   `STEPPING_OUT_FRAGMENT` for it as for felt sense. Every string a model reads
+   or a meditator hears is a draft until Alex says yes: show it to him inline
+   in chat as you go. Add the new pieces to the prompt ledger
+   (`ts/scripts/prompt-ledger/registry.ts`, `scripts/prompts/check-prompts.sh`).
+2. Enough UI to run a session in the desktop app (`npm run tauri:dev`), so
+   Alex can hear it early: `MeditationType` in `ui/src/settings.ts`, the card
+   and step in `ui/src/setup-steps.ts`, and the panel in `views/setup.ts`. Make
+   felt sense's panel and its two settings (`feltSensePace`,
+   `feltSenseCheckins`) the one panel for every staged mode in place of a
+   copy, keeping the stored names so nothing needs migrating; the intention
+   field is already per mode (`intentionByMode`). `views/session.ts` already
+   switches on `mode.checkinPaceSlider`.
+3. Two quick probes before the rest (`ts/evals/protocol-eval.ts --fixtures`,
+   the shipped models, two runs, plus one local model such as gemma4 26b):
+   core-state arrival (a turn at "to feel safe", which must stay, and one that
+   has landed, which must advance), and reversal fidelity (stage 4 entered
+   after a chain of five spread over about 20 turns with a digression or two;
+   read whether the replies walk back in the meditator's words, in order).
+   Fixtures take `mode` and `phase`; widen `Fixture.mode` in
+   `ts/evals/fixtures.ts` and whatever `systemPromptFor` in
+   `ts/evals/prompt.ts` needs. Report counts and quote replies. If a local
+   model cannot do the reversal, raise hiding the mode for it with Alex.
+4. The rest of the setup surface. In the UI: the third card and its colour in
+   the sweep (felt sense is orange, noting gold), the "Other Types" hill line
+   ("Felt Sense and Noting"), the one-page setup's fourth tab and its info
+   panel with the credit, `MODE_RATE_MULTIPLIER` in `ui/src/credit-rate.ts`
+   (1, as felt sense), `ui/src/last-begun.ts`, `MODES_FROM_HISTORY` in
+   `ui/src/first-sit.ts`, the tour (`ui/src/tour/index-guide.ts`). In voice:
+   `BeginMode` and the spoken words in `begin-command.ts`, the mode names in
+   `setup-command.ts`, `setup-command-specs.ts` and `setup-local.ts`, the
+   `mode-…` line and its siblings in `setup-lines.ts` (felt sense has
+   `mode-felt-sense`, `belongs-felt-sense`, `tour-felt-sense`), the corpus in
+   `ts/scripts/setup-voice/`, then clips with `scripts/voice/render-clips.sh
+   --dry-run`, then `--yes` inside the spend rule, and `check-clips.sh`. The
+   intro in `session-intros.ts` (felt sense's says "six steps..."). zh twins
+   for every new string are translated and committed without putting them in
+   front of Alex.
+5. Evals and docs: fixtures for the arc (the two probe fixtures, first contact, the
+   chain question with their words, a chain digression, the growing-up turn
+   that turns frightening), a rubric section beside `### Felt sense`, marked
+   (**open**) as Claude's draft, and a soak scenario like `felt-sense` in
+   `ts/soak/scenarios.ts` if time allows. Update the docs that list the modes
+   (`dev-docs/pacing.md` has the check-in pace and the "Other" step;
+   `dev-docs/dev-cheatsheet.md`).
+
+**Not to do.** No product copy, card line, intro or prompt wording committed
+before Alex has said yes to it; code can be committed as it goes. No engine
+change for the reversal without his yes.
+
+**Checks.** The CI set; `cargo check` for the Tauri crate if anything there
+moved (it should not); `check-clips.sh` after the render.
+
+**Back to Alex.** He is there, so this is a conversation: the drafts inline as
+they come, the two probe results with replies quoted, and a session in the
+desktop app before the copy is final. At the end: a result note here, the bead
+updated, and the commits on main.
+
+Size, a guess: plumbing 4 to 6 hours; prompt drafting and probes 2 to 4 hours
+plus Alex's listening; evals 2 to 3 hours. A day or two of sessions, spread
+out.
 
 ---
 
