@@ -157,6 +157,20 @@ store graphics (`assets/promo`, `assets/store`). The license travels beside it a
 > FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 > OTHER DEALINGS IN THE FONT SOFTWARE.
 
+### Fredoka - `ts/ui/src/assets/fredoka.woff2`, copied to `docs/assets/fonts/fredoka.woff2`
+
+The typeface of headings, names and buttons in the app and on the site, its
+latin subset only. The license travels beside each copy as `fredoka-OFL.txt`.
+
+| | |
+|---|---|
+| Project | [Fredoka](https://github.com/hafontia/Fredoka-One), by The Fredoka Project Authors |
+| License | SIL Open Font License 1.1 (the text under Knewave, above) |
+
+> Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
+>
+> This Font Software is licensed under the SIL Open Font License, Version 1.1.
+
 ### Lucide "flame" icon - `FLAME_PATH` in `ts/ui/src/embers.ts`
 
 The outline of each flame in the session's ember level control, inlined as one

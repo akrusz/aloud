@@ -8,7 +8,7 @@
  * (cloud-gate.ts), the card before Android's mic prompt (mic-disclosure.ts),
  * the setup screen's mic on hosted recognition (views/setup.ts), turning on
  * voice commands through aloud cloud, a hosted voice picked mid-session.
- * Settings → Privacy withdraws it. What carries a session's content (LLM,
+ * Settings → Privacy and history withdraws it. What carries a session's content (LLM,
  * STT, TTS, the judge) takes its token from cloudContentToken, which refuses
  * without it: a path that skipped the sheet fails instead of sending.
  */

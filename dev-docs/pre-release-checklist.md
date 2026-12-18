@@ -150,8 +150,10 @@ check each of these still reflects reality:
   pacing/check-in behavior) and any conventions. It's the only agent-instruction
   file; if `bd` regenerates an `AGENTS.md`, that's tool scaffolding, not a
   surface to keep in sync.
-- **App UI text** - settings labels and hints, the tour/onboarding wizard,
-  welcome/empty-state copy.
+- **App UI text** - settings labels and hints, the setup steps
+  (`setup-steps.ts`), the two tours (the setup guide, `tour/index-guide.ts`,
+  and Settings' look round, `tour/settings-tour.ts`), a new install's welcome
+  (`welcome.ts`), empty-state copy.
 - **`ts/ui/src/i18n/zh.ts`** and **`ts/src/facilitation/language.ts`** - the
   Chinese UI catalog and the zh twins of every canned pool. The catalog is
   keyed on the English string, so rewording English reverts it to English
@@ -185,8 +187,8 @@ check each of these still reflects reality:
   hand-copied**: `ts/ui/public/aloud.png` to `docs/assets/aloud.png`, and
   `ts/ui/public/favicon.ico` to `docs/favicon.ico`.
 - **Opening and closing sounds** - `ts/ui/public/audio/signature/`, one
-  `<preset>-open.mp3` and `<preset>-close.mp3` per pair in Settings → Look and
-  Feel. **Copies**, not sources: each is a render out of
+  `<preset>-open.mp3` and `<preset>-close.mp3` per pair in Settings → Sessions.
+  **Copies**, not sources: each is a render out of
   `assets/promo/signature-candidates/` (`synth_signature.py`), and that
   directory's README → "Chosen" says which candidate each preset is. A
   re-render reaches the app only when its file is copied over.
@@ -211,6 +213,12 @@ check each of these still reflects reality:
   `scripts/assets/store-screenshots.mjs`) and the landing carousel's alt text
   (`docs/js/shots.js` and `docs/index.html`) where they describe the first
   step.
+- **Added/removed/renamed a setup preset** (`SETUP_PRESETS` in
+  `src/facilitation/setup-presets.ts`) → its `voice` words, en and zh (and
+  `PAIRS` in `zh-script.ts` for a traditional character a recognizer may write),
+  its strings in `zh.ts`, its introduction in `session-intros.ts`, keyed on the
+  id, en and zh (the prompt ledger reads it as a session piece), and the presets
+  named on `docs/voice-commands/`, its zh twin and the store copy.
 - **Added/removed a hosted STT or TTS provider** → `.env.example` + the
   `ts-server.md` env table and audition table, `pricing/providers.ttsRateFor`
   and the estimate labels, and the **privacy policy's "Who runs each aloud
@@ -360,8 +368,8 @@ check each of these still reflects reality:
   prefix in `isSyntheticEventTurn`, its text in the prompt ledger's registry,
   `TurnKind` and `FACILITATOR_CALL_KINDS` in `ts/soak/`, `pacing.md` and
   `voice-commands.md`, and a rerun of `scripts/test/check-voice-loop.sh`.
-- **Changed what a signed-out first visit meets** (the setup steps, Next and
-  Begin on them, the sign-in modal, the Settings heading, the session's Listening
+- **Changed what a signed-out first visit meets** (the welcome, the setup
+  steps, Next and Begin on them, the sign-in modal, the Settings heading, the session's Listening
   status, the catalog routes) → `ts/smoke/smoke.mjs`, which finds each by its
   selector; the deploy runs it against the live app, so a stale one turns the
   run red.

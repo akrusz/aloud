@@ -1087,10 +1087,11 @@ Defined in `voice-command.ts`, with the asks in `voice-command-specs.ts`:
 - **Mic mute**, naturally phrased (the bare word still takes the
   `isMuteCommand` path first), and **speaker mute / unmute** as a separate pair.
 - **On-screen extras**: show/hide the clock readout (the timer keeps running),
-  show/hide the orb, embers on/off, dark/light/switch theme. These use a lower
-  threshold (`VISUAL_THRESHOLD`): Jev scores them softer, and a misfire is only
-  a flicker.
-- **Help** ("what can I say?").
+  show/hide the orb, embers on/off ("petals" too: what the light theme draws
+  in their place, acknowledged as petals there), dark/light/switch theme. These
+  use a lower threshold (`VISUAL_THRESHOLD`): Jev scores them softer, and a
+  misfire is only a flicker.
+- **Help** ("what can I say?", or "voice commands" on its own).
 
 Each command speaks a canned acknowledgment (`COMMAND_LINES`).
 

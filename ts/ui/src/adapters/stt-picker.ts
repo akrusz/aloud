@@ -361,8 +361,8 @@ function localWhisperStt(vadOpts: VadOpts): SttEngine {
 }
 
 /**
- * Build the STT engine for an explicit user choice (Settings → Speech
- * Recognition). Null when that source isn't usable here (Whisper with no local
+ * Build the STT engine for an explicit user choice (Settings' Speech
+ * recognition picker). Null when that source isn't usable here (Whisper with no local
  * backend, web-speech without the API), so the caller can show the honest
  * mic-unavailable state.
  */

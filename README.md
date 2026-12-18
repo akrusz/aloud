@@ -65,7 +65,7 @@ to use the **Anthropic (Subscription)** provider, install the Claude Code CLI fi
 
 - say something like "hold on a bit" during a session and the facilitator will offer to go quiet. say "come back" or similar to resume. most other session controls can be used with voice commands, too.
 - on the setup screen, the mic beside Begin is listening too: say "twenty minutes", "add playful" or "felt sense" to set things up, then "begin". no account needed.
-- signed in to aloud cloud or with your own TypeSafe key, you can just ask for things: "set a timer for ten minutes", "talk slower", "hide the clock", "show me the orb", "end the session". two at once works too, and "what can I say?" gets you the list. with your own provider or a local model, turn them on in settings → advanced → voice commands (needs a free account). "mute" and "end the session" work everywhere without it: they're recognized on your device and nothing is sent.
+- signed in to aloud cloud or with your own TypeSafe key, you can just ask for things: "set a timer for ten minutes", "talk slower", "hide the clock", "show me the orb", "end the session". two at once works too, and "what can I say?" gets you the list. with your own provider or a local model, turn them on in settings → advanced → voice commands in sessions (needs a free account). "mute" and "end the session" work everywhere without it: they're recognized on your device and nothing is sent.
 - click the orb in the nav bar to enter kasina gazing mode during a session. click away from it to exit.
 - the ember controls add floating particles. just for cozy.
 - click the voice name in the controls bar to open a voice/speed picker.

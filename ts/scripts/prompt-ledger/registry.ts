@@ -195,10 +195,12 @@ export async function promptPieces(): Promise<PromptPiece[]> {
             add('session', 'ts/src/facilitation/session-intros.ts', `session-intros/${kind}/${language}`, text);
         }
     }
-    const opener = (config: Partial<PromptConfig>, intention = '', intro = false): string => {
+    // `heard`: how their last sessions of the mode began (recentOpenings).
+    const opener = (config: Partial<PromptConfig>, intention = '', intro = false, heard: readonly string[] = []): string => {
         const builder = new PromptBuilder({ config });
-        return builder.buildOpenerPrompt(intention, intro ? { intro: builder.openingIntro(true) } : {});
+        return builder.buildOpenerPrompt(intention, intro ? { intro: builder.openingIntro(true), heardOpenings: heard } : { heardOpenings: heard });
     };
+    const sixHeard = Array<string>(prompts.OPENINGS_HEARD_MAX).fill('{opening}');
     add('session', PROMPTS, 'prompts/buildOpenerPrompt', own(variants(
         opener({ directiveness: 1 }),
         opener({ directiveness: 2, focuses: ['body_sensations'], qualities: ['playful'] }, '{intention}'),
@@ -206,7 +208,9 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         opener({ directiveness: 4 }),
         opener({}, '', true),
         opener({ directiveness: 3, language: 'zh-CN' }),
-        opener({ directiveness: 3, language: 'zh-CN' }, '', true)
+        opener({ directiveness: 3, language: 'zh-CN' }, '', true),
+        opener({ directiveness: 3 }, '', false, ['{opening}']),
+        opener({ directiveness: 3, language: 'zh-CN' }, '', true, sixHeard)
     )));
     const feltOpener = (i: number, all: number): PromptBuilder =>
         new PromptBuilder({ mode: FELT_SENSE_MODE, random: () => i / all });
@@ -215,7 +219,8 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         (() => {
             const first = feltOpener(0, FELT_SENSE_OPENER_ANGLES.length);
             return first.buildOpenerPrompt('', { intro: first.openingIntro(true) });
-        })()
+        })(),
+        feltOpener(0, FELT_SENSE_OPENER_ANGLES.length).buildOpenerPrompt('{intention}', { heardOpenings: sixHeard })
     )));
 
     add('session', 'ts/src/facilitation/smart-checkin.ts', 'smart-checkin/buildSmartCheckinEvent', variants(
