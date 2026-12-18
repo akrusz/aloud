@@ -37,7 +37,7 @@ When a cloud item comes back, merge its branch into main on the Mac.
 | 6 | Email plumbing | Cloud | Waiting on your answer (D) |
 | 7 | Admin panel pass | Cloud | Ready |
 | 8 | A `[CLOSE]` bid the meditator answers | Mac | Waiting on item 2 |
-| 9 | A staged mode inspired by Core Transformation | Mac, with you there | Ready; first thing is your pick of a name |
+| 9 | A staged mode inspired by Core Transformation | Mac, with you there | In progress on main, behind a dev-only gate; next is your own session (meditation-pal-alyj) |
 
 Questions for you, one line each is enough (A, B and C are answered, in items 1, 3 and 2):
 
@@ -904,9 +904,11 @@ Size, a guess: 4 to 6 hours plus the probe. Lightly eval-heavy.
 
 - Where: the Mac, with Alex at it: he decides names, copy and prompt wording as
   you go, and the probes run on his subscription.
-- Status: ready. Ask him for the mode's name first.
-- Issues: none yet. Make one with `bd --json create` when you start, and put
-  this section's design in it, since this file goes when the trip ends.
+- Status: in progress on main since 2026-12-18, behind a dev-only gate
+  (`betaModesEnabled` in `ts/ui/src/beta-modes.ts`). Working name "What's
+  Underneath?", mode id `outcome_chain`. The next step is Alex's own session.
+- Issues: meditation-pal-alyj holds the decisions and the state; where it and
+  the sketch below disagree, the issue is right (five stages, no growing up).
 
 **Goal.** A third mode on the "Other Types" step, beside Felt Sense and Noting,
 that walks a meditator through a shortened version of Connirae and Tamara
