@@ -6,7 +6,8 @@
  *   node assets/promo/play-video/tools/build-audio.mjs [--clips <stt-clips dir>]
  *
  * Reads script.md (lines by id, the "Real excerpts" table), the recordings in
- * recordings/, the Harper takes named in HARPER_TAKES, and the sounds. Writes
+ * recordings/, the Harper takes named in HARPER_TAKES, the narrator's in
+ * ETHAN_TAKES, and the sounds. Writes
  * build/audio/mix.wav and build/timeline.json. The edit follows the audio: a
  * line that runs long stretches its beat, and a line missing from script.md
  * drops out with the time it took.
@@ -49,6 +50,19 @@ const HARPER_TAKES = {
     f1: ['f-present-s1-take2', 'f-anywhere-s2-take2'],
     f3: ['f3-ready-take2'],
 };
+const ETHAN_DIR = join(BUILD_DIR, 'audition', 'ethan');
+/**
+ * The narrator's take for each line script.md marks `narrator`: Ethan, the
+ * app's other house voice, at his own speed (render-line.mts, rate 1). A line
+ * marked `caption` stays silent whatever is named here. c1, c11 and c12 have
+ * takes but stay captions: spoken, each stretched its beat by 0.7s or more.
+ * A quicker rate does not help: it wraps the text in a prosody tag, and MAI
+ * voices answer that with long pauses mid-line.
+ */
+const ETHAN_TAKES = { c16: 'c16-take3', c17: 'c17-take2', c1: 'c1-take3', c11: 'c11-take3', c12: 'c12-take2' };
+/** The narrator sits a dB under Harper. His voice starts `lead` after his
+ *  caption comes in, and the caption stays `after` past his last word. */
+const NARRATOR = { lufs: -20, lead: 0.25, after: 0.3 };
 
 /** Silence between a line and the reply, on top of the clips' own. */
 const GAP = { f0_e1: 0.6, e1_f1: 0.5 };
@@ -57,7 +71,7 @@ const JOIN = 0.55;
 /** The opening, in seconds from the first frame: when c16 comes in, the taps
  *  on the app's first screens (the Presets hill, a preset, Begin) and when
  *  the session opens. */
-const OPENING = { caption: 0.15, taps: [1.25, 2.05, 2.8], session: 3.0 };
+const OPENING = { caption: 0.15, taps: [1.25, 2.35, 3.1], session: 3.3 };
 /** Where the first line's clip starts after the session opens: the opening
  *  sound has the time before it (the default's body is over by 2s; its tail
  *  runs under f0). */
@@ -88,9 +102,9 @@ const SIGNATURE_CLOSE = join(REPO_ROOT, 'ts/ui/public/audio/signature/bloom-clos
 const NOTING_BOWL = join(REPO_ROOT, 'ts/ui/public/audio/bowl.mp3');
 const NOTING_RIN = join(REPO_ROOT, 'ts/ui/public/audio/rin.mp3');
 /**
- * Sound levels, as plain gain on files whose strike sits at -20 LUFS. The
- * opening and closing sounds sit 7 dB under Harper, as a session plays them
- * (signature-sound.ts); the bowls and rins are there so no stretch of
+ * Sound levels, as plain gain on each file as it is. The opening and closing
+ * sounds sit 3 dB under Harper, as a session plays them (signature-sound.ts,
+ * whose files carry their level); the bowls and rins are there so no stretch of
  * captions plays over dead air, and are kept well under the voices. Zero one
  * to drop it.
  */
@@ -398,11 +412,8 @@ for (const [id, cuts] of Object.entries(excerpts)) {
     clips[id] = { path: out, gainDb: 0, joins };
 }
 
-for (const [id, takes] of Object.entries(HARPER_TAKES)) {
-    if (!lines[id]) continue;
-    const inputs = takes.map((take) =>
-        need(join(HARPER_DIR, `${take}.mp3`), `render it: see tools/render-line.mts (line ${id}: "${lines[id].text}")`)
-    );
+/** A line voiced in render-line.mts takes, one per chunk, levelled as one. */
+function ttsClip(id, inputs, targetLufs) {
     const joined = join(CLIP_OUT, `${id}.joined.wav`);
     ffmpeg([
         '-loglevel', 'error',
@@ -412,7 +423,7 @@ for (const [id, takes] of Object.entries(HARPER_TAKES)) {
             `${inputs.map((_, i) => `[a${i}]`).join('')}concat=n=${inputs.length}:v=0:a=1[out]`,
         '-map', '[out]', '-c:a', 'pcm_s16le', joined,
     ]);
-    const gainDb = HARPER_LUFS - lufs(joined);
+    const gainDb = targetLufs - lufs(joined);
     const out = join(CLIP_OUT, `${id}.wav`);
     ffmpeg(['-loglevel', 'error', '-i', joined, '-af', `volume=${gainDb.toFixed(2)}dB`, '-c:a', 'pcm_s16le', out]);
     // Where each take starts inside the joined clip: the app shows a reply a
@@ -426,6 +437,21 @@ for (const [id, takes] of Object.entries(HARPER_TAKES)) {
         return chunk;
     });
     clips[id] = { path: out, gainDb: 0, chunks };
+}
+for (const [id, takes] of Object.entries(HARPER_TAKES)) {
+    if (!lines[id]) continue;
+    const inputs = takes.map((take) =>
+        need(join(HARPER_DIR, `${take}.mp3`), `render it: see tools/render-line.mts (line ${id}: "${lines[id].text}")`)
+    );
+    ttsClip(id, inputs, HARPER_LUFS);
+}
+for (const [id, line] of Object.entries(lines)) {
+    if (line.kind !== 'narrator') continue;
+    const take = need(
+        join(ETHAN_DIR, `${ETHAN_TAKES[id] ?? id}.mp3`),
+        `render it in Ethan at rate 1 (tools/render-line.mts) and name it in ETHAN_TAKES (line ${id}: "${line.text}")`
+    );
+    ttsClip(id, [take], NARRATOR.lufs);
 }
 
 // The dev's own takes: plain gain to sit with the excerpts (loudnorm misbehaves
@@ -497,6 +523,17 @@ function show(id, at, hold) {
     return at + hold;
 }
 
+/** A caption, spoken too if script.md marks it `narrator`: then it stays up
+ *  for `hold` or until `after` past his last word, whichever is later. */
+function narrate(id, at, hold, after = NARRATOR.after) {
+    if (lines[id].kind !== 'narrator') return show(id, at, hold);
+    say(id, at + NARRATOR.lead - clips[id].voiceStart);
+    const line = timeline.lines[id];
+    line.start = at;
+    line.end = Math.max(at + hold, line.voiceEnd + after);
+    return line.end;
+}
+
 function sound(id, path, at, gain, extra = '') {
     if (!gain) return;
     timeline.sounds.push({ id, start: at });
@@ -543,11 +580,17 @@ t = beat('hook', t, (at) => {
     const last = ['f1', 'e1', 'f0'].find((id) => timeline.lines[id]);
     return last ? timeline.lines[last].voiceEnd + 0.3 : at;
 });
-// c16 stays beside the phone until f0's words come in where it was.
-if (has('c16')) show('c16', OPENING.caption, (timeline.lines.f0?.voiceStart ?? t) - 0.5 - OPENING.caption);
+// c16 stays beside the phone until f0's words come in where it was. Spoken,
+// it is over before the session opens: the opening's times hold, and f0 with
+// them.
+if (has('c16')) {
+    narrate('c16', OPENING.caption, (timeline.lines.f0?.voiceStart ?? t) - 0.5 - OPENING.caption);
+    const over = (timeline.lines.c16.voiceEnd ?? 0) - (OPENING.session - 0.2);
+    if (over > 0) throw new Error(`c16's narration runs ${over.toFixed(2)}s too long for the opening: pick a shorter take, or make it a caption`);
+}
 if (has('c1')) {
     sound('rin-cut', RIN_LONG, t, LEVEL.cut);
-    t = beat('claim', t, (at) => show('c1', at, HOLD.c1));
+    t = beat('claim', t, (at) => narrate('c1', at, HOLD.c1));
 }
 
 // 3. what else it helps with: quick cards.
@@ -583,7 +626,7 @@ t = beat('tune', t, (at) => {
         // A rin as each box is ticked.
         timeline.marks.ticks = CUSTOMIZE_TICKS.map((k) => round(at + k));
         timeline.marks.ticks.forEach((tick, i) => sound(`rin-tick${i + 1}`, NOTING_RIN, tick, LEVEL.tick));
-        end = show('c17', at, HOLD.c17);
+        end = narrate('c17', at, HOLD.c17);
     }
     end = ['c9', 'c10'].filter(has).reduce((e, id, i) => {
         // A first control lands under the noting bowl; the rest get a tick.
@@ -603,11 +646,11 @@ t = beat('tune', t, (at) => {
 // 7. how it's different.
 t = beat('different', t, (at) => {
     let end = at;
-    if (has('c11')) end = show('c11', end, HOLD.c11);
+    if (has('c11')) end = narrate('c11', end, HOLD.c11);
     if (has('c12')) {
         // A deep bowl, so its tail is under the first words of 8.
         sound('bowl-return', BOWL_DEEP, end, LEVEL.back);
-        end = show('c12', end, HOLD.c12);
+        end = narrate('c12', end, HOLD.c12);
     }
     return end;
 });
@@ -710,3 +753,13 @@ for (const b of timeline.beats) {
     console.log(`  ${b.start.toFixed(2).padStart(6)} - ${b.end.toFixed(2).padStart(6)}  ${b.id.padEnd(10)} ${inside.join(' ')}`);
 }
 for (const id of ['n1', 'v1']) if (clips[id]) console.log(`  ${id}: ${clips[id].gainDb.toFixed(1)} dB of gain`);
+// The narrator never talks over anyone, and leaves room on either side.
+const voices = Object.entries(timeline.lines).filter(([, l]) => l.kind === 'aloud' || l.kind === 'you');
+for (const [id, line] of Object.entries(timeline.lines)) {
+    if (line.kind !== 'narrator') continue;
+    const [gap, near] = voices
+        .map(([other, o]) => [Math.max(o.voiceStart - line.voiceEnd, line.voiceStart - o.voiceEnd), other])
+        .sort((a, b) => a[0] - b[0])[0] ?? [Infinity, '-'];
+    const warn = gap < 0.6 ? '  <- under 0.6s' : '';
+    console.log(`  ${id}: narrated ${line.voiceStart.toFixed(2)}-${line.voiceEnd.toFixed(2)}, ${gap.toFixed(2)}s from ${near}${warn}`);
+}

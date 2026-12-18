@@ -111,6 +111,10 @@ body {
     border: 2px solid #4a3b28;
     /* Hard and offset, as the site frames its screenshots. */
     box-shadow: 9px 9px 0 #4a3b28;
+    transform-origin: 0 0;
+    /* Drawn afresh at each scale: with will-change, Chrome keeps the first
+       scale's raster and the close-up would be an enlarged blur. */
+    will-change: auto;
 }
 
 .phone .screen {

@@ -12,8 +12,9 @@ export const VIDEO_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..
 export const BUILD_DIR = join(VIDEO_DIR, 'build');
 export const REPO_ROOT = join(VIDEO_DIR, '..', '..', '..');
 
-/** `aloud [f0]: text`, `you   [e1]: text`, `caption [c1]: text`. */
-const LINE = /^(aloud|you|caption)\s+\[([a-z]+\d+)\]:\s*(.+?)\s*$/;
+/** `aloud [f0]: text`, `you   [e1]: text`, `caption [c1]: text`, and
+ *  `narrator [c16]: text` (a caption the narrator also speaks). */
+const LINE = /^(aloud|you|caption|narrator)\s+\[([a-z]+\d+)\]:\s*(.+?)\s*$/;
 /** `| e1 | 2026-10-08-06-07-45/0084-t028-spec | 0 | end |`; a line may have
  *  several rows, joined in order. */
 const EXCERPT = /^\|\s*([a-z]+\d+)\s*\|\s*([\w-]+\/[\w-]+)\s*\|\s*([\d.]+)\s*\|\s*([\d.]+|end)\s*\|$/;

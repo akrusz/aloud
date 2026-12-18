@@ -18,13 +18,15 @@ first when picking the work back up.
   talking" as c14, and no noting beat, guidance slider or check-ins panel.
   Filmed afresh 2026-12-17 for the setup in steps and the sphere orb, which
   stands bare: its fills and the speaking ring's timing are read from
-  `app-base.css` at render time. Re-cut the same day to 71.8s with the dev's
-  changes: it opens on the app's first screen (the hills, a preset picked and
-  begun, under c16) with the opening sound as the session opens, beat 6 is one
-  customize shot (c17) in place of c7 and c8, and the last soft glows (the
-  vignette, the phone's glow) are gone. The earlier renders are beside it,
-  named by date (the first 2026-12-17 one is `-2026-12-17-first`). The 2026-12-16 render is the
-  one on YouTube (`eO47Y1hbou4`) until the new one is uploaded. "Building the
+  `app-base.css` at render time. Re-cut the same day to 72.1s with the dev's
+  changes: it opens close on the app's first screen, the hills, and pulls
+  back as Presets is tapped; a preset is picked and begun under c16, with the
+  opening sound as the session opens, 4 dB louder as in the app; beat 6 is
+  one customize shot (c17) in place of c7 and c8; Ethan narrates c16 and
+  c17; and the last soft glows (the vignette, the phone's glow) are gone.
+  The earlier renders are beside it, named by date (the 2026-12-17 ones
+  before this are `-2026-12-17-first` and `-second`). The 2026-12-16 render
+  is the one on YouTube (`eO47Y1hbou4`) until the new one is uploaded. "Building the
   video" below has how, and what in it is the dev's to judge.
 - **Play Store video script**: `play-video/script.md`, approved as written
   2026-10-08. The file is the source of truth; build from what it says, not
@@ -107,11 +109,16 @@ different cut.
 
 **The dev's to judge**, since none of it has been heard by a person:
 
-- The mix as a whole. It measures -15.1 LUFS integrated, peak -1 dBFS.
-- The first 3s are silent: the taps on the setup screens make no sound, and
-  the opening sound comes in as the session opens.
-- The opening and closing sounds sit 7 dB under Harper, as a session plays
-  them; the bowl they replaced was 14 dB under at the open, 12 at the close. The close is
+- The mix as a whole. It measures -15.5 LUFS integrated, peak -1 dBFS.
+- The narration: Ethan says c16 and c17, at his own speed, a dB under Harper
+  (-14.9 LUFS over his words in the mix, Harper -14.4 to -14.7): whether a
+  second synthetic voice helps, and whether he reads as a narrator next to
+  the dev's own voice (c17 ends 0.89s before v1).
+- The first 3.3s hold only Ethan saying c16: the taps on the setup screens
+  make no sound, and the opening sound comes in as the session opens.
+- The opening and closing sounds sit 3 dB under Harper, as a session plays
+  them (the app's own files were made 4 dB louder 2026-12-17); the bowl they
+  replaced was 14 dB under at the open, 12 at the close. The close is
   9.4s and the end card 5s, so the end card's fade takes its last ring (the
   chord has settled by 2s).
 - The sounds added past the rough cut, there so no caption plays over dead
@@ -139,8 +146,18 @@ How the rough cut was made, and what the build repeats.
   its own lead and tail silence) and normalized to -19 LUFS. Takes in the
   cut: `f0-settle-take2`, `f-present-s1-take2`, `f-anywhere-s2-take2`,
   `f3-ready-take2`.
+- **Ethan** (the narrator): the same script at rate 1, his own speed (the 6th
+  argument; Harper's lines leave it out for the session speed), three takes
+  of each `narrator` line in `build/audition/ethan/`, named in the build's
+  ETHAN_TAKES; levelled with plain gain to -20 LUFS, a dB under Harper. His
+  voice starts 0.25s after his caption comes in. Takes in the cut:
+  `c16-take3`, `c17-take2`; c1, c11 and c12 have takes too (`c1-take3`,
+  `c11-take3`, `c12-take2`) but stay silent, as spoken they stretched their
+  beats by 1.0s, 0.7s and 1.4s (75.2s in all). The `-r1.1` takes show why a
+  quicker rate is no way round that: the prosody tag it adds makes the MAI
+  voices pause mid-line, and they came out longer.
 - **Spacing**: 0.5-0.6s between a line and the reply, on top of the clips' own
-  silence. The opening sound plays as the session opens (3.0s), and the
+  silence. The opening sound plays as the session opens (3.3s), and the
   first voice starts 2.0s after it, over its tail.
 - **Mix**: stereo, voices centred. ffmpeg's own mono-to-stereo upmix takes
   3 dB off, which would leave the voices that much under the bowls, so the
@@ -198,7 +215,9 @@ a phone recording). Use them as a starting point, not a template.
 **Facilitator voice**: Harper, the app's default hosted voice (lines f0, f1,
 f3). The dev picked her over Wren, the voice he sat with (2026-10-08). Render
 three takes of each sentence and check the first word: her onsets are
-sometimes soft.
+sometimes soft. **Narrator**: Ethan, the app's other house voice, so he is
+told apart from her; his onsets are soft too ("Speak" came back as "Beak" in
+two takes of three, "or" lost in one), so check his the same way.
 Cloud spend for promo work is pre-approved at the cents level; confirm with the
 dev before anything reaching dollars. Generate TTS only after the dev finalizes
 the lines, to avoid paying twice. `say` is fine for placeholders.

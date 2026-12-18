@@ -234,6 +234,10 @@ async function openApp(shot) {
         // none. Voice on the setup screen is off, as the phone apps start it.
         localStorage.setItem('aloud:app:settings', JSON.stringify({ defaultVoice: 'browser:Samantha', defaultProvider: 'ollama', setupVoice: false }));
     });
+    // Vite reloads its pages when any source file is saved, and other work
+    // goes on in this repo while a shot is filmed: a reload mid-shot kills
+    // the capture. Its line to the page opens and never carries anything.
+    await context.routeWebSocket(/\/\?token=/, () => {});
     const page = await context.newPage();
     // A session's first act is to load its model. Nothing here needs a reply,
     // so don't wake it, and nothing metered goes out.

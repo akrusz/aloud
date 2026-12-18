@@ -272,6 +272,19 @@ function makeCaption(parent, text, marks = []) {
 
 /** The phone: a plain frame around the filmed UI. */
 const PHONE = { x: 130, y: 78, inset: 18 };
+/**
+ * Where the phone is at the very start: close on the first screen, the sun
+ * and the hills filling the frame's height (the tab bar's top edge on the
+ * frame's bottom one). It eases back to PHONE as the first tap lands.
+ */
+const CLOSE = { scale: 1.6, x: 60, y: 1080 - 1.6 * (PHONE.inset + 832), pullBack: 0.35 };
+const pullFrom = TL.marks.taps?.[0] ?? null;
+/** How far back the phone has pulled at t: 0 close, 1 in its place. */
+const pulled = (t) => (pullFrom === null ? 1 : easeInOut(ramp(t, pullFrom, pullFrom + CLOSE.pullBack)));
+function phoneAt(t) {
+    const p = pulled(t);
+    return { x: lerp(CLOSE.x, PHONE.x, p), y: lerp(CLOSE.y, PHONE.y, p), scale: lerp(CLOSE.scale, 1, p) };
+}
 function makePhone(parent) {
     const body = h('div', 'abs phone', parent);
     const img = h('img', null, h('div', 'screen', body));
@@ -279,11 +292,15 @@ function makePhone(parent) {
         if (!show(body, Boolean(o))) return;
         setFrame(img, o.shot, o.t);
         body.style.opacity = o.opacity ?? 1;
-        body.style.transform = `translate(${PHONE.x}px, ${PHONE.y + (o.dy ?? 0)}px)`;
+        body.style.transform = `translate(${o.x ?? PHONE.x}px, ${(o.y ?? PHONE.y) + (o.dy ?? 0)}px) scale(${o.scale ?? 1})`;
     };
 }
-/** A point on the phone's screen, given in the UI's own CSS pixels. */
-const onPhone = (x, y) => ({ x: PHONE.x + PHONE.inset + x, y: PHONE.y + PHONE.inset + y });
+/** A point on the phone's screen, given in the UI's own CSS pixels, with
+ *  the phone where `at` puts it. */
+const onPhone = (x, y, at = { x: PHONE.x, y: PHONE.y, scale: 1 }) => ({
+    x: at.x + at.scale * (PHONE.inset + x),
+    y: at.y + at.scale * (PHONE.inset + y),
+});
 
 // ---- the stage, back to front -------------------------------------------------
 
@@ -411,7 +428,7 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
             return { dy: (1 - p) * 70, opacity: p };
         };
         // The first screen from the first frame, and the session it begins.
-        if (during(t, B.opening)) phone({ shot: 'opening', t });
+        if (during(t, B.opening)) phone({ shot: 'opening', t, ...phoneAt(t) });
         else if (during(t, B.hook)) phone({ shot: 'hook', t });
         else if (during(t, B.felt)) phone({ shot: 'felt', t, ...rise(B.felt.start) });
         else if (during(t, B.noting)) phone({ shot: 'noting', t, ...(B.felt ? {} : rise(B.noting.start)) });
@@ -423,7 +440,9 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
 /**
  * A finger on the screen, drawn flat: a disc comes down on the spot, presses,
  * lifts at `at` (the click: when the app answers), and a ring leaves it.
- * `size` is the disc's diameter in stage px.
+ * `size` is the disc's diameter in stage px, times `scale`. With `before`,
+ * the whole mark is over by `at`, for a tap that takes the app to another
+ * screen: drawn on after it, it would sit over the next screen's controls.
  */
 function makeTap(parent, size = 58) {
     const ring = h('div', 'abs tap-ring', parent);
@@ -433,15 +452,17 @@ function makeTap(parent, size = 58) {
         el.style.opacity = opacity;
         el.style.transform = `translate(${x - d / 2}px, ${y - d / 2}px)`;
     };
-    return (t, at, x, y) => {
-        const down = ramp(t, at - 0.36, at - 0.2);
-        const lift = ramp(t, at, at + 0.22);
+    return (t, at, x, y, { before = false, scale = 1 } = {}) => {
+        const up = before ? at - 0.2 : at;
+        const down = ramp(t, up - 0.36, up - 0.2);
+        const lift = ramp(t, up, up + (before ? 0.2 : 0.22));
+        const d = size * scale;
         if (show(disc, down > 0 && lift < 1)) {
-            const press = easeInOut(ramp(t, at - 0.14, at - 0.04)) * (1 - lift);
-            place(disc, x, y, size * (1.25 - 0.25 * easeOut(down) - 0.16 * press), easeOut(down) * (1 - lift));
+            const press = easeInOut(ramp(t, up - 0.14, up - 0.04)) * (1 - lift);
+            place(disc, x, y, d * (1.25 - 0.25 * easeOut(down) - 0.16 * press), easeOut(down) * (1 - lift));
         }
-        const p = ramp(t, at - 0.06, at + 0.44);
-        if (show(ring, p > 0 && p < 1)) place(ring, x, y, size * (0.9 + 1.1 * easeOut(p)), (1 - p) ** 1.3);
+        const p = ramp(t, up - 0.06, before ? at : up + 0.44);
+        if (show(ring, p > 0 && p < 1)) place(ring, x, y, d * (0.9 + 1.1 * easeOut(p)), (1 - p) ** 1.3);
     };
 }
 
@@ -465,25 +486,50 @@ function makeSideCaption(parent, parts, css) {
     };
 }
 
+/** When each part of a caption comes in, in seconds after it starts: as the
+ *  narrator says its first word when he speaks it, else `silent`. */
+function partsFrom(line, parts, silent) {
+    const counts = parts.map((part) => part.split(/\s+/).length);
+    if (!line.words || counts.reduce((a, b) => a + b, 0) !== line.words.length) return silent;
+    let k = 0;
+    return counts.map((n) => {
+        const at = Math.max(0, line.words[k].t - 0.12 - line.start);
+        k += n;
+        return at;
+    });
+}
+
 /** 1. the opening: the first screen, a preset, Begin, with c16 beside them. */
 if (B.opening) {
     const layer = h('div', 'layer');
     // Over the phone: the finger is on its screen.
     layer.style.zIndex = 5;
     const shot = UI.shots.opening;
-    const taps = (shot?.taps ?? []).map((tap) => ({ ...tap, ...onPhone(tap.x, tap.y), draw: makeTap(layer) }));
+    // The first tap (Presets) changes the screen; the others act on the one
+    // they are on.
+    const taps = (shot?.taps ?? []).map((tap, i) => ({ ...tap, before: i === 0, draw: makeTap(layer) }));
     const c16 = L.c16;
-    // "pick a preset / and start in seconds": the second half comes in as
-    // the preset is picked.
+    // "pick a preset / and start in seconds": the second half comes in as it
+    // is said, or, silent, as the preset is picked.
     const parts = c16 ? c16.text.split(/ (?=and )/) : [];
-    const caption = c16 ? makeSideCaption(layer, parts, 'left:720px;top:0;width:1100px;height:1080px;font-size:96px') : null;
-    const partsAt = parts.map((_, i) => (i === 0 ? 0 : Math.max(0.3, (taps[1]?.t ?? 1.5) + 0.12 - c16.start)));
+    // Clear of the phone close up, and beside it once it is back in place:
+    // it moves with the phone, in the same ease.
+    const CAPTION_X = { close: 880, back: 720 };
+    const caption = c16 ? makeSideCaption(layer, parts, `left:0;top:0;width:1100px;height:1080px;font-size:96px`) : null;
+    const partsAt = c16
+        ? partsFrom(c16, parts, parts.map((_, i) => (i === 0 ? 0 : Math.max(0.3, (taps[1]?.t ?? 1.5) + 0.12 - c16.start))))
+        : [];
     scenes.push((t) => {
         if (!show(layer, t < (c16?.end ?? B.opening.end) || during(t, B.opening))) return;
+        const at = phoneAt(t);
         // Gone with the cut to the session: the last ring would carry on over it.
-        for (const tap of taps) tap.draw(during(t, B.opening) ? t : -1, tap.t, tap.x, tap.y);
+        for (const tap of taps) {
+            const spot = onPhone(tap.x, tap.y, at);
+            tap.draw(during(t, B.opening) ? t : -1, tap.t, spot.x, spot.y, { before: tap.before, scale: at.scale });
+        }
         if (caption) {
             const box = caption(t, c16.start, partsAt);
+            box.style.transform = `translateX(${lerp(CAPTION_X.close, CAPTION_X.back, pulled(t))}px)`;
             box.style.opacity = 1 - ramp(t, c16.end - 0.3, c16.end);
             show(box, t < c16.end);
         }
@@ -641,7 +687,11 @@ if (B.tune) {
                 if (parts.length === 1) el.style.textWrap = 'balance';
                 return el;
             });
-            const partsAt = PARTS_AT[id]?.length === parts.length ? PARTS_AT[id] : parts.map((_, i) => 0.15 + i * 0.3);
+            const partsAt = partsFrom(
+                L[id],
+                parts,
+                PARTS_AT[id]?.length === parts.length ? PARTS_AT[id] : parts.map((_, i) => 0.15 + i * 0.3)
+            );
             const x = 560 - (width * scale) / 2;
             const y = 540 - (height * scale) / 2;
             return { line: L[id], shot, card, img, box, lines, partsAt, x, y, scale, tilt: n % 2 ? 2.5 : -2.5 };

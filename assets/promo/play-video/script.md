@@ -12,6 +12,12 @@ How it reads:
   from a sit (see "Real excerpts" at the bottom).
 - **aloud** = the facilitator, voiced by the app's own hosted TTS, in Harper.
 - **caption** = on-screen text only, nobody speaks it.
+- **narrator** = a caption that is also spoken, by Ethan, the app's other
+  house voice, at his own speed, so he reads as a narrator and not as the
+  facilitator. Only lines that fit their beat are spoken: c1, c11 and c12
+  each stretched theirs by 0.7s or more, so they stay captions. Change one
+  to `narrator` to hear it: its takes are rendered, and the beat stretches
+  to fit.
 - Times are targets. The edit follows the audio, so if a line runs
   long, that beat stretches.
 - `> note:` lines are for me. Add your own the same way ("snappier here",
@@ -24,10 +30,11 @@ was dropped 2026-12-16; the numbers after it stay as they were.
 
 ## 1. the opening: a preset, and begin (0-3s)
 
-caption [c16]: pick a preset and start in seconds
+narrator [c16]: pick a preset and start in seconds
 
-> note: the phone opens on the app's first screen as a returning person sees
-> it, the hills under the sun. Taps on Presets, "Playful and pleasant" and
+> note: the phone opens close on the app's first screen as a returning person
+> sees it, the hills under the sun filling the frame, and pulls back to its
+> usual size as Presets is tapped. Taps on Presets, "Playful and pleasant" and
 > Begin, each shown, with c16 beside them; the session that opens is the
 > hook's. The app's opening sound plays as it opens, not before.
 
@@ -43,6 +50,10 @@ caption [c1]: Speak what you're noticing, and it asks questions to help you expl
 > words from the sit. c1 is the site's hero line (`docs/index.html`). f0 is one of the app's own openers (COMMON_OPENERS
 > in `ts/src/facilitation/prompts.ts`; keep them in sync). f1 is written
 > for the video.
+
+> note: e1 is from later in a session, so it sounds a little odd as the first
+> thing said. It stays for now; a real opening line from a future session of
+> yours could replace it.
 
 ## 3. what else it helps with (25-33s)
 
@@ -63,7 +74,7 @@ aloud   [f3]: When you're ready, just notice what in your body or mind is pullin
 
 ## 6. yours to tune (40-47s)
 
-caption [c17]: or customize your meditation
+narrator [c17]: or customize your meditation
 you     [v1]: set a timer for ten minutes.
 
 > note: c17 answers c16. One shot of Custom's vibe step, two boxes ticked
