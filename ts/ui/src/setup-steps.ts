@@ -330,6 +330,9 @@ export interface SetupStepsHooks {
     setTimer(minutes: number): void;
     clearTimer(): void;
     voice(): VoiceChipState;
+    /** What the session would spend an hour, as its badge ("2☁"); empty
+     *  where it spends nothing. */
+    rate(): string;
     openVoicePicker(): void;
     /** A step is up: lay out what measures itself only while it shows. */
     shown(step: SetupStep): void;
@@ -434,9 +437,11 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         // what it begins.
         const live = hooks.live();
         const name = current === 'start' ? t(liveName(live)) : null;
+        // Past the first step it skips the last one, where the estimate is.
+        const rate = hooks.rate();
         beginNow.innerHTML =
             name === null
-                ? escapeHtml(t('Begin now'))
+                ? escapeHtml(rate ? t('Begin now ({rate})', { rate }) : t('Begin now'))
                 : `${PLAY}<span>${escapeHtml(live.same ? t('Same as last time') : name)}</span>`;
         if (name === null) beginNow.removeAttribute('aria-label');
         else beginNow.setAttribute('aria-label', t('Begin now: {name}', { name }));

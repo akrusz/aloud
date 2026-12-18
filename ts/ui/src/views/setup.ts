@@ -909,6 +909,7 @@ export async function mountSetupView(
             el.classList.add('hidden');
             el.innerHTML = '';
             setCloudUi(false);
+            steps?.paint();
             return;
         }
 
@@ -931,6 +932,7 @@ export async function mountSetupView(
             el.classList.add('hidden');
             el.innerHTML = '';
             setCloudUi(false);
+            steps?.paint();
             return;
         }
         estimateRate = total;
@@ -942,6 +944,7 @@ export async function mountSetupView(
             ? t('Rough estimate. Includes a small background model for summaries and quick decisions, so it can sit above the badges combined.')
             : t('Rough estimate; varies with how much is said.');
         el.textContent = rate;
+        steps?.paint();
         paintLowBalance();
     }
 
@@ -1292,6 +1295,7 @@ export async function mountSetupView(
                     const name = stripVoicePrefix(setup.voice);
                     return { name: name ? voiceLabel(name) : null, loaded: scoredVoices.length > 0 };
                 },
+                rate: () => rateBadge(estimateRate),
                 openVoicePicker: () => openVoiceModal(),
                 // The intention box sizes itself only while it shows.
                 shown: () => applyTabSelection(setup.meditationType),
