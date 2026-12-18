@@ -2052,8 +2052,10 @@ input[type="range"].slider-stops {
 
 /* The next hill's crest is highest under this one's words. */
 .hill[data-go="focus"] .hill-text { padding: 2rem 0 3.1rem; }
-/* The mic stands at its right on a phone. */
-.hill[data-go="types"] .hill-text { padding: 1.9rem 2.6rem 0.8rem 0; }
+/* The mic stands at its right on a phone. --lift raises the words, keeping
+   their total padding. */
+.hill[data-go="types"] { --lift: 0px; }
+.hill[data-go="types"] .hill-text { padding: calc(1.9rem - var(--lift)) 2.6rem calc(0.8rem + var(--lift)) 0; }
 
 .hill-name {
     font-family: var(--font-display);
@@ -2193,7 +2195,7 @@ input[type="range"].slider-stops {
     .hill-name { font-size: 2rem; }
     .hill-text { padding: 1.9rem 0 0.5rem; }
     .hill[data-go="focus"] .hill-text { padding: 1.5rem 0 2.3rem; }
-    .hill[data-go="types"] .hill-text { padding: 1.5rem 2.6rem 0.5rem 0; }
+    .hill[data-go="types"] .hill-text { padding: calc(1.5rem - var(--lift)) 2.6rem calc(0.5rem + var(--lift)) 0; }
 }
 
 /* A wide screen has room beside the heading: the sky goes up behind it, and
@@ -2213,6 +2215,12 @@ input[type="range"].slider-stops {
     }
     .hills-sky {
         flex-basis: 8rem;
+    }
+    /* No bar covers the last hill's foot, so Other Types' words go to the
+       middle of their band where the O stands; the crest there rises as the
+       window widens. */
+    .hill[data-go="types"] {
+        --lift: calc(0.5rem + 1vw);
     }
     /* Its rings stop short of the heading. */
     .hills-sun {
