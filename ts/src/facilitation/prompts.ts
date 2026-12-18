@@ -762,13 +762,17 @@ function openingStart(text: string): string {
 /** Ends an opener prompt, ahead of OPENER_CLOSING, when this meditator's last
  *  sessions of the mode began with `openings` (oldest first; core
  *  opening-history.ts). Without it the same prompt gives nearly the same
- *  opening every session. */
+ *  opening every session. Its last sentence is what stops the search for
+ *  another way ending in a scene to picture ("your own inner house", six
+ *  sessions into playful parts). */
 function openingsHeardNote(openings: readonly string[]): string {
     const quoted = openings.slice(-OPENINGS_HEARD_MAX).map((o) => `"${openingStart(o)}"`);
     const count = ['', '', ' two', ' three', ' four', ' five', ' six'][quoted.length];
     return (
         `Their last${count} session${quoted.length > 1 ? 's' : ''} began: ${quoted.join(' / ')} ` +
-        'An opening heard every time stops being heard, so open another way.'
+        'An opening heard every time stops being heard, so open another way. ' +
+        'The change is in how you put it: it still asks plainly what is here for them now, ' +
+        'and gives them no scene or metaphor to picture.'
     );
 }
 
