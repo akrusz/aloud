@@ -12,9 +12,11 @@ export type Reach = 'session' | 'support' | 'dev';
 
 /** baseline: in the app when the ledger began; draft: written or changed by
  *  an agent, not yet verified; verified: Alex verified it in the stamp (Enter
- *  or y), or his own commit last changed it. */
-export type Status = 'baseline' | 'draft' | 'verified';
-export const STATUSES: readonly Status[] = ['baseline', 'draft', 'verified'];
+ *  or y), or his own commit last changed it; parked: what would be draft, in
+ *  a piece written in Chinese (`isChinese`), set aside until he asks for a
+ *  中文 pass (`ZH_PASS`). Nothing else shows him a parked piece. */
+export type Status = 'baseline' | 'draft' | 'verified' | 'parked';
+export const STATUSES: readonly Status[] = ['baseline', 'draft', 'verified', 'parked'];
 const REACHES: readonly Reach[] = ['session', 'support', 'dev'];
 
 export interface Piece {
@@ -22,7 +24,20 @@ export interface Piece {
     reach: Reach;
     file: string;
     hash: string;
+    /** The language of a piece the registry keeps by language ('en',
+     *  'zh-CN'). Unset on the rest: English prompts, some with Chinese
+     *  examples in them. */
+    language?: string;
 }
+
+/** Whether a piece is Chinese text, whose agent changes are parked. */
+export const isChinese = (p: Pick<Piece, 'language'>): boolean => /^zh\b/i.test(p.language ?? '');
+
+/** The stamp's word for the parked pieces, in place of an id part. */
+export const ZH_PASS = 'zh';
+
+/** Draft, or parked: a change that waits for Alex. */
+const pending = (s: Status): boolean => s === 'draft' || s === 'parked';
 
 export interface Entry {
     hash: string;
@@ -30,9 +45,10 @@ export interface Entry {
     file: string;
     status: Status;
     note?: string;
-    /** On a draft whose text changed: the stamp commit at which the text it
-     *  had before it became draft can still be read, which is what the stamp
-     *  diffs against however many stamps it has waited through. */
+    /** On a draft or parked piece whose text changed: the stamp commit at
+     *  which the text it had before it became draft can still be read, which
+     *  is what the stamp diffs against however many stamps it has waited
+     *  through. */
     changedFrom?: string;
 }
 
@@ -92,7 +108,8 @@ export const alexAlone = (commit: { email: string; parents: number; message: str
 /** The ledger at a new commit. The first stamp makes every piece baseline;
  *  after that a changed or new piece is draft, unless his own commit last
  *  changed it (`alexOwn`: id -> sha). A piece Alex verified in the stamp
- *  (`verified`) is verified whatever it was. */
+ *  (`verified`) is verified whatever it was. A Chinese piece that would be
+ *  draft is parked. */
 export function stamp(
     prev: Ledger | null,
     current: readonly Piece[],
@@ -119,17 +136,18 @@ export function stamp(
         } else if (was?.note) {
             entry.note = was.note;
         }
-        if (prev && was && entry.status === 'draft' && was.hash !== p.hash) {
-            const from = was.changedFrom ?? (was.status === 'draft' ? undefined : prev.stampedAt);
+        if (prev && was && pending(entry.status) && was.hash !== p.hash) {
+            const from = was.changedFrom ?? (pending(was.status) ? undefined : prev.stampedAt);
             if (from) entry.changedFrom = from;
         }
+        if (pending(entry.status)) entry.status = isChinese(p) ? 'parked' : 'draft';
         pieces[p.id] = entry;
     }
     return { stampedAt: at.sha, stampedOn: at.date, pieces };
 }
 
-/** A piece a stamp shows Alex, and why it is draft: new since the last
- *  stamp, changed since then, or draft already and unchanged. */
+/** A piece a stamp shows Alex, and why it is draft or parked: new since the
+ *  last stamp, changed since then, or waiting already and unchanged. */
 export interface Review {
     id: string;
     entry: Entry;
@@ -143,15 +161,18 @@ const groupOf = (id: string): string => id.split('/', 1)[0]!;
  *  write (`next`), session first, then support, then dev, each in the
  *  ledger's order. Without `parts` or `groups`, those of reach session or
  *  support; with them, those of any reach whose id holds one of `parts`,
- *  ignoring case, and the dev ones in one of `groups` (`devGroups`). */
+ *  ignoring case, and the dev ones in one of `groups` (`devGroups`). The
+ *  parked pieces only when `parts` holds `ZH_PASS`, which is not an id part. */
 export function toReview(next: Ledger, prev: Ledger | null, parts: readonly string[] = [], groups: readonly string[] = []): Review[] {
-    const wanted = parts.map((p) => p.toLowerCase()).filter(Boolean);
+    const words = parts.map((p) => p.toLowerCase()).filter(Boolean);
+    const zh = words.includes(ZH_PASS);
+    const wanted = words.filter((w) => w !== ZH_PASS);
     const chosen = ([id, e]: [string, Entry]): boolean =>
         wanted.some((w) => id.toLowerCase().includes(w)) || (e.reach === 'dev' && groups.includes(groupOf(id)));
-    const drafts = Object.entries(next.pieces).filter(
-        (pair) => pair[1].status === 'draft' && (wanted.length || groups.length ? chosen(pair) : pair[1].reach !== 'dev')
+    const shown = Object.entries(next.pieces).filter((pair) =>
+        pair[1].status === 'parked' ? zh : pair[1].status === 'draft' && (words.length || groups.length ? chosen(pair) : pair[1].reach !== 'dev')
     );
-    return REACHES.flatMap((reach) => drafts.filter(([, e]) => e.reach === reach)).map(([id, entry]): Review => {
+    return REACHES.flatMap((reach) => shown.filter(([, e]) => e.reach === reach)).map(([id, entry]): Review => {
         const was = prev?.pieces[id];
         return { id, entry, since: !was ? 'new' : was.hash !== entry.hash ? 'changed' : 'earlier' };
     });
@@ -178,19 +199,27 @@ export function differing(a: Ledger | null, b: Ledger): string[] {
     });
 }
 
+/** differing, less the pieces parked in `b` (or, gone from it, in `a`): what
+ *  a restamp would record that is any of Alex's business. */
+export function differingForAlex(a: Ledger | null, b: Ledger): string[] {
+    return differing(a, b).filter((id) => (b.pieces[id] ?? a?.pieces[id])?.status !== 'parked');
+}
+
 /** Whether two ledgers record the same pieces, whatever their stamps. */
 export function samePieces(a: Ledger | null, b: Ledger): boolean {
     return a !== null && differing(a, b).length === 0;
 }
 
-/** One piece back to draft, without a restamp. It keeps the ledger's text
- *  (`piece`'s, for one the ledger lacks), so a change since the stamp still
- *  shows. */
+/** One piece back to draft, or parked if it is Chinese (by `piece`, the
+ *  registry's now, else by the ledger), without a restamp. It keeps the
+ *  ledger's text (`piece`'s, for one the ledger lacks), so a change since the
+ *  stamp still shows. */
 export function markDraft(ledger: Ledger, id: string, piece: Piece | undefined): Ledger {
     const was = ledger.pieces[id];
     const base = was ?? piece;
     if (!base) throw new IdError(`"${id}" is no longer a prompt.`, []);
-    const entry: Entry = { hash: base.hash, reach: base.reach, file: base.file, status: 'draft' };
+    const parked = piece ? isChinese(piece) : was?.status === 'parked';
+    const entry: Entry = { hash: base.hash, reach: base.reach, file: base.file, status: parked ? 'parked' : 'draft' };
     if (was?.note) entry.note = was.note;
     if (was?.changedFrom) entry.changedFrom = was.changedFrom;
     return { ...ledger, pieces: { ...ledger.pieces, [id]: entry } };

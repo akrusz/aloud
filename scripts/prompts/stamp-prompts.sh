@@ -6,13 +6,15 @@
 # draft; Ctrl-C writes nothing). One his own commit last changed is
 # verified without asking. Then it writes the ledger and commits it. Given id
 # parts, it shows the draft prompts of any reach whose id holds one instead
-# (`rubric` for the rubric). Without a terminal it writes nothing. The
-# shortcut scripts/stamp-prompts.sh, run with no arguments, offers a menu
-# instead, dev drafts by group.
+# (`rubric` for the rubric). `zh` shows the 中文 pieces an agent wrote or
+# changed: they are parked, and nothing else shows them. Without a terminal
+# it writes nothing. The shortcut scripts/stamp-prompts.sh, run with no
+# arguments, offers a menu instead, dev drafts by group.
 # npm run prompts:stamp in ts/. One piece back to draft, without restamping:
 #   npm --prefix ts run prompts:mark -- <id> draft
 #
 # Usage: scripts/prompts/stamp-prompts.sh [<id-part> ...]
+#        scripts/prompts/stamp-prompts.sh zh
 
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/../lib/entry.sh"

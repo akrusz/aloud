@@ -1,7 +1,8 @@
 /**
  * The prompt ledger's rules (scripts/prompt-ledger/ledger.ts) on made-up
- * pieces. Nothing here reads the real ledger or the real prompts: editing a
- * prompt never fails a test.
+ * pieces. Nothing here reads the real ledger, and only the last test runs the
+ * real registry, to see which pieces it marks Chinese: editing a prompt's
+ * wording never fails a test.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -10,19 +11,24 @@ import {
     compare,
     devGroups,
     differing,
+    differingForAlex,
     IdError,
+    isChinese,
     lastChanger,
     markDraft,
     resolveId,
     samePieces,
     stamp,
     toReview,
+    ZH_PASS,
     type Ledger,
     type Piece,
     type Touch,
 } from '../scripts/prompt-ledger/ledger.js';
+import { promptPieces } from '../scripts/prompt-ledger/registry.js';
 
 const piece = (id: string, hash: string, reach: Piece['reach'] = 'session'): Piece => ({ id, reach, file: 'ts/a.ts', hash });
+const zhPiece = (id: string, hash: string, reach: Piece['reach'] = 'session'): Piece => ({ ...piece(id, hash, reach), language: 'zh-CN' });
 const at = (sha: string) => ({ sha, date: '2026-11-23' });
 const touch = (sha: string, hash: string | null, parentHash: string | null, alex = false): Touch => ({ sha, alexAlone: alex, hash, parentHash });
 
@@ -96,6 +102,91 @@ describe('stamp', () => {
         const next = stamp(own, [piece('a', '3')], at('s3'));
         expect(next.pieces.a).toMatchObject({ status: 'verified', note: "Alex's commit e9cb770b" });
         expect(next.pieces.b).toBeUndefined();
+    });
+});
+
+describe('parked', () => {
+    // A Chinese piece and its English twin, side by side through each case.
+    const first = stamp(null, [piece('a/en', '1'), zhPiece('a/zh-CN', '2'), zhPiece('b/zh-CN', '3')], at('aaaaaaaa1111'));
+
+    it('parks a new or changed Chinese piece where an English one would be draft', () => {
+        const next = stamp(first, [piece('a/en', '9'), zhPiece('a/zh-CN', '8'), zhPiece('b/zh-CN', '3'), piece('n/en', '5'), zhPiece('n/zh-CN', '6')], at('s2'));
+        expect(next.pieces['a/en']).toEqual({ hash: '9', reach: 'session', file: 'ts/a.ts', status: 'draft', changedFrom: 'aaaaaaaa1111' });
+        expect(next.pieces['a/zh-CN']).toEqual({ hash: '8', reach: 'session', file: 'ts/a.ts', status: 'parked', changedFrom: 'aaaaaaaa1111' });
+        expect(next.pieces['b/zh-CN']?.status).toBe('baseline');
+        expect(next.pieces['n/en']?.status).toBe('draft');
+        expect(next.pieces['n/zh-CN']).toEqual({ hash: '6', reach: 'session', file: 'ts/a.ts', status: 'parked' });
+    });
+
+    it('verifies a Chinese piece by his own commit or his answer, as an English one', () => {
+        const next = stamp(first, [piece('a/en', '9'), zhPiece('a/zh-CN', '8'), zhPiece('b/zh-CN', '7')], at('s2'), ['b/zh-CN'], {
+            'a/zh-CN': 'e9cb770b21e10d7c',
+        });
+        expect(next.pieces['a/zh-CN']).toMatchObject({ status: 'verified', note: "Alex's commit e9cb770b" });
+        expect(next.pieces['b/zh-CN']).toEqual({ hash: '7', reach: 'session', file: 'ts/a.ts', status: 'verified' });
+        expect(next.pieces['a/en']?.status).toBe('draft');
+    });
+
+    it('keeps a parked piece parked through later stamps, changed again or not, still against the text it had before', () => {
+        const verified = stamp(first, [piece('a/en', '1'), zhPiece('a/zh-CN', '2'), zhPiece('b/zh-CN', '3')], at('bbbbbbbb2222'), ['a/zh-CN']);
+        const second = stamp(verified, [piece('a/en', '1'), zhPiece('a/zh-CN', '8'), zhPiece('b/zh-CN', '3')], at('s3'));
+        expect(second.pieces['a/zh-CN']).toMatchObject({ status: 'parked', changedFrom: 'bbbbbbbb2222', note: 'was verified at bbbbbbbb, changed since' });
+        const third = stamp(second, [piece('a/en', '1'), zhPiece('a/zh-CN', '7'), zhPiece('b/zh-CN', '3')], at('s4'));
+        expect(third.pieces['a/zh-CN']).toMatchObject({ status: 'parked', hash: '7', changedFrom: 'bbbbbbbb2222' });
+        const fourth = stamp(third, [piece('a/en', '1'), zhPiece('a/zh-CN', '7'), zhPiece('b/zh-CN', '3')], at('s5'));
+        expect(fourth.pieces['a/zh-CN']).toEqual(third.pieces['a/zh-CN']);
+    });
+
+    it('parks a Chinese piece an older ledger left draft, and turns a parked one the registry no longer marks Chinese to draft', () => {
+        const old: Ledger = {
+            ...first,
+            pieces: { ...first.pieces, 'a/zh-CN': { ...first.pieces['a/zh-CN']!, status: 'draft' }, 'b/zh-CN': { ...first.pieces['b/zh-CN']!, status: 'parked' } },
+        };
+        const next = stamp(old, [piece('a/en', '1'), zhPiece('a/zh-CN', '2'), piece('b/zh-CN', '3')], at('s2'));
+        expect(next.pieces['a/zh-CN']?.status).toBe('parked');
+        expect(next.pieces['b/zh-CN']?.status).toBe('draft');
+    });
+
+    const now = [piece('a/en', '9'), zhPiece('a/zh-CN', '8'), zhPiece('b/zh-CN', '3'), piece('persona/zh-sitter', '4', 'dev'), zhPiece('d/zh-CN', '6', 'support')];
+    const next = stamp(first, now, at('s2'));
+
+    it('leaves parked pieces out of every walk but the zh pass, and out of the dev groups', () => {
+        expect(toReview(next, first).map((r) => r.id)).toEqual(['a/en']);
+        expect(toReview(next, first, ['zh-cn']).map((r) => r.id)).toEqual([]);
+        expect(toReview(next, first, ['sitter']).map((r) => r.id)).toEqual(['persona/zh-sitter']);
+        expect(devGroups(next)).toEqual([{ group: 'persona', drafts: 1 }]);
+    });
+
+    it('walks only the parked pieces for zh, whatever their ids, and those besides the drafts other parts choose', () => {
+        expect(toReview(next, first, [ZH_PASS]).map((r) => [r.id, r.since])).toEqual([
+            ['a/zh-CN', 'changed'],
+            ['d/zh-CN', 'new'],
+        ]);
+        expect(toReview(next, first, ['ZH']).map((r) => r.id)).toEqual(['a/zh-CN', 'd/zh-CN']);
+        expect(toReview(next, first, ['zh', 'a/en']).map((r) => r.id)).toEqual(['a/en', 'a/zh-CN', 'd/zh-CN']);
+    });
+
+    it('verifies the parked pieces he passes in the zh pass and keeps the rest parked', () => {
+        const answered = stamp(first, now, at('s2'), ['d/zh-CN']);
+        expect(answered.pieces['d/zh-CN']).toEqual({ hash: '6', reach: 'support', file: 'ts/a.ts', status: 'verified' });
+        expect(answered.pieces['a/zh-CN']?.status).toBe('parked');
+        expect(answered.pieces['a/en']?.status).toBe('draft');
+        expect(toReview(answered, first, [ZH_PASS]).map((r) => r.id)).toEqual(['a/zh-CN']);
+    });
+
+    it('records parked pieces in a restamp without counting them as changes for Alex', () => {
+        const onlyZh = stamp(first, [piece('a/en', '1'), zhPiece('a/zh-CN', '8'), zhPiece('b/zh-CN', '3')], at('s2'));
+        expect(differing(first, onlyZh)).toEqual(['a/zh-CN']);
+        expect(differingForAlex(first, onlyZh)).toEqual([]);
+        expect(samePieces(first, onlyZh)).toBe(false);
+        const gone = stamp(onlyZh, [piece('a/en', '1'), zhPiece('b/zh-CN', '3')], at('s3'));
+        expect(differingForAlex(onlyZh, gone)).toEqual([]);
+        expect(differingForAlex(first, next)).toEqual(['a/en', 'persona/zh-sitter']);
+    });
+
+    it('marks a Chinese piece parked, not draft', () => {
+        expect(markDraft(first, 'b/zh-CN', zhPiece('b/zh-CN', '3')).pieces['b/zh-CN']).toMatchObject({ status: 'parked', hash: '3' });
+        expect(markDraft(first, 'a/en', piece('a/en', '1')).pieces['a/en']?.status).toBe('draft');
     });
 });
 
@@ -271,5 +362,18 @@ describe('resolveId', () => {
         }
         expect(() => resolveId(ids, 'rubric/1')).toThrow(IdError);
         expect(() => resolveId(ids, 'nothing-like-it')).toThrow(/No prompt id matches/);
+    });
+});
+
+describe('the registry', () => {
+    // A piece written in Chinese must say so, or an agent's change to it
+    // would wait for Alex instead of being parked (registry.ts, `add`).
+    it('marks Chinese every piece written mostly in Chinese, and no other', async () => {
+        const pieces = await promptPieces();
+        const han = (text: string): number => (text.match(/\p{Script=Han}/gu) ?? []).length / Math.max(1, text.replace(/\s/g, '').length);
+        const written = pieces.filter((p) => han(p.text) > 0.5).map((p) => p.id);
+        expect(pieces.filter(isChinese).map((p) => p.id)).toEqual(written);
+        expect(written).toContain('prompts/FIRST_SESSION_INTRO/zh-CN');
+        expect(written).toContain('session-intros/unwind/zh-CN');
     });
 });

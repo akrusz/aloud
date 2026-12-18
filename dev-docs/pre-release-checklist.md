@@ -483,6 +483,18 @@ the stamp verifies without asking, and everything else only by his Enter or
 `y` in the stamp, on the text it shows him. Something he has already approved
 elsewhere he can pass there without rereading it.
 
+Chinese text an agent wrote or changed is `parked` instead of draft, set aside
+until Alex asks for a 中文 pass. A piece is Chinese when the registry gives it
+a language and `isChinese` in `ts/scripts/prompt-ledger/ledger.ts` says that
+language is Chinese: today the pieces kept by language, such as
+`session-intros/unwind/zh-CN`. An English prompt with Chinese examples in it
+is not one. Nothing brings a parked piece up to him: the stamp and
+`ledger_step` leave it out, and the check counts it only in its totals line,
+so it is not part of what the agent tells him. The pass is
+`scripts/prompts/stamp-prompts.sh zh`, which shows the parked pieces as the
+stamp shows drafts: Enter verifies one, `n` leaves it parked. His own commit
+verifies a Chinese piece as it does any other.
+
 ## Part F - waiting on a later release
 
 Things to do once a change has been out for a while. Check each entry at every

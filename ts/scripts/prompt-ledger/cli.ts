@@ -5,6 +5,7 @@
  *
  *   scripts/prompts/check-prompts.sh
  *   scripts/prompts/stamp-prompts.sh [<id-part> ...]
+ *   scripts/prompts/stamp-prompts.sh zh     (the parked 中文 pieces, ZH_PASS)
  *   scripts/stamp-prompts.sh                (no arguments: the menu, `stamp --choose`)
  *   npm --prefix ts run prompts:mark -- <id> draft
  *   npm --prefix ts run prompts:status      (scripts/lib/prompt-ledger.sh, for release.sh)
@@ -17,8 +18,11 @@
  * commits it; q ends the walk early and keeps the answers given. With
  * --choose it first offers a menu (those, the dev drafts by group, or typed
  * id parts) and comes back to it after each walk. `mark` only sends a piece
- * back to draft. `status` is the check in a few lines, and exits WAITING when
- * prompts wait for him, STALE when the stamp only has something to record.
+ * back to draft (parked, for a Chinese one). `status` is the check in a few
+ * lines, and exits WAITING when prompts wait for him, STALE when the stamp
+ * only has something to record. Parked pieces show only in the `zh` walk:
+ * the check counts them in its totals and lists them nowhere, and `status`
+ * and the menu leave them out.
  *
  * The scripts/ entries are `npm --prefix ts run prompts:check` and
  * `prompts:stamp -- <args>`.
@@ -35,7 +39,7 @@ import { lastChangers, textsAt } from './history.js';
 import {
     compare,
     devGroups,
-    differing,
+    differingForAlex,
     hashText,
     IdError,
     markDraft,
@@ -44,6 +48,7 @@ import {
     stamp,
     STATUSES,
     toReview,
+    ZH_PASS,
     type Ledger,
     type Piece,
     type Reach,
@@ -68,7 +73,7 @@ const cmd = (name: 'check' | 'stamp' | 'mark', args = ''): string =>
     name === 'mark' ? `npm --prefix ts run prompts:mark${args ? ` -- ${args}` : ''}` : `scripts/prompts/${name}-prompts.sh${args ? ` ${args}` : ''}`;
 /** The top-level shortcut: the stamp's menu. */
 const MENU = 'scripts/stamp-prompts.sh';
-const USAGE = `Usage: ${cmd('check')} | ${MENU} | ${cmd('stamp', '[<id-part> ...]')} | ${cmd('mark', '<id> draft')}`;
+const USAGE = `Usage: ${cmd('check')} | ${MENU} | ${cmd('stamp', `[<id-part> ...] (${ZH_PASS}: the parked 中文 pieces)`)} | ${cmd('mark', '<id> draft')}`;
 
 /** The local date: toISOString's is UTC's, a day ahead on an evening stamp here. */
 const today = (d = new Date()): string =>
@@ -162,9 +167,16 @@ async function check(): Promise<void> {
         return;
     }
     const current = await currentPieces();
-    const d = compare(ledger, current);
+    const all = compare(ledger, current);
     console.log(`Prompt text compared with the ledger stamped at ${ledger.stampedAt.slice(0, 8)} on ${ledger.stampedOn} (uncommitted edits included).`);
-    const alex = await alexOwn(ledger.stampedAt, [...d.changed, ...d.added]);
+    const alex = await alexOwn(ledger.stampedAt, [...all.changed, ...all.added]);
+    const next = stamp(ledger, current, { sha: ledger.stampedAt, date: ledger.stampedOn }, [], alex ?? {});
+    const shown = (p: { id: string }): boolean => next.pieces[p.id]?.status !== 'parked';
+    const d = {
+        changed: all.changed.filter(shown),
+        added: all.added.filter(shown),
+        removed: all.removed.filter((p) => p.status !== 'parked'),
+    };
     const rows = [
         ...d.changed.map((p) => ({ what: 'changed', ...p })),
         ...d.added.map((p) => ({ what: 'new', ...p })),
@@ -184,7 +196,6 @@ async function check(): Promise<void> {
     if (files.length) printDiff(ledger.stampedAt, files);
     if (d.added.length) console.log(`\nNew pieces have no earlier text: read them in their files.`);
 
-    const next = stamp(ledger, current, { sha: ledger.stampedAt, date: ledger.stampedOn }, [], alex ?? {});
     const entries = Object.entries(next.pieces);
     const tally = (dev: boolean): string =>
         STATUSES.map((s) => `${entries.filter(([, e]) => e.status === s && (e.reach === 'dev') === dev).length} ${s}`).join(', ');
@@ -238,7 +249,7 @@ async function status(): Promise<void> {
         console.log(`Prompt ledger (${stamped}): ${review.length} session and support ${review.length === 1 ? 'prompt waits' : 'prompts wait'} for you.`);
         for (const r of review) console.log(`  ${(r.since === 'earlier' ? 'draft' : r.since).padEnd(9)}${r.id}`);
         if (own) console.log(`${own} of your own ${own === 1 ? 'change' : 'changes'} will be verified without asking.`);
-    } else if (!samePieces(ledger, next)) {
+    } else if (differingForAlex(ledger, next).length) {
         const why = own ? `${own} of your own ${own === 1 ? 'change' : 'changes'} to record` : 'only dev prompts changed';
         console.log(`Prompt ledger (${stamped}): nothing waits for you, and the stamp is out of date (${why}).`);
     } else {
@@ -300,7 +311,7 @@ async function stampCommand(args: readonly string[]): Promise<void> {
 /** Says which of `parts` no prompt id holds; true when there is one. */
 async function noSuchId(parts: readonly string[]): Promise<boolean> {
     const pieces = await currentPieces();
-    const unknown = parts.filter((p) => !pieces.some((x) => x.id.toLowerCase().includes(p.toLowerCase())));
+    const unknown = parts.filter((p) => p.toLowerCase() !== ZH_PASS && !pieces.some((x) => x.id.toLowerCase().includes(p.toLowerCase())));
     if (unknown.length) console.log(`No prompt id contains ${unknown.map((u) => `"${u}"`).join(' or ')}. Every id is listed in ts/prompt-ledger.json.`);
     return unknown.length > 0;
 }
@@ -335,7 +346,7 @@ async function stampMenu(term: Terminal): Promise<void> {
         const ledger = readLedger();
         const { next } = await wouldStamp(ledger);
         const waiting = toReview(next, ledger).length;
-        const changes = differing(ledger, next).length;
+        const changes = differingForAlex(ledger, next).length;
         const groups = devGroups(next);
         const enter = waiting
             ? `the ${waiting} session or support ${waiting === 1 ? 'prompt that waits' : 'prompts that wait'} for you`
@@ -377,7 +388,8 @@ async function stampMenu(term: Terminal): Promise<void> {
 }
 
 /** Walks Alex through the drafts `parts` and `groups` choose (`toReview`),
- *  then writes the ledger at HEAD and commits it. */
+ *  or the parked pieces for ZH_PASS, then writes the ledger at HEAD and
+ *  commits it. */
 async function stampWalk(parts: readonly string[], groups: readonly string[], term: Terminal): Promise<'done' | 'stopped' | 'again'> {
     term.onStop = 'Stopped. Nothing was written.';
     const ready = await settle(term);
@@ -393,6 +405,7 @@ async function stampWalk(parts: readonly string[], groups: readonly string[], te
     const froms = [...new Set(review.flatMap((r) => (r.entry.changedFrom ? [r.entry.changedFrom] : [])))];
     const before = new Map(froms.map((sha) => [sha, textsAt(sha).catch(() => undefined)]));
     const textOf = new Map(pieces.map((p) => [p.id, p.text]));
+    const zh = review.some((r) => r.entry.status === 'parked');
 
     const yes: string[] = [];
     let left = 0;
@@ -400,7 +413,7 @@ async function stampWalk(parts: readonly string[], groups: readonly string[], te
         const text = textOf.get(r.id) ?? '';
         const from = r.entry.changedFrom;
         const was = from ? (await before.get(from))?.[r.id] : undefined;
-        const since = r.since === 'new' ? 'new' : from ? `changed since ${from.slice(0, 8)}` : 'draft since earlier';
+        const since = r.since === 'new' ? 'new' : from ? `changed since ${from.slice(0, 8)}` : `${r.entry.status} since earlier`;
         console.log(`\n${i + 1}/${review.length}   ${r.id}   ${r.entry.reach}   ${r.entry.file}   ${since}\n`);
         if (was !== undefined && was !== text) console.log(wordDiff(was, text));
         else {
@@ -408,7 +421,7 @@ async function stampWalk(parts: readonly string[], groups: readonly string[], te
             console.log(text);
         }
         for (;;) {
-            const answer = await ask('\nEnter verified, n leave as draft, t full text, q finish here: ');
+            const answer = await ask(`\nEnter verified, n leave ${r.entry.status === 'parked' ? 'parked' : 'as draft'}, t full text, q finish here: `);
             if (answer === null || answer === 'q') {
                 left = review.length - i;
                 break walk;
@@ -421,7 +434,7 @@ async function stampWalk(parts: readonly string[], groups: readonly string[], te
 
     const next = stamp(prev, pieces, at, yes, alex);
     if (!review.length) console.log('\nNothing to review.');
-    if (left) console.log(`\nFinished early: ${left} not answered, left as draft. Your answers so far are kept.`);
+    if (left) console.log(`\nFinished early: ${left} not answered, left as ${zh ? 'they were' : 'draft'}. Your answers so far are kept.`);
     if (samePieces(prev, next)) {
         console.log('The ledger would not change, so nothing was written.');
         return 'done';
@@ -429,11 +442,12 @@ async function stampWalk(parts: readonly string[], groups: readonly string[], te
     writeLedger(next);
     const own = Object.entries(alex);
     if (own.length) console.log(`\nVerified as your own commits:\n${own.map(([id, sha]) => `  ${id}   ${sha.slice(0, 8)}`).join('\n')}`);
-    const drafts = Object.values(next.pieces).filter((e) => e.status === 'draft').length;
+    const count = (status: string): number => Object.values(next.pieces).filter((e) => e.status === status).length;
+    const parked = zh ? `, ${count('parked')} left parked` : '';
     console.log(
         `\nStamped ${pieces.length} prompts at ${at.sha.slice(0, 8)}` +
             (prev
-                ? `: ${yes.length} verified by your answer, ${own.length} as your own ${own.length === 1 ? 'commit' : 'commits'}, ${drafts} left draft.`
+                ? `: ${yes.length} verified by your answer, ${own.length} as your own ${own.length === 1 ? 'commit' : 'commits'}, ${count('draft')} left draft${parked}.`
                 : ', all baseline.')
     );
     try {
@@ -465,8 +479,9 @@ async function markCommand([query, status]: readonly string[]): Promise<void> {
     }
     const pieces = await currentPieces();
     const id = resolveId([...new Set([...Object.keys(ledger.pieces), ...pieces.map((p) => p.id)])], query);
-    writeLedger(markDraft(ledger, id, pieces.find((p) => p.id === id)));
-    console.log(`${id} is now draft in ts/prompt-ledger.json.`);
+    const marked = markDraft(ledger, id, pieces.find((p) => p.id === id));
+    writeLedger(marked);
+    console.log(`${id} is now ${marked.pieces[id]!.status} in ts/prompt-ledger.json.`);
 }
 
 const [command, ...args] = process.argv.slice(2);

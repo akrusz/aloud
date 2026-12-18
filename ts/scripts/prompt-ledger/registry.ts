@@ -59,6 +59,9 @@ export interface PromptPiece {
     /** Repo-relative, for `git diff`. */
     file: string;
     text: string;
+    /** Set on a piece kept by language, from its key ('en', 'zh-CN'): the
+     *  ledger parks an agent's change to a Chinese one (`isChinese`). */
+    language?: string;
 }
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url));
@@ -120,8 +123,8 @@ const isPersona = (v: unknown): v is Persona =>
 
 export async function promptPieces(): Promise<PromptPiece[]> {
     const out: PromptPiece[] = [];
-    const add = (reach: Reach, file: string, id: string, text: string): void => {
-        out.push({ id, reach, file, text });
+    const add = (reach: Reach, file: string, id: string, text: string, language?: string): void => {
+        out.push({ id, reach, file, text, ...(language ? { language } : {}) });
     };
     const own = (text: string): string => compose(text, out);
 
@@ -187,12 +190,12 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     // Spoken, not sent as an instruction, but every first session's opener
     // prompt quotes it, and the assemblies below fold it to its id.
     for (const [language, text] of Object.entries(prompts.FIRST_SESSION_INTRO)) {
-        add('session', PROMPTS, `prompts/FIRST_SESSION_INTRO/${language}`, text);
+        add('session', PROMPTS, `prompts/FIRST_SESSION_INTRO/${language}`, text, language);
     }
     // The same for a mode's or preset's own, quoted after it or alone.
     for (const [kind, lines] of Object.entries(SESSION_INTROS)) {
         for (const [language, text] of Object.entries(lines)) {
-            add('session', 'ts/src/facilitation/session-intros.ts', `session-intros/${kind}/${language}`, text);
+            add('session', 'ts/src/facilitation/session-intros.ts', `session-intros/${kind}/${language}`, text, language);
         }
     }
     // `heard`: how their last sessions of the mode began (recentOpenings).
