@@ -366,45 +366,17 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
     });
 }
 
-/**
- * The orb on its own: the opening (it then travels into the phone and becomes
- * the session's orb), and again under the closing words and the end card.
- */
+/** The orb on its own, under the closing words and into the end card. */
 {
     const layer = h('div', 'layer');
-    // Above the phone: the opening orb lands on the session's own.
-    layer.style.zIndex = 5;
-    const rings = makeRings(layer);
     const voiceRings = makeRings(layer, 2);
     const listening = Array.from({ length: 3 }, () => h('div', 'abs ring', layer));
     const orb = makeOrb(layer);
-
-    const target = UI.shots.hook?.noted;
-    const landing = target
-        ? { ...onPhone(target.x + target.width / 2, target.y + target.height / 2), d: target.width }
-        : { x: 960, y: 540, d: 300 };
-    const hookAt = B.hook?.start ?? B.settle?.end ?? 0;
     const WHY = { x: 960, y: 318, d: 236 };
 
     scenes.push((t) => {
         const closing = during(t, B.why) || (B.end && t >= B.end.start && t < B.end.start + SUNRISE.orbGone);
-        if (!show(layer, t < hookAt + 0.1 || closing)) return;
-
-        if (!closing) {
-            // Settle, then fly: centre stage to the phone's own orb.
-            const p = easeInOut(ramp(t, hookAt - 0.85, hookAt));
-            const at = { x: lerp(960, landing.x, p), y: lerp(540, landing.y, p), d: lerp(300, landing.d, p) };
-            orb({
-                ...at,
-                scale: breath(t),
-                bright: flicker(t),
-                opacity: ramp(t, 0, 0.9) * (1 - ramp(t, hookAt - 0.1, hookAt + 0.06)),
-            });
-            rings(t, strike('open'), 960, 540, 150, { strength: 1 - ramp(t, hookAt - 1.1, hookAt - 0.6) });
-            voiceRings(t, null, 0, 0, 0);
-            listening.forEach((el) => show(el, false));
-            return;
-        }
+        if (!show(layer, closing)) return;
 
         // Under his words: the orb listening, moved by the voice. At the end
         // card it fades into the flat sun that grows out of it.
@@ -413,7 +385,6 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
         const leave = B.end ? ramp(t, B.end.start + 0.1, B.end.start + SUNRISE.orbGone) : 0;
         const arrive = B.why ? easeOut(ramp(t, B.why.start, B.why.start + 0.5)) : 1;
         orb({ ...at, scale: (0.9 + 0.1 * arrive) * (breath(t) + 0.035 * voice), bright: flicker(t) + 0.05 * voice, opacity: arrive * (1 - leave) });
-        rings(t, null, 0, 0, 0);
         voiceRings(t, strike('bowl-bed'), at.x, at.y, at.d / 2, { strength: 0.6 * arrive * (1 - leave), spread: 2 });
         // Listening: slow rings that are there while he speaks and gone when
         // he stops, their strength his voice over the last half second.
@@ -439,7 +410,9 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
             const p = easeOut(ramp(t, from, from + d));
             return { dy: (1 - p) * 70, opacity: p };
         };
-        if (B.hook && t >= B.hook.start - 1.05 && t < B.hook.end) phone({ shot: 'hook', t, ...rise(B.hook.start - 1.05, 0.75) });
+        // The first screen from the first frame, and the session it begins.
+        if (during(t, B.opening)) phone({ shot: 'opening', t });
+        else if (during(t, B.hook)) phone({ shot: 'hook', t });
         else if (during(t, B.felt)) phone({ shot: 'felt', t, ...rise(B.felt.start) });
         else if (during(t, B.noting)) phone({ shot: 'noting', t, ...(B.felt ? {} : rise(B.noting.start)) });
         else if (timerFrom !== null && t >= timerFrom && t < B.tune.end) phone({ shot: 'timer', t, ...rise(timerFrom, 0.4) });
@@ -447,7 +420,75 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
     });
 }
 
+/**
+ * A finger on the screen, drawn flat: a disc comes down on the spot, presses,
+ * lifts at `at` (the click: when the app answers), and a ring leaves it.
+ * `size` is the disc's diameter in stage px.
+ */
+function makeTap(parent, size = 58) {
+    const ring = h('div', 'abs tap-ring', parent);
+    const disc = h('div', 'abs tap', parent);
+    const place = (el, x, y, d, opacity) => {
+        el.style.width = el.style.height = `${d}px`;
+        el.style.opacity = opacity;
+        el.style.transform = `translate(${x - d / 2}px, ${y - d / 2}px)`;
+    };
+    return (t, at, x, y) => {
+        const down = ramp(t, at - 0.36, at - 0.2);
+        const lift = ramp(t, at, at + 0.22);
+        if (show(disc, down > 0 && lift < 1)) {
+            const press = easeInOut(ramp(t, at - 0.14, at - 0.04)) * (1 - lift);
+            place(disc, x, y, size * (1.25 - 0.25 * easeOut(down) - 0.16 * press), easeOut(down) * (1 - lift));
+        }
+        const p = ramp(t, at - 0.06, at + 0.44);
+        if (show(ring, p > 0 && p < 1)) place(ring, x, y, size * (0.9 + 1.1 * easeOut(p)), (1 - p) ** 1.3);
+    };
+}
+
 const COLUMN = 'left:690px;top:0;width:1110px;height:1080px';
+
+/**
+ * A caption beside the phone or a control, one line to a part, each part
+ * coming in at its own time (seconds after the caption starts).
+ */
+function makeSideCaption(parent, parts, css) {
+    const box = h('div', 'abs tune-caption', parent);
+    box.style.cssText = css;
+    const lines = parts.map((part) => h('div', null, box, part));
+    return (t, start, partsAt) => {
+        lines.forEach((el, i) => {
+            const p = easeOut(ramp(t, start + partsAt[i], start + partsAt[i] + 0.3));
+            el.style.opacity = p;
+            el.style.transform = `translateX(${(1 - p) * 26}px)`;
+        });
+        return box;
+    };
+}
+
+/** 1. the opening: the first screen, a preset, Begin, with c16 beside them. */
+if (B.opening) {
+    const layer = h('div', 'layer');
+    // Over the phone: the finger is on its screen.
+    layer.style.zIndex = 5;
+    const shot = UI.shots.opening;
+    const taps = (shot?.taps ?? []).map((tap) => ({ ...tap, ...onPhone(tap.x, tap.y), draw: makeTap(layer) }));
+    const c16 = L.c16;
+    // "pick a preset / and start in seconds": the second half comes in as
+    // the preset is picked.
+    const parts = c16 ? c16.text.split(/ (?=and )/) : [];
+    const caption = c16 ? makeSideCaption(layer, parts, 'left:720px;top:0;width:1100px;height:1080px;font-size:96px') : null;
+    const partsAt = parts.map((_, i) => (i === 0 ? 0 : Math.max(0.3, (taps[1]?.t ?? 1.5) + 0.12 - c16.start)));
+    scenes.push((t) => {
+        if (!show(layer, t < (c16?.end ?? B.opening.end) || during(t, B.opening))) return;
+        // Gone with the cut to the session: the last ring would carry on over it.
+        for (const tap of taps) tap.draw(during(t, B.opening) ? t : -1, tap.t, tap.x, tap.y);
+        if (caption) {
+            const box = caption(t, c16.start, partsAt);
+            box.style.opacity = 1 - ramp(t, c16.end - 0.3, c16.end);
+            show(box, t < c16.end);
+        }
+    });
+}
 
 /** 2. the hook: the exchange beside the phone. */
 if (B.hook) {
@@ -574,10 +615,9 @@ if (B.cards) {
 if (B.tune) {
     /** When each part of a caption arrives, in seconds after it starts:
      *  with the taps on the control beside it. */
-    const PARTS_AT = { c7: [0.2, 0.6, 1.0], c8: [0.2, 0.6, 1.0], c9: [0.15, 0.85] };
+    const PARTS_AT = { c9: [0.15, 0.85] };
     const controls = [
-        ['c7', 'focus'],
-        ['c8', 'vibe'],
+        ['c17', 'customize'],
         ['c9', 'guidance'],
         ['c10', 'checkin'],
     ]
@@ -602,11 +642,18 @@ if (B.tune) {
                 return el;
             });
             const partsAt = PARTS_AT[id]?.length === parts.length ? PARTS_AT[id] : parts.map((_, i) => 0.15 + i * 0.3);
-            return { line: L[id], shot, card, img, box, lines, partsAt, x: 560 - (width * scale) / 2, y: 540 - (height * scale) / 2, tilt: n % 2 ? 2.5 : -2.5 };
+            const x = 560 - (width * scale) / 2;
+            const y = 540 - (height * scale) / 2;
+            return { line: L[id], shot, card, img, box, lines, partsAt, x, y, scale, tilt: n % 2 ? 2.5 : -2.5 };
         });
+    // The finger on the enlarged control, over every card.
+    const fingers = h('div', 'layer');
+    for (const c of controls) c.taps = (UI.shots[c.shot].taps ?? []).map((tap) => ({ ...tap, draw: makeTap(fingers) }));
     scenes.push((t) => {
         for (const c of controls) {
             const on = during(t, c.line);
+            // Points on the card at rest: a tap must come after it has landed square.
+            for (const tap of c.taps) tap.draw(on ? t : -1, tap.t, c.x + tap.x * c.scale, c.y + tap.y * c.scale);
             show(c.box, on);
             if (!show(c.card, on)) continue;
             setFrame(c.img, c.shot, t);
@@ -769,7 +816,7 @@ if (B.why) {
  */
 if (B.end) {
     const layer = h('div', 'layer');
-    // Over the orb, and over the stage's vignette: flat colour stays flat.
+    // Over the orb.
     layer.style.zIndex = 55;
     const ground = h('div', 'layer end-ground', layer);
     const { cy, bands, waves, rise } = SUNRISE;
@@ -831,15 +878,6 @@ if (B.end) {
             el.style.opacity = r;
             el.style.transform = `translateY(${(1 - r) * 18}px)`;
         });
-    });
-}
-
-/** Up from black at the very start. */
-{
-    const black = h('div', 'layer');
-    black.style.cssText = 'background:#000;z-index:60';
-    scenes.push((t) => {
-        if (show(black, t < 0.8)) black.style.opacity = 1 - easeInOut(ramp(t, 0, 0.8));
     });
 }
 

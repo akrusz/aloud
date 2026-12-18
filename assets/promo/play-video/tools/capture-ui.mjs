@@ -11,9 +11,10 @@
  * Chrome: a session screen, or a control on the setup or Settings page.
  *
  * What is real and what is staged: the app, its layout and its motion are the
- * live UI, and the setup controls are worked by real clicks. The words in a
- * session transcript are written in from script.md (lib/stage.js says why),
- * and the voice label reads Harper, the voice the soundtrack uses. No model,
+ * live UI, and the setup screens are worked by real clicks (Begin is only
+ * pressed: the session after it is filmed as a shot of its own). The words in
+ * a session transcript are written in from script.md (lib/stage.js says why),
+ * and the voice labels read Harper, the voice the soundtrack uses. No model,
  * no speech service and no account is touched, and nothing is heard: the model
  * call is blocked, and the recognizer and the session's voice are stubs.
  */
@@ -50,51 +51,53 @@ function die(msg) {
 
 /** Clicks on the setup form at `at` seconds into caption `id`. */
 const during = (id, steps) => steps.map(([at, selector, value]) => ({ t: line(id).start + at, selector, value }));
-const TAPS = [0.35, 0.75, 1.15];
+
+/** The preset the opening picks and every exploration session is begun from
+ *  (setup-presets.ts). */
+const PRESET = 'pleasant';
 
 /**
  * The shots. `from`/`to` are video time; a shot holds a frame for every video
  * frame in between. `boot` is where the shot is filmed: a session begun from
  * setup step `step`, that step itself, or Settings. `region` crops to a part
  * of the page (and the shot then runs at a higher pixel density, because the
- * film enlarges it).
+ * film enlarges it). An action's `point` is where the film shows the finger:
+ * the middle of that element's words.
  */
 const shots = [
-    beat('hook') && {
-        name: 'hook',
-        stage: 'hook',
-        boot: 'session',
-        step: 'finish',
-        dpr: 2,
-        // Starts before the beat: the phone is already rising as the opening sound fades.
-        from: Math.max(0, beat('hook').start - 1.2),
-        to: beat('hook').end,
-        note: '#orb',
-    },
-    beat('felt') && { name: 'felt', stage: 'felt', boot: 'session', step: 'felt_sense', dpr: 2, from: beat('felt').start, to: beat('felt').end },
-    beat('noting') && { name: 'noting', stage: 'noting', boot: 'session', step: 'noting', dpr: 2, from: beat('noting').start, to: beat('noting').end },
-    // Custom's first two steps, each with its heading.
-    line('c7') && {
-        name: 'focus',
+    // The first screen, a preset and Begin. Begin is pressed, not clicked:
+    // the session it opens is the hook shot, filmed on its own, as one begun
+    // here would mount at whatever pace the machine has.
+    beat('opening') && {
+        name: 'opening',
         stage: 'setup',
         boot: 'setup',
-        step: 'focus',
-        dpr: 3,
-        region: ['.setup-step-head[data-on="focus"]', '.setup-focus-group'],
-        from: line('c7').start,
-        to: line('c7').end,
-        actions: during('c7', ['body_sensations', 'emotions', 'inner_parts'].map((v, i) => [TAPS[i], `input[name="focus"][value="${v}"]`])),
+        step: 'start',
+        dpr: 2,
+        voiceChip: true,
+        from: 0,
+        to: beat('opening').end,
+        actions: [
+            { selector: '.hill[data-go="presets"]', point: '.hill[data-go="presets"] .hill-name' },
+            { selector: `[data-preset="${PRESET}"]`, point: `[data-preset="${PRESET}"] .step-card-name` },
+            { selector: '#begin-btn', point: '#begin-btn', press: true },
+        ].map((a, i) => ({ ...a, t: timeline.marks.taps[i] })),
     },
-    line('c8') && {
-        name: 'vibe',
+    beat('hook') && { name: 'hook', stage: 'hook', boot: 'session', step: 'presets', dpr: 2, from: beat('hook').start, to: beat('hook').end },
+    beat('felt') && { name: 'felt', stage: 'felt', boot: 'session', step: 'felt_sense', dpr: 2, from: beat('felt').start, to: beat('felt').end },
+    beat('noting') && { name: 'noting', stage: 'noting', boot: 'session', step: 'noting', dpr: 2, from: beat('noting').start, to: beat('noting').end },
+    // Custom's vibe step, with its heading, ticked from nothing.
+    line('c17') && {
+        name: 'customize',
         stage: 'setup',
         boot: 'setup',
         step: 'vibe',
+        clear: true,
         dpr: 3,
         region: ['.setup-step-head[data-on="vibe"]', '.setup-vibe-group'],
-        from: line('c8').start,
-        to: line('c8').end,
-        actions: during('c8', ['playful', 'compassionate', 'spacious'].map((v, i) => [TAPS[i], `input[name="quality"][value="${v}"]`])),
+        from: line('c17').start,
+        to: line('c17').end,
+        actions: ['compassionate', 'spacious'].map((v, i) => ({ t: timeline.marks.ticks[i], selector: `input[name="quality"][value="${v}"]` })),
     },
     line('c9') && {
         name: 'guidance',
@@ -125,7 +128,7 @@ const shots = [
         name: 'timer',
         stage: 'timer',
         boot: 'session',
-        step: 'finish',
+        step: 'presets',
         dpr: 2,
         from: timeline.marks.timerAsk,
         to: beat('tune').end,
@@ -136,7 +139,7 @@ const shots = [
         name: 'timer-clock',
         stage: 'timer',
         boot: 'session',
-        step: 'finish',
+        step: 'presets',
         dpr: 6,
         region: ['#timer'],
         pad: [6, 22],
@@ -228,8 +231,8 @@ async function openApp(shot) {
         localStorage.setItem('aloud:lastUpdateCheck', String(Date.now()));
         // aloud cloud, the default provider, and its voices need an account,
         // so Begin would stop at sign-in. Ollama and the browser's voice need
-        // none.
-        localStorage.setItem('aloud:app:settings', JSON.stringify({ defaultVoice: 'browser:Samantha', defaultProvider: 'ollama' }));
+        // none. Voice on the setup screen is off, as the phone apps start it.
+        localStorage.setItem('aloud:app:settings', JSON.stringify({ defaultVoice: 'browser:Samantha', defaultProvider: 'ollama', setupVoice: false }));
     });
     const page = await context.newPage();
     // A session's first act is to load its model. Nothing here needs a reply,
@@ -257,9 +260,13 @@ async function openApp(shot) {
         if (shot.boot === 'setup') {
             // Start from nothing chosen, so the taps in the shot are the
             // choosing. The other step's boxes are hidden, so clicked in the page.
-            await page.evaluate(() => {
-                for (const box of document.querySelectorAll('input[name="focus"]:checked, input[name="quality"]:checked')) box.click();
-            });
+            if (shot.clear) {
+                await page.evaluate(() => {
+                    for (const box of document.querySelectorAll('input[name="focus"]:checked, input[name="quality"]:checked')) box.click();
+                });
+            }
+            // Greyed until the app has looked for a model and a mic.
+            if (shot.actions?.some((a) => a.press)) await page.waitForFunction(() => document.querySelector('#begin-btn')?.disabled === false);
         } else {
             await page.waitForFunction(() => document.querySelector('#begin-btn')?.disabled === false);
             await page.click('#begin-btn');
@@ -276,6 +283,8 @@ async function openApp(shot) {
 
 /** The taps from the setup screen's first step to each step a shot starts on. */
 const ROUTE = {
+    start: [],
+    presets: ['[data-go="presets"]', `[data-preset="${PRESET}"]`],
     focus: ['[data-go="focus"]'],
     vibe: ['[data-go="focus"]', '#setup-next-btn'],
     finish: ['[data-go="focus"]', '#setup-next-btn', '#setup-next-btn'],
@@ -353,15 +362,23 @@ async function film(shot) {
         await page.waitForTimeout(700);
 
         const frames = Math.round((shot.to - shot.from) * FPS);
+        /** Where each tap landed, in the shot's own CSS px. */
+        const taps = [];
         for (let i = 0; i < frames; i++) {
             await page.evaluate((t) => window.__film.frame(t), shot.from + i / FPS);
+            const clip = await clipAt();
+            for (const tap of await page.evaluate(() => window.__film.taps.splice(0))) {
+                taps.push({ t: tap.t, x: Math.round((tap.x - clip.x) * 10) / 10, y: Math.round((tap.y - clip.y) * 10) / 10 });
+            }
             await page.screenshot({
                 path: join(dir, `${String(i).padStart(4, '0')}.png`),
-                clip: await clipAt(),
+                clip,
                 caret: 'hide',
                 scale: 'device',
             });
         }
+        const expected = (shot.actions ?? []).filter((a) => a.value === undefined).length;
+        if (taps.length !== expected) throw new Error(`${shot.name}: ${taps.length} of ${expected} taps landed inside the shot`);
         const clip = await clipAt();
         const noted = shot.note
             ? await page.evaluate((sel) => {
@@ -378,6 +395,7 @@ async function film(shot) {
             height: clip.height,
             dpr: shot.dpr,
             ...(noted ? { noted } : {}),
+            ...(taps.length ? { taps } : {}),
         };
     } finally {
         await context.close();

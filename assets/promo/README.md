@@ -16,10 +16,14 @@ first when picking the work back up.
   feature graphic's sunrise, then re-cut to 70.9s with the dev's approved
   changes: new closing words (e5), the site's hero line as c1, "meditate by
   talking" as c14, and no noting beat, guidance slider or check-ins panel.
-  Filmed afresh 2026-12-17 for the setup in steps (c7 and c8 over Custom's
-  focus and vibe steps) and the sphere orb, which stands bare: its fills and
-  the speaking ring's timing are read from `app-base.css` at render time. The
-  earlier renders are beside it, named by date. The 2026-12-16 render is the
+  Filmed afresh 2026-12-17 for the setup in steps and the sphere orb, which
+  stands bare: its fills and the speaking ring's timing are read from
+  `app-base.css` at render time. Re-cut the same day to 71.8s with the dev's
+  changes: it opens on the app's first screen (the hills, a preset picked and
+  begun, under c16) with the opening sound as the session opens, beat 6 is one
+  customize shot (c17) in place of c7 and c8, and the last soft glows (the
+  vignette, the phone's glow) are gone. The earlier renders are beside it,
+  named by date (the first 2026-12-17 one is `-2026-12-17-first`). The 2026-12-16 render is the
   one on YouTube (`eO47Y1hbou4`) until the new one is uploaded. "Building the
   video" below has how, and what in it is the dev's to judge.
 - **Play Store video script**: `play-video/script.md`, approved as written
@@ -87,9 +91,10 @@ node assets/promo/play-video/tools/render-film.mjs --range 50,58   # or render o
 2. **`capture-ui.mjs`** films the app at phone size in headless Chrome, one PNG
    per video frame, holding every CSS animation at that frame's time
    (`tools/lib/stage.js`). The app, its layout and its motion are the live UI,
-   and the setup controls are worked by real clicks. The words in a session
+   and the setup screens are worked by real clicks (Begin is only pressed: the
+   session after it is a shot of its own). The words in a session
    transcript are written in from the script, as `scripts/site-screenshots.sh`
-   does for the site, and the voice label is set to Harper. The model call is
+   does for the site, and the voice labels are set to Harper. The model call is
    blocked, and the recognizer and the session's own voice are stubs: nothing
    is heard or billed, no account is needed, and Ollama isn't woken.
 3. **`render-film.mjs`** renders `play-video/film/` (one page, every scene a
@@ -102,14 +107,16 @@ different cut.
 
 **The dev's to judge**, since none of it has been heard by a person:
 
-- The mix as a whole. It measures -15.6 LUFS integrated, peak -1 dBFS.
+- The mix as a whole. It measures -15.1 LUFS integrated, peak -1 dBFS.
+- The first 3s are silent: the taps on the setup screens make no sound, and
+  the opening sound comes in as the session opens.
 - The opening and closing sounds sit 7 dB under Harper, as a session plays
   them; the bowl they replaced was 14 dB under at the open, 12 at the close. The close is
   9.4s and the end card 5s, so the end card's fade takes its last ring (the
   chord has settled by 2s).
 - The sounds added past the rough cut, there so no caption plays over dead
   air: a quiet `rin-long` on the cut to c1, the app's short `rin` as each
-  setup control lands and again as the timer takes, and the deep bowl
+  box is ticked under c17 and again as the timer takes, and the deep bowl
   twice under beats 7-8. Levels are `LEVEL` in `build-audio.mjs`; zero
   one to drop it.
 - v1 took 9.1 dB of gain to sit with the excerpts, so its
@@ -133,8 +140,8 @@ How the rough cut was made, and what the build repeats.
   cut: `f0-settle-take2`, `f-present-s1-take2`, `f-anywhere-s2-take2`,
   `f3-ready-take2`.
 - **Spacing**: 0.5-0.6s between a line and the reply, on top of the clips' own
-  silence. The opening sound starts at 0 with the first voice at 2.5s, over
-  its tail.
+  silence. The opening sound plays as the session opens (3.0s), and the
+  first voice starts 2.0s after it, over its tail.
 - **Mix**: stereo, voices centred. ffmpeg's own mono-to-stereo upmix takes
   3 dB off, which would leave the voices that much under the bowls, so the
   build pans them instead. The build levels Harper with plain gain to -19 LUFS

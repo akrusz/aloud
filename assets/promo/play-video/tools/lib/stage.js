@@ -146,6 +146,27 @@ window.__film = (() => {
 
     const VOICE = 'Harper';
 
+    /** Taps made since capture-ui last took them: when, and where the finger
+     *  goes, in viewport px. */
+    const taps = [];
+    /** The middle of an element's words, or of the element if it has none. */
+    function tapPoint(el) {
+        let box = null;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const r = range.getBoundingClientRect();
+            if (!r.width) continue;
+            box = box
+                ? { left: Math.min(box.left, r.left), top: Math.min(box.top, r.top), right: Math.max(box.right, r.right), bottom: Math.max(box.bottom, r.bottom) }
+                : { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+        }
+        box ??= el.getBoundingClientRect();
+        return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+    }
+
     const shots = {
         /** Beat 2: the opener, his reply, the question back. */
         hook(tl, shot) {
@@ -236,10 +257,15 @@ window.__film = (() => {
             };
         },
 
-        /** Beat 6: the setup controls, worked by real clicks on the real form. */
+        /** The opening and beat 6: the setup screens, worked by real clicks
+         *  on the real form. */
         setup(tl, shot) {
             const pending = shot.actions.map((a) => ({ ...a }));
             return (t) => {
+                if (shot.voiceChip) {
+                    const chip = $('.setup-voice-chip');
+                    if (chip && chip.textContent !== `Voice: ${VOICE}`) chip.textContent = `Voice: ${VOICE}`;
+                }
                 for (const action of pending) {
                     if (action.done || t < action.t) continue;
                     action.done = true;
@@ -249,9 +275,13 @@ window.__film = (() => {
                         el.value = String(action.value);
                         el.dispatchEvent(new Event('input', { bubbles: true }));
                         el.dispatchEvent(new Event('change', { bubbles: true }));
-                    } else {
-                        el.click();
+                        continue;
                     }
+                    taps.push({ t: action.t, ...tapPoint(action.point ? $(action.point) : el) });
+                    // Held down: what the button's :active rule does, which
+                    // a click() never sets off.
+                    if (action.press) el.style.transform = 'scale(1.05)';
+                    else el.click();
                 }
             };
         },
@@ -259,6 +289,7 @@ window.__film = (() => {
 
     let stage = () => {};
     return {
+        taps,
         init(shot, timeline) {
             clearNoise();
             if (shot.stage !== 'setup') takeOver();

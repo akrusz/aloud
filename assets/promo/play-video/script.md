@@ -17,17 +17,21 @@ How it reads:
 - `> note:` lines are for me. Add your own the same way ("snappier here",
   "use the dark theme", "cut this beat").
 
-Target: ~60s, landscape 1920x1080. As written it runs about 70s. Beat 5 (noting)
+Target: ~60s, landscape 1920x1080. As written it runs about 72s. Beat 5 (noting)
 was dropped 2026-12-16; the numbers after it stay as they were.
 
 ---
 
-## 1. settle (0-3s)
+## 1. the opening: a preset, and begin (0-3s)
 
-> note: orb breathing, the app's opening sound. No caption yet; the first line
-> of speech is the hook.
+caption [c16]: pick a preset and start in seconds
 
-## 2. the hook: caring for yourself (3-22s)
+> note: the phone opens on the app's first screen as a returning person sees
+> it, the hills under the sun. Taps on Presets, "Playful and pleasant" and
+> Begin, each shown, with c16 beside them; the session that opens is the
+> hook's. The app's opening sound plays as it opens, not before.
+
+## 2. the hook: caring for yourself (3-25s)
 
 aloud [f0]: Taking a moment to settle in... what do you notice?
 you   [e1]: There is a sense of caring for myself by allowing me to be here.
@@ -40,7 +44,7 @@ caption [c1]: Speak what you're noticing, and it asks questions to help you expl
 > in `ts/src/facilitation/prompts.ts`; keep them in sync). f1 is written
 > for the video.
 
-## 3. what else it helps with (22-27s)
+## 3. what else it helps with (25-33s)
 
 caption [c2]: untangle a feeling
 caption [c3]: work with your parts
@@ -49,7 +53,7 @@ caption [c4]: settle into deep meditation
 > note: quick cards, one after another. Wording is a guess at the big
 > wins; swap in whatever you hear from users.
 
-## 4. felt sense (27-33s)
+## 4. felt sense (33-40s)
 
 caption [c5]: felt sense
 aloud   [f3]: When you're ready, just notice what in your body or mind is pulling your attention.
@@ -57,16 +61,15 @@ aloud   [f3]: When you're ready, just notice what in your body or mind is pullin
 > note: f3 is a real opener from FELT_SENSE_OPENERS, without its opening
 > "No rush." Shown on the felt sense screen with the orb speaking.
 
-## 6. yours to tune (35-47s)
+## 6. yours to tune (40-47s)
 
-caption [c7]: body · emotions · parts
-caption [c8]: playful · compassionate · spacious
+caption [c17]: or customize your meditation
 you     [v1]: set a timer for ten minutes.
 
-> note: fast montage of the real setup screen: Custom's first step (what to
-> pay attention to) under c7, its vibe step under c8, each ticked as the
-> caption names it. v1 said as if eyes closed; the timer appears on screen
-> when it lands.
+> note: c17 answers c16. One shot of Custom's vibe step, two boxes ticked
+> (Compassionate and Spacious, not the preset's Playful and Feeling good),
+> a rin as each lands. v1 said as if eyes closed; the timer appears on
+> screen when it lands.
 
 ## 7. how it's different (47-51s)
 

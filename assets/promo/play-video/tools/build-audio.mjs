@@ -54,14 +54,21 @@ const HARPER_TAKES = {
 const GAP = { f0_e1: 0.6, e1_f1: 0.5 };
 /** Silence between the pieces of an excerpt cut from several places. */
 const JOIN = 0.55;
-/** Where the first line's clip starts: the opening sound has the first ~3s
- *  (the default's body is over by 2s; its tail runs under f0). */
-const FIRST_VOICE = 2.5;
+/** The opening, in seconds from the first frame: when c16 comes in, the taps
+ *  on the app's first screens (the Presets hill, a preset, Begin) and when
+ *  the session opens. */
+const OPENING = { caption: 0.15, taps: [1.25, 2.05, 2.8], session: 3.0 };
+/** Where the first line's clip starts after the session opens: the opening
+ *  sound has the time before it (the default's body is over by 2s; its tail
+ *  runs under f0). */
+const FIRST_VOICE = 2.0;
+/** The boxes ticked under c17, in seconds after it comes in. */
+const CUSTOMIZE_TICKS = [0.55, 1.15];
 /** How long each silent caption holds. */
 const HOLD = {
     c1: 4.2,
     c2: 1.4, c3: 1.4, c4: 1.7,
-    c7: 1.9, c8: 1.9, c9: 1.9, c10: 1.9,
+    c17: 2.2, c9: 1.9, c10: 1.9,
     c11: 2.1, c12: 2.4,
     end: 5.0,
 };
@@ -519,19 +526,25 @@ function beat(id, start, build) {
 
 let t = 0;
 
-// 1. settle: the orb and the opening sound.
-sound('open', SIGNATURE_OPEN, 0, LEVEL.open);
-t = beat('settle', 0, () => (has('f0') ? FIRST_VOICE : 2.0));
+// 1. the opening: a preset picked and begun on the app's first screens, in
+// silence; the opening sound plays as the session opens.
+t = beat('opening', 0, () => {
+    timeline.marks.taps = OPENING.taps;
+    return OPENING.session;
+});
+sound('open', SIGNATURE_OPEN, t, LEVEL.open);
 
 // 2. the hook: the exchange on the phone, cut straight after f1's question.
 t = beat('hook', t, (at) => {
-    let end = at;
+    let end = at + FIRST_VOICE;
     if (has('f0')) end = say('f0', end) + GAP.f0_e1;
     if (has('e1')) end = say('e1', end) + GAP.e1_f1;
     if (has('f1')) end = say('f1', end);
     const last = ['f1', 'e1', 'f0'].find((id) => timeline.lines[id]);
     return last ? timeline.lines[last].voiceEnd + 0.3 : at;
 });
+// c16 stays beside the phone until f0's words come in where it was.
+if (has('c16')) show('c16', OPENING.caption, (timeline.lines.f0?.voiceStart ?? t) - 0.5 - OPENING.caption);
 if (has('c1')) {
     sound('rin-cut', RIN_LONG, t, LEVEL.cut);
     t = beat('claim', t, (at) => show('c1', at, HOLD.c1));
@@ -565,11 +578,18 @@ if (has('n1')) {
 
 // 6. yours to tune: the real setup controls, then a timer asked for aloud.
 t = beat('tune', t, (at) => {
-    let end = ['c7', 'c8', 'c9', 'c10'].filter(has).reduce((e, id, i) => {
-        // The first control lands under the noting bowl; the rest get a tick.
-        if (i > 0 || !has('n1')) sound(`rin-${id}`, NOTING_RIN, e + 0.08, LEVEL.tick);
+    let end = at;
+    if (has('c17')) {
+        // A rin as each box is ticked.
+        timeline.marks.ticks = CUSTOMIZE_TICKS.map((k) => round(at + k));
+        timeline.marks.ticks.forEach((tick, i) => sound(`rin-tick${i + 1}`, NOTING_RIN, tick, LEVEL.tick));
+        end = show('c17', at, HOLD.c17);
+    }
+    end = ['c9', 'c10'].filter(has).reduce((e, id, i) => {
+        // A first control lands under the noting bowl; the rest get a tick.
+        if (i > 0 || has('c17') || !has('n1')) sound(`rin-${id}`, NOTING_RIN, e + 0.08, LEVEL.tick);
         return show(id, e, HOLD[id]);
-    }, at);
+    }, end);
     if (has('v1')) {
         timeline.marks.timerAsk = round(end);
         say('v1', end + 0.2);
