@@ -306,7 +306,7 @@
       "hash": "d589531a19469edb",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "verified"
+      "status": "parked"
     },
     "session-intros/felt_sense/en": {
       "hash": "1e2e774bac4d9ed7",
@@ -318,7 +318,7 @@
       "hash": "df0fba23ffd853e4",
       "reach": "session",
       "file": "ts/src/facilitation/session-intros.ts",
-      "status": "verified"
+      "status": "parked"
     },
     "session-intros/unwind/en": {
       "hash": "fdb4bc8b396c7085",
@@ -330,7 +330,7 @@
       "hash": "0d0e2f771d1816ef",
       "reach": "session",
       "file": "ts/src/facilitation/session-intros.ts",
-      "status": "verified"
+      "status": "parked"
     },
     "session-intros/pleasant/en": {
       "hash": "c734a97b0abdbf9a",
@@ -342,7 +342,7 @@
       "hash": "e5ab91ae6a9382c4",
       "reach": "session",
       "file": "ts/src/facilitation/session-intros.ts",
-      "status": "verified"
+      "status": "parked"
     },
     "session-intros/kindness/en": {
       "hash": "e6504ad3600d059c",
@@ -354,7 +354,7 @@
       "hash": "e94eafe56eb38621",
       "reach": "session",
       "file": "ts/src/facilitation/session-intros.ts",
-      "status": "verified"
+      "status": "parked"
     },
     "session-intros/parts-work/en": {
       "hash": "058551db9fe2977a",
@@ -366,7 +366,7 @@
       "hash": "5ffda4153b24e9dc",
       "reach": "session",
       "file": "ts/src/facilitation/session-intros.ts",
-      "status": "verified"
+      "status": "parked"
     },
     "prompts/buildOpenerPrompt": {
       "hash": "9423b342f038f004",
