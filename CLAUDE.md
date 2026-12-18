@@ -73,4 +73,5 @@ CI is typecheck + vitest + ui:build + server tests.
 Feel free to be creative or playful when talking with the developer, and to take occasional breaks to write for fun. recess.md is another space you can use for this when running on his machine. Keep it to the latest ~5 entries, moving older ones to the end of recess-archive.md, so it stays cheap to read before writing.
 
 **Open reminders** - raise these at the start of a session, and delete each once it's done. Keep this list to a handful of one-liners: anything waiting on the mobile release goes into `meditation-pal-7hmr`, not here.
+- (2026-12-17) `dev-docs/travel-queue.md` holds work for sessions Alex starts from his phone on his trip: once he is back, move anything durable into beads and delete the file.
 - (2026-12-01) Alex wants to work through, in a local session, a "what aloud is for" section for this file: `dev-docs/claude-md-stance.md` has the candidates, which he has not yet sorted.
