@@ -162,7 +162,7 @@ these are exposure rather than known blocks):
       turns are heard all the same. A phone with no recognizer at all is
       not to hand; there Built-in transcription should not be offered and
       noting's setup should say why.
-- [ ] **About's wordmark**: "aloud." in the About box is plain text and
+- [ ] **About's wordmark**: "aloud" in the About box is plain text and
       opens nothing.
 - [ ] **The consent sheet (`pa59`)**: on the first Begin after the update,
       "Before you use aloud cloud" shows. "Not now": nothing starts. Begin
@@ -424,7 +424,7 @@ these are exposure rather than known blocks):
       when it shows. Sessions with no judge (own-key or local with voice
       commands off) get no card. Left: see the card on a phone (section 1).
 
-**Optional**: trademark the stylized "aloud." mark (`lkh`), for takedowns
+**Optional**: trademark the stylized "aloud" mark (`lkh`), for takedowns
 later, not for approval.
 
 ## Each store update (one pass)

@@ -175,7 +175,7 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px 
 
 <div class="wrap">
 <header class="top">
-  <div class="brand"><b>aloud.</b> &nbsp;backlog</div>
+  <div class="brand"><b>aloud</b> &nbsp;backlog</div>
   <h1>What's on the board</h1>
   <p class="sub">Every open ticket from Beads, grouped by area and ranked by priority. Click a row to read the full detail and notes. Mobile is up first, since that's the active push.</p>
   <div class="counts">

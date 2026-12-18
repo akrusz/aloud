@@ -707,7 +707,7 @@ html[data-platform] {
     cursor: default;
 }
 /* Links and buttons are draggable by default in WKWebView - grabbing the
-   "aloud." brand (an <a>) started a native link-drag (ghost image) instead of
+   "aloud" brand (an <a>) started a native link-drag (ghost image) instead of
    moving the window. Kill element-dragging on chrome so the title-bar drag
    region wins. */
 [data-shell="tauri"] a,

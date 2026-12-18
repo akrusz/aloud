@@ -1,10 +1,10 @@
-# aloud.
+# aloud
 
 ### *visit [aloud.rest](https://aloud.rest) for the official site.*
 
 your voice is an overpowered and underrated tool for meditation and inner work.
 
-**aloud.** is a meditation facilitator that listens and responds to your voice. it can be a partner for somatic exploration, parts work, felt sense work, and spaced noting. it uses your mic for voice input, whisper.cpp for speech recognition, an LLM to guide you, and speaks using text-to-speech.
+**aloud** is a meditation facilitator that listens and responds to your voice. it can be a partner for somatic exploration, parts work, felt sense work, and spaced noting. it uses your mic for voice input, whisper.cpp for speech recognition, an LLM to guide you, and speaks using text-to-speech.
 
 aloud works in your browser, on Android, and on macOS, Linux, and Windows. choose your LLM - run fully local and private with ollama, use a claude subscription (may draw from extra-use), or connect any API provider (anthropic, openai, openrouter, venice, groq). all providers are configurable from the settings page. the app will also help you set up text-to-speech if necessary.
 
@@ -72,7 +72,7 @@ to use the **Anthropic (Subscription)** provider, install the Claude Code CLI fi
 - you can continue saved exploration or felt sense sessions, or access the saved sessions folder, from the history page.
 - the AI checks in if you're quiet for a while. adjust timing or disable in settings.
 - you can change the clock style (session time, clock time, timer with spoken notification) in session setup, or by tapping it in session.
-- found a bug? "Report a bug" in the about box or the More menu, or Help → Report a Bug… on macOS. the report comes pre-filled with diagnostics.
+- found a bug? "Report a bug" in Settings → About, or in the menu on a phone, or Help → Report a Bug… on macOS. the report comes pre-filled with diagnostics.
 - 🥚 there are a few easter eggs 🥚
 
 ## running from source

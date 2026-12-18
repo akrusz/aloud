@@ -12,7 +12,7 @@
     </style>
   </defs>
   <rect width="1320" height="800" fill="#110d08"/>
-  <text x="660" y="200" text-anchor="middle" class="mark">aloud.</text>
+  <text x="660" y="200" text-anchor="middle" class="mark">aloud</text>
   <g stroke="#e8b820" stroke-width="10" fill="none" opacity="0.9" stroke-linecap="round" stroke-linejoin="round">
     <line x1="520" y1="430" x2="800" y2="430"/>
     <polyline points="760,400 800,430 760,460"/>

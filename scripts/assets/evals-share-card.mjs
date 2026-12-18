@@ -86,7 +86,7 @@ ${pageStyle}
 ${cloudDefs}
 <main class="evals card">
   <div class="words">
-    <span class="nav-brand">aloud.</span>
+    <span class="nav-brand">aloud</span>
     <h1>${title}</h1>
   </div>
   ${sheet}

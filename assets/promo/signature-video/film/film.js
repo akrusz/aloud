@@ -297,7 +297,7 @@ BUILDERS.title = (s, layer) => {
     const ripples = makeRipples(layer);
     const title = place(h('div', 'abs caption', layer), 0, 640, 1920);
     title.style.cssText += 'text-align:center;font-size:118px;font-weight:820';
-    const words = makeWords(title, s.title, { pink: ['aloud.'] });
+    const words = makeWords(title, s.title, { pink: ['aloud'] });
     const sub = place(h('div', 'abs sub', layer), 360, 800, 1200);
     sub.style.cssText += 'text-align:center;font-size:46px';
     const subWords = makeWords(sub, s.sub);

@@ -6,7 +6,7 @@
  * register (native feedback): full sentences with connectives kept in, idioms
  * unpacked to their meaning, not compressed written-register Chinese. Tone:
  * warm, plain, concise - a meditation app, not enterprise software. The app
- * name "aloud." and "aloud cloud" are never translated.
+ * name "aloud" and "aloud cloud" are never translated.
  */
 
 // prettier-ignore

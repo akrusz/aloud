@@ -117,7 +117,7 @@ for (const page of pages) {
 <body>
 <main class="card">
   <div class="words">
-    <span class="nav-brand">aloud.</span>
+    <span class="nav-brand">aloud</span>
     <h1>${title}</h1>
   </div>
   <div class="items ${card.layout}">

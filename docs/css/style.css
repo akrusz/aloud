@@ -1,5 +1,5 @@
 /* ============================================================
-   aloud. landing page — brand tokens lifted from dev-docs/style.md.
+   aloud landing page — brand tokens lifted from dev-docs/style.md.
    Single source of truth for visual identity is the app UI's CSS
    (ts/ui/src/app-base.css); this is a faithful subset.
    ============================================================ */
@@ -177,7 +177,7 @@ code {
 /* ===== brand mark =====
    The drawn wordmark, a copy of the app's (ts/ui/src/assets/wordmark.svg), in
    the header, the hero, the footer and where the copy means the logo itself.
-   The name in a sentence is <strong>aloud</strong>. The text stays "aloud.",
+   The name in a sentence is <strong>aloud</strong>. The text stays "aloud",
    for screen readers and copying, pushed out of sight behind the drawing;
    3.042 is the drawing's own width over height. */
 .nav-brand,

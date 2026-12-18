@@ -1,12 +1,12 @@
-# aloud. visual identity
+# aloud visual identity
 
 Reference for the brand and color system locked in 2026-05-19. When in doubt, prefer this doc over what's "natural" to grep - the palette is deliberately loud, and previous warm/amber values still appear in places that were missed.
 
 ## Brand name usage
 
-- **`aloud.`** (with terminal period) - titles, page `<title>`s, headers, logo, About modal, anywhere the brand is rendered as identity.
-- **`aloud`** (no period) - mid-sentence prose, e.g. "Choose how aloud connects to a language model."
-- Repo: `github.com/akrusz/aloud` (no period - the trademark display has the period; the repo doesn't, to avoid awkward `aloud..git` URLs).
+- **`aloud`**, an ordinary word with ordinary punctuation, in titles, headers, the logo's text and prose alike: "Choose how aloud connects to a language model." Until December 2026 the name carried a full stop ("aloud."); one still showing is a leftover.
+- The App Store listing's name is the exception: names there are unique and a plain "aloud" is taken (`store-descriptions.md`).
+- Repo: `github.com/akrusz/aloud`.
 - macOS bundle id: `app.aloud.meditation`.
 
 ## Logo
@@ -14,8 +14,8 @@ Reference for the brand and color system locked in 2026-05-19. When in doubt, pr
 The app's wordmark is a drawing, `ts/ui/src/assets/wordmark.svg`: "aloud" in five letters running yellow, amber, orange, coral and the logo pink, with a maroon outline. One file serves both themes.
 
 - **Where**: `.nav-brand`, `.about-app-name`, `.mobile-more-glyph` and the inline `.brand-mark` span, all drawn by the one wordmark rule in `app-base.css`. Each sets its size with `--mark-h`.
-- **In the markup** write `aloud.`, as before: the text is what a screen reader says. The drawing has no full stop.
-- **Inline in body copy** (welcome cards, hints), use `<span class="brand-mark">aloud.</span>` rather than a heading.
+- **In the markup** write `aloud`: the text is what a screen reader says.
+- **Inline in body copy** (welcome cards, hints), use `<span class="brand-mark">aloud</span>` rather than a heading.
 
 The app icon (`assets/app-icon*.svg`) is the wordmark's own "a", curve for curve, inside three bands: orange `#eb6f00`, deep pink `#bb004e` and dark maroon `#5d0026`. They are darker than the wordmark's own colours so the letter stays clear at tab size. The middle is plum `#5c0d33`, filled rather than see-through, and the ground `#250e13`.
 

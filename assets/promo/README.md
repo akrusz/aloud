@@ -203,7 +203,7 @@ How the rough cut was made, and what the build repeats.
 2. **App Store preview**: 15-30s, portrait at device resolution. Apple wants
    footage mostly captured from the app, so this is a real-UI cut of beats 2-6.
 3. **Twitter piece**: looser on brand. Ideas floated: the turn signals as
-   kinetic type, a git-history time-lapse (Flask to TS, glooow to aloud., the
+   kinetic type, a git-history time-lapse (Flask to TS, glooow to aloud, the
    first paying user), a founder clip in his own voice.
 
 **Toolchain** for the other two cuts is the Play video's ("Building the video"

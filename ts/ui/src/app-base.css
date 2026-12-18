@@ -330,7 +330,7 @@ body {
     position: relative;
 }
 
-/* The wordmark. Each element's text stays "aloud.", for screen readers and
+/* The wordmark. Each element's text stays "aloud", for screen readers and
    copying, pushed out of sight behind the drawing. 3.042 is the drawing's own
    width over height. vite.config.ts inlines the file. */
 .nav-brand,
@@ -8811,7 +8811,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
 
     /* With three method tabs the tab-bar "?" gets crushed against the right
        edge on phones. Float it up into the top chrome instead - centered
-       between the "aloud." wordmark (left) and the orb (right), matching the
+       between the "aloud" wordmark (left) and the orb (right), matching the
        same translucent chip treatment so it reads as part of the header. It
        still toggles the methods panel / "take the full tour" button as before. */
     .tab-bar .info-btn {

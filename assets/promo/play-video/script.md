@@ -99,7 +99,7 @@ you [e5]: It's like the words kind of happen. Like the words just happening and 
 
 ## 9. end card
 
-caption [c13]: aloud.
+caption [c13]: aloud
 caption [c14]: meditate by talking
 caption [c15]: aloud.rest
 

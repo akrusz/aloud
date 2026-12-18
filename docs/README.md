@@ -1,6 +1,6 @@
-# aloud. landing page
+# aloud landing page
 
-Static site for the public aloud. landing page. Hand-written; no build step.
+Static site for the public aloud landing page. Hand-written; no build step.
 
 Despite the name, this is the public site (the folder is called `docs/` from when GitHub Pages served it off the branch). Developer documentation lives in `dev-docs/` at the repo root.
 

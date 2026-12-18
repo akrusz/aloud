@@ -172,9 +172,9 @@ describe('the About box in a store build', () => {
     it('keeps the wordmark but drops its link to aloud.rest on both phones', () => {
         const here = dirname(fileURLToPath(import.meta.url));
         const html = readFileSync(join(here, '../ui/index.html'), 'utf8');
-        expect(html).toMatch(/<div class="about-app-name"><a href="https:\/\/aloud\.rest"[^>]*>aloud\.<\/a><\/div>/);
+        expect(html).toMatch(/<div class="about-app-name"><a href="https:\/\/aloud\.rest"[^>]*>aloud<\/a><\/div>/);
 
-        const link = { textContent: 'aloud.', replaceWith: vi.fn() };
+        const link = { textContent: 'aloud', replaceWith: vi.fn() };
         const root = { querySelector: (sel: string) => (sel === '.about-app-name a' ? link : null) };
         setNative(null);
         unlinkWordmark(root as unknown as ParentNode);
@@ -184,6 +184,6 @@ describe('the About box in a store build', () => {
             unlinkWordmark(root as unknown as ParentNode);
         }
         expect(link.replaceWith).toHaveBeenCalledTimes(2);
-        expect(link.replaceWith).toHaveBeenCalledWith('aloud.');
+        expect(link.replaceWith).toHaveBeenCalledWith('aloud');
     });
 });

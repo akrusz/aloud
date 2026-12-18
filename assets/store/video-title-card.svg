@@ -46,9 +46,9 @@
 
   <g font-family="Knewave" font-size="158" text-anchor="middle" letter-spacing="4">
     <text x="540" y="995" fill="#000000" stroke="#000000" stroke-width="26"
-          stroke-linejoin="round" paint-order="stroke">aloud.</text>
+          stroke-linejoin="round" paint-order="stroke">aloud</text>
     <text x="540" y="995" fill="#e71f75" stroke="#ffd820" stroke-width="15"
-          stroke-linejoin="round" paint-order="stroke">aloud.</text>
+          stroke-linejoin="round" paint-order="stroke">aloud</text>
   </g>
 
   <text x="540" y="1240" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"
