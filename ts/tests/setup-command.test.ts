@@ -485,6 +485,8 @@ describe('parseSetupCommand: intention, check-ins, the mic', () => {
             ['turn off the microphone', [{ kind: 'stop-listening' }]],
             ['What can I say?', [{ kind: 'help' }]],
             ['help', [{ kind: 'help' }]],
+            ['Voice commands.', [{ kind: 'help' }]],
+            ['show the voice commands please', [{ kind: 'help' }]],
         ]);
     });
 });

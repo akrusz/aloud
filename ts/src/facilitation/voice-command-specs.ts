@@ -249,7 +249,7 @@ const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
     ),
     help: ask(
         'Is the meditator asking what spoken commands the app understands?',
-        ['What can I say?', '列出语音指令。'],
+        ['What can I say?', 'Voice commands.', '列出语音指令。'],
         'Asking the facilitator for guidance with their meditation.'
     ),
 };

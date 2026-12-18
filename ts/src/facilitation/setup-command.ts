@@ -376,6 +376,8 @@ const STOP_LISTENING = new Set([
 const HELP = new Set([
     'help', 'what can i say', 'what can i say here', 'what can you do', 'what are my options',
     'what are the options', 'what can i change',
+    'voice commands', 'voice command', 'commands', 'show voice commands', 'show the voice commands', 'list voice commands',
+    'list the voice commands', 'what are the voice commands',
     // Whisper's "help", in most of the clips it was given.
     'hell', 'health', 'held',
 ]);
@@ -1036,7 +1038,7 @@ const ZH_STEPS: ReadonlyArray<[RegExp, SetupAction]> = [
     [/^(?:回应)?更长$/, { kind: 'verbosity', to: 'high' }],
     [/^(?:我?安静时)?(?:轻声)?问[候号]我?$/, { kind: 'checkins', on: true }],
     [/^(?:停止聆听|别听了?|不要听了?|停止收听|静音|关闭麦克风|关掉麦克风)$/, { kind: 'stop-listening' }],
-    [/^(?:帮助|我可以说什么|我能说什么|可以说什么|有哪些选项)$/, { kind: 'help' }],
+    [/^(?:帮助|我可以说什么|我能说什么|可以说什么|有哪些选项|(?:列出|显示|有哪些)?语音(?:指令|命令))$/, { kind: 'help' }],
     [/^(?:清除|清空|删除|去掉|取消)(?:我的)?意图$/, { kind: 'intention', text: '' }],
     [/^(?:设置|设定|添加|修改|更改|写下?|说)(?:一个|一下)?(?:我的)?意图$/, { kind: 'intention-ask' }],
     // 补充指引: the field's label before it was 特别要求.
