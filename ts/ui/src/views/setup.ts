@@ -174,6 +174,7 @@ import {
 } from '../tour/index-guide.js';
 import { firstSitFromSteps } from '../first-sit.js';
 import { showWelcome, welcomeDue } from '../welcome.js';
+import { showStepsNotice, stepsNoticeDue } from '../setup-steps-notice.js';
 import { presetInUse, selectedPreset, withPreset } from '../presets.js';
 import {
     chipsHTML,
@@ -313,6 +314,7 @@ export async function mountSetupView(
     const firstRun = await isFirstRun();
     let welcome = await welcomeDue(firstRun, sharedKv);
     const lastBegun = await loadLastBegun(sharedKv);
+    let stepsNotice = await stepsNoticeDue(firstRun, lastBegun, sharedKv);
     // The form in steps (setup-steps.ts), unless Settings asks for it whole.
     // Settled before the first render. The steps open on their first, which
     // belongs to no mode, so the setup stays as it was last used; a History
@@ -1307,6 +1309,9 @@ export async function mountSetupView(
             showWelcome(sharedKv, () => {
                 for (const a of root.querySelector('.setup-hills')?.getAnimations({ subtree: true }) ?? []) a.currentTime = 0;
             });
+        } else if (stepsNotice) {
+            stepsNotice = false;
+            void showStepsNotice(sharedKv);
         }
     }
 

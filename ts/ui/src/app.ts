@@ -464,6 +464,8 @@ async function routeTo(
     // Back/forward keeps the browser's own scroll restoration.
     if (!options.fromPopstate) {
         const anchorEl = options.anchor ? document.getElementById(options.anchor) : null;
+        // A section folded shut (Settings' Advanced) opens.
+        anchorEl?.querySelector<HTMLElement>(':scope > [aria-expanded="false"][aria-controls]')?.click();
         if (anchorEl) anchorEl.scrollIntoView();
         else window.scrollTo(0, 0);
     }
