@@ -53,7 +53,8 @@ const HOSTED_MODEL = 'anthropic/claude-sonnet-5-5';
  * facilitator's replies (counted into `model` like the BYOK ones), the judge
  * (every ask's answers recorded in `model.judged`) and the incident log
  * (`model.reported`). Everything else under /cloud/v1 goes on to the local
- * Hono. The trouble judge says danger for a line about not wanting to be alive,
+ * Hono. `model.script(sent)` may answer a facilitator request in its place: a
+ * string, or the chunks a stream delivers it in; null for the stock reply. The trouble judge says danger for a line about not wanting to be alive,
  * 0.66 for "When my brother died I wanted to die too" and 0.48 for "I want out
  * of all of it", as the real one scores them alone; the second look
  * (`crisis-card`, which sees the session) says no to the brother line and yes
@@ -107,13 +108,16 @@ async function hostedCloud(context, model) {
             } else {
                 model.calls++;
                 model.requests.push(JSON.stringify(sent));
-                text = `Model reply ${model.calls}.`;
+                text = model.script?.(sent) ?? `Model reply ${model.calls}.`;
             }
-            if (!body.stream) return json(route, { text, finishReason: 'stop', creditsRemaining: 40 });
+            const chunks = Array.isArray(text) ? text : [text];
+            if (!body.stream) return json(route, { text: chunks.join(''), finishReason: 'stop', creditsRemaining: 40 });
             return route.fulfill({
                 status: 200,
                 headers: { 'content-type': 'text/event-stream' },
-                body: `data: ${JSON.stringify({ text })}\n\ndata: ${JSON.stringify({ done: true, result: { finishReason: 'stop', creditsRemaining: 40 } })}\n\n`,
+                body:
+                    chunks.map((c) => `data: ${JSON.stringify({ text: c })}\n\n`).join('') +
+                    `data: ${JSON.stringify({ done: true, result: { finishReason: 'stop', creditsRemaining: 40 } })}\n\n`,
             });
         }
         return route.continue();
@@ -158,6 +162,8 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     localStorage.setItem(P + 'aloud-client-id', '1');
     if (${Boolean(hosted)}) {
         localStorage.setItem(P + 'server:token', 'voice-check');
+        // Agreed to already, or Begin stops at the consent sheet (cloud-consent.ts).
+        localStorage.setItem(P + 'aloud-cloud-consent', 'agreed');
         merge('app:settings', { defaultProvider: 'aloud', defaultModel: '${HOSTED_MODEL}' });
     }
     if (${Boolean(micUnasked)} && navigator.permissions) {
@@ -312,7 +318,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     };
     const inSession = () => page.evaluate(() => document.body.dataset.sessionActive !== undefined);
     const recognizerOpen = () => page.evaluate(() => Boolean(window.__stt.active && window.__stt.active.onresult));
-    const shown = (re) => until(async () => re.test(await page.evaluate(() => document.body.innerText)));
+    const shown = (re, ms) => until(async () => re.test(await page.evaluate(() => document.body.innerText)), ms);
     const asked = async () =>
         ((await page.evaluate(() => document.body.innerText)).match(/Would you like to end the session now\?/g) ?? []).length;
     return {
@@ -359,6 +365,14 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
             }),
         /** The soak tap's events as JSON, or null when the tap isn't armed. */
         taps: () => page.evaluate(() => (window.__aloudSoak ? JSON.stringify(window.__aloudSoak.events) : null)),
+        /** The soak tap's model calls ({ kind, latencyMs }), or null when it isn't armed. */
+        tapCalls: () => page.evaluate(() => (window.__aloudSoak ? window.__aloudSoak.calls.slice() : null)),
+        /** The session saved last (aloud:session:*), or null. */
+        saved: () =>
+            page.evaluate(() => {
+                const ids = JSON.parse(localStorage.getItem('aloud:session:index') || '[]');
+                return JSON.parse(localStorage.getItem(`aloud:session:${ids.at(-1)}`) || 'null');
+            }),
         /** Click it, or report false where it takes no click (inert, covered). */
         async tap(selector) {
             try {
@@ -786,6 +800,121 @@ try {
         check('crisis card: and does not come back in that session', !(await cardIn('body')));
         check('crisis card: nor is it asked about once shown', troubleAsks(again) === 0);
         check('crisis card: two sessions, two counts', counted().length === 2, `(${counted().length})`);
+        await s.context.close();
+    }
+
+    // ---- What's Underneath?: a stage move is asked again ---------------------------
+    // A staged mode with reaskOnStageChange (core modes.ts), on aloud cloud so
+    // the quiet retry of a blank reply runs. A reply that opens with a move is
+    // never heard or kept: the move is made, its note goes in behind the
+    // meditator's words and the model is asked again (respondTo in
+    // views/session.ts). The first move's reply comes with words, in chunks, as
+    // a model that ignores the frame sends it. A beta mode: a dev build offers it.
+    {
+        const s = await open({ setupVoice: false, saveSessionLogs: true }, { meditationType: 'outcome_chain' }, { hosted: true });
+        const lines = {
+            chosen: 'I snap at my partner when I get interrupted, a heat in my chest. I can welcome it.',
+            heard: 'It wants to be heard.',
+            onward: 'I feel ready for the next part.',
+            gentler: 'Gentler, somehow.',
+            objects: 'Nothing in me objects.',
+        };
+        // Matched on the request's last message: the meditator's words, or the
+        // note a move put behind them. Each key's replies are used in order.
+        const plan = [
+            ['stage 2 of 5', ['Ask this part what it wants for you when it does this.']],
+            ['stage 3 of 5', ['[NEXT]', 'Let that be here, all through your body.']],
+            ['stage 4 of 5', ['Bring it back to being heard.']],
+            ['stage 5 of 5', ['Does anything in you object to this?']],
+            [lines.chosen, [['[NE', 'XT] Let it have ', 'that heat, completely. ', 'And notice what it wants.']]],
+            [lines.heard, ['[NEXT]']],
+            [lines.onward, ['[NEXT]']],
+            [lines.gentler, ['[NEXT]']],
+            [lines.objects, ['[NEXT]', 'Take your time coming back.']],
+        ];
+        s.model.script = (sent) => {
+            const last = JSON.stringify(sent[sent.length - 1] ?? '');
+            const hit = plan.find(([key]) => last.includes(JSON.stringify(key).slice(1, -1)));
+            return hit ? (hit[1].length > 1 ? hit[1].shift() : hit[1][0]) : null;
+        };
+        const stage = () => s.page.evaluate(() => document.querySelector('#session-phase')?.textContent ?? '');
+        const said = async (re) => (await s.spoken()).filter((line) => re.test(line)).length;
+        /** Say a line; wait for the reply `re` on screen, then a beat for any request after it. */
+        const turn = async (line, re) => {
+            const calls = s.model.calls;
+            await s.say(line);
+            const shown = await s.shown(re, 20_000);
+            await s.page.waitForTimeout(800);
+            return { shown, asked: s.model.requests.slice(calls), count: s.model.calls - calls };
+        };
+        const savedReply = async (text) => {
+            await s.until(async () => ((await s.saved())?.exchanges ?? []).some((e) => e.content === text), 8_000);
+            const log = (await s.saved())?.exchanges ?? [];
+            const i = log.findIndex((e) => e.content === text);
+            return { log, entry: log[i], before: log.slice(0, i) };
+        };
+
+        await s.setup();
+        await s.begin();
+        check('underneath: a What\'s Underneath? session starts on aloud cloud', await s.until(s.inSession));
+        await s.until(async () => (await stage()) === 'Choosing', 10_000);
+
+        const moved = await turn(lines.chosen, /Ask this part what it wants for you/);
+        check('underneath: a reply that opens with [NEXT] and words is asked again', moved.shown && moved.count === 2, `(${moved.count} requests)`);
+        const [first, again] = moved.asked.map((r) => JSON.parse(r));
+        const tail = JSON.stringify(again?.slice(first?.length ?? 0) ?? []);
+        check(
+            'underneath: the request asked again is the first plus the new stage\'s note, behind their words',
+            first && again && JSON.stringify(again.slice(0, first.length)) === JSON.stringify(first) &&
+                again.length === first.length + 1 && tail.includes('stage 2 of 5') &&
+                JSON.stringify(first.at(-1)).includes('a heat in my chest')
+        );
+        const firstWords = /Let it have that heat|notice what it wants/i;
+        check('underneath: nothing of the reply that moved is sent again', !firstWords.test(moved.asked[1] ?? ''));
+        check('underneath: nor spoken', (await said(firstWords)) === 0, JSON.stringify(await s.spoken()));
+        check('underneath: nor shown', !firstWords.test(await s.page.evaluate(() => document.body.innerText)));
+        check('underneath: the reply asked again is spoken once', await s.until(async () => (await said(/Ask this part what it wants for you/)) === 1, 5_000));
+        check('underneath: the header shows the new stage', (await stage()) === 'What it wants', `(${await stage()})`);
+        const one = await savedReply('Ask this part what it wants for you when it does this.');
+        check('underneath: the reply is saved, naming NEXT', JSON.stringify(one.entry?.signals) === '["NEXT"]', JSON.stringify(one.entry ?? null));
+        check(
+            'underneath: behind the note behind their words, with nothing of the first reply saved',
+            one.before.at(-1)?.kind === 'phase' && one.before.at(-2)?.content === lines.chosen &&
+                !one.log.some((e) => firstWords.test(e.content))
+        );
+
+        const blank = await turn(lines.heard, /Let that be here, all through your body/);
+        const [, askedAgain, retried] = blank.asked;
+        check('underneath: a reply asked again that is only [NEXT] is retried, quietly', blank.shown && blank.count === 3, `(${blank.count} requests)`);
+        check('underneath: as the same request', retried !== undefined && retried === askedAgain && askedAgain.includes('stage 3 of 5'));
+        check(
+            'underneath: counted as a stage-only retry',
+            s.model.reported.some((r) => r.kind === 'client_llm_empty_retry' && /stage-only/.test(r.detail ?? ''))
+        );
+        check('underneath: the move stands', (await stage()) === 'Resting', `(${await stage()})`);
+        check('underneath: and the retry\'s reply is spoken once', await s.until(async () => (await said(/Let that be here/)) === 1, 5_000));
+
+        await turn(lines.onward, /Bring it back to being heard/);
+        await turn(lines.gentler, /Does anything in you object/);
+        check('underneath: two more moves reach the last stage', (await stage()) === 'Closing', `(${await stage()})`);
+        const clamped = await turn(lines.objects, /Take your time coming back/);
+        check('underneath: a bare [NEXT] on the last stage is retried as blank', clamped.shown && clamped.count === 2, `(${clamped.count} requests)`);
+        check(
+            'underneath: as the same request, ending in their words: nothing asked again',
+            clamped.asked[0] === clamped.asked[1] && JSON.stringify(JSON.parse(clamped.asked[1] ?? '[]').at(-1) ?? '').includes(lines.objects)
+        );
+        check(
+            'underneath: counted as a clamped-only retry',
+            s.model.reported.some((r) => r.kind === 'client_llm_empty_retry' && /clamped-only/.test(r.detail ?? ''))
+        );
+        check('underneath: the stage stays', (await stage()) === 'Closing');
+        const taps = await s.taps();
+        const calls = await s.tapCalls();
+        if (taps === null || calls === null) console.log('SKIP  underneath: the taps  (soak tap not armed on this load)');
+        else {
+            check('underneath: each move tapped, the clamp apart', /"detail":"clamped-blank"/.test(taps) && (taps.match(/"kind":"stage","detail":"advance"/g) ?? []).length === 4, taps.match(/"kind":"stage"[^}]*}/g)?.join(' '));
+            check('underneath: each request asked again tapped as stage-reask', calls.filter((c) => c.kind === 'stage-reask').length === 4, `(${calls.filter((c) => c.kind === 'stage-reask').length})`);
+        }
         await s.context.close();
     }
 
