@@ -3736,8 +3736,9 @@ export async function mountSessionView(
 
     function updateVoicePickerLabel(): void {
         const name = stripVoicePrefix(setup.voice);
-        if (name) voicePickerBtn.textContent = voiceLabel(name);
-        else voicePickerBtn.textContent = t('Voice');
+        const shown = name ? voiceLabel(name) : t('Voice');
+        voicePickerBtn.querySelector('.voice-picker-name')!.textContent = shown;
+        voicePickerBtn.title = name ? t('Voice: {name}', { name: shown }) : shown;
     }
 
     voicePickerBtn.addEventListener('click', () => openSessionVoiceModal());
@@ -4942,7 +4943,14 @@ function renderSessionHTML(): string {
                      Kasina entry on mobile; click-outside exits. -->
                 <input type="checkbox" id="kasina-toggle" class="hidden">
                 <div class="voice-control">
-                    <button type="button" id="voice-picker-btn" class="voice-picker-btn">${t('Voice')}</button>
+                    <button type="button" id="voice-picker-btn" class="voice-picker-btn">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5.5 21v-3.4C3.7 16.3 2.5 14 2.5 11.2 2.5 7.6 5.4 4.8 9 4.8c3.3 0 5.6 2.3 5.6 5.4L16 13l-1.4.5v1.9c0 1-.8 1.8-1.8 1.8H11V21"></path>
+                            <path d="M18.3 9.5a3.5 3.5 0 0 1 0 5"></path>
+                            <path d="M20.6 7a7 7 0 0 1 0 10"></path>
+                        </svg>
+                        <span class="voice-picker-name">${t('Voice')}</span>
+                    </button>
                 </div>
             </div>
         </div>
