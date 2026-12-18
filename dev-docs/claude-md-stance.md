@@ -1,6 +1,6 @@
 # A "what aloud is for" section for CLAUDE.md (to work through with Alex)
 
-A working note from a cloud session on 2026-12-01. It is item 9 of
+A working note from a cloud session on 2026-12-01. It is item 0 of
 `dev-docs/travel-queue.md`; delete it once the section is written.
 
 Alex wants CLAUDE.md to carry the philosophy and core ideas of aloud, so a
