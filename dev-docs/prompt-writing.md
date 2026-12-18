@@ -110,15 +110,15 @@ and dropped when it stops being true.
     sessions in and reached for a scene ("Imagine you've just opened the door
     to your own inner house", which a meditator heard; a scene or a simile to
     one in 8 of 24 on Opus 5.5, 4 of 12 on Sonnet 5.5, 3 of 12 on Haiku 5.5).
-    With "still asking plainly, without giving them a scene or metaphor to
-    picture" on the end: none in 22 on Opus or 11 on Sonnet, one mild one in
-    11 on Haiku, still different each time. The words about the scene are
-    the part that works: "still asking plainly what is here for them now"
-    alone left about 7 of 24, and as an instruction of its own it brought
-    "What's here for you right now?" back as the question in 6 of 24
-    (practice 1). The note goes out from a second session on, and a first
-    opener in that setup likens the inside to a room or a party without it
-    (5 of 16)
+    The note was only making a habit worse: a first opener in that setup,
+    sent without it, likened the inside to a room or a party in 5 of 16. So
+    the limit sits in every opener request (`OPENER_CLOSING`: "Ask plainly,
+    without giving them a scene or metaphor to picture."): none in 16 first
+    openers, none in 36 with history on Opus and Sonnet, still different each
+    time. The words about the scene are the part that works: "still asking
+    plainly what is here for them now" alone left about 7 of 24, and as an
+    instruction of its own it brought "What's here for you right now?" back
+    as the question in 6 of 24 (practice 1)
     (`.probe-data/opener-scenes-2026-12-17`, same day, by Claude's reading).
 
 ## Measuring one

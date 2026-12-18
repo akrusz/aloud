@@ -327,13 +327,19 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
     // The openings of their last sessions of the mode (opening-history.ts),
     // quoted so this one opens another way.
     describe('with the openings their last sessions heard', () => {
-        const CLOSING = 'Do not mention the session settings directly.';
-        const AGAIN =
-            'An opening heard every time stops being heard, so open another way, ' +
-            'still asking plainly, without giving them a scene or metaphor to picture.';
+        const CLOSING =
+            'Ask plainly, without giving them a scene or metaphor to picture. ' +
+            'Do not mention the session settings directly.';
+        const AGAIN = 'An opening heard every time stops being heard, so open another way.';
         const exploration = (directiveness = 3, language: 'en' | 'zh-CN' = 'en'): PromptBuilder =>
             new PromptBuilder({ config: { focuses: ['emotions'], directiveness, language } });
         const feltSense = (): PromptBuilder => new PromptBuilder({ mode: FELT_SENSE_MODE, random: DETERMINISTIC_RNG });
+
+        it('asks plainly in every opener prompt, a first session included', () => {
+            for (const level of [1, 2, 3, 4, 5]) expect(exploration(level).buildOpenerPrompt('')).toContain(CLOSING);
+            expect(feltSense().buildOpenerPrompt('')).toContain(CLOSING);
+            expect(exploration().buildOpenerPrompt('', { heardOpenings: ['Arrive.'] })).toContain(`${AGAIN} ${CLOSING}`);
+        });
 
         it('quotes one to six, oldest first', () => {
             const say = (heardOpenings: string[]): string => exploration().buildOpenerPrompt('', { heardOpenings });
@@ -380,7 +386,7 @@ describe('PromptBuilder.buildOpenerPrompt', () => {
 
         it('leaves the language reminder last in a 中文 session', () => {
             const prompt = exploration(3, 'zh-CN').buildOpenerPrompt('', { heardOpenings: ['慢慢来。'] });
-            expect(prompt).toMatch(/"慢慢来。" An opening heard every time stops being heard, so open another way, still asking plainly, without giving them a scene or metaphor to picture\. Do not mention/);
+            expect(prompt).toMatch(/"慢慢来。" An opening heard every time stops being heard, so open another way\. Ask plainly, without giving them a scene or metaphor to picture\. Do not mention/);
             expect(prompt).toMatch(/Say it in Simplified Chinese\.$/);
         });
 

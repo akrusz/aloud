@@ -762,21 +762,21 @@ function openingStart(text: string): string {
 /** Ends an opener prompt, ahead of OPENER_CLOSING, when this meditator's last
  *  sessions of the mode began with `openings` (oldest first; core
  *  opening-history.ts). Without it the same prompt gives nearly the same
- *  opening every session. Its last clause is what stops the search for
- *  another way ending in a scene to picture ("your own inner house", six
- *  sessions into playful parts). */
+ *  opening every session. */
 function openingsHeardNote(openings: readonly string[]): string {
     const quoted = openings.slice(-OPENINGS_HEARD_MAX).map((o) => `"${openingStart(o)}"`);
     const count = ['', '', ' two', ' three', ' four', ' five', ' six'][quoted.length];
     return (
         `Their last${count} session${quoted.length > 1 ? 's' : ''} began: ${quoted.join(' / ')} ` +
-        'An opening heard every time stops being heard, so open another way, ' +
-        'still asking plainly, without giving them a scene or metaphor to picture.'
+        'An opening heard every time stops being heard, so open another way.'
     );
 }
 
-/** Last sentence of every opener prompt (buildOpenerPrompt). */
+/** Ends every opener prompt (buildOpenerPrompt). Without its first sentence a
+ *  playful parts opener likens the inside to a room or a party, and with past
+ *  openings to avoid it becomes a scene to picture ("your own inner house"). */
 const OPENER_CLOSING =
+    'Ask plainly, without giving them a scene or metaphor to picture. ' +
     'Do not mention the session settings directly. ' +
     'Speak naturally, as you would to begin a conversation.';
 
