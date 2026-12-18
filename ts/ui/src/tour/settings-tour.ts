@@ -22,23 +22,23 @@ export const STOPS: readonly Stop[] = [
     {
         section: 'settings-tts',
         title: () => t('Voice and language'),
-        text: () => t('The voice you hear and the language you both speak. Open the voice to hear the others.'),
+        text: () => t('You can change the app language and the voice. There are a lot of voice options, so give them a listen.'),
     },
     {
         section: 'settings-llm',
-        title: () => t('AI model'),
-        text: () => modelCardText([...document.querySelectorAll<HTMLOptionElement>('#s-provider option')].map((o) => o.value)),
+        title: () => modelCardTitle(listedProviders()),
+        text: () => modelCardText(listedProviders()),
     },
     {
         section: 'settings-sessions',
         title: () => t('Sessions'),
-        text: () => t('How the facilitator keeps pace with you: how long it waits, how often it checks in, how much it says.'),
+        text: () => t("The facilitator's pacing: how long it waits, how often it checks in, how much it says."),
     },
     { section: 'settings-privacy', title: () => t('Privacy and history'), text: () => privacyCardText(capacitorPlatform()) },
     {
         section: 'settings-advanced',
         title: () => t('Advanced'),
-        text: () => t('Rarely needed things, like the one-page setup screen and resets.'),
+        text: () => t('Rarely needed things, like the one-page setup screen and setup resets.'),
     },
 ];
 
@@ -46,17 +46,34 @@ export const STOPS: readonly Stop[] = [
  *  what this platform can reach, so the card speaks of the others only where
  *  they are there, and of a computer only with Ollama among them. */
 export function modelCardText(listed: readonly string[]): string {
-    const text = t('The AI behind the facilitator. aloud cloud needs no setup.');
     const others = listed.filter((v) => v !== 'aloud');
+    // The desktop app starts on Ollama (app-settings.ts), so only elsewhere
+    // is aloud cloud the default.
+    const local = others.includes('ollama');
+    const text = local
+        ? t('The AI behind the facilitator. aloud cloud needs no setup.')
+        : t('The AI behind the facilitator. aloud cloud is the default and needs no setup.');
     if (others.length === 0) return text;
-    return then(text, others.includes('ollama') ? t('The others run on your computer or your own account.') : t('The others use your own account.'));
+    return then(text, local ? t('You can run others on your computer, or use your own API keys with providers.') : t('The others use your own account with a provider.'));
 }
 
-/** The privacy card: the phone apps can back transcripts up
- *  (renderPrivacySection). */
+/** The card's title names the provider only where there is one to choose. */
+export function modelCardTitle(listed: readonly string[]): string {
+    return listed.some((v) => v !== 'aloud') ? t('AI model and provider') : t('AI model');
+}
+
+function listedProviders(): string[] {
+    return [...document.querySelectorAll<HTMLOptionElement>('#s-provider option')].map((o) => o.value);
+}
+
+/** The privacy card: the phone apps can back transcripts up, which is off
+ *  until asked for (renderPrivacySection). */
 export function privacyCardText(platform: 'ios' | 'android' | 'web'): string {
-    const stays = platform === 'web' ? t('Session transcripts stay on this device.') : t('Session transcripts stay on this device unless you back them up.');
-    return then(stays, t('Turn saving off here.'));
+    if (platform === 'web') return then(t('Session transcripts stay on this device.'), t('You can disable them entirely.'));
+    return then(
+        t('Session transcripts are saved on this device by default.'),
+        t('You can turn that off, or also back them up to {cloud}.', { cloud: platform === 'ios' ? 'iCloud' : 'Google' })
+    );
 }
 
 /** Two sentences, with no space after a Chinese full stop. */
@@ -87,7 +104,7 @@ function show(index: number): void {
     if (stop === null) {
         if (spotlightEl) spotlightEl.style.display = 'none';
         showCard(
-            miniHillsHTML() + '<h3 id="settings-tour-title">' + t('A quick look around') + '</h3><p id="settings-tour-text">' + t('What each part of Settings is for. Changes save as you make them.') + '</p>',
+            miniHillsHTML() + '<h3 id="settings-tour-title">' + t('A quick look around') + '</h3><p id="settings-tour-text">' + t("Let's take a quick look through Settings. Changes save as you make them, but you can undo.") + '</p>',
             'tour-welcome tour-has-art'
         );
         return;

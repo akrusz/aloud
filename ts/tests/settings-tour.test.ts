@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STOPS, modelCardText, privacyCardText } from '../ui/src/tour/settings-tour.js';
+import { STOPS, modelCardText, modelCardTitle, privacyCardText } from '../ui/src/tour/settings-tour.js';
 
 describe('the settings tour', () => {
     it('stops only at sections the settings view renders', () => {
@@ -17,13 +17,22 @@ describe('the settings tour', () => {
 
     it('speaks of other providers only where the menu lists them, and of a computer only with Ollama', () => {
         expect(modelCardText(['aloud'])).not.toContain('others');
-        expect(modelCardText(['aloud', 'anthropic', 'openai'])).toContain('The others use your own account.');
+        expect(modelCardText(['aloud', 'anthropic', 'openai'])).toContain('The others use your own account with a provider.');
         expect(modelCardText(['aloud', 'anthropic'])).not.toContain('computer');
         expect(modelCardText(['aloud', 'ollama', 'claude_proxy', 'anthropic'])).toContain('your computer');
+        expect(modelCardTitle(['aloud'])).toBe('AI model');
+        expect(modelCardTitle(['aloud', 'anthropic'])).toBe('AI model and provider');
     });
 
-    it('says transcripts can leave the device only where the apps back them up', () => {
-        expect(privacyCardText('web')).toBe('Session transcripts stay on this device. Turn saving off here.');
-        for (const phone of ['ios', 'android'] as const) expect(privacyCardText(phone)).toContain('unless you back them up');
+    it('calls aloud cloud the default only where the app does not start on Ollama', () => {
+        expect(modelCardText(['aloud'])).toContain('is the default');
+        expect(modelCardText(['aloud', 'anthropic'])).toContain('is the default');
+        expect(modelCardText(['aloud', 'ollama', 'anthropic'])).not.toContain('default');
+    });
+
+    it('says the phones can back transcripts up, which is not on by default', () => {
+        expect(privacyCardText('web')).toBe('Session transcripts stay on this device. You can disable them entirely.');
+        expect(privacyCardText('ios')).toBe('Session transcripts are saved on this device by default. You can turn that off, or also back them up to iCloud.');
+        expect(privacyCardText('android')).toContain('back them up to Google');
     });
 });

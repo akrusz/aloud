@@ -441,7 +441,7 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         const rate = hooks.rate();
         beginNow.innerHTML =
             name === null
-                ? escapeHtml(rate ? t('Begin now | {rate}', { rate }) : t('Begin now'))
+                ? escapeHtml(t('Begin now')) + (rate ? `<span class="setup-begin-rate">${escapeHtml(rate)}</span>` : '')
                 : `${PLAY}<span>${escapeHtml(live.same ? t('Same as last time') : name)}</span>`;
         if (name === null) beginNow.removeAttribute('aria-label');
         else beginNow.setAttribute('aria-label', t('Begin now: {name}', { name }));

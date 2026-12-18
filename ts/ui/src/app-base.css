@@ -2823,6 +2823,16 @@ input[type="range"].slider-stops {
     cursor: not-allowed;
 }
 
+/* What the session would spend an hour, past a rule. */
+.setup-begin-rate {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    margin: 0.5rem 0 0.5rem 0.1rem;
+    padding-left: 0.55rem;
+    border-left: 1px solid var(--hairline, var(--border));
+}
+
 /* One row at any width, the voice's name giving way (ellipsis), until large
    text leaves it no room. */
 .setup-chips {
