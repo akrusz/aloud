@@ -1,6 +1,6 @@
 /* The app's dark tokens (ts/ui/src/app-base.css). Copied: keep them in step
-   with the app. The orb's fill and halo are read from that file itself, by
-   film.js. */
+   with the app. The orb's fills and its speaking ring's timing are read from
+   that file itself, by film.js. */
 :root {
     --bg-primary: #110d08;
     --bg-card: #221a13;
@@ -75,6 +75,10 @@ body {
     background: var(--orb-fill);
 }
 
+.orb.small {
+    background: var(--orb-fill-small);
+}
+
 .ring {
     border-radius: 50%;
     border: 3px solid var(--accent);
@@ -130,7 +134,7 @@ body {
 .row {
     display: flex;
     align-items: flex-start;
-    /* Clear of the orb's halo while it speaks. */
+    /* Clear of the ring the orb sends out while it speaks. */
     gap: 34px;
 }
 

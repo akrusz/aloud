@@ -63,8 +63,10 @@ caption [c7]: body · emotions · parts
 caption [c8]: playful · compassionate · spacious
 you     [v1]: set a timer for ten minutes.
 
-> note: fast montage of the real setup screen. v1 said as if eyes closed;
-> the timer appears on screen when it lands.
+> note: fast montage of the real setup screen: Custom's first step (what to
+> pay attention to) under c7, its vibe step under c8, each ticked as the
+> caption names it. v1 said as if eyes closed; the timer appears on screen
+> when it lands.
 
 ## 7. how it's different (47-51s)
 

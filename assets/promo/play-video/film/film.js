@@ -16,21 +16,23 @@ const WORDMARK = await fetch('/ts/ui/src/assets/wordmark.svg').then((r) => r.tex
 
 const stage = document.getElementById('stage');
 
-/** The app's orb, read from its stylesheet: the banded fill, and each halo
- *  ring's colour with its reach past the edge in orb widths. */
-const HALO = await fetch('/ts/ui/src/app-base.css')
+/** The app's orb, read from its stylesheet: the banded fills (nine bands, and
+ *  five for an orb a few dozen pixels across), and the ring that leaves it
+ *  while it speaks (orbVoice): how long one takes, how far it grows and how
+ *  bright it sets out. The orb itself wears nothing round it. */
+const VOICE_RING = await fetch('/ts/ui/src/app-base.css')
     .then((r) => r.text())
     .then((css) => {
-        const token = (name) => {
-            const found = new RegExp(`${name}:\\s*([^;]+);`).exec(css);
-            if (!found) throw new Error(`app-base.css has no ${name}: has the orb changed?`);
-            return found[1];
+        const found = (re, what) => {
+            const m = re.exec(css);
+            if (!m) throw new Error(`app-base.css has no ${what}: has the orb changed?`);
+            return m;
         };
-        stage.style.setProperty('--orb-fill', token('--orb-fill'));
-        return [1, 2, 3].map((i) => ({ color: token(`--orb-halo-${i}`), reach: Number(token(`--orb-halo-reach-${i}`)) }));
+        for (const name of ['--orb-fill', '--orb-fill-small']) stage.style.setProperty(name, found(new RegExp(`${name}:\\s*([^;]+);`), name)[1]);
+        const [, opacity, grow] = found(/@keyframes orbVoice\s*\{\s*0%\s*\{[^}]*opacity:\s*([\d.]+);?\s*\}\s*100%\s*\{[^}]*scale\(([\d.]+)\)/, '@keyframes orbVoice');
+        const [, every] = found(/animation:\s*orbVoice\s+([\d.]+)s/, 'an orbVoice animation');
+        return { every: Number(every), grow: Number(grow) - 1, opacity: Number(opacity) };
     });
-/** The halo round an orb `d` wide; `swell` widens it past its resting 1. */
-const halo = (d, swell = 1) => HALO.map(({ color, reach }) => `0 0 0 ${(d * reach * swell).toFixed(2)}px ${color}`).join(', ');
 const FPS = TL.fps;
 const L = TL.lines;
 const B = Object.fromEntries(TL.beats.map((b) => [b.id, b]));
@@ -141,7 +143,7 @@ function setFrame(img, shotName, t) {
 
 // ---- parts ------------------------------------------------------------------
 
-/** The app's orb at any size: its bands and its three flat rings. */
+/** The app's orb at any size, bare. */
 function makeOrb(parent) {
     const el = h('div', 'abs orb', parent);
     return (o) => {
@@ -150,7 +152,6 @@ function makeOrb(parent) {
         el.style.transform = `translate(${o.x - o.d / 2}px, ${o.y - o.d / 2}px) scale(${o.scale ?? 1})`;
         el.style.opacity = o.opacity ?? 1;
         el.style.filter = `brightness(${o.bright ?? 1})`;
-        el.style.boxShadow = halo(o.d, o.swell);
     };
 }
 /** The orb's own slow breath and flicker (kasinaPulse, orbFlicker). */
@@ -196,9 +197,8 @@ function makeSpoken(parent, words, { lead = 0.08, fade = 0.2 } = {}) {
 function makeRow(parent, line, cls = '') {
     const facilitator = line.kind === 'aloud';
     const row = h('div', `row ${facilitator ? 'facilitator' : 'user'}`, parent);
-    const orb = facilitator ? h('div', 'orb', h('div', 'avatar', row)) : null;
+    const orb = facilitator ? h('div', 'orb small', h('div', 'avatar', row)) : null;
     if (orb) orb.style.cssText = 'width:64px;height:64px';
-    // The ring that leaves the app's orb while it speaks (orbVoice).
     const voiceRing = orb ? h('div', 'voice-ring', orb) : null;
     const bubble = h('div', `bubble ${facilitator ? 'facilitator' : 'user'} ${cls}`, row);
     const words = makeSpoken(bubble, line.words);
@@ -211,10 +211,10 @@ function makeRow(parent, line, cls = '') {
             const voice = t >= line.voiceStart - 0.1 && t < line.voiceEnd + 0.2 ? level('aloud', t) : 0;
             orb.style.transform = `scale(${breath(t) + 0.2 * voice})`;
             orb.style.filter = `brightness(${flicker(t) + 0.12 * voice})`;
-            orb.style.boxShadow = halo(64, 1 + 0.35 * voice);
-            const q = cssEaseOut((Math.max(0, t - line.voiceStart) / 1.4) % 1);
-            voiceRing.style.transform = `scale(${1 + 0.65 * q})`;
-            voiceRing.style.opacity = 0.8 * (1 - q) * ramp(t, line.voiceStart, line.voiceStart + 0.25) * (1 - ramp(t, line.voiceEnd, line.voiceEnd + 0.5));
+            const q = cssEaseOut((Math.max(0, t - line.voiceStart) / VOICE_RING.every) % 1);
+            voiceRing.style.transform = `scale(${1 + VOICE_RING.grow * q})`;
+            voiceRing.style.opacity =
+                VOICE_RING.opacity * (1 - q) * ramp(t, line.voiceStart, line.voiceStart + 0.25) * (1 - ramp(t, line.voiceEnd, line.voiceEnd + 0.5));
         }
     };
 }
@@ -412,7 +412,7 @@ const EMBER_COLORS = ['#e8a840', '#d4873a', '#c07830', '#e0a038', '#cc8030'];
         const at = WHY;
         const leave = B.end ? ramp(t, B.end.start + 0.1, B.end.start + SUNRISE.orbGone) : 0;
         const arrive = B.why ? easeOut(ramp(t, B.why.start, B.why.start + 0.5)) : 1;
-        orb({ ...at, scale: (0.9 + 0.1 * arrive) * (breath(t) + 0.035 * voice), bright: flicker(t) + 0.05 * voice, swell: 1 + 0.35 * voice, opacity: arrive * (1 - leave) });
+        orb({ ...at, scale: (0.9 + 0.1 * arrive) * (breath(t) + 0.035 * voice), bright: flicker(t) + 0.05 * voice, opacity: arrive * (1 - leave) });
         rings(t, null, 0, 0, 0);
         voiceRings(t, strike('bowl-bed'), at.x, at.y, at.d / 2, { strength: 0.6 * arrive * (1 - leave), spread: 2 });
         // Listening: slow rings that are there while he speaks and gone when
@@ -639,7 +639,7 @@ if (B.tune) {
         const LOUPE = { x: spot.x + 62, y: spot.y - 196, d: 290, zoom: 4.6 };
         const layer = h('div', 'layer');
         const stem = h('div', 'abs', layer);
-        const halo = h('div', 'abs ring', layer);
+        const outline = h('div', 'abs ring', layer);
         const rings = makeRings(layer, 2);
         const loupe = h('div', 'abs loupe', layer);
         loupe.style.width = loupe.style.height = `${LOUPE.d}px`;
@@ -653,7 +653,7 @@ if (B.tune) {
         stem.style.cssText +=
             `;width:${reach}px;height:4px;border-radius:2px;background:var(--brand-stroke);transform-origin:0 50%;` +
             `transform:translate(${spot.x}px, ${spot.y - 2}px) rotate(${angle}rad)`;
-        halo.style.cssText += `;width:92px;height:60px;border-radius:30px;border:4px solid var(--brand-stroke);transform:translate(${spot.x - 46}px, ${spot.y - 30}px)`;
+        outline.style.cssText += `;width:92px;height:60px;border-radius:30px;border:4px solid var(--brand-stroke);transform:translate(${spot.x - 46}px, ${spot.y - 30}px)`;
 
         scenes.push((t) => {
             const on = t >= from && t < B.tune.end;
@@ -663,7 +663,7 @@ if (B.tune) {
             setFrame(img, 'timer-clock', t);
             const p = backOut(ramp(t, near, near + 0.38));
             const draw = easeOut(ramp(t, near - 0.1, near + 0.2));
-            halo.style.opacity = draw;
+            outline.style.opacity = draw;
             stem.style.opacity = draw;
             stem.style.clipPath = `inset(0 ${(1 - draw) * 100}% 0 0)`;
             loupe.style.opacity = t < lands ? 0 : ramp(t, near, near + 0.12);

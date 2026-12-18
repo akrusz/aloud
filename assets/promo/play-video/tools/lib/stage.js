@@ -144,7 +144,7 @@ window.__film = (() => {
         return conversation;
     }
 
-    const VOICE = 'Harper · 140 wpm';
+    const VOICE = 'Harper';
 
     const shots = {
         /** Beat 2: the opener, his reply, the question back. */

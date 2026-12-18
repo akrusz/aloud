@@ -15,12 +15,13 @@ first when picking the work back up.
   wordmark, with the 3.0 UI filmed afresh and the end card redrawn as the
   feature graphic's sunrise, then re-cut to 70.9s with the dev's approved
   changes: new closing words (e5), the site's hero line as c1, "meditate by
-  talking" as c14, and no noting beat, guidance slider or check-ins panel. The
-  orb is the app's banded one, its fill and halo read from `app-base.css` at
-  render time. The earlier renders are
-  beside it, named by date. The 2026-10-18 render is the one on YouTube
-  (`60aQf-LUyl4`) until the new one is uploaded. "Building the video" below has
-  how, and what in it is the dev's to judge.
+  talking" as c14, and no noting beat, guidance slider or check-ins panel.
+  Filmed afresh 2026-12-17 for the setup in steps (c7 and c8 over Custom's
+  focus and vibe steps) and the sphere orb, which stands bare: its fills and
+  the speaking ring's timing are read from `app-base.css` at render time. The
+  earlier renders are beside it, named by date. The 2026-12-16 render is the
+  one on YouTube (`eO47Y1hbou4`) until the new one is uploaded. "Building the
+  video" below has how, and what in it is the dev's to judge.
 - **Play Store video script**: `play-video/script.md`, approved as written
   2026-10-08. The file is the source of truth; build from what it says, not
   from these notes.
@@ -89,8 +90,8 @@ node assets/promo/play-video/tools/render-film.mjs --range 50,58   # or render o
    and the setup controls are worked by real clicks. The words in a session
    transcript are written in from the script, as `scripts/site-screenshots.sh`
    does for the site, and the voice label is set to Harper. The model call is
-   blocked, the recognizer stubbed and the session's own voice the browser's:
-   nothing is billed, no account is needed, and Ollama isn't woken.
+   blocked, and the recognizer and the session's own voice are stubs: nothing
+   is heard or billed, no account is needed, and Ollama isn't woken.
 3. **`render-film.mjs`** renders `play-video/film/` (one page, every scene a
    function of time) frame by frame and encodes it with the soundtrack.
    `--still 12.5,40` writes single frames to look at.

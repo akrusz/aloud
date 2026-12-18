@@ -14,8 +14,8 @@
  * live UI, and the setup controls are worked by real clicks. The words in a
  * session transcript are written in from script.md (lib/stage.js says why),
  * and the voice label reads Harper, the voice the soundtrack uses. No model,
- * no speech service and no account is touched: the model call is blocked, the
- * recognizer is a stub and the session's own voice is the browser's.
+ * no speech service and no account is touched, and nothing is heard: the model
+ * call is blocked, and the recognizer and the session's voice are stubs.
  */
 
 import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -54,28 +54,33 @@ const TAPS = [0.35, 0.75, 1.15];
 
 /**
  * The shots. `from`/`to` are video time; a shot holds a frame for every video
- * frame in between. `region` crops to a part of the page (and the shot then
- * runs at a higher pixel density, because the film enlarges it).
+ * frame in between. `boot` is where the shot is filmed: a session begun from
+ * setup step `step`, that step itself, or Settings. `region` crops to a part
+ * of the page (and the shot then runs at a higher pixel density, because the
+ * film enlarges it).
  */
 const shots = [
     beat('hook') && {
         name: 'hook',
         stage: 'hook',
-        boot: 'exploration',
+        boot: 'session',
+        step: 'finish',
         dpr: 2,
         // Starts before the beat: the phone is already rising as the opening sound fades.
         from: Math.max(0, beat('hook').start - 1.2),
         to: beat('hook').end,
         note: '#orb',
     },
-    beat('felt') && { name: 'felt', stage: 'felt', boot: 'felt_sense', dpr: 2, from: beat('felt').start, to: beat('felt').end },
-    beat('noting') && { name: 'noting', stage: 'noting', boot: 'noting', dpr: 2, from: beat('noting').start, to: beat('noting').end },
+    beat('felt') && { name: 'felt', stage: 'felt', boot: 'session', step: 'felt_sense', dpr: 2, from: beat('felt').start, to: beat('felt').end },
+    beat('noting') && { name: 'noting', stage: 'noting', boot: 'session', step: 'noting', dpr: 2, from: beat('noting').start, to: beat('noting').end },
+    // Custom's first two steps, each with its heading.
     line('c7') && {
         name: 'focus',
         stage: 'setup',
         boot: 'setup',
+        step: 'focus',
         dpr: 3,
-        region: ['.form-group:has(> .modifier-toggles input[name="focus"])'],
+        region: ['.setup-step-head[data-on="focus"]', '.setup-focus-group'],
         from: line('c7').start,
         to: line('c7').end,
         actions: during('c7', ['body_sensations', 'emotions', 'inner_parts'].map((v, i) => [TAPS[i], `input[name="focus"][value="${v}"]`])),
@@ -84,8 +89,9 @@ const shots = [
         name: 'vibe',
         stage: 'setup',
         boot: 'setup',
+        step: 'vibe',
         dpr: 3,
-        region: ['.form-group:has(> .modifier-toggles input[name="quality"])'],
+        region: ['.setup-step-head[data-on="vibe"]', '.setup-vibe-group'],
         from: line('c8').start,
         to: line('c8').end,
         actions: during('c8', ['playful', 'compassionate', 'spacious'].map((v, i) => [TAPS[i], `input[name="quality"][value="${v}"]`])),
@@ -94,6 +100,7 @@ const shots = [
         name: 'guidance',
         stage: 'setup',
         boot: 'setup',
+        step: 'finish',
         dpr: 3,
         region: ['.setup-guidance-group'],
         from: line('c9').start,
@@ -117,7 +124,8 @@ const shots = [
     line('v1') && {
         name: 'timer',
         stage: 'timer',
-        boot: 'exploration',
+        boot: 'session',
+        step: 'finish',
         dpr: 2,
         from: timeline.marks.timerAsk,
         to: beat('tune').end,
@@ -127,7 +135,8 @@ const shots = [
     line('v1') && {
         name: 'timer-clock',
         stage: 'timer',
-        boot: 'exploration',
+        boot: 'session',
+        step: 'finish',
         dpr: 6,
         region: ['#timer'],
         pad: [6, 22],
@@ -181,48 +190,98 @@ async function openApp(shot) {
         }
         window.SpeechRecognition = SilentRecognizer;
         window.webkitSpeechRecognition = SilentRecognizer;
-        // With no voice saved, the setup page takes the best one it finds: a
-        // hosted voice, which needs an account, so Begin stops at the sign-in
-        // dialog. Seeded before the app runs, or its own pick can land first.
-        localStorage.setItem('aloud:app:settings', JSON.stringify({ defaultVoice: 'browser:Samantha' }));
+        // A voice that never speaks. --mute-audio does not cover it: on macOS
+        // speechSynthesis hands the words to the system synthesizer, which
+        // plays out loud. Each utterance starts and ends on a timer about as
+        // long as saying it would take. What the shots show as speaking is
+        // set by lib/stage.js, not by this.
+        if (window.speechSynthesis) {
+            const timers = new Set();
+            const later = (ms, fn) => {
+                const id = setTimeout(() => {
+                    timers.delete(id);
+                    fn();
+                }, ms);
+                timers.add(id);
+            };
+            speechSynthesis.speak = (utterance) => {
+                const words = utterance.text.trim().split(/\s+/).length;
+                const ms = Math.max(400, (words / (2.6 * (utterance.rate || 1))) * 1000);
+                later(50, () => utterance.dispatchEvent(new Event('start')));
+                later(50 + ms, () => utterance.dispatchEvent(new Event('end')));
+            };
+            speechSynthesis.cancel = () => {
+                for (const id of timers) clearTimeout(id);
+                timers.clear();
+            };
+            speechSynthesis.pause = speechSynthesis.resume = () => {};
+        }
+        // Seeded before the app runs: the theme is read at boot, and the setup
+        // page saves its own voice pick when its catalog lands.
+        localStorage.setItem('themeMode', 'dark');
+        // Not a first run: no welcome and no tour over the shot.
+        localStorage.setItem('aloud:aloud-welcomed', '1');
+        localStorage.setItem('aloud:aloud-index-guide-done', '1');
+        localStorage.setItem('aloud:aloud-client-id', '1');
+        // A dev server started before the latest release would put an Update
+        // pill in the nav; this says it was looked for just now.
+        localStorage.setItem('aloud:lastUpdateCheck', String(Date.now()));
+        // aloud cloud, the default provider, and its voices need an account,
+        // so Begin would stop at sign-in. Ollama and the browser's voice need
+        // none.
+        localStorage.setItem('aloud:app:settings', JSON.stringify({ defaultVoice: 'browser:Samantha', defaultProvider: 'ollama' }));
     });
     const page = await context.newPage();
-    // The dev default provider is local Ollama, and a session's first act is
-    // to load its model. Nothing here needs a reply, so don't wake it.
+    // A session's first act is to load its model. Nothing here needs a reply,
+    // so don't wake it, and nothing metered goes out.
     await page.route(/\/ollama\/api\/(chat|generate|pull|create|show|embed)/, (route) => route.abort());
+    await page.route(/\/cloud\/v1\/(llm|stt|tts|judge)(\/|$|\?)/, () => {});
     await page.route(/api\.github\.com|accounts\.google\.com/, (route) => route.abort());
 
     await page.goto(URL_BASE);
-    await page.evaluate(() => {
-        localStorage.setItem('themeMode', 'dark');
-        // Not a first run: no setup tour over the shot.
-        localStorage.setItem('aloud:aloud-index-guide-done', '1');
-        localStorage.setItem('aloud:aloud-client-id', '1');
-        // The full form, not the Easy Setup cards: the shots work its controls.
-        localStorage.setItem('aloud:aloud-setup-face', 'form');
-    });
-    await page.reload();
-    await page.waitForSelector('#begin-btn');
+    if (await page.evaluate(() => window.speechSynthesis?.speak === SpeechSynthesis.prototype.speak)) {
+        throw new Error('The speech stub is not in place, so a session would speak aloud.');
+    }
+    await page.waitForSelector('.setup-view[data-step="start"]');
     await page.waitForTimeout(800);
 
-    if (shot.boot === 'setup') {
-        // Start from nothing chosen, so the taps in the shot are the choosing.
-        for (const box of await page.$$('input[name="focus"]:checked, input[name="quality"]:checked')) await box.click();
-    } else if (shot.boot === 'settings') {
+    if (shot.boot === 'settings') {
         await page.click('.bottom-nav [data-nav="settings"]');
         await page.waitForSelector('#settings-checkins');
     } else {
-        await page.click(`.tab-btn[data-tab="${shot.boot}"]`);
-        await page.click('#begin-btn');
-        await page.waitForSelector('#conversation');
-        // Let the session finish mounting (opener, orb, embers) before staging.
-        // The noting shot keeps the circle's introduction, so it has to be up.
-        if (shot.boot === 'noting') await page.waitForSelector('#conversation .message.facilitator');
-        await page.waitForTimeout(2500);
+        for (const tap of ROUTE[shot.step]) {
+            await page.click(tap);
+            await page.waitForTimeout(300);
+        }
+        await page.waitForSelector(`.setup-view[data-step="${shot.step}"]`);
+        if (shot.boot === 'setup') {
+            // Start from nothing chosen, so the taps in the shot are the
+            // choosing. The other step's boxes are hidden, so clicked in the page.
+            await page.evaluate(() => {
+                for (const box of document.querySelectorAll('input[name="focus"]:checked, input[name="quality"]:checked')) box.click();
+            });
+        } else {
+            await page.waitForFunction(() => document.querySelector('#begin-btn')?.disabled === false);
+            await page.click('#begin-btn');
+            await page.waitForSelector('#conversation');
+            // Let the session finish mounting (opener, orb, embers) before staging.
+            // The noting shot keeps the circle's introduction, so it has to be up.
+            if (shot.step === 'noting') await page.waitForSelector('#conversation .message.facilitator');
+            await page.waitForTimeout(2500);
+        }
     }
     await page.waitForTimeout(600);
     return { context, page };
 }
+
+/** The taps from the setup screen's first step to each step a shot starts on. */
+const ROUTE = {
+    focus: ['[data-go="focus"]'],
+    vibe: ['[data-go="focus"]', '#setup-next-btn'],
+    finish: ['[data-go="focus"]', '#setup-next-btn', '#setup-next-btn'],
+    felt_sense: ['[data-go="types"]', '[data-go="felt_sense"]'],
+    noting: ['[data-go="types"]', '[data-go="noting"]'],
+};
 
 /** Where a region shot's elements sit right now: the corner of their union. */
 const regionCorner = (page, shot) =>
@@ -255,11 +314,24 @@ async function regionClip(page, shot) {
     }
     const first = await regionCorner(page, shot);
     if (!first) throw new Error(`${shot.name}: region ${shot.region.join(', ')} not on the page`);
+    // A control can grow as it is worked (a vibe ticked opens to its line),
+    // and the crop is one size for the whole shot: taps are worked through
+    // once and back to find its largest.
+    let bottom = first.bottom;
+    const taps = shot.actions?.every((a) => a.value === undefined) ? shot.actions.map((a) => a.selector) : [];
+    if (taps.length) {
+        const work = (sels) => page.evaluate((list) => list.forEach((sel) => document.querySelector(sel).click()), sels);
+        await work(taps);
+        await page.waitForTimeout(1000);
+        bottom = Math.max(bottom, (await regionCorner(page, shot)).bottom);
+        await work([...taps].reverse());
+        await page.waitForTimeout(1000);
+    }
     // Tight enough that the neighbours above and below stay out of the crop.
     const [padY, padX] = shot.pad ?? [8, null];
     // Full phone width unless the shot asks for a tight crop.
     const width = Math.round(padX === null ? PHONE.width : first.right - first.left + 2 * padX);
-    const height = Math.round(first.bottom - first.top + 2 * padY);
+    const height = Math.round(bottom - first.top + 2 * padY);
     return async () => {
         const now = await regionCorner(page, shot);
         return { x: padX === null ? 0 : Math.round(now.left - padX), y: Math.round(now.top - padY), width, height };
