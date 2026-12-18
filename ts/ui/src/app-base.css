@@ -4350,7 +4350,7 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
 .ember-blocks {
     --ember-lit: #e0a038;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 2px;
 }
 
@@ -4442,7 +4442,7 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
 
 .ember-block.growing {
     animation: ember-block-grow 0.4s ease-out forwards;
-    transform-origin: bottom center;
+    transform-origin: center;
 }
 
 .speed-control {
