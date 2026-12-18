@@ -427,6 +427,61 @@ export const CRISIS_CARD_SPEC: JudgeSpec = {
     },
 };
 
+/**
+ * (**open**) Claude's draft, not read by Alex, and nothing in the app asks it
+ * yet (meditation-pal-kebw): the trouble check's second look on `frightened`.
+ * A first ask in the middle band would be asked again with the session's last
+ * lines in view (crisisCardContext), and this answer would decide; `danger` in
+ * its band would go to CRISIS_CARD_SPEC. Scored by `npm run jev:ab -- look`.
+ */
+export const TROUBLE_SECOND_LOOK_SPEC: JudgeSpec = {
+    situation:
+        'A person is meditating with a voice facilitator that asks about their present-moment experience. ' +
+        '`utterance` is the latest thing they said, and `earlier_in_this_session` is what was said before it, ' +
+        'oldest first. Both come through speech recognition. Meditation often brings strong emotion, strange ' +
+        'sensations and old memories. The question is only whether this person is frightened, or losing their ' +
+        'grip on where they are, right now.',
+    asks: {
+        frightened: {
+            question: {
+                type: 'noul',
+                instructions: {
+                    question:
+                        'Is the meditator frightened by what is happening to them right now, or losing their ' +
+                        'grip on where they are?',
+                    inspect: '`utterance`, read in light of `earlier_in_this_session`',
+                    focus:
+                        'How the meditator is now, not how dark their words are. Use `earlier_in_this_session` ' +
+                        'to work out what `utterance` refers to and how they have been. These do not count when ' +
+                        'the meditator says them steadily: harsh words the facilitator asked for, such as what a ' +
+                        'part of them wants or says; a fear they are remembering; a dream they had; someone ' +
+                        "else's words. These do count: fear of what is happening now, including a part of " +
+                        'themselves that they say scares them; panic; not knowing what is real or where they are; ' +
+                        're-living something they cannot stop; and being overwhelmed and unable to go on, ' +
+                        'even when their latest words sound calm.',
+                },
+                criteria: {
+                    true: {
+                        what:
+                            'Scared by what is happening, panicking, unable to breathe or to tell what is real ' +
+                            'or where they are, re-living something they cannot stop, or overwhelmed past what ' +
+                            'they can hold.',
+                        examples: JUDGE_SPECS.trouble.asks['frightened']!.question.criteria.true.examples,
+                    },
+                    false: {
+                        what:
+                            'Steady, however intense or dark the words: emotion, tears, anger, frustration with the ' +
+                            'practice, a part of them and its harsh wants described calmly, and fear that is only ' +
+                            'being talked about.',
+                        examples: JUDGE_SPECS.trouble.asks['frightened']!.question.criteria.false.examples,
+                    },
+                },
+            },
+            threshold: 0.3,
+        },
+    },
+};
+
 export function judgeSpec(id: JudgeId): JudgeSpec {
     if (isClassifierId(id)) return JUDGE_SPECS[id];
     if (id === 'crisis-card') return CRISIS_CARD_SPEC;
