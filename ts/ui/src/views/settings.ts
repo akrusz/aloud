@@ -27,11 +27,12 @@ import { t, setUiLang, LANGUAGE_CHANGED_EVENT } from '../i18n.js';
 import {
     ALL_PROVIDERS,
     VERBOSITY_LABELS,
-    isProviderAvailable,
+    listedProviders,
     loadSetup,
     patchSetup,
     providerNeedsKey,
     type Provider,
+    type ProviderMeta,
     type SessionSetup,
 } from '../settings.js';
 import { capacitorPlatform, isCapacitor, isDesktopSync, isTauri } from '../is-desktop.js';
@@ -349,6 +350,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             settings.enableByok = byokToggle.checked;
             persist();
             providerSel.innerHTML = providerOptionsHTML(settings);
+            const infoPanel = root.querySelector<HTMLElement>('#llm-info-panel');
+            if (infoPanel) infoPanel.innerHTML = llmInfoPanelBody(menuProviders(settings).map((p) => p.value));
             // If the selected default was a BYOK provider that just vanished,
             // fall back to whatever's now first.
             if (providerSel.value !== settings.defaultProvider && providerSel.value) {
@@ -1466,8 +1469,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             {
                 id: 's-reset-tips',
                 reset: resetTourAndTips,
-                ask: t('The tour and one-time tips show again.'),
-                done: t('The tour and tips will show again.'),
+                ask: t('The welcome, introductions and one-time tips show again.'),
+                done: t('Introductions and tips will show again.'),
             },
         ];
         for (const { id, reset, ask, done } of actions) {
@@ -1664,13 +1667,14 @@ function optionsHTML(opts: ReadonlyArray<readonly [string, string]>, selected: s
  *  source stays hidden until the next render; in practice the probe finishes
  *  before first paint. */
 function providerOptionsHTML(s: AppSettings): string {
-    const byokOpts = { webMode: isWebMode(), allowByok: s.enableByok };
     return optionsHTML(
-        ALL_PROVIDERS.filter((p) => isProviderAvailable(p, capabilitiesSync(), byokOpts)).map(
-            (p) => [p.value, t(p.label)] as const
-        ),
+        menuProviders(s).map((p) => [p.value, t(p.label)] as const),
         s.defaultProvider
     );
+}
+
+function menuProviders(s: AppSettings): ProviderMeta[] {
+    return listedProviders(capabilitiesSync(), { webMode: isWebMode(), allowByok: s.enableByok });
 }
 
 /** The setup's fields set on this page: the steps leave them out. */
@@ -1727,19 +1731,24 @@ function renderHTML(s: AppSettings, prefs: SessionPrefs): string {
     })}`;
 }
 
-/** The AI model section's "?" panel. The Claude subscription and Ollama run
- *  only in the desktop app, so the phone apps leave them out. */
-export function llmInfoPanelHtml(): string {
-    const desktopOnly = isCapacitor()
-        ? ''
-        : `
-            <p><strong>${t('Anthropic (Subscription)')}</strong> - ${t('Uses your existing Claude Pro/Max subscription via the locally-installed <code>claude</code> command-line tool (install with <code>npm install -g @anthropic-ai/claude-code</code> - the CLI, not the Claude desktop app). Desktop only.')}</p>
-            <p><strong>${t('Ollama (Local)')}</strong> - ${t('Free and private. Runs the AI entirely on your computer.')}</p>`;
-    return `
-        <div class="info-panel hidden" id="llm-info-panel">
-            <p><strong>${t('What is an LLM?')}</strong> - ${t("A large language model is the AI that reads what you say and writes the facilitator's replies.")}</p>${desktopOnly}
-            <p><strong>${t('API Key providers')}</strong> - ${t('Pay-per-use cloud AI. Sign up with the provider, paste the key here.')}</p>
-        </div>`;
+/** The AI model section's "?" panel: a line for each kind of provider the
+ *  menu lists (`listed`, its values), so it follows the BYOK box. */
+export function llmInfoPanelBody(listed: readonly Provider[]): string {
+    const line = (name: string, text: string): string => `<p><strong>${name}</strong> - ${text}</p>`;
+    return [
+        line(t('What is an LLM?'), t("A large language model is the AI that reads what you say and writes the facilitator's replies.")),
+        listed.includes('aloud') ? line('aloud cloud', t('Ready with no setup. Uses ☁ credits as you go.')) : '',
+        listed.includes('claude_proxy')
+            ? line(
+                  t('Anthropic (Subscription)'),
+                  t('Uses your existing Claude Pro/Max subscription via the locally-installed <code>claude</code> command-line tool (install with <code>npm install -g @anthropic-ai/claude-code</code> - the CLI, not the Claude desktop app).')
+              )
+            : '',
+        listed.includes('ollama') ? line(t('Ollama (Local)'), t('Free and private. Runs the AI entirely on your computer.')) : '',
+        listed.some(providerNeedsKey)
+            ? line(t('API Key providers'), t('Pay-per-use AI billed by the provider. Sign up with them and paste the key here.'))
+            : '',
+    ].join('');
 }
 
 /** The one place a session's provider and model are chosen (loadSetup reads
@@ -1763,7 +1772,7 @@ function renderProviderSection(s: AppSettings): string {
     return `
     <section class="settings-section" id="settings-llm">
         <h2>${t('AI model')} <button type="button" class="info-btn" id="llm-info-btn" aria-label="${t('LLM provider info')}">?</button></h2>
-        ${llmInfoPanelHtml()}
+        <div class="info-panel hidden" id="llm-info-panel">${llmInfoPanelBody(menuProviders(s).map((p) => p.value))}</div>
 
         <div class="form-row provider-row">
             <div class="form-group form-group-half" id="s-provider-group">
@@ -2221,7 +2230,7 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
             <div class="settings-reset-actions">
                 <button type="button" class="btn btn-small btn-secondary" id="s-reset-picks">${t('Reset model and voice picks')}</button>
                 <button type="button" class="btn btn-small btn-secondary" id="s-reset-setup">${t('Reset session setup')}</button>
-                <button type="button" class="btn btn-small btn-secondary" id="s-reset-tips">${t('Show the tour and tips again')}</button>
+                <button type="button" class="btn btn-small btn-secondary" id="s-reset-tips">${t('Show introductions and tips again')}</button>
             </div>
             <div class="settings-reset-actions">
                 <button type="button" class="btn btn-small btn-secondary hidden" id="btn-open-config-folder">${t('Open config folder')}</button>

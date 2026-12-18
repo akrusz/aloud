@@ -14,11 +14,11 @@
  * its AI companies (cloud-consent.ts), since without it nothing is sent.
  */
 
-import { sessionNeedsLlm, type MeditationType, type SessionSetup } from './settings.js';
+import { listedProviders, sessionNeedsLlm, type MeditationType, type SessionSetup } from './settings.js';
 import type { AppSettings } from './app-settings.js';
 import { isHostedSttChoice, notingStillWorksLine, sttChoiceForMode } from './adapters/stt-picker.js';
 import { isWebMode, isDevBypass } from './app-mode.js';
-import { detectCapabilities } from './capabilities.js';
+import { capabilitiesSync, detectCapabilities } from './capabilities.js';
 import { fetchMe, getCloudToken, isInteractiveSignInConfigured } from './cloud-auth.js';
 import { getKnownBalance } from './cloud-balance.js';
 import { showSignInModal, type ModalAlternative } from './sign-in-modal.js';
@@ -190,7 +190,7 @@ export function blocksForCredits(
  *  first line would be the out-of-credits apology. Proceeds only if a purchase
  *  settles in place (USDC); a card pack navigates away to Stripe. A build that
  *  sells nothing just says so. */
-async function ensureCredits(wayOn: WayOn): Promise<boolean> {
+async function ensureCredits(wayOn: WayOn, settings: AppSettings): Promise<boolean> {
     let account: Awaited<ReturnType<typeof fetchMe>>;
     try {
         account = await fetchMe();
@@ -209,11 +209,18 @@ async function ensureCredits(wayOn: WayOn): Promise<boolean> {
         title: t("You're out of clouds"),
         // With a local model already picked, "switch to a local provider" is
         // no advice: the voice is what asks.
-        subtitle: alternative
-            ? t('Top up to keep going, or use a free voice.')
-            : t('Top up to keep going, or switch to a local/BYOK provider in Settings.'),
+        subtitle: alternative ? t('Top up to keep going, or use a free voice.') : outOfCloudsSubtitle(settings),
         ...(alternative ? { alternative } : {}),
     });
+}
+
+/** The out-of-clouds subtitle: another provider only where the menu lists
+ *  one (not the web or the phone apps until own keys are turned on). */
+export function outOfCloudsSubtitle(settings: AppSettings): string {
+    const others = listedProviders(capabilitiesSync(), { webMode: isWebMode(), allowByok: settings.enableByok }).some(
+        (p) => p.value !== 'aloud'
+    );
+    return others ? t('Top up to keep going, or switch to another AI provider in Settings.') : t('Top up to keep going.');
 }
 
 /** The way past a prompt that needs no account or credits, when there is one.
@@ -259,7 +266,7 @@ export async function ensureCloudAccess(
     // Consent before sign-in: turned down, nothing would be sent, so there is
     // no account to ask for.
     const consented = (await cloudConsentGiven()) || (await askConsentOffering(wayOn, mode));
-    const cleared = consented && (await clearForCloud(setup, wayOn));
+    const cleared = consented && (await clearForCloud(setup, settings, wayOn));
     if (free.voice) {
         await switchVoice(setup, free.voice);
         return true;
@@ -288,8 +295,8 @@ async function askConsentOffering(wayOn: WayOn, mode: MeditationType): Promise<b
 }
 
 /** Signed in and able to pay, prompting for whichever is missing. */
-async function clearForCloud(setup: SessionSetup, wayOn: WayOn): Promise<boolean> {
-    if (await getCloudToken()) return ensureCredits(wayOn);
+async function clearForCloud(setup: SessionSetup, settings: AppSettings, wayOn: WayOn): Promise<boolean> {
+    if (await getCloudToken()) return ensureCredits(wayOn, settings);
     // DEV cloud-bypass (?dev): let the session start and lean on the lazy
     // /auth/dev sign-in (ensureCloudToken) instead of the modal.
     if (isDevBypass()) return true;
@@ -312,7 +319,7 @@ async function clearForCloud(setup: SessionSetup, wayOn: WayOn): Promise<boolean
         : { title: t('Options with ☁ require an account') };
     const alternative = await wayOn();
     const signedIn = await showSignInModal({ ...signIn, ...(alternative ? { alternative } : {}) });
-    return signedIn && ensureCredits(wayOn);
+    return signedIn && ensureCredits(wayOn, settings);
 }
 
 /** Speak this session with `voice`, and keep it: the voice is an app-level

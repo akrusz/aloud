@@ -36,26 +36,42 @@ vi.mock('../ui/src/is-desktop.js', async (importOriginal) => {
     };
 });
 
-import { llmInfoPanelHtml } from '../ui/src/views/settings.js';
+import { llmInfoPanelBody } from '../ui/src/views/settings.js';
+import { listedProviders } from '../ui/src/settings.js';
+import type { Capabilities } from '../ui/src/capabilities.js';
 
 beforeEach(() => {
     build.capacitor = false;
     build.desktop = false;
 });
 
+/** The panel for what the provider menu lists in that mode. */
+function panel(webMode: boolean, allowByok = false): string {
+    return llmInfoPanelBody(listedProviders({} as Capabilities, { webMode, allowByok }).map((p) => p.value));
+}
+
 describe('the LLM "?" panel', () => {
-    it('leaves out the Claude subscription and Ollama in the phone apps', () => {
-        build.capacitor = true;
-        const html = llmInfoPanelHtml();
+    it('speaks only of aloud cloud by default on the web and in the phone apps', () => {
+        const html = panel(true);
+        expect(html).toContain('What is an LLM?');
+        expect(html).toContain('aloud cloud');
+        expect(html).not.toContain('API Key providers');
         expect(html).not.toContain('Subscription');
         expect(html).not.toContain('Ollama');
-        expect(html).toContain('What is an LLM?');
-        expect(html).toContain('API Key providers');
     });
 
-    it('keeps them elsewhere', () => {
-        const html = llmInfoPanelHtml();
+    it('adds the key providers once own keys are turned on', () => {
+        const html = panel(true, true);
+        expect(html).toContain('API Key providers');
+        expect(html).not.toContain('Subscription');
+        expect(html).not.toContain('Ollama');
+    });
+
+    it('describes every provider in the desktop app', () => {
+        const html = panel(false);
+        expect(html).toContain('aloud cloud');
         expect(html).toContain('Anthropic (Subscription)');
         expect(html).toContain('Ollama (Local)');
+        expect(html).toContain('API Key providers');
     });
 });

@@ -226,6 +226,7 @@ import { escapeHtml } from '../escape-html.js';
 import { showErrorToast } from '../toast.js';
 import { alertDialog, confirmDialog } from '../dialog.js';
 import { showBuyCreditsModal } from '../buy-credits-modal.js';
+import { outOfCloudsSubtitle } from '../cloud-gate.js';
 import { purchaseChannel, topUpHint } from '../purchase-channel.js';
 import { playCannedApology } from '../canned-apology.js';
 import { reportCloudIncident, isCloudTtsError, countCrisisCard } from '../cloud-incidents.js';
@@ -1599,7 +1600,7 @@ export async function mountSessionView(
         btn.addEventListener('click', () => {
             void showBuyCreditsModal({
                 title: t("You're out of clouds"),
-                subtitle: t('Top up to keep going, or switch to a local/BYOK provider in Settings.'),
+                subtitle: outOfCloudsSubtitle(appSettings),
             });
         });
         el.appendChild(btn);

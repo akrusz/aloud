@@ -85,6 +85,11 @@ export function isProviderAvailable(
     return true;
 }
 
+/** The providers the menu lists here, in its order. */
+export function listedProviders(caps: Capabilities, opts: ProviderAvailabilityOpts = {}): ProviderMeta[] {
+    return ALL_PROVIDERS.filter((p) => isProviderAvailable(p, caps, opts));
+}
+
 export function providerNeedsKey(p: Provider): boolean {
     return ALL_PROVIDERS.find((x) => x.value === p)?.needsKey ?? false;
 }
@@ -105,7 +110,7 @@ export function resolveSetupProvider(
     opts: ProviderAvailabilityOpts
 ): Provider {
     if (!opts.webMode) return provider;
-    const available = ALL_PROVIDERS.filter((p) => isProviderAvailable(p, caps, opts));
+    const available = listedProviders(caps, opts);
     if (available.some((p) => p.value === provider)) return provider;
     return (available[0]?.value ?? 'aloud') as Provider;
 }
