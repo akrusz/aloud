@@ -24,6 +24,7 @@ const MODULES = {
     language: 'ts/src/facilitation/language.ts',
     timer: 'ts/src/facilitation/session-timer.ts',
     felt: 'ts/src/facilitation/felt-sense.ts',
+    underneath: 'ts/src/facilitation/outcome-chain.ts',
     noting: 'ts/src/facilitation/noting.ts',
     lowBalance: 'ts/ui/src/low-balance.ts',
     command: 'ts/src/facilitation/voice-command.ts',
@@ -110,6 +111,7 @@ export async function cannedPieces(): Promise<PromptPiece[]> {
         ['timer', 'TIMER_COMPLETION_FALLBACKS', pool],
         ['timer', 'TIMER_CLOSE_FALLBACKS', pool],
         ['felt', 'FELT_SENSE_OPENERS', pool],
+        ['underneath', 'OUTCOME_CHAIN_OPENERS', pool],
         ['noting', 'NOTING_STATIC_OPENERS', pool],
         ['lowBalance', 'CREDITS_LOW_LINES', pool],
     ];

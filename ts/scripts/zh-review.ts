@@ -29,6 +29,7 @@ import {
     ZH_TIMER_COMPLETION_FALLBACKS,
     ZH_TIMER_CLOSE_FALLBACKS,
     ZH_FELT_SENSE_OPENERS,
+    ZH_OUTCOME_CHAIN_OPENERS,
     ZH_NOTING_STATIC_OPENERS,
     ZH_CREDITS_LOW_LINES,
 } from '../src/facilitation/language.js';
@@ -38,6 +39,7 @@ import {
     TIMER_CLOSE_FALLBACKS,
 } from '../src/facilitation/session-timer.js';
 import { FELT_SENSE_OPENERS } from '../src/facilitation/felt-sense.js';
+import { OUTCOME_CHAIN_OPENERS } from '../src/facilitation/outcome-chain.js';
 import { NOTING_STATIC_OPENERS } from '../src/facilitation/noting.js';
 import { SETUP_LINES, SETUP_LINE_IDS } from '../src/facilitation/setup-lines.js';
 import { CREDITS_LOW_LINES } from '../ui/src/low-balance.js';
@@ -87,6 +89,7 @@ pool('Timer approaching 计时将到', TIMER_APPROACH_FALLBACKS, ZH_TIMER_APPROA
 pool('Timer complete 计时结束', TIMER_COMPLETION_FALLBACKS, ZH_TIMER_COMPLETION_FALLBACKS);
 pool('Timer closing word 结束语', TIMER_CLOSE_FALLBACKS, ZH_TIMER_CLOSE_FALLBACKS);
 pool('Felt sense openers 体会模式开场', FELT_SENSE_OPENERS, ZH_FELT_SENSE_OPENERS);
+pool("What's Underneath? openers 「底下是什么？」开场", OUTCOME_CHAIN_OPENERS, ZH_OUTCOME_CHAIN_OPENERS);
 pool('Noting opener 标记模式开场', NOTING_STATIC_OPENERS, ZH_NOTING_STATIC_OPENERS);
 pool('Claude subscription not answering 订阅版 Claude 无法回应', CLAUDE_STALLED_APOLOGIES, ZH_CLAUDE_STALLED_APOLOGIES);
 pool('Running low on clouds 云端积分快用完', CREDITS_LOW_LINES, ZH_CREDITS_LOW_LINES);

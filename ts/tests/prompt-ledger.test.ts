@@ -461,6 +461,7 @@ describe('the registry', () => {
             'TIMER_COMPLETION_FALLBACKS',
             'TIMER_CLOSE_FALLBACKS',
             'FELT_SENSE_OPENERS',
+            'OUTCOME_CHAIN_OPENERS',
             'NOTING_STATIC_OPENERS',
             'CREDITS_LOW_LINES',
             'COMMAND_LINES',

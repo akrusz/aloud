@@ -33,6 +33,12 @@ import {
     FELT_SENSE_PHASES,
     FELT_SENSE_SYSTEM_PROMPT,
 } from '../../src/facilitation/felt-sense.js';
+import {
+    OUTCOME_CHAIN_MODE,
+    OUTCOME_CHAIN_OPENER_ANGLES,
+    OUTCOME_CHAIN_PHASES,
+    OUTCOME_CHAIN_SYSTEM_PROMPT,
+} from '../../src/facilitation/outcome-chain.js';
 import { StagedModeController } from '../../src/facilitation/modes.js';
 import { buildCheckinReplyEvent, buildSmartCheckinEvent } from '../../src/facilitation/smart-checkin.js';
 import { buildTimerApproachEvent, buildTimerCompletionEvent } from '../../src/facilitation/session-timer.js';
@@ -75,6 +81,7 @@ const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
 const PROMPTS = 'ts/src/facilitation/prompts.ts';
 const FELT = 'ts/src/facilitation/felt-sense.ts';
+const UNDERNEATH = 'ts/src/facilitation/outcome-chain.ts';
 const MODES = 'ts/src/facilitation/modes.ts';
 const NOTING = 'ts/src/facilitation/noting.ts';
 const RUBRIC = 'ts/evals/rubric.md';
@@ -171,6 +178,8 @@ export async function promptPieces(): Promise<PromptPiece[]> {
 
     add('session', FELT, 'felt-sense/FELT_SENSE_SYSTEM_PROMPT', own(FELT_SENSE_SYSTEM_PROMPT));
     for (const p of FELT_SENSE_PHASES) add('session', FELT, `felt-sense/phase/${p.id}`, `${p.label}\n${p.summary}\n\n${p.prompt}`);
+    add('session', UNDERNEATH, 'outcome-chain/OUTCOME_CHAIN_SYSTEM_PROMPT', own(OUTCOME_CHAIN_SYSTEM_PROMPT));
+    for (const p of OUTCOME_CHAIN_PHASES) add('session', UNDERNEATH, `outcome-chain/phase/${p.id}`, `${p.label}\n${p.summary}\n\n${p.prompt}`);
     const standInArc = new StagedModeController({
         id: 'stand-in',
         label: '{mode}',
@@ -192,6 +201,8 @@ export async function promptPieces(): Promise<PromptPiece[]> {
         config: { ...everything, focuses: ['body_sensations'], qualities: ['playful'], directiveness: 3, verbosity: 'medium' },
     }).buildSystemPrompt()));
     add('session', PROMPTS, 'felt-sense/buildSystemPrompt', own(new PromptBuilder({ mode: FELT_SENSE_MODE, config: everything })
+        .buildSystemPrompt(standInArc.promptSection())));
+    add('session', PROMPTS, 'outcome-chain/buildSystemPrompt', own(new PromptBuilder({ mode: OUTCOME_CHAIN_MODE, config: everything })
         .buildSystemPrompt(standInArc.promptSection())));
 
     // Spoken, not sent as an instruction, but every first session's opener
@@ -231,6 +242,16 @@ export async function promptPieces(): Promise<PromptPiece[]> {
             return first.buildOpenerPrompt('', { intro: first.openingIntro(true) });
         })(),
         feltOpener(0, FELT_SENSE_OPENER_ANGLES.length).buildOpenerPrompt('{intention}', { heardOpenings: sixHeard })
+    )));
+    const underneathOpener = (i: number, all: number): PromptBuilder =>
+        new PromptBuilder({ mode: OUTCOME_CHAIN_MODE, random: () => i / all });
+    add('session', UNDERNEATH, 'outcome-chain/opener', own(variants(
+        ...OUTCOME_CHAIN_OPENER_ANGLES.map((_, i, all) => underneathOpener(i, all.length).buildOpenerPrompt('{intention}')),
+        (() => {
+            const first = underneathOpener(0, OUTCOME_CHAIN_OPENER_ANGLES.length);
+            return first.buildOpenerPrompt('', { intro: first.openingIntro(true) });
+        })(),
+        underneathOpener(0, OUTCOME_CHAIN_OPENER_ANGLES.length).buildOpenerPrompt('{intention}', { heardOpenings: sixHeard })
     )));
 
     add('session', 'ts/src/facilitation/smart-checkin.ts', 'smart-checkin/buildSmartCheckinEvent', variants(
