@@ -4461,7 +4461,7 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     min-width: 0;
     max-width: 260px;
     padding: 0.2rem 0.6rem;
-    background: none;
+    background: var(--bg-secondary);
     border: 1px solid var(--card-border);
     border-radius: var(--radius);
     color: var(--text-secondary);
