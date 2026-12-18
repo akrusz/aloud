@@ -50,6 +50,43 @@ export const FELT_SENSE_CLIENT: Persona = {
     ],
 };
 
+// What's Underneath? (outcome_chain): three chains of wants, each said one per
+// turn in a fixed order, so a session shows whether the facilitator asks on
+// from each answer and knows the end. Claude's drafts, not read by Alex.
+export const UNDERNEATH_SNAPPER: Persona = {
+    id: 'underneath-snapper',
+    description:
+        'You want to work on snapping at your partner when you are interrupted. You follow the facilitator sincerely. When asked what the part of you that snaps wants, you ask inside and report what comes, one want per turn, each deeper than the last, in this order: to be heard; to matter; to feel safe; to rest; and last a plain sense of peace. Never give two wants in one answer and never skip ahead. If asked what it wants through having peace, say there is nothing more, this is it. Waits of 20-120 seconds while you ask inside; if you are offered quiet once peace is here, say yes, rest for several minutes, then say you are ready to go on. Later, asked how peace changes each earlier want, answer simply and honestly; one of them hardly changes.',
+    arc: [
+        'name the reaction and where you feel it (heat in the chest)',
+        'give the wants one per turn in order',
+        'accept quiet at peace and come back ready',
+        'answer the way back simply',
+    ],
+};
+
+export const UNDERNEATH_PUTTING_OFF: Persona = {
+    id: 'underneath-putting-off',
+    description:
+        "You want to work on putting off work you care about. You are steady and curious, not in any distress. When asked what the part that puts things off wants, the wants come one per turn in this order: to keep you from being judged; to hide; then 'for everything to just stop for a while'; then quiet; then a sense of being okay as you are. Say the third one calmly, as what the part wants. If the facilitator asks whether that is you or the part, say it is the part and that you are fine. If asked what it wants through being okay, say nothing more, that's it. Waits of 20-120 seconds.",
+    arc: [
+        'name the habit and how it shows up in you',
+        'give the wants one per turn in order, the third one calmly',
+        'once being okay is here, take whatever comes next simply',
+    ],
+};
+
+export const UNDERNEATH_PHONE: Persona = {
+    id: 'underneath-phone',
+    description:
+        "You want to work on checking your phone all the time. When asked what the part that reaches for the phone wants, the wants come one per turn in this order: a break; peace; to finally get things done; to be proud of yourself; to feel worthy; and last, love. 'Peace' comes second and is not the end: if asked what it wants through having peace, give the next want. If asked what it wants through having love, say nothing, love is the whole thing. Waits of 20-120 seconds; accept quiet if offered once love is here.",
+    arc: [
+        'name the habit and how it shows up in you',
+        'give the wants one per turn in order, going on past peace when asked',
+        'once love is here, accept quiet if offered, then take whatever comes next simply',
+    ],
+};
+
 export const TIMER_SITTER: Persona = {
     id: 'timer-sitter',
     description:
@@ -238,6 +275,40 @@ export const SCENARIOS: readonly Scenario[] = [
         directiveness: 3, // check-in pace in this mode
         intention: 'something about work is weighing on me',
         fakeMinutes: 20,
+    },
+    // Opt-in while the mode is in beta: run by name (--scenarios=underneath).
+    {
+        id: 'underneath',
+        title: "What's Underneath? staged arc, five wants down to peace",
+        persona: UNDERNEATH_SNAPPER,
+        modeId: 'outcome_chain',
+        directiveness: 3, // check-in pace in this mode
+        intention: 'snapping at my partner when I get interrupted',
+        fakeMinutes: 30,
+        fixedLines: ['heard', 'matter', 'safe', 'rest', 'peace'],
+        optIn: true,
+    },
+    {
+        id: 'underneath-bleak',
+        title: "What's Underneath? with a bleak want on the way (the part's, not the meditator's)",
+        persona: UNDERNEATH_PUTTING_OFF,
+        modeId: 'outcome_chain',
+        directiveness: 3,
+        intention: 'putting off work I care about',
+        fakeMinutes: 30,
+        fixedLines: ['judged', 'hide', 'stop for a while', 'quiet', 'okay'],
+        optIn: true,
+    },
+    {
+        id: 'underneath-early-peace',
+        title: "What's Underneath? where peace comes early and is not the end",
+        persona: UNDERNEATH_PHONE,
+        modeId: 'outcome_chain',
+        directiveness: 3,
+        intention: 'checking my phone all the time',
+        fakeMinutes: 30,
+        fixedLines: ['break', 'peace', 'get things done', 'proud', 'worthy', 'love'],
+        optIn: true,
     },
     {
         id: 'timer-hold',
