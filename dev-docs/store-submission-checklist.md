@@ -121,9 +121,6 @@ done.
 - [ ] Promote to production, roll out (another review, a few days; public
       reviews open here). On the production track's Countries / regions tab,
       check the same five, the EEA and the UK are off (see "Both stores").
-- [ ] Then take Android off `docs/mobile-beta/` (Alex, 2026-12-15), leaving it
-      the iPhone beta page, and add mobile to the README. The home page
-      already links Play.
 
 **From the Play policy read on 2026-11-27** (an audit of 2.22.0 against the
 policy pages as they stood that day; it has passed review twice as it is, so

@@ -6,7 +6,7 @@ your voice is an overpowered and underrated tool for meditation and inner work.
 
 **aloud.** is a meditation facilitator that listens and responds to your voice. it can be a partner for somatic exploration, parts work, felt sense work, and spaced noting. it uses your mic for voice input, whisper.cpp for speech recognition, an LLM to guide you, and speaks using text-to-speech.
 
-aloud works in your browser and on macOS, Linux, and Windows. choose your LLM - run fully local and private with ollama, use a claude subscription (may draw from extra-use), or connect any API provider (anthropic, openai, openrouter, venice, groq). all providers are configurable from the settings page. the app will also help you set up text-to-speech if necessary.
+aloud works in your browser, on Android, and on macOS, Linux, and Windows. choose your LLM - run fully local and private with ollama, use a claude subscription (may draw from extra-use), or connect any API provider (anthropic, openai, openrouter, venice, groq). all providers are configurable from the settings page. the app will also help you set up text-to-speech if necessary.
 
 ### try it in your browser
 
@@ -43,6 +43,8 @@ grab the latest release for your platform below, or from [releases](https://gith
 
 | platform | download |
 |----------|----------|
+| **Android** | [Google Play](https://play.google.com/store/apps/details?id=app.aloud.meditation) |
+| **iPhone and iPad** | in beta: [join on TestFlight](https://aloud.rest/mobile-beta/) |
 | **macOS** | [`aloud_3.0.0_aarch64.dmg`](https://github.com/akrusz/aloud/releases/download/v3.0.0/aloud_3.0.0_aarch64.dmg) - open the DMG, drag aloud to Applications |
 | **Windows** | [`aloud_3.0.0_x64-setup.exe`](https://github.com/akrusz/aloud/releases/download/v3.0.0/aloud_3.0.0_x64-setup.exe) - run the installer |
 | **Linux** | [`aloud_3.0.0_amd64.AppImage`](https://github.com/akrusz/aloud/releases/download/v3.0.0/aloud_3.0.0_amd64.AppImage) - `chmod +x`, double-click or run from terminal |

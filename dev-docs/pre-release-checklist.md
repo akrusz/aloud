@@ -82,7 +82,7 @@ check each of these still reflects reality:
   commits it if it changed (`share_cards_step` in
   `scripts/lib/share-cards.sh`); `scripts/assets/evals-share-card.mjs --out`
   is for looking at it before then.
-- **`docs/mobile-beta/index.html`** - the Play open beta's install link, how to join
+- **`docs/mobile-beta/index.html`** - the iPhone beta page: how to join
   TestFlight, the early-tester bonus, which modes need an account, the
   permissions, and the known gaps (a gap fixed, or narrowed to some setups,
   means an edit).

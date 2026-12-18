@@ -13,7 +13,7 @@ docs/
   terms/          ← terms of service (hand-written)
   delete-account/ ← how to delete an account + what it forfeits. Play requires a
                     public URL for this, reachable without installing the app.
-  mobile-beta/    ← how to join the Android + iPhone betas. Linked from the
+  mobile-beta/    ← how to join the iPhone beta (Android is on Play). Linked from the
                     home page's hero.
   support/        ← contact + mic permissions; the stores' support URL.
   hard-sessions/  ← what to do after a session that went badly, and where to turn.
