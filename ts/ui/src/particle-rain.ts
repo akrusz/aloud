@@ -17,8 +17,8 @@ import { STIR_FULL_SPEED, watchStrokes } from './ember-stir.js';
 /** Streaks falling at level 1 on a screen of REF_AREA, and what each level up
  *  multiplies them by. Other screens scale it by area, within AREA_MIN and
  *  AREA_MAX. */
-const RAIN_BASE = 75;
-const RAIN_STEP = 3;
+const RAIN_BASE = 40;
+const RAIN_STEP = 2;
 const REF_AREA = 1100 * 760;
 const AREA_MIN = 0.35;
 const AREA_MAX = 2.4;
