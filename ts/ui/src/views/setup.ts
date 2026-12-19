@@ -34,6 +34,7 @@ import {
     type StagedMode,
 } from '../settings.js';
 import { betaModesEnabled, betaTagHTML, isOfferedMode, offeredMode } from '../beta-modes.js';
+import { betaInfoHTML, showBetaNotice } from '../beta-notice.js';
 import type { SessionState } from '../../../src/facilitation/session.js';
 import type { SttEngine } from '../../../src/platform/index.js';
 import {
@@ -434,6 +435,8 @@ export async function mountSetupView(
     // its session's mode (continuationMode). Noting can't resume (app.ts
     // goNotingSession takes no transcript), so History offers none there.
     let pendingContinue: { state: SessionState; reason: 'resume' | 'history' } | null = null;
+    // initPendingContinue's run at mount: its resume offer comes first.
+    let continueLoaded: Promise<void> = Promise.resolve();
 
     /** The mode a pending History continuation holds the tabs to: its
      *  session's own, or exploration for one saved before modes were recorded.
@@ -2658,6 +2661,23 @@ export async function mountSetupView(
         } else if (isStagedMode(active)) {
             autosizeIntention(root.querySelector<HTMLTextAreaElement>('#felt-sense-intention'));
         }
+        offerBetaNotice();
+    }
+
+    /** A mode in beta, its page shown here for the first time on this
+     *  device: its notice (beta-notice.ts). Called wherever a mode's page
+     *  may have come up (applyTabSelection), it asks the screen which one
+     *  is up once the call that showed it is over: the steps run this before
+     *  they focus the step, and a dialog opened alongside (the welcome, the
+     *  steps notice, a resume offer) is up by then, and wins. */
+    function offerBetaNotice(): void {
+        setTimeout(() => {
+            void continueLoaded.then(() => {
+                if (!isLiveMount()) return;
+                const shown = stepped ? (steps ? stepMode(steps.step()) : null) : setup.meditationType;
+                if (shown) void showBetaNotice(shown, sharedKv);
+            });
+        }, 0);
     }
 
     /** The staged modes' shared panel, dressed for the one on it: its
@@ -3079,7 +3099,7 @@ export async function mountSetupView(
     attachTour(tourVoice);
     // Load any pending continuation (History "Continue" / cold-boot resume) once,
     // after the first render so its tab-select + banner paint hit a live DOM.
-    void initPendingContinue();
+    continueLoaded = initPendingContinue();
     void loadVoiceCatalog();
     watchWhisper(sttSetupChoice());
 
@@ -3330,6 +3350,7 @@ function renderSetupHTML(
             </div>
             ${beta ? `<div data-method="outcome_chain" class="hidden">
                 <p><strong>${t("What's Underneath?")}</strong>: ${t("Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.")}</p>
+                <p>${betaInfoHTML('outcome_chain')}</p>
                 <p>${t('Adapted from')} <a href="https://www.coretransformation.org/" target="_blank" rel="noopener">${t('Core Transformation')}</a>${t(', by Connirae Andreas and Tamara Andreas.')}</p>
             </div>` : ''}
             <p class="info-panel-link"><button type="button" class="btn btn-small btn-secondary" id="start-guide-link">${t('Take the full tour')}</button></p>

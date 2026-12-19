@@ -117,6 +117,7 @@ const KV: Record<string, string> = {
     'aloud-narrator-notice-seen': '1',
     'aloud-setup-voice-hints': '3',
     'aloud-intros-heard': '["felt_sense","unwind"]',
+    'aloud-beta-notice-outcome_chain': '1',
     'server:token': 'tok',
     'apikey:openai': 'sk-mine',
     ageTier: 'child',
@@ -223,6 +224,7 @@ const SETUP_CLEARED = [
 ];
 
 const TIPS_CLEARED = [
+    'kv:aloud-beta-notice-outcome_chain',
     'kv:aloud-client-id',
     'kv:aloud-index-guide-done',
     'kv:aloud-intros-heard',

@@ -21,6 +21,7 @@ import { forgetVoiceHints } from './voice-command-hints.js';
 import { forgetNarratorNotice } from './cloud-gate.js';
 import { forgetHeardIntros } from './first-sit.js';
 import { WELCOMED_KEY } from './welcome.js';
+import { BETA_NOTICE_KEYS } from './beta-notice.js';
 import { sharedKv } from './state.js';
 
 /** Which engine, provider, model or voice. Unset, each resolves at use:
@@ -72,12 +73,13 @@ export async function resetSessionSetup(): Promise<void> {
 }
 
 /** Back to a first run: the steps' first-session touches again (no "Begin
- *  now", the sound reminder, a first session), the tips and hints, and each
- *  mode's and preset's introduction. */
+ *  now", the sound reminder, a first session), the tips and hints, each
+ *  mode's and preset's introduction, and a beta mode's notice. */
 export async function resetTourAndTips(): Promise<void> {
     await forgetGuideProgress();
     await forgetHeardIntros(sharedKv);
     await sharedKv.delete(WELCOMED_KEY);
+    for (const key of BETA_NOTICE_KEYS) await sharedKv.delete(key);
     await forgetNarratorNotice();
     await sharedKv.delete(SETUP_VOICE_HINT_KEY);
     forgetVoiceHints();
