@@ -1,17 +1,48 @@
 /**
- * Ember particles - ambient background animation. Easter egg: four presses of +
- * at the top level unlock one more, with a 100-particle burst.
+ * Ember particles - ambient background animation, of the kind the theme's
+ * choice calls for (particle-kinds.ts): petals or embers as before, or snow,
+ * rain, a fire, fireflies, meteors and the rest. Easter egg: four presses of +
+ * at the top level unlock one more, with a burst, and + there bursts again
+ * (two at once at most).
  *
  * Renders into a single fixed container at body level so particles persist
  * across view changes. Controls live in views that expose them - currently only
  * the session view. A moving pointer or a tilted phone stirs them (ember-stir.ts).
+ * The near ones fly in a layer of their own that is in front of the gazed orb
+ * or candle; what is in the sky rather than flying (stars, meteors, lights, the
+ * fire) is in one behind (particle-sky.ts, particle-fire.ts).
  * Beside the rainbow orb they are a starfield instead: out of it in every
  * direction, drawn over it, growing and brightening as they come
  * (spawnStarEmber).
  */
 
 import { markEggFound } from './eggs.js';
-import { startStirring, stirLayer, stopStirring, trackEmber } from './ember-stir.js';
+import { startStirring, stirLayer, stopStirring, trackEmber, watchStrokes, watchUp } from './ember-stir.js';
+import type { GazeObject } from './gaze-object.js';
+import { gazeObject, gazing, setGazeObject } from './gaze-object.js';
+import { t } from './i18n.js';
+import type { Fire } from './particle-fire.js';
+import { spawnSpark, startFire } from './particle-fire.js';
+import type { FlightScene, Launch } from './particle-flights.js';
+import {
+    LANTERN_DEFS,
+    blowSeeds,
+    burstRain,
+    fireflyWave,
+    rainDensity,
+    spawnDrop,
+    spawnFlake,
+    spawnFly,
+    spawnLantern,
+    spawnLeaf,
+    spawnSeed,
+    spawnSnow,
+} from './particle-flights.js';
+import type { ParticleChoice, ParticleFamily, ParticleKindId } from './particle-kinds.js';
+import { parseChoice, particleKind, resolveChoice } from './particle-kinds.js';
+import { closeParticlePicker, toggleParticlePicker } from './particle-picker.js';
+import type { Sky } from './particle-sky.js';
+import { createSky } from './particle-sky.js';
 
 /** The level the control's flames go up to, and the one the easter egg adds. */
 const EMBER_TOP_LEVEL = 3;
@@ -87,26 +118,34 @@ const STORAGE_KEY = 'aloud-embers';
  *  taps on + to stop (wireEmberControls). */
 const EGG_SETTLE_MS = 1500;
 
-/** Flame outline (Lucide "flame", ISC) for the level control. */
-const FLAME_PATH =
-    'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z';
+/** How many bursts may fly at once; a press of + past that shakes. Each kind
+ *  says how long its burst takes to clear (ParticleKind.burstMs). */
+const MAX_BURSTS = 2;
+const STAR_BURST_MS = 3500;
+/** Particles nearer than this (0 far, 1 near) fly in front of the gazed orb or
+ *  candle (frontLayer). */
+const NEAR_DEPTH = 0.55;
+/** How long a fire takes to die down once it is no longer wanted. */
+const FIRE_OUT_MS = 3000;
 
-/** Two petals on the breeze, the flame's stand-in on light, the upper one over
- *  the other. */
-const PETAL_PATHS = ['M7.4 18.2Q12.7 9.1 21.6 14.6Q16.3 23.7 7.4 18.2Z', 'M5.3 15.6Q3.2 4.6 14.3 2.8Q16.4 13.8 5.3 15.6Z'];
-
-/** One level of the ember control: a flame, or two petals on light (the CSS
- *  shows one), that grows a little with its level (sized there by data-level),
- *  outlined when off and filled when on. */
+/** One level of the ember control: the kind's icon (a flame for embers, two
+ *  petals for petals), that grows a little with its level (sized there by
+ *  data-level), outlined when off and filled when on. */
 export function emberBlockHTML(level: number, extraClass = ''): string {
     const cls = ['ember-block', level <= 1 ? 'filled' : '', extraClass].filter(Boolean).join(' ');
     return (
         `<span class="${cls}" data-level="${level}">` +
-        `<svg viewBox="0 0 24 24" aria-hidden="true">` +
-        `<path class="ember-flame" d="${FLAME_PATH}"></path>` +
-        PETAL_PATHS.map((d) => `<path class="ember-petal" d="${d}"></path>`).join('') +
-        `</svg>` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true">${particleKind(shownKind()).icon}</svg>` +
         `</span>`
+    );
+}
+
+/** The caret after + that opens the kind picker (particle-picker.ts). */
+export function emberKindButtonHTML(): string {
+    const label = t('Choose particles');
+    return (
+        `<button class="ember-btn ember-kind-btn" id="ember-kind" type="button" aria-haspopup="dialog" aria-expanded="false" title="${label}" aria-label="${label}">` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`
     );
 }
 
@@ -177,10 +216,23 @@ const state: EmberState = {
 
 let containerEl: HTMLElement | null = null;
 let levelLoaded = false;
-/** The palette the embers in flight set out in. */
-let flown: readonly string[] | null = null;
-/** The way the breeze blows, all session: 1 to the right, -1 to the left. */
+/** The kind in flight, while a session is up. */
+let flown: ParticleKindId | null = null;
+/** Each theme's choice of kind, and where a new one is kept (the session
+ *  views give the settings and a way to save them). */
+let choices: Record<ParticleFamily, ParticleChoice> = { day: 'season', night: 'season' };
+let saveSettings: ((patch: Partial<ParticleSettings>) => void) | null = null;
+/** The way the breeze blows, all session: 1 to the right, -1 to the left;
+ *  and the rain's slant with it. */
 let breeze: 1 | -1 = 1;
+let slant = 0;
+/** When each burst in flight will have mostly cleared (performance.now()). */
+let bursts: number[] = [];
+let sky: Sky | null = null;
+let fire: { fire: Fire; banded: boolean } | null = null;
+let fireOut: ReturnType<typeof setTimeout> | null = null;
+let up: ReturnType<typeof watchUp> | null = null;
+let stopStrokes: (() => void) | null = null;
 /** The rainbow orb, while there is one: where the star embers come from. */
 let rainbowOrb: HTMLElement | null = null;
 
@@ -213,9 +265,40 @@ let ebbTimer: EmberTimer | null = null;
 let ebbPoll: ReturnType<typeof setInterval> | null = null;
 let linesPastTime = 0;
 
-function wantedEmbers(): number {
-    const full = emberCount(state.level, window.innerWidth);
-    return ebbHeld ? full : Math.round(full * ebbShare);
+/** The share of the level the timer leaves. */
+function shareLeft(): number {
+    return ebbHeld ? 1 : ebbShare;
+}
+
+/** The kind that flies: the rainbow orb's stars, or the kind in flight. */
+type Flying = ParticleKindId | 'stars';
+
+function family(): ParticleFamily {
+    return document.documentElement.getAttribute('data-theme') === 'light' ? 'day' : 'night';
+}
+
+/** The kind the theme's choice comes to today. */
+function chosenKind(): ParticleKindId {
+    const fam = family();
+    return resolveChoice(choices[fam], fam);
+}
+
+function flying(): Flying {
+    return state.rainbow ? 'stars' : (flown ?? chosenKind());
+}
+
+/** The kind whose icon the level control shows. */
+function shownKind(): ParticleKindId {
+    return flown ?? chosenKind();
+}
+
+function wantedEmbers(kind: Flying = flying()): number {
+    const w = window.innerWidth;
+    const density =
+        kind === 'stars' ? 1 : kind === 'rain' ? rainDensity(slant, w, window.innerHeight) : particleKind(kind).density;
+    if (!density) return 0;
+    const full = emberCount(state.level, w) * density;
+    return state.level > 0 ? Math.round(full * shareLeft()) : 0;
 }
 
 function setEbbShare(share: number): void {
@@ -264,9 +347,32 @@ function existingContainer(): HTMLElement | null {
     return containerEl;
 }
 
-/** Called by the session view on mount. With the session's clock, the embers
- *  go out over a timer's last stretch. */
-export function mountEmberContainer(timer?: EmberTimer): void {
+/** What the settings hold for the particles (AppSettings). */
+export interface ParticleSettings {
+    particlesDay: ParticleChoice;
+    particlesNight: ParticleChoice;
+    gazeObject: GazeObject;
+}
+
+export interface EmberMount {
+    /** The session's clock: the embers go out over a timer's last stretch. */
+    timer?: EmberTimer;
+    settings?: ParticleSettings;
+    /** Keep a choice made on the level control's picker. */
+    save?(patch: Partial<ParticleSettings>): void;
+}
+
+/** Called by the session view on mount. */
+export function mountEmberContainer(opts: EmberMount = {}): void {
+    const { timer, settings, save } = opts;
+    if (settings) {
+        choices = {
+            day: parseChoice(settings.particlesDay, 'day'),
+            night: parseChoice(settings.particlesNight, 'night'),
+        };
+        setGazeObject(settings.gazeObject === 'candle' ? 'candle' : 'orb');
+    }
+    saveSettings = save ?? null;
     // The session/noting views render their own `.ember-container`; reuse it
     // when present, otherwise create one at body level.
     if (!existingContainer()) {
@@ -296,7 +402,13 @@ export function mountEmberContainer(timer?: EmberTimer): void {
     linesPastTime = 0;
     ebbTimer = timer ?? null;
     breeze = Math.random() < 0.5 ? 1 : -1;
-    flown = emberPalette();
+    slant = (breeze * (6 + Math.random() * 6) * Math.PI) / 180;
+    bursts = [];
+    flown = chosenKind();
+    sky = createSky(skyLayer(containerEl!));
+    up = watchUp();
+    stopStrokes = watchStrokes((s, strength) => fire?.fire.feel(s.vx, Math.max(s.ay, s.by), strength));
+    refreshBlocks();
     setEmberLevel(state.level);
     window.addEventListener('resize', onResize, { passive: true });
     if (ebbPoll) clearInterval(ebbPoll);
@@ -317,11 +429,60 @@ export function unmountEmberContainer(): void {
     ebbPoll = null;
     ebbTimer = null;
     stopStirring();
+    closeParticlePicker();
+    putOutFire(0);
+    sky?.clear();
+    sky = null;
+    up?.stop();
+    up = null;
+    stopStrokes?.();
+    stopStrokes = null;
     const el = existingContainer();
-    el?.parentElement?.querySelector(':scope > .ember-under')?.remove();
+    el?.parentElement
+        ?.querySelectorAll(':scope > .ember-under, :scope > .ember-front, :scope > .ember-sky')
+        .forEach((layer) => layer.remove());
     if (el) el.remove();
     containerEl = null;
     flown = null;
+    saveSettings = null;
+}
+
+/** Behind the particles: what is in the sky rather than flying. */
+function skyLayer(container: HTMLElement): HTMLElement {
+    let layer = container.parentElement?.querySelector<HTMLElement>(':scope > .ember-sky') ?? null;
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'ember-sky';
+        layer.innerHTML = LANTERN_DEFS;
+        container.before(layer);
+    }
+    return layer;
+}
+
+/** The near particles' layer, in front of the gazed orb or candle while
+ *  gazing (.ember-front in app-base.css), with the rest otherwise. */
+function frontLayer(container: HTMLElement): HTMLElement {
+    let layer = container.parentElement?.querySelector<HTMLElement>(':scope > .ember-front') ?? null;
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'ember-front';
+        container.after(layer);
+        stirLayer(layer);
+    }
+    return layer;
+}
+
+function layerFor(z: number, container: HTMLElement): HTMLElement {
+    return z > NEAR_DEPTH ? frontLayer(container) : container;
+}
+
+/** Every particle flying, in all its layers, that matches `selector`. */
+function inFlight(selector: string): HTMLElement[] {
+    const container = existingContainer();
+    if (!container) return [];
+    const parent = container.parentElement;
+    const layers = [container, ...(parent ? parent.querySelectorAll<HTMLElement>(':scope > .ember-front, :scope > .ember-under') : [])];
+    return layers.flatMap((layer) => [...layer.querySelectorAll<HTMLElement>(selector)]);
 }
 
 let resizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -343,10 +504,10 @@ function onResize(): void {
 function fitEmbers(stagger = true): void {
     const container = existingContainer();
     if (!container) return;
-    const live = [
-        ...container.querySelectorAll<HTMLElement>('.ember:not([data-finishing]):not([data-burst])'),
-    ];
-    const want = wantedEmbers();
+    const kind = flying();
+    fitSky(kind, container);
+    const live = inFlight(':scope > .ember:not([data-finishing]):not([data-burst])');
+    const want = wantedEmbers(kind);
     if (want < live.length) {
         // The biggest first: a higher level's embers run bigger, so what is
         // left looks like the level come down to.
@@ -356,7 +517,8 @@ function fitEmbers(stagger = true): void {
         container.classList.add('active');
         const palette = emberPalette();
         const origin = starOrigin();
-        for (let i = live.length; i < want; i++) spawnEmber(container, palette, origin, stagger);
+        const sc = flightScene(container);
+        for (let i = live.length; i < want; i++) spawnEmber(kind, sc, container, palette, origin, stagger);
         startStirring(container);
     }
     if (state.level === 0) {
@@ -365,11 +527,114 @@ function fitEmbers(stagger = true): void {
     }
 }
 
+/** What the kind puts in the sky, at the level and the timer's share: the
+ *  night sky under snow, rain's overcast, stars and meteors, string lights,
+ *  the fire. */
+function fitSky(kind: Flying, container: HTMLElement): void {
+    const s = sky;
+    if (!s) return;
+    const level = state.level;
+    const share = shareLeft();
+    const w = window.innerWidth;
+    const k = kind === 'stars' ? null : particleKind(kind);
+    s.nightSky(!!k?.nightSky && family() === 'night');
+    s.overcast(kind === 'rain' ? level : 0);
+    s.stars(kind === 'meteors' && level > 0 ? Math.round(emberCount(level, w) * 5 * share) : 0);
+    s.meteors(kind === 'meteors' ? level : 0, share);
+    s.lights(kind === 'lights' ? level : 0, Math.round(emberCount(level, w) * 2.6), share);
+    const banded = kind === 'fire-bands';
+    if ((kind === 'fire' || banded) && level > 0) {
+        if (fire && fire.banded !== banded) putOutFire(0);
+        if (fireOut) clearTimeout(fireOut);
+        fireOut = null;
+        fire ??= { fire: startFire(skyLayer(container), banded, () => up?.angle() ?? 0), banded };
+        document.body.classList.add('ember-fire-lit');
+        fire.fire.set(level, Math.round(emberCount(level, w) * share));
+    } else if (fire && !fireOut) {
+        putOutFire(FIRE_OUT_MS);
+    }
+}
+
+/** Let the fire die down over `ms`, and put it out. */
+function putOutFire(ms: number): void {
+    if (fireOut) clearTimeout(fireOut);
+    fireOut = null;
+    const f = fire;
+    if (!f) return;
+    if (!ms) {
+        f.fire.stop();
+        fire = null;
+        document.body.classList.remove('ember-fire-lit');
+        return;
+    }
+    f.fire.set(0, 0);
+    fireOut = setTimeout(() => {
+        fireOut = null;
+        f.fire.stop();
+        if (fire === f) fire = null;
+        document.body.classList.remove('ember-fire-lit');
+    }, ms);
+}
+
+/** The scene the particle kinds' flights are made for (particle-flights.ts). */
+function flightScene(container: HTMLElement): FlightScene {
+    return {
+        w: window.innerWidth,
+        h: window.innerHeight,
+        level: state.level,
+        breeze,
+        slant,
+        day: family() === 'day',
+        launch: (p) => launch(p, container),
+        place: (el, z) => {
+            layerFor(z, container).appendChild(el);
+        },
+        all: inFlight,
+        retire: (el) => retireEmber(el, container),
+        later: (fn, ms) => {
+            setTimeout(fn, ms);
+        },
+    };
+}
+
+/** Start a particle of the new kinds: its frames are its top-left on screen,
+ *  and it rests 10px under the screen's bottom (.ember in app-base.css). */
+function launch(p: Launch, container: HTMLElement): void {
+    const base = window.innerHeight + 10 - p.height;
+    if (p.burst) p.span.dataset['burst'] = '1';
+    const anim = p.span.animate(
+        p.frames.map((f) => ({
+            offset: f.offset,
+            opacity: f.opacity,
+            transform: `translate(${f.x.toFixed(1)}px, ${(f.y - base).toFixed(1)}px)${f.tail ?? ''}`,
+        })),
+        p.timing
+    );
+    layerFor(p.z, container).appendChild(p.span);
+    anim.onfinish = () => {
+        const done = p.burst || p.span.dataset['finishing'];
+        p.span.remove();
+        if (!done) fitEmbers(false);
+    };
+    // The stir takes the span as `height` square.
+    const dx = (p.width - p.height) / 2;
+    trackEmber(p.span, anim, {
+        left: 0,
+        size: p.height,
+        path: p.frames.map((f) => [f.offset, f.x + dx, f.y - base, 0] as const),
+    });
+}
+
 /** Burn one ember out where it is: its dot shrinks and dims on the way it
- *  was going, and then it is gone. */
+ *  was going, and then it is gone. A raindrop's wrap fades. */
 function retireEmber(el: HTMLElement, container: HTMLElement): void {
     if (el.dataset['finishing']) return;
     el.dataset['finishing'] = '1';
+    if (el.classList.contains('ember-wrap')) {
+        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: EMBER_BURNOUT_MS / 2, fill: 'forwards' }).onfinish =
+            () => el.remove();
+        return;
+    }
     const dot = el.firstElementChild as HTMLElement | null;
     // One that has not set out yet is unseen.
     const waiting = el.getAnimations()[0]?.effect?.getComputedTiming().progress == null;
@@ -395,19 +660,19 @@ function retireEmber(el: HTMLElement, container: HTMLElement): void {
 function gracefullyEndEmbers(): void {
     const container = existingContainer();
     if (!container) return;
-    container
-        .querySelectorAll<HTMLElement>('.ember:not([data-burst])')
-        .forEach((el) => retireEmber(el, container));
+    inFlight(':scope > .ember:not([data-burst])').forEach((el) => retireEmber(el, container));
 }
 
 function emberPalette(): readonly string[] {
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    return state.rainbow ? EMBER_COLORS_RAINBOW : isLight ? EMBER_COLORS_LIGHT : EMBER_COLORS_DARK;
+    const kind = flying();
+    return kind === 'stars' ? EMBER_COLORS_RAINBOW : kind === 'petals' ? EMBER_COLORS_LIGHT : EMBER_COLORS_DARK;
 }
 
-/** Whether what flies now is petals. */
-export function petalsFly(): boolean {
-    return emberPalette() === EMBER_COLORS_LIGHT;
+/** What flies now, as a spoken "on" names it. */
+export function particlesName(): string {
+    const kind = flying();
+    const k = particleKind(kind === 'stars' ? 'embers' : kind);
+    return t(k.spoken ?? k.name);
 }
 
 /** One ember's element, set somewhere along the bottom (`left` in percent),
@@ -416,7 +681,7 @@ export function petalsFly(): boolean {
 function emberSpan(
     sizeRange: number,
     palette: readonly string[]
-): { span: HTMLElement; size: number; left: number } {
+): { span: HTMLElement; size: number; left: number; z: number } {
     const span = document.createElement('span');
     span.className = 'ember';
     const dot = document.createElement('span');
@@ -428,7 +693,7 @@ function emberSpan(
     span.style.left = `${left}%`;
     span.style.width = `${size}px`;
     span.style.height = `${size}px`;
-    return { span, size, left };
+    return { span, size, left, z: sizeRange ? (size - 2) / sizeRange : 0 };
 }
 
 function paintEmber(dot: HTMLElement, size: number, palette: readonly string[]): void {
@@ -437,14 +702,34 @@ function paintEmber(dot: HTMLElement, size: number, palette: readonly string[]):
     dot.style.background = color;
     const petal = palette === EMBER_COLORS_LIGHT;
     dot.classList.toggle('is-petal', petal);
+    dot.classList.toggle('is-ember', !petal);
     if (petal) dot.style.setProperty('--turn', `${Math.round(Math.random() * 360)}deg`);
     dot.style.boxShadow = petal ? 'none' : `0 0 ${glow}px ${Math.round(size * 0.4)}px ${hexGlow(color)}`;
 }
 
-/** The theme changed. Embers rise and petals blow in, so what is in flight
- *  burns out and the other sets out; the rainbow's are the same on both. */
+/** The theme changed, or a choice: what is in flight burns out and the kind
+ *  now chosen sets out, unless it is the same; the rainbow's are the same on
+ *  both themes. */
 export function recolorEmbers(): void {
-    if (flown && emberPalette() !== flown) regenerateEmbers();
+    if (!flown) return;
+    const next = chosenKind();
+    if (next === flown) return;
+    flown = next;
+    bursts = [];
+    refreshBlocks();
+    if (!state.rainbow) regenerateEmbers();
+}
+
+/** The level control's icons and colour follow the kind. */
+function refreshBlocks(): void {
+    const k = particleKind(shownKind());
+    const lit = k.lit[family() === 'day' ? 0 : 1];
+    document.querySelectorAll<HTMLElement>('.ember-blocks').forEach((blocks) => {
+        blocks.style.setProperty('--ember-lit', lit);
+        blocks.querySelectorAll('.ember-block svg').forEach((svg) => {
+            svg.innerHTML = k.icon;
+        });
+    });
 }
 
 /** The translate that puts the middle of a `size` px ember on (x, y) from its
@@ -454,18 +739,47 @@ function offsetToPoint(x: number, y: number, size: number): [number, number] {
     return [x - size / 2, y - (window.innerHeight + 10 - size / 2)];
 }
 
-/** Start one ember from its source: at once, or with `stagger` some time in
- *  the next EMBER_STAGGER_MS, so a batch does not leave as one line. */
+/** Start one particle of `kind` from its source: at once, or with `stagger`
+ *  some time in the next EMBER_STAGGER_MS, so a batch does not leave as one
+ *  line. */
 function spawnEmber(
+    kind: Flying,
+    sc: FlightScene,
     container: HTMLElement,
     palette: readonly string[],
     origin: StarOrigin | null,
     stagger: boolean
 ): void {
     const delay = stagger ? Math.random() * EMBER_STAGGER_MS : 0;
-    if (origin) spawnStarEmber(container, palette, origin, delay);
-    else if (palette === EMBER_COLORS_LIGHT) spawnPetal(container, palette, delay);
-    else spawnRisingEmber(container, palette, delay);
+    if (origin) return spawnStarEmber(container, palette, origin, delay);
+    switch (kind) {
+        case 'stars':
+        case 'embers':
+            return spawnRisingEmber(container, palette, delay);
+        case 'petals':
+            return spawnPetal(container, palette, delay);
+        case 'soft-snow':
+            return spawnSnow(sc, delay);
+        case 'snowflakes':
+            return spawnFlake(sc, delay);
+        case 'rain':
+            return spawnDrop(sc, delay);
+        case 'leaves':
+            return spawnLeaf(sc, delay);
+        case 'dandelion':
+            return spawnSeed(sc, delay);
+        case 'fire':
+        case 'fire-bands':
+            if (fire) spawnSpark(sc, fire.fire, delay);
+            return;
+        case 'fireflies':
+            return spawnFly(sc, delay);
+        case 'lanterns':
+            return spawnLantern(sc, delay);
+        case 'meteors':
+        case 'lights':
+            return;
+    }
 }
 
 /** Where a petal comes onto a `w` x `h` screen, on a breeze blowing `way` and
@@ -500,7 +814,7 @@ export function petalCourse(
  */
 function spawnPetal(container: HTMLElement, palette: readonly string[], delay: number, gust = false): void {
     const range = EMBER_SIZE_RANGE[gust ? EMBER_EGG_LEVEL : state.level] ?? 0;
-    const { span, size } = emberSpan(range * PETAL_SIZE_SHARE, palette);
+    const { span, size, z } = emberSpan(range * PETAL_SIZE_SHARE, palette);
     span.style.left = '0';
     if (gust) span.dataset['burst'] = '1';
     const h = window.innerHeight;
@@ -531,7 +845,7 @@ function spawnPetal(container: HTMLElement, palette: readonly string[], delay: n
         })),
         { duration: dur * 1000, delay }
     );
-    container.appendChild(span);
+    layerFor(z, container).appendChild(span);
     anim.onfinish = () => {
         const done = gust || span.dataset['finishing'];
         span.remove();
@@ -601,7 +915,7 @@ function spawnStarEmber(
 }
 
 function spawnRisingEmber(container: HTMLElement, palette: readonly string[], delay: number): void {
-    const { span, size, left } = emberSpan(EMBER_SIZE_RANGE[state.level] ?? 0, palette);
+    const { span, size, left, z } = emberSpan(EMBER_SIZE_RANGE[state.level] ?? 0, palette);
 
     const dur = 10 + Math.random() * 20; // 10-30s for speed variety
     const drift = Math.round(-30 + Math.random() * 60);
@@ -629,7 +943,7 @@ function spawnRisingEmber(container: HTMLElement, palette: readonly string[], de
         }
     );
 
-    container.appendChild(span);
+    layerFor(z, container).appendChild(span);
     // The same keyframes, for the stir to find the ember without reading layout.
     trackEmber(span, anim, {
         left: left / 100,
@@ -648,7 +962,6 @@ function spawnRisingEmber(container: HTMLElement, palette: readonly string[], de
 /** A change of mode: every ember burns out, and a new field sets out from
  *  the new source. */
 function regenerateEmbers(): void {
-    flown = emberPalette();
     gracefullyEndEmbers();
     fitEmbers();
 }
@@ -666,6 +979,67 @@ function burstLayer(container: HTMLElement): HTMLElement {
     }
     stirLayer(layer);
     return layer;
+}
+
+/** The kind's burst, unless two are flying already: then the control shakes
+ *  (returns false). */
+function burst(): boolean {
+    const container = existingContainer();
+    if (!container) return false;
+    const now = performance.now();
+    bursts = bursts.filter((end) => end > now);
+    if (bursts.length >= MAX_BURSTS) return false;
+    const kind = flying();
+    bursts.push(now + (kind === 'stars' ? STAR_BURST_MS : particleKind(kind).burstMs));
+    const sc = flightScene(container);
+    const times = (n: number, fn: () => void): void => {
+        for (let i = 0; i < n; i++) fn();
+    };
+    container.classList.add('active');
+    switch (kind) {
+        case 'stars':
+        case 'petals':
+        case 'embers':
+            burstEmbers(100);
+            break;
+        case 'soft-snow':
+            times(120, () => spawnSnow(sc, 0, true));
+            break;
+        case 'snowflakes':
+            times(70, () => spawnFlake(sc, 0, true));
+            break;
+        case 'rain':
+            burstRain(sc, emberCount(3, sc.w) * 3);
+            break;
+        case 'leaves':
+            times(60, () => spawnLeaf(sc, 0, true));
+            break;
+        case 'dandelion':
+            blowSeeds(sc);
+            break;
+        case 'fire':
+        case 'fire-bands':
+            if (fire) {
+                const f = fire.fire;
+                f.flare(5000);
+                times(70, () => spawnSpark(sc, f, 0, true));
+            }
+            break;
+        case 'fireflies':
+            fireflyWave(sc);
+            break;
+        case 'meteors':
+            sky?.meteorShower(45);
+            break;
+        case 'lights':
+            sky?.chase();
+            break;
+        case 'lanterns':
+            times(30, () => spawnLantern(sc, 0, true));
+            break;
+    }
+    startStirring(container);
+    return true;
 }
 
 /** A burst of embers that fly once and burn out: up from the bottom of the
@@ -687,7 +1061,7 @@ export function burstEmbers(count: number): void {
     const into = origin ? burstLayer(container) : container;
 
     for (let i = 0; i < count; i++) {
-        const { span, size, left } = emberSpan(EMBER_SIZE_RANGE[EMBER_EGG_LEVEL]!, palette);
+        const { span, size, left, z } = emberSpan(EMBER_SIZE_RANGE[EMBER_EGG_LEVEL]!, palette);
         span.dataset['burst'] = '1';
 
         const dur = 2 + Math.random() * 3;
@@ -728,7 +1102,7 @@ export function burstEmbers(count: number): void {
             }
         );
 
-        into.appendChild(span);
+        (origin ? into : layerFor(z, container)).appendChild(span);
         anim.onfinish = () => span.remove();
         // Linear between keyframes: the effect's ease-out is already in the
         // progress the stir reads.
@@ -796,6 +1170,7 @@ export function getEmberLevel(): number {
 export function setRainbow(orb: HTMLElement | null): void {
     rainbowOrb = orb;
     state.rainbow = orb !== null;
+    bursts = [];
     document
         .querySelectorAll<HTMLElement>('.ember-blocks')
         .forEach((el) => el.classList.toggle('rainbow', state.rainbow));
@@ -809,6 +1184,7 @@ export function wireEmberControls(root: ParentNode): void {
     const minus = root.querySelector<HTMLButtonElement>('#ember-minus');
     const plus = root.querySelector<HTMLButtonElement>('#ember-plus');
     const blocks = root.querySelector<HTMLElement>('#ember-blocks');
+    const kindBtn = root.querySelector<HTMLButtonElement>('#ember-kind');
     if (!minus || !plus || !blocks) return;
 
     let eggClicks: number[] = [];
@@ -838,7 +1214,7 @@ export function wireEmberControls(root: ParentNode): void {
             eggBlock()?.classList.remove('growing');
             setEmberLevel(EMBER_EGG_LEVEL);
             saveLevel();
-            burstEmbers(100);
+            burst();
         }, 400);
     }
 
@@ -855,15 +1231,17 @@ export function wireEmberControls(root: ParentNode): void {
             saveLevel();
             return;
         }
-        if (!state.eggUnlocked) {
-            shakeBlocks();
-            const now = Date.now();
-            eggClicks.push(now);
-            eggClicks = eggClicks.filter((t) => now - t < 2500);
-            if (eggClicks.length >= 4) {
-                eggClicks = [];
-                unlockEgg();
-            }
+        if (state.eggUnlocked) {
+            if (!burst()) shakeBlocks();
+            return;
+        }
+        shakeBlocks();
+        const now = Date.now();
+        eggClicks.push(now);
+        eggClicks = eggClicks.filter((t) => now - t < 2500);
+        if (eggClicks.length >= 4) {
+            eggClicks = [];
+            unlockEgg();
         }
     });
 
@@ -874,6 +1252,25 @@ export function wireEmberControls(root: ParentNode): void {
         holdEbb();
         setEmberLevel(clicked === state.level ? 0 : clicked);
         saveLevel();
+    });
+
+    kindBtn?.addEventListener('click', () => {
+        const fam = family();
+        toggleParticlePicker(kindBtn, {
+            family: fam,
+            choice: choices[fam],
+            seasonal: particleKind(resolveChoice('season', fam)),
+            gaze: gazing() ? gazeObject() : null,
+            pick(choice) {
+                choices[fam] = choice;
+                saveSettings?.(fam === 'day' ? { particlesDay: choice } : { particlesNight: choice });
+                recolorEmbers();
+            },
+            pickGaze(o) {
+                setGazeObject(o);
+                saveSettings?.({ gazeObject: o });
+            },
+        });
     });
 
     // Reflect current state on the just-rendered blocks.

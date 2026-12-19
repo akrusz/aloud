@@ -307,8 +307,8 @@ interface Tracked extends EmberShape {
 
 const tracked = new WeakMap<Element, Tracked>();
 let host: HTMLElement | null = null;
-/** A second layer of embers stirred with the host's (stirLayer). */
-let under: HTMLElement | null = null;
+/** More layers of embers stirred with the host's (stirLayer). */
+const layers = new Set<HTMLElement>();
 let listening = false;
 let raf = 0;
 let lastFrame = 0;
@@ -348,9 +348,9 @@ export function startStirring(container: HTMLElement): void {
 }
 
 /** Stir the embers in `layer` along with the container's: the rainbow orb's
- *  burst, which is drawn in a layer of its own (embers.ts burstLayer). */
+ *  burst and the near particles each have one (embers.ts). */
 export function stirLayer(layer: HTMLElement): void {
-    under = layer;
+    layers.add(layer);
 }
 
 /** Stop listening. Embers already moving coast to rest on their own. */
@@ -464,8 +464,9 @@ function frame(now: number): void {
     sloshVx = sloshVy = 0;
     const sloshing = dvx !== 0 || dvy !== 0;
     let moving = false;
-    if (under && !under.isConnected) under = null;
-    for (const el of under ? [...container.children, ...under.children] : container.children) {
+    for (const layer of layers) if (!layer.isConnected) layers.delete(layer);
+    const all = [container, ...layers].flatMap((layer) => [...layer.children]);
+    for (const el of all) {
         const t = tracked.get(el);
         if (!t) continue;
         const ember = el as HTMLElement;
@@ -534,4 +535,68 @@ function scheduleResets(): void {
         else soonest = Math.min(soonest, ms);
     }
     if (soonest < Infinity) resetTimer = setTimeout(scheduleResets, Math.max(MIN_RESET_WAIT_MS, soonest));
+}
+
+// ---------------------------------------------------------------------------
+// For what leans rather than moves: the fire and the candle's flame.
+
+/** Which way is up on screen from a pull in the screen's frame (deviceToScreen),
+ *  degrees clockwise from the screen's own up, within ±40; 0 with the phone
+ *  near flat, where it is no guide. */
+export function upAngle(x: number, y: number): number {
+    if (Math.hypot(x, y) <= 3) return 0;
+    return clamp((Math.atan2(x, -y) * 180) / Math.PI, -40, 40);
+}
+
+/** Follow which way is up while the returned stop() is not called; on a
+ *  desktop it stays 0. */
+export function watchUp(): { angle(): number; stop(): void } {
+    let angle = 0;
+    const onUp = (e: DeviceMotionEvent): void => {
+        const g = e.accelerationIncludingGravity;
+        if (!g || g.x === null || g.y === null) return;
+        const [x, y] = deviceToScreen(g.x, g.y, screenAngle());
+        angle = upAngle(x, y);
+    };
+    const coarse = typeof DeviceMotionEvent !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+    if (coarse) window.addEventListener('devicemotion', onUp, { passive: true });
+    return {
+        angle: () => angle,
+        stop: () => window.removeEventListener('devicemotion', onUp),
+    };
+}
+
+/** Call `feel` with each move of a pointer or finger fast enough to stir
+ *  (stirStrength), until the returned function is called. */
+export function watchStrokes(feel: (s: Stroke, strength: number) => void): () => void {
+    let p: { x: number; y: number; t: number; vx: number; vy: number; id: number } | null = null;
+    const move = (x: number, y: number, t: number, id: number): void => {
+        if (!p || p.id !== id || t - p.t > STROKE_GAP_MS) {
+            p = { x, y, t, vx: 0, vy: 0, id };
+            return;
+        }
+        if (t - p.t < 1) return;
+        const dt = (t - p.t) / 1000;
+        const a = 1 - Math.exp(-dt / VELOCITY_SMOOTHING);
+        p.vx += ((x - p.x) / dt - p.vx) * a;
+        p.vy += ((y - p.y) / dt - p.vy) * a;
+        const strength = stirStrength(Math.hypot(p.vx, p.vy));
+        if (strength > 0) feel({ ax: p.x, ay: p.y, bx: x, by: y, vx: p.vx, vy: p.vy, dt }, strength);
+        p.x = x;
+        p.y = y;
+        p.t = t;
+    };
+    const onPointer = (e: PointerEvent): void => {
+        if (e.pointerType !== 'touch') move(e.clientX, e.clientY, e.timeStamp, -1);
+    };
+    const onTouch = (e: TouchEvent): void => {
+        const t = e.touches[0];
+        if (t) move(t.clientX, t.clientY, e.timeStamp, t.identifier);
+    };
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    window.addEventListener('touchmove', onTouch, { passive: true });
+    return () => {
+        window.removeEventListener('pointermove', onPointer);
+        window.removeEventListener('touchmove', onTouch);
+    };
 }

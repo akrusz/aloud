@@ -19,6 +19,8 @@ import { isCapacitor } from './is-desktop.js';
 import { isWebMode } from './app-mode.js';
 import type { KvStorage } from '../../src/platform/storage.js';
 import type { Provider } from './settings.js';
+import type { GazeObject } from './gaze-object.js';
+import type { ParticleChoice } from './particle-kinds.js';
 import type { SignatureSound } from './signature-sound.js';
 
 export type ThemeMode = 'auto' | 'dark' | 'light';
@@ -66,6 +68,12 @@ export interface AppSettings {
     signatureSound: SignatureSound;
     textScale: number;
     themeMode: ThemeMode;
+    /** What flies in a session on the light theme and on the dark: a kind,
+     *  or 'season' for the calendar's (particle-kinds.ts). */
+    particlesDay: ParticleChoice;
+    particlesNight: ParticleChoice;
+    /** What kasina gazing puts in the middle of the screen. */
+    gazeObject: GazeObject;
     /** Show the live cloud credit balance during a session. Off by default: a
      *  ticking balance is distracting mid-meditation, and it's a tap away on the
      *  setup pill and in Settings. meditation-pal-14s. */
@@ -188,6 +196,9 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     signatureSound: 'bloom',
     textScale: 1.0,
     themeMode: 'auto',
+    particlesDay: 'season',
+    particlesNight: 'season',
+    gazeObject: 'orb',
     showSessionBalance: false,
     sessionClockMode: 'elapsed',
     sessionTimerMin: 20,

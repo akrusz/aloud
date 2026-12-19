@@ -215,9 +215,10 @@ import { showEndConfirm as wireEndConfirm } from './end-confirm.js';
 import { getApiKey, ownJudgeKey } from '../api-keys.js';
 import {
     emberBlocksHTML,
+    emberKindButtonHTML,
     emberLineSpoken,
     mountEmberContainer,
-    petalsFly,
+    particlesName,
     setEmbersOn,
     unmountEmberContainer,
     wireEmberControls,
@@ -2434,10 +2435,10 @@ export async function mountSessionView(
                 return { line: COMMAND_LINES.orbHidden(lang) };
             case 'embers_on':
                 setEmbersOn(true);
-                return { line: (petalsFly() ? COMMAND_LINES.petalsOn : COMMAND_LINES.embersOn)(lang) };
+                return { line: COMMAND_LINES.particlesOn(lang, particlesName()) };
             case 'embers_off':
                 setEmbersOn(false);
-                return { line: (petalsFly() ? COMMAND_LINES.petalsOff : COMMAND_LINES.embersOff)(lang) };
+                return { line: COMMAND_LINES.particlesOff(lang, particlesName()) };
             case 'dark_mode':
             case 'light_mode':
             case 'toggle_theme': {
@@ -4732,7 +4733,11 @@ export async function mountSessionView(
         overlay?.classList.remove('hidden');
     }
 
-    mountEmberContainer(sessionClock);
+    mountEmberContainer({
+        timer: sessionClock,
+        settings: appSettings,
+        save: (patch) => void patchAppSettings(patch),
+    });
     wireEmberControls(root);
 
     async function endSession(
@@ -5017,10 +5022,11 @@ function renderSessionHTML(): string {
                 </button>
             </div>
             <div class="input-controls">
-                <div class="ember-level" role="group" title="${t('Floating ember particles')}" aria-label="${t('Floating ember particles')}">
+                <div class="ember-level" role="group" title="${t('Floating particles')}" aria-label="${t('Floating particles')}">
                     <button class="ember-btn" id="ember-minus" type="button">−</button>
                     <div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>
                     <button class="ember-btn" id="ember-plus" type="button">+</button>
+                    ${emberKindButtonHTML()}
                 </div>
                 <!-- Hidden state holder for kasina gazing (initKasinaMode).
                      Entry points: tapping the nav orb, or the More sheet's

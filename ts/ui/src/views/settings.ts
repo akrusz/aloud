@@ -140,6 +140,8 @@ import {
 } from '../signature-sound.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { applyTheme, resolveTheme, updateThemeIcon } from '../theme.js';
+import type { ParticleFamily } from '../particle-kinds.js';
+import { kindsFor, parseChoice } from '../particle-kinds.js';
 
 export interface SettingsViewHandle {
     show(): Promise<void>;
@@ -1159,6 +1161,22 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             persist();
         });
 
+        const daySel = root.querySelector<HTMLSelectElement>('#s-particles-day')!;
+        const nightSel = root.querySelector<HTMLSelectElement>('#s-particles-night')!;
+        const gazeSel = root.querySelector<HTMLSelectElement>('#s-gaze-object')!;
+        daySel.addEventListener('change', () => {
+            settings.particlesDay = parseChoice(daySel.value, 'day');
+            persist();
+        });
+        nightSel.addEventListener('change', () => {
+            settings.particlesNight = parseChoice(nightSel.value, 'night');
+            persist();
+        });
+        gazeSel.addEventListener('change', () => {
+            settings.gazeObject = gazeSel.value === 'candle' ? 'candle' : 'orb';
+            persist();
+        });
+
         // The page is sized in rem, so each step of this slider moves the
         // slider too. Every step puts it back where it was on screen, the
         // scroll taking the vertical shift and a translate the sideways one
@@ -2062,6 +2080,18 @@ function renderAppearanceSection(s: AppSettings): string {
         themes.map(([v, label]) => [v, t(label)] as const),
         s.themeMode
     );
+    const particleOpts = (fam: ParticleFamily, chosen: string): string =>
+        optionsHTML(
+            [['season', t('By season')] as const, ...kindsFor(fam).map((k) => [k.id, t(k.name)] as const)],
+            parseChoice(chosen, fam)
+        );
+    const gazeOpts = optionsHTML(
+        [
+            ['orb', t('Orb')],
+            ['candle', t('Candle')],
+        ],
+        s.gazeObject === 'candle' ? 'candle' : 'orb'
+    );
     return `
     <section class="settings-section">
         <h2>${t('Appearance')}</h2>
@@ -2076,6 +2106,22 @@ function renderAppearanceSection(s: AppSettings): string {
                     <input type="range" id="s-text-scale" class="slider-stops" min="0.8" max="1.4" step="0.05" value="${s.textScale}">
                     <span class="text-scale-value" id="s-text-scale-label">${Math.round(s.textScale * 100)}%</span>
                 </div>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="s-particles-day">${t('Particles in light mode')}</label>
+                <select id="s-particles-day">${particleOpts('day', s.particlesDay)}</select>
+            </div>
+            <div class="form-group form-group-half">
+                <label for="s-particles-night">${t('Particles in dark mode')}</label>
+                <select id="s-particles-night">${particleOpts('night', s.particlesNight)}</select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group form-group-half">
+                <label for="s-gaze-object">${t('Gaze at')}</label>
+                <select id="s-gaze-object">${gazeOpts}</select>
             </div>
         </div>
     </section>`;

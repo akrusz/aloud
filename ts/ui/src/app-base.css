@@ -4357,6 +4357,25 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     gap: 0.3rem;
     font-size: inherit;
     color: var(--text-muted);
+    position: relative;
+    isolation: isolate;
+}
+
+/* The fire climbs past the controls: back them while it burns. */
+.ember-level::before {
+    content: '';
+    position: absolute;
+    inset: -0.15rem -0.6rem;
+    z-index: -1;
+    border-radius: 999px;
+    background: var(--bg-primary);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+}
+
+body.ember-fire-lit .ember-level::before {
+    opacity: 0.85;
 }
 
 .ember-btn {
@@ -4383,8 +4402,9 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     gap: 2px;
 }
 
-/* Each level is a flame, a touch bigger than the one before it, lit in the
-   embers' own amber (a mid tone of EMBER_COLORS_DARK in embers.ts). */
+/* Each level is the kind's icon (a flame for embers), a touch bigger than the
+   one before it, lit in the kind's colour (embers.ts refreshBlocks sets
+   --ember-lit; this amber is the embers'). */
 .ember-block {
     --ember-size: 16px;
     --ember-scale: 1;
@@ -4404,7 +4424,8 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
 .ember-block[data-level="3"] { --ember-scale: 0.98; }
 .ember-block[data-level="4"] { --ember-scale: 1.1; }
 
-.ember-block svg {
+.ember-block svg,
+.ember-kind-btn svg {
     display: block;
     width: 100%;
     height: 100%;
@@ -4413,6 +4434,9 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+.ember-block .f {
     transition: fill var(--transition);
 }
 
@@ -4420,8 +4444,40 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     color: var(--ember-lit);
 }
 
-.ember-block.filled svg {
+/* Only an icon's .f parts fill: a leaf's stem or the flake's arms stay lines. */
+.ember-block.filled .f {
     fill: currentColor;
+}
+
+/* A second colour, as the lower of the two petals. */
+.ember-block.filled .f2 {
+    fill: #f47a2a;
+    stroke: #f47a2a;
+}
+
+/* The caret that opens the kind picker (particle-picker.ts), set off from +
+   by a short rule. */
+.ember-kind-btn {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0.2rem;
+    margin-left: 0.1rem;
+    padding-left: 0.45rem;
+    position: relative;
+    box-sizing: content-box;
+}
+
+.ember-kind-btn::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 25%;
+    height: 50%;
+    border-left: 2px solid var(--border);
+}
+
+.ember-kind-btn[aria-expanded="true"] {
+    color: var(--accent);
 }
 
 .ember-block:hover {
@@ -4434,19 +4490,6 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     40% { transform: translateX(1.5px); }
     60% { transform: translateX(-1px); }
     80% { transform: translateX(1px); }
-}
-
-/* Petals fly on light, so there a level is two of them, in two colours. */
-[data-theme="light"] .ember-blocks {
-    --ember-lit: #e71f75;
-}
-.ember-block.filled .ember-flame + .ember-petal {
-    fill: #f47a2a;
-    stroke: #f47a2a;
-}
-:root:not([data-theme="light"]) .ember-petal,
-[data-theme="light"] .ember-flame {
-    display: none;
 }
 
 /* Rainbow orb (setRainbow): each lit flame takes the next color of the
@@ -5520,8 +5563,520 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 }
 
 /* Light mode: stronger glow so the rainbow's read against bright bg */
-[data-theme="light"] .ember-dot:not(.is-petal) {
+[data-theme="light"] .ember-dot.is-ember {
     box-shadow: 0 0 6px 2px rgba(200, 130, 50, 0.5) !important;
+}
+
+/* The near particles (embers.ts frontLayer): with the rest, and in front of
+   the gazed orb or candle (.orb-kasina is 150) while gazing. */
+.ember-front {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+}
+
+body:has(> .orb-kasina) .ember-front {
+    z-index: 151;
+}
+
+body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden)) .ember-front {
+    z-index: -1;
+}
+
+/* Behind the particles: what is in the sky rather than flying
+   (particle-sky.ts, particle-fire.ts). */
+.ember-sky {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    overflow: hidden;
+}
+
+/* Snow on the dark theme falls on a night sky: the light theme's bands of
+   blue, deep, lifting toward the horizon. */
+.ember-night-sky {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.5s ease;
+    background: radial-gradient(circle at 50% calc(100% - 4rem),
+        #1f2e57 0 calc(20vmax - 0.5px),
+        #1c2b51 calc(20vmax + 0.5px) calc(28vmax - 0.5px),
+        #19274b calc(28vmax + 0.5px) calc(36vmax - 0.5px),
+        #172445 calc(36vmax + 0.5px) calc(44vmax - 0.5px),
+        #152140 calc(44vmax + 0.5px) calc(52vmax - 0.5px),
+        #131e3b calc(52vmax + 0.5px) calc(60vmax - 0.5px),
+        #111b35 calc(60vmax + 0.5px) calc(68vmax - 0.5px),
+        #0f1830 calc(68vmax + 0.5px) calc(76vmax - 0.5px),
+        #0d152b calc(76vmax + 0.5px) calc(84vmax - 0.5px),
+        #0b1327 calc(84vmax + 0.5px) 200%);
+}
+
+.ember-night-sky.shown {
+    opacity: 1;
+}
+
+/* Rain's clouds, darker with each level. */
+.ember-overcast {
+    position: absolute;
+    inset: 0;
+    background: #4f6579;
+    opacity: 0;
+    transition: opacity 2.5s ease;
+}
+
+.ember-star {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--c);
+    animation: emberTwinkle var(--d) ease-in-out var(--dl) infinite alternate;
+}
+
+@keyframes emberTwinkle {
+    from { opacity: 0.2; }
+    to { opacity: 0.95; }
+}
+
+.ember-meteor {
+    position: absolute;
+    height: 1.6px;
+    border-radius: 2px;
+    transform-origin: 100% 50%;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, var(--c));
+}
+
+.ember-meteor::after {
+    content: '';
+    position: absolute;
+    right: -1.6px;
+    top: -1px;
+    width: 3.6px;
+    height: 3.6px;
+    border-radius: 50%;
+    background: #fffdf4;
+    box-shadow: 0 0 6px 2px var(--c);
+}
+
+.ember-lights {
+    position: absolute;
+    left: 0;
+    right: 0;
+    transition: opacity 1.5s ease;
+}
+
+.ember-swag {
+    position: absolute;
+    top: 0;
+    transform-origin: 50% 0;
+    animation: emberSwing var(--d) ease-in-out var(--dl) infinite alternate;
+}
+
+@keyframes emberSwing {
+    from { transform: scaleY(1); }
+    to { transform: scaleY(0.9); }
+}
+
+.ember-swag svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ember-swag path {
+    fill: none;
+    stroke: #3b3426;
+    stroke-width: 1.6;
+}
+
+.ember-bulb {
+    position: absolute;
+    width: 7px;
+    height: 11px;
+    margin: -1px 0 0 -3.5px;
+}
+
+.ember-bulb::before {
+    content: '';
+    position: absolute;
+    left: 1px;
+    top: 0;
+    width: 5px;
+    height: 4px;
+    border-radius: 1px;
+    background: #263a2c;
+}
+
+.ember-bulb i {
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 7px;
+    height: 9px;
+    border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+    background: var(--c);
+}
+
+.ember-bulb::after {
+    content: '';
+    position: absolute;
+    left: -13px;
+    top: -9px;
+    width: 33px;
+    height: 33px;
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, color-mix(in srgb, var(--c) 55%, transparent), transparent);
+    animation: emberTwinkle var(--d) ease-in-out var(--dl) infinite alternate;
+}
+
+/* The burst: a wave of light along the strings. */
+.ember-lights.chase .ember-bulb i,
+.ember-lights.chase .ember-bulb::after {
+    animation: emberChase 1.1s ease-in-out calc(var(--k) * 45ms) 6;
+}
+
+@keyframes emberChase {
+    0%, 100% { opacity: 1; }
+    45% { opacity: 0.12; }
+}
+
+.ember-fire {
+    position: absolute;
+    bottom: 0;
+}
+
+.ember-fire-glow {
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: 0;
+    height: 45%;
+    opacity: 0;
+    background: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(255, 120, 40, 0.24), rgba(255, 90, 30, 0.07) 55%, transparent 78%);
+}
+
+/* The other kinds' particles (particle-flights.ts). */
+.ember-dot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ember-dot.is-snow {
+    background: radial-gradient(circle closest-side, #e4edfb 50%, transparent);
+}
+
+[data-theme="light"] .ember-dot.is-snow {
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(95, 150, 190, 0.6);
+}
+
+.ember-dot.is-flake svg {
+    fill: none;
+    stroke: #dfe9f8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+[data-theme="light"] .ember-dot.is-flake svg {
+    stroke: #fff;
+}
+
+.ember-dot.is-flake .flake-under {
+    stroke: #6fa8cc;
+}
+
+.ember-dot.is-leaf,
+.ember-dot.is-seed,
+.ember-dot.is-lantern {
+    border-radius: 0;
+}
+
+.leaf-vein {
+    fill: none;
+    stroke: rgba(70, 25, 0, 0.3);
+    stroke-width: 0.7;
+    stroke-linecap: round;
+}
+
+.seed-fil {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 0.7;
+    stroke-linecap: round;
+}
+
+.seed-tip {
+    fill: #fff;
+}
+
+.seed-beak {
+    fill: none;
+    stroke: #b9a27a;
+    stroke-width: 0.8;
+    stroke-linecap: round;
+}
+
+.seed-ach {
+    fill: #8a6a3a;
+}
+
+.seed-under {
+    fill: none;
+    stroke: #8fbcd6;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
+.ember-dot.is-spark {
+    background: #fff6dc;
+    box-shadow:
+        0 0 2px 1.5px rgba(255, 236, 180, 1),
+        0 0 6px 2.5px rgba(255, 170, 60, 0.8),
+        0 0 14px 4px rgba(255, 110, 25, 0.35);
+}
+
+.ember-dot.is-fly b {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #e6f76e;
+    opacity: 0;
+    box-shadow: 0 0 6px 2px rgba(215, 245, 95, 0.75), 0 0 18px 7px rgba(190, 240, 80, 0.28);
+}
+
+.ember-dot.is-lantern {
+    position: relative;
+}
+
+.ember-dot.is-lantern::after {
+    content: '';
+    position: absolute;
+    left: -90%;
+    top: -60%;
+    width: 280%;
+    height: 240%;
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side, rgba(255, 170, 70, 0.34), rgba(255, 150, 60, 0.1) 55%, transparent);
+    animation: emberLanternFlicker 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes emberLanternFlicker {
+    50% { opacity: 0.75; }
+    to { opacity: 1; }
+}
+
+/* A raindrop and its ring run their own loops inside a still wrap. */
+.ember.ember-wrap {
+    opacity: 1;
+    height: 0;
+}
+
+.rain-drop,
+.rain-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+}
+
+.rain-drop {
+    border-radius: 1px;
+    background: #5f8fb0;
+}
+
+.rain-ring {
+    border: 1px solid #5f8fb0;
+    border-radius: 50%;
+}
+
+/* The kind picker over the level control (particle-picker.ts). */
+.particle-picker {
+    position: fixed;
+    z-index: 300;
+    width: min(372px, calc(100vw - 16px));
+    padding: 10px;
+    border-radius: 24px;
+    background: var(--bg-secondary);
+    border: 2px solid var(--border);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.particle-opt {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 4px 10px 4px 5px;
+    border: 0;
+    border-radius: 23px;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 500;
+    line-height: 1.15;
+    text-align: left;
+    cursor: pointer;
+}
+
+.particle-opt:hover {
+    background: var(--bg-tertiary, var(--border));
+}
+
+.particle-opt-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--bg-primary);
+}
+
+.particle-opt-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--c, currentColor);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.particle-opt-icon .f {
+    fill: var(--c, currentColor);
+}
+
+.particle-opt-icon .f2 {
+    fill: #f47a2a;
+    stroke: #f47a2a;
+}
+
+.particle-opt-wide {
+    grid-column: 1 / -1;
+}
+
+.particle-opt small {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.particle-opt[aria-pressed="true"] {
+    background: var(--accent);
+    color: #fff;
+}
+
+.particle-opt[aria-pressed="true"] small {
+    color: #fff;
+}
+
+.particle-picker-head {
+    grid-column: 1 / -1;
+    padding: 6px 10px 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+/* The candle in the gazed orb's place (candle.ts): the orb's own look goes,
+   and the candle stands with its flame over the orb's middle. Only the flame
+   gives light; the stick is a dark shape the colour of the night. */
+.orb-kasina.orb-candle {
+    background: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    --candle-dark: #0c0906;
+}
+
+body:has(.ember-night-sky.shown) .orb-candle {
+    --candle-dark: #080e20;
+}
+
+.candle {
+    position: absolute;
+    left: 50%;
+    top: calc(50% - 30px);
+    width: 0;
+    height: 0;
+}
+
+.candle-glow {
+    position: absolute;
+    left: -210px;
+    top: -230px;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    pointer-events: none;
+    will-change: opacity;
+    background: radial-gradient(circle closest-side, rgba(255, 176, 80, 0.24), rgba(255, 140, 50, 0.09) 38%, rgba(255, 120, 40, 0.03) 68%, transparent);
+}
+
+.candle-stick {
+    position: absolute;
+    left: -120px;
+    top: 0;
+    width: 240px;
+    height: 200px;
+    overflow: visible;
+}
+
+.candle-lit {
+    will-change: opacity;
+    pointer-events: none;
+}
+
+.candle-dark * {
+    fill: var(--candle-dark);
+}
+
+.candle-dark .candle-hl {
+    fill: none;
+    stroke: var(--candle-dark);
+}
+
+.candle-flame {
+    position: absolute;
+    left: -30px;
+    top: -74px;
+    width: 60px;
+    height: 96px;
+    transform-origin: 50% 94%;
+    will-change: transform;
+    pointer-events: none;
+}
+
+.candle-flame svg,
+.candle-wick {
+    position: absolute;
+    overflow: visible;
+}
+
+.candle-flame svg {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.candle-wick {
+    left: -3px;
+    top: 9px;
+    width: 8px;
+    height: 20px;
+    pointer-events: none;
 }
 
 /* ============================================
