@@ -535,8 +535,8 @@ function fitEmbers(stagger = true): void {
 }
 
 /** What the kind puts in the sky, at the level and the timer's share: the
- *  night sky under snow, the rain and its overcast, stars and meteors, string
- *  lights, the fire. */
+ *  night or winter sky under snow, the rain and its overcast, stars and
+ *  meteors, string lights, the fire. */
 function fitSky(kind: Flying, container: HTMLElement): void {
     const s = sky;
     if (!s) return;
@@ -545,6 +545,7 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     const w = window.innerWidth;
     const k = kind === 'stars' ? null : particleKind(kind);
     s.nightSky(!!k?.nightSky && family() === 'night');
+    s.winterSky(!!k?.nightSky && family() === 'day');
     s.overcast(kind === 'rain' ? level : 0);
     if (kind === 'rain' && level > 0) {
         if (rainOut) clearTimeout(rainOut);

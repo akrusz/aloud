@@ -33,7 +33,8 @@ export interface ParticleKind {
     /** What a spoken "on" calls it, where the name is long. */
     spoken?: string;
     families: readonly ParticleFamily[];
-    /** On the dark theme it falls on the night sky (particle-sky.ts). */
+    /** It falls on a sky of its own (particle-sky.ts): the night sky on the
+     *  dark theme, a winter sky on the light. */
     nightSky?: boolean;
     /** The level control's icon (24 viewBox): `.f` paths fill when lit,
      *  `.f2` in a second colour. */

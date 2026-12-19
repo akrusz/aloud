@@ -156,9 +156,7 @@ export function spawnFlake(sc: FlightScene, delay: number, burst = false): void 
     const { span, dot } = particle(size, size, 'is-flake');
     const shape = pick(FLAKES);
     const sw = ((0.9 + size * 0.022) * 24) / size;
-    // On the day sky a blue line under the white one, or the white is lost.
-    const under = sc.day ? `<g class="flake-under" stroke-width="${(sw * 2.8).toFixed(2)}">${shape}</g>` : '';
-    dot.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true">${under}<g stroke-width="${sw.toFixed(2)}">${shape}</g></svg>`;
+    dot.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g stroke-width="${sw.toFixed(2)}">${shape}</g></svg>`;
     const th = R() * TAU;
     const tilt = rr(0.45, 1);
     const axis = `${fmt(Math.cos(th) * tilt)},${fmt(Math.sin(th) * tilt)},${fmt(rr(-0.5, 0.5))}`;

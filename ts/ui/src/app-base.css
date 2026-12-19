@@ -5642,6 +5642,20 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     opacity: 1;
 }
 
+/* Snow on the light theme falls on a winter sky: a flat grey-blue over the
+   day's bands, deep enough for white snow to read on them. */
+.ember-winter-sky {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.5s ease;
+    background: #6d8aa6;
+}
+
+.ember-winter-sky.shown {
+    opacity: 0.32;
+}
+
 /* Rain's clouds, darker with each level: a steel blue, since a grey over the
    sky reads dirty. */
 .ember-overcast {
@@ -5803,8 +5817,7 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 }
 
 [data-theme="light"] .ember-dot.is-snow {
-    background: #fff;
-    box-shadow: 0 0 0 1px rgba(95, 150, 190, 0.6);
+    background: radial-gradient(circle closest-side, #fff 72%, rgba(255, 255, 255, 0));
 }
 
 .ember-dot.is-flake svg {
@@ -5816,10 +5829,6 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 
 [data-theme="light"] .ember-dot.is-flake svg {
     stroke: #fff;
-}
-
-.ember-dot.is-flake .flake-under {
-    stroke: #6fa8cc;
 }
 
 .ember-dot.is-leaf,

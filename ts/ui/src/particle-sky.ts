@@ -1,8 +1,8 @@
 /**
  * What the particle kinds put in the sky rather than fly: the night sky that
- * snow falls on in the dark theme, stars, meteors, string lights, and the
- * overcast rain brings. All of it in one layer behind the particles
- * (embers.ts skyLayer).
+ * snow falls on in the dark theme and the winter sky it falls on in the light,
+ * stars, meteors, string lights, and the overcast rain brings. All of it in
+ * one layer behind the particles (embers.ts skyLayer).
  */
 
 const R = Math.random;
@@ -21,6 +21,7 @@ const BULB_COLOURS = ['#ff4a3d', '#ffb020', '#3ec46d', '#3d8bff', '#e71f75'];
 
 export interface Sky {
     nightSky(on: boolean): void;
+    winterSky(on: boolean): void;
     overcast(level: number): void;
     stars(count: number): void;
     /** Meteors at a level's rate, times `share` (the timer's ebb); 0 stops them. */
@@ -31,16 +32,19 @@ export interface Sky {
     lights(level: number, bulbs: number, share: number): void;
     /** A wave of light running along the strings. */
     chase(): void;
-    /** Take down everything but the night sky and the overcast, which fade. */
+    /** Take down everything but the night and winter skies and the overcast,
+     *  which fade. */
     clear(): void;
 }
 
 export function createSky(host: HTMLElement): Sky {
     const night = document.createElement('div');
     night.className = 'ember-night-sky';
+    const winter = document.createElement('div');
+    winter.className = 'ember-winter-sky';
     const cloud = document.createElement('div');
     cloud.className = 'ember-overcast';
-    host.append(night, cloud);
+    host.append(night, winter, cloud);
 
     let meteorTimer: ReturnType<typeof setTimeout> | null = null;
     let meteorMean = 0;
@@ -152,6 +156,9 @@ export function createSky(host: HTMLElement): Sky {
     return {
         nightSky(on) {
             night.classList.toggle('shown', on);
+        },
+        winterSky(on) {
+            winter.classList.toggle('shown', on);
         },
         overcast(level) {
             cloud.style.opacity = String(OVERCAST[Math.min(level, 4)] ?? 0);
