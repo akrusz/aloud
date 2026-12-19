@@ -23,6 +23,8 @@ import {
     providerNeedsKey,
     sessionNeedsLlm,
     type ProviderAvailabilityOpts,
+    type Provider,
+    type ProviderMeta,
     FOCUS_LABELS,
     QUALITY_LABELS,
     VERBOSITY_LABELS,
@@ -67,7 +69,8 @@ import { getKnownBalance, subscribeBalance } from '../cloud-balance.js';
 import { cloudsPillFace, lowBalanceAside, lowBalanceLine, lowBalanceMinutes } from '../low-balance.js';
 import { createTtsForVoice } from '../adapters/tts-picker.js';
 import { cloudUtilityCreditsPerHour, noteModelPick, resolveModel, type ModelOption } from '../model-picker.js';
-import { modelGate, modelGateHTML, type ModelGate } from '../mode-model-gate.js';
+import { modelGate, modelGateHTML, type ModelGate, type ProviderModels } from '../mode-model-gate.js';
+import { withTimeout } from '../net-timeout.js';
 import {
     sttEngineOptions,
     sttChoiceForMode,
@@ -153,7 +156,10 @@ import {
     computeProviderMarker,
     fetchKeyPresence,
     fetchProviderStatus,
+    providerUsable,
+    usableProviders,
     type ProviderStatusMap,
+    type UsableOpts,
 } from '../provider-markers.js';
 import { alertDialog } from '../dialog.js';
 import { escapeHtml } from '../escape-html.js';
@@ -1375,15 +1381,56 @@ export async function mountSetupView(
             mode: setup.meditationType,
             provider: setup.provider,
             model: modelKnown ? setup.model : null,
-            options: modelOptions,
+            // A provider that can't run offers nothing: the provider notice
+            // says why.
+            options: providerAvailable() ? modelOptions : [],
+            label: providerMenuLabel(setup.provider),
+            others: otherModels,
+        });
+    }
+
+    function providerMenuLabel(provider: string): string {
+        return t(ALL_PROVIDERS.find((p) => p.value === provider)?.label ?? provider);
+    }
+
+    // The other providers this person can use now and what each lists, for
+    // the gate's choices: read only while the gate is up, null until then.
+    let otherModels: ProviderModels[] | null = null;
+    // What the read in hand is of: the language, this setup's provider, and
+    // the others usable when it began.
+    let otherModelsOf = '';
+    // Key presence has landed: before it, a provider with no key would pass
+    // for usable.
+    let availabilityKnown = false;
+
+    function readOtherModels(): void {
+        if (!availabilityKnown) return;
+        const zh = setup.language === 'zh';
+        const others = usableProviders(usableOpts()).filter((p) => p.value !== setup.provider);
+        const of = [setup.language, setup.provider, ...others.map((p) => p.value)].join(',');
+        if (of === otherModelsOf) return;
+        otherModelsOf = of;
+        otherModels = null;
+        // A list that does not answer counts as none, so the notice is never
+        // left waiting on it.
+        const read = (p: ProviderMeta): Promise<ProviderModels> =>
+            withTimeout(resolveModel(p.value, '', zh), 8000, 'model list')
+                .catch(() => null)
+                .then((resolved) => ({ provider: p.value, label: providerMenuLabel(p.value), options: resolved?.options ?? [] }));
+        void Promise.all(others.map(read)).then((list) => {
+            if (of !== otherModelsOf || !isLiveMount()) return;
+            otherModels = list;
+            updateBeginButton();
         });
     }
 
     function paintModelGate(gate: ModelGate | null): void {
         const el = root.querySelector<HTMLElement>('#model-gate');
         if (!el) return;
-        el.classList.toggle('hidden', gate === null);
         const html = gate ? modelGateHTML(gate) : '';
+        // Empty also while the other providers are read with none here yet:
+        // Begin waits, and the words wait for the answer.
+        el.classList.toggle('hidden', html === '');
         // Rebuilt only when it changes: this runs on every gate change, and
         // a rebuild would shut the select under a pick in progress.
         if (el.dataset['painted'] === html) return;
@@ -1391,22 +1438,31 @@ export async function mountSetupView(
         el.innerHTML = html;
         const select = el.querySelector<HTMLSelectElement>('.model-gate-select');
         select?.addEventListener('change', () => {
-            const option = modelOptions.find((o) => o.value === select.value);
-            if (option) pickModel(option);
+            const provider = (select.selectedOptions[0]?.dataset['provider'] ?? setup.provider) as Provider;
+            const listed = provider === setup.provider ? modelOptions : otherModels?.find((o) => o.provider === provider)?.options;
+            const option = listed?.find((o) => o.value === select.value);
+            if (option) pickModel(option, provider, listed);
         });
     }
 
     /** A model picked on this screen, from the notice or by voice. Settings
-     *  holds the model, so this changes it there, the provider it runs on
-     *  with it. */
-    function pickModel(option: ModelOption): void {
+     *  holds the model and its provider, so this changes them there. One on
+     *  another provider moves the provider with it, as a change of provider
+     *  in Settings does, and everything here that follows the provider reads
+     *  `setup.provider` when it is next asked. */
+    function pickModel(option: ModelOption, provider: Provider = setup.provider, listed: readonly ModelOption[] = modelOptions): void {
+        const moved = provider !== setup.provider;
+        setup.provider = provider;
+        modelOptions = [...listed];
         setup.model = option.value;
         modelRate = option.creditsPerHour ?? 0;
-        noteModelPick(setup.provider, option.value, modelOptions);
-        Object.assign(appSettings, { defaultProvider: setup.provider, defaultModel: option.value });
-        void saveAppPatch({ defaultProvider: setup.provider, defaultModel: option.value });
+        noteModelPick(provider, option.value, modelOptions);
+        Object.assign(appSettings, { defaultProvider: provider, defaultModel: option.value });
+        void saveAppPatch({ defaultProvider: provider, defaultModel: option.value });
         updateSessionEstimate();
         updateBeginButton();
+        // Settled as Settings' picker settles a provider change.
+        if (moved) readModel();
     }
 
     // Provider status from /app/v1/providers - see provider-markers.ts.
@@ -1422,6 +1478,7 @@ export async function mountSetupView(
         // call fails later.
         providerStatus = (await fetchProviderStatus()) ?? providerStatus;
         if (!isLiveMount()) return;
+        availabilityKnown = true;
         updateBeginButton();
         scheduleCloudWatch();
     }
@@ -1432,25 +1489,22 @@ export async function mountSetupView(
         return sessionNeedsLlm(setup.meditationType, setup.notingParticipants);
     }
 
-    /**
-     * Whether the selected provider is usable. Unknown status (the /providers
-     * probe failed) counts as available so we never block on missing info.
-     */
+    function usableOpts(): UsableOpts {
+        return {
+            status: providerStatus,
+            keyPresent,
+            caps: capabilitiesSync(),
+            webMode: byokOpts.webMode === true,
+            allowByok: byokOpts.allowByok === true,
+        };
+    }
+
+    /** Whether the selected provider is usable (provider-markers.ts
+     *  providerUsable). aloud cloud unreachable reads unusable until the
+     *  watcher (scheduleCloudWatch) confirms it's up, keeping Begin blocked
+     *  rather than starting a session that stalls on its first turn. */
     function providerAvailable(): boolean {
-        // A keyless API provider can't run; block Begin so the ⚙ and the gate
-        // agree.
-        if (providerNeedsKey(setup.provider) && keyPresent[setup.provider] === false) return false;
-        // A running local Ollama daemon (direct probe) is usable even when the
-        // app backend can't see it (browser dev preview against Hono).
-        if (setup.provider === 'ollama' && capabilitiesSync().ollama) return true;
-        // /app/v1/providers (Hono) reports aloud cloud available unconditionally
-        // - it can't see the hosted service's health - so gate on the real
-        // reachability probe. Unreachable reads unavailable until the watcher
-        // confirms it's up, keeping Begin blocked rather than starting a
-        // session that stalls on its first turn.
-        if (setup.provider === 'aloud' && byokOpts.webMode) return capabilitiesSync().cloud;
-        const info = providerStatus?.[setup.provider];
-        return !info || info.available;
+        return providerUsable(setup.provider, usableOpts());
     }
 
     /**
@@ -2461,6 +2515,7 @@ export async function mountSetupView(
         // voice (the listener needs Begin), until a model that runs it is
         // picked.
         const gate = currentModelGate();
+        if (gate) readOtherModels();
         const disabled = beginning || held || gate !== null;
         beginBtn.disabled = disabled;
         beginBtn.classList.toggle('btn-disabled', disabled);

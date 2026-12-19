@@ -868,7 +868,7 @@ export const ZH: Record<string, string> = {
     "What's Underneath?": "底下是什么？",
     "(beta)": "（测试版）",
     "The AI you have chosen ({name}) does not reliably handle the complexity of What's Underneath mode. Please choose a model below.": "你选的 AI（{name}）还不能稳定地应对“底下是什么”模式的复杂程度。请在下面选一个模型。",
-    "The AI you have chosen ({name}) does not reliably handle the complexity of What's Underneath mode. Please choose a different AI in Settings.": "你选的 AI（{name}）还不能稳定地应对“底下是什么”模式的复杂程度。请到设置里换一个 AI。",
+    "Your available providers don't have a model verified to handle the complexity of What's Underneath mode. Please add more providers in Settings.": "你现在能用的 AI 服务商里，没有经过验证、能应对“底下是什么”模式复杂程度的模型。请到设置里添加更多服务商。",
     "Choose a model": "选择模型",
     "Ask a habit or reaction what it wants for you, and follow the answers to what it wants most.": "问问一个习惯或反应，它想为你得到什么，再顺着它的回答，一直找到它最想要的。",
     "Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.": "选一个你想改变的习惯或反应。你去问内在做这件事的那个部分，它想要什么，再问它有了这个之后还想要什么，直到找到它最想要的。你在那里歇一歇，然后把它带回到你开始的地方。",

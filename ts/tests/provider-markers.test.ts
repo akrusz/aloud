@@ -71,3 +71,36 @@ describe('stripMarker', () => {
         expect(mod.stripMarker('⚙ weird ⚙')).toBe('⚙ weird');
     });
 });
+
+describe('providerUsable / usableProviders: what a session could start on now', () => {
+    const web = { status: null, keyPresent: {}, caps: { shell: false, cloud: true, ollama: false }, webMode: true };
+    const desktop = { status: null, keyPresent: {}, caps: { shell: true, cloud: true, ollama: false }, webMode: false };
+
+    it('a keyless API provider is not; one with a key, or not yet known to lack one, is', () => {
+        expect(mod.providerUsable('openai', { ...web, keyPresent: { openai: false } })).toBe(false);
+        expect(mod.providerUsable('openai', { ...web, keyPresent: { openai: true } })).toBe(true);
+        expect(mod.providerUsable('openai', web)).toBe(true);
+    });
+
+    it('aloud cloud on the web is when it answers, signed in or not; Begin asks for the sign-in', () => {
+        expect(mod.providerUsable('aloud', web)).toBe(true);
+        expect(mod.providerUsable('aloud', { ...web, caps: { ...web.caps, cloud: false } })).toBe(false);
+    });
+
+    it("elsewhere the app backend's status decides, unknown counting as usable", () => {
+        expect(mod.providerUsable('claude_proxy', desktop)).toBe(true);
+        expect(mod.providerUsable('claude_proxy', { ...desktop, status: { claude_proxy: { available: false, installed: true } } })).toBe(false);
+        expect(mod.providerUsable('ollama', { ...desktop, status: { ollama: { available: false } } })).toBe(false);
+        expect(mod.providerUsable('ollama', { ...desktop, status: { ollama: { available: false } }, caps: { ...desktop.caps, ollama: true } })).toBe(true);
+    });
+
+    it("lists only what Settings' menu lists here, in its order", () => {
+        expect(mod.usableProviders(web).map((p) => p.value)).toEqual(['aloud']);
+        expect(mod.usableProviders({ ...web, allowByok: true, keyPresent: { anthropic: true, openai: false, groq: false, openrouter: false, venice: false } }).map((p) => p.value)).toEqual([
+            'aloud',
+            'anthropic',
+        ]);
+        const offDesktop = { ...desktop, status: { ollama: { available: false } }, keyPresent: { anthropic: false, openai: true, groq: false, openrouter: false, venice: false } };
+        expect(mod.usableProviders(offDesktop).map((p) => p.value)).toEqual(['aloud', 'claude_proxy', 'openai']);
+    });
+});

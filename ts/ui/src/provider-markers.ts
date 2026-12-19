@@ -12,8 +12,8 @@
  */
 import { appUrl } from './app-base.js';
 import { hasApiKey } from './api-keys.js';
-import { capabilitiesSync } from './capabilities.js';
-import { ALL_PROVIDERS, providerNeedsKey, type Provider } from './settings.js';
+import { capabilitiesSync, type Capabilities } from './capabilities.js';
+import { ALL_PROVIDERS, listedProviders, providerNeedsKey, type Provider, type ProviderMeta } from './settings.js';
 
 export interface ProviderInfo {
     available: boolean;
@@ -55,6 +55,44 @@ export function computeProviderMarker(
             : { suffix: ' ⚙', unavailable: true };
     }
     return { suffix: '', unavailable: false };
+}
+
+export interface UsableOpts {
+    status: ProviderStatusMap | null;
+    keyPresent: Record<string, boolean>;
+    caps: Capabilities;
+    /** app-mode.isWebMode(). */
+    webMode: boolean;
+    /** AppSettings.enableByok, for the menu (settings.ts listedProviders). */
+    allowByok?: boolean;
+}
+
+/**
+ * Whether a session could start on this provider now: what holds the setup
+ * screen's Begin (views/setup.ts updateBeginButton). Unknown status (the
+ * /providers probe failed) counts as usable, so missing information never
+ * blocks.
+ */
+export function providerUsable(provider: string, { status, keyPresent, caps, webMode }: UsableOpts): boolean {
+    if (providerNeedsKey(provider as Provider) && keyPresent[provider] === false) return false;
+    // A running local Ollama daemon (direct probe) is usable even when the
+    // app backend can't see it (browser dev preview against Hono).
+    if (provider === 'ollama' && caps.ollama) return true;
+    // /app/v1/providers (Hono) reports aloud cloud available unconditionally
+    // - it can't see the hosted service's health - so gate on the real
+    // reachability probe. Signed out still counts: Begin asks for the
+    // sign-in (cloud-gate.ts ensureCloudAccess).
+    if (provider === 'aloud' && webMode) return caps.cloud;
+    const info = status?.[provider];
+    return !info || info.available;
+}
+
+/** The providers Settings' menu lists here that a session could start on
+ *  now, in the menu's order. */
+export function usableProviders(opts: UsableOpts): ProviderMeta[] {
+    return listedProviders(opts.caps, { webMode: opts.webMode, allowByok: opts.allowByok === true }).filter((p) =>
+        providerUsable(p.value, opts)
+    );
 }
 
 /** GET /app/v1/providers, or null when the app backend isn't answering. */

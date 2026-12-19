@@ -230,9 +230,12 @@ A provider that can't run (no API key, Ollama stopped or missing) blocks Begin w
 a notice that says why and links to Settings (`paintProviderNotice`).
 A mode that runs only on some models (`ModeSpec.passingModels`, read by
 `modeRunsOn` in `src/facilitation/modes.ts`; What's Underneath? so far) blocks
-Begin on any other, with a notice on its panel offering the provider's models
-that run it, or a link to Settings where it has none (`ui/src/mode-model-gate.ts`,
-`paintModelGate`). A pick there changes the Settings default. A resume on such a
+Begin on any other, with a notice on its panel offering the models that run it
+on every provider the person can use now (`usableProviders` in
+`ui/src/provider-markers.ts`, the rule that holds Begin), this setup's own
+first, or a link to Settings where none has one (`ui/src/mode-model-gate.ts`,
+`paintModelGate`). A pick there changes the Settings default, and one on
+another provider changes the default provider with it (`pickModel`). A resume on such a
 model is held on the setup screen like History's Continue, and a Begin that beat
 the screen's read of the model is turned back in `goSession` (`ui/src/app.ts`).
 
