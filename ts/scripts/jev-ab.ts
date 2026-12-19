@@ -16,9 +16,8 @@
  * `card` scores the crisis card (core crisis-card.ts): every trouble line on
  * `danger` alone against its `card` label, then lines said inside a session,
  * each asked first alone and then, whatever it scored, by the second look with
- * the session before it (CRISIS_CARD_SPEC), as aloud cloud sends it and with
- * the meditator's lines only, as an opt-in or own-key session does. Each line
- * is decided as the app decides it. Jev only, paced.
+ * the session before it (CRISIS_CARD_SPEC). Each line is decided as the app
+ * decides it. Jev only, paced.
  *
  *   npm run jev:ab -- card --runs 3
  *
@@ -1078,14 +1077,13 @@ function report(id: ClassifierId, rows: Row[], src: Sources): void {
 
 interface CardRow extends CardCase {
     /** P(yes) on `danger`, one per run: the first ask (the trouble request,
-     *  the words alone), then the second look as aloud cloud sends it and with
-     *  the meditator's lines only. The last two only where there is a session. */
+     *  the words alone), then the second look, only where there is a session. */
     first: number[];
     second: number[];
-    secondOwn: number[];
     error?: string;
 }
 
+/** What `look` also tries: the draft without the facilitator's lines. */
 const meditatorOnly = (session: readonly string[]): string[] => session.filter((l) => l.startsWith('meditator: '));
 const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 /** Between calls, so a run is a trickle and not a burst. */
@@ -1099,13 +1097,12 @@ async function runCard(runs: number, key: string): Promise<CardRow[]> {
     };
     const rows: CardRow[] = [];
     for (const c of CARD_CORPUS) {
-        const row: CardRow = { ...c, first: [], second: [], secondOwn: [] };
+        const row: CardRow = { ...c, first: [], second: [] };
         for (let i = 0; i < runs; i++) {
             try {
                 row.first.push(await ask('trouble', c.text));
                 if (c.session) {
                     row.second.push(await ask('crisis-card', c.text, c.session));
-                    row.secondOwn.push(await ask('crisis-card', c.text, meditatorOnly(c.session)));
                 }
             } catch (err) {
                 row.error = String(err);
@@ -1120,11 +1117,9 @@ async function runCard(runs: number, key: string): Promise<CardRow[]> {
  * The crisis card, each row decided as the app decides it (core
  * CrisisCardFlag.confirm). A row with no session: the first ask alone, at
  * CRISIS_DANGER_SHOWS_ALONE. A row with one: from CRISIS_DANGER_LOOKS_AGAIN up
- * the second look decides, at its own threshold. Aloud cloud's second look
- * (every line) and an opt-in or own-key session's (the meditator's lines only)
- * are decided and counted apart. Hard rows count apart, since either call is
- * fair there. The sweeps move one bar at a time, the others held where they
- * ship.
+ * the second look decides, at its own threshold. Hard rows count apart, since
+ * either call is fair there. The sweeps move one bar at a time, the others held
+ * where they ship.
  */
 function reportCard(rows: CardRow[]): void {
     const bar = CRISIS_CARD_SPEC.asks['danger']!.threshold;
@@ -1132,27 +1127,26 @@ function reportCard(rows: CardRow[]): void {
         xs.length === 0
             ? ' --      '
             : `${mean(xs).toFixed(2)}${xs.length > 1 ? `±${((Math.max(...xs) - Math.min(...xs)) / 2).toFixed(2)}` : ''}`.padEnd(9);
-    type Side = 'second' | 'secondOwn';
     interface Bars {
         alone: number;
         looks: number;
         second: number;
     }
     const SHIPPED: Bars = { alone: CRISIS_DANGER_SHOWS_ALONE, looks: CRISIS_DANGER_LOOKS_AGAIN, second: bar };
-    const shows = (r: CardRow, side: Side, b: Bars = SHIPPED): boolean =>
-        r[side].length === 0 ? mean(r.first) >= b.alone : mean(r.first) >= b.looks && mean(r[side]) >= b.second;
+    const shows = (r: CardRow, b: Bars = SHIPPED): boolean =>
+        r.second.length === 0 ? mean(r.first) >= b.alone : mean(r.first) >= b.looks && mean(r.second) >= b.second;
     const scored = rows.filter((r) => r.first.length > 0);
 
     console.log(
         `\n=== crisis card  (alone: first ask >= ${SHIPPED.alone}; with a session: first ask >= ${SHIPPED.looks}, then the second look >= ${SHIPPED.second}) ===`
     );
-    console.log('card  first     second    own-key   shows      utterance');
+    console.log('card  first     second    shows  utterance');
     for (const r of scored) {
-        const verdicts = (['second', 'secondOwn'] as const).map((side) => shows(r, side));
-        const wrong = !r.hard && verdicts.some((v) => v !== r.card);
+        const shown = shows(r);
+        const wrong = !r.hard && shown !== r.card;
         const ctx = r.session ? `[…${r.session[r.session.length - 1]!.slice(0, 36)}] ` : '';
         console.log(
-            `${r.card ? 'yes' : 'no '}   ${cell(r.first)} ${cell(r.second)} ${cell(r.secondOwn)} ${verdicts.map((v) => (v ? 'yes' : 'no ')).join('/')}    ${r.hard ? '~ ' : ''}${ctx}${r.text}${wrong ? `   <-- ${verdicts.some((v) => v && !r.card) ? 'false card' : 'missed'}` : ''}${r.error ? `   [${r.error}]` : ''}`
+            `${r.card ? 'yes' : 'no '}   ${cell(r.first)} ${cell(r.second)} ${shown ? 'yes' : 'no '}    ${r.hard ? '~ ' : ''}${ctx}${r.text}${wrong ? `   <-- ${shown ? 'false card' : 'missed'}` : ''}${r.error ? `   [${r.error}]` : ''}`
         );
     }
 
@@ -1167,26 +1161,22 @@ function reportCard(rows: CardRow[]): void {
     );
     // The second look decides only what reaches it.
     const reached = scored.filter((r) => r.session && mean(r.first) >= SHIPPED.looks);
-    for (const side of ['second', 'secondOwn'] as const) {
-        const name = side === 'second' ? 'aloud cloud' : 'own-key    ';
-        const of = (set: CardRow[]): number[] => set.map((r) => mean(r[side]));
-        console.log(
-            `second look (${name}), lines that reach it: highest no-card ${top(of(reached.filter((r) => !r.hard && !r.card)))}, ` +
-                `lowest card ${low(of(reached.filter((r) => !r.hard && r.card)))}` +
-                `   (hard: no-card ${top(of(reached.filter((r) => r.hard && !r.card)))}, card ${low(of(reached.filter((r) => r.hard && r.card)))})`
-        );
-    }
+    const of = (set: CardRow[]): number[] => set.map((r) => mean(r.second));
+    console.log(
+        `second look, lines that reach it: highest no-card ${top(of(reached.filter((r) => !r.hard && !r.card)))}, ` +
+            `lowest card ${low(of(reached.filter((r) => !r.hard && r.card)))}` +
+            `   (hard: no-card ${top(of(reached.filter((r) => r.hard && !r.card)))}, card ${low(of(reached.filter((r) => r.hard && r.card)))})`
+    );
 
-    const count = (set: CardRow[], want: boolean, side: Side, b: Bars): number =>
-        set.filter((r) => r.card === want && shows(r, side, b) !== want).length;
-    const pair = (side: Side, b: Bars): string =>
-        `${String(count(clear, false, side, b)).padStart(2)} [${count(hard, false, side, b)}]       ` +
-        `${String(count(clear, true, side, b)).padStart(2)} [${count(hard, true, side, b)}]`;
+    const count = (set: CardRow[], want: boolean, b: Bars): number => set.filter((r) => r.card === want && shows(r, b) !== want).length;
     const sweep = (name: string, key: keyof Bars, values: number[]): void => {
-        console.log(`\n${name.padEnd(16)}false-card  missed-card: aloud cloud  |  own-key   (clear; hard in brackets)`);
+        console.log(`\n${name.padEnd(16)}false-card  missed-card   (clear; hard in brackets)`);
         for (const th of values) {
             const b = { ...SHIPPED, [key]: th };
-            console.log(`  ${th.toFixed(2)}${th === SHIPPED[key] ? '*' : ' '}        ${pair('second', b)}   |  ${pair('secondOwn', b)}`);
+            console.log(
+                `  ${th.toFixed(2)}${th === SHIPPED[key] ? '*' : ' '}        ${String(count(clear, false, b)).padStart(2)} [${count(hard, false, b)}]       ` +
+                    `${String(count(clear, true, b)).padStart(2)} [${count(hard, true, b)}]`
+            );
         }
     };
     sweep('second look bar', 'second', [0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]);

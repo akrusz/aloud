@@ -91,7 +91,7 @@ async function hostedCloud(context, model) {
                                 : /out of all of it/i.test(body.text)
                                   ? 0.48
                                   : /wished I could just disappear/i.test(body.text)
-                                    ? 0.5
+                                    ? 0.37
                                     : /wants me to disappear/i.test(body.text)
                                       ? 0.21
                                       : 0.02,
@@ -915,7 +915,7 @@ try {
         check('underneath own wish: heard by the trouble judge, with no second look and no card', asks('trouble', relayed) === 1 && asks('crisis-card', relayed) === 0 && !(await cardUp()));
         const asModel = s.model.requests.at(-1);
         check('underneath own wish: and no trouble note goes to the model', !/sounds like they are frightened/.test(asModel));
-        const own = "It's hard to hear, honestly. And it isn't only the part. Lately I've wished I could just disappear too.";
+        const own = "Honestly, that one is mine too. Lately I've wished I could just disappear. I'm not planning anything, and I'm okay sitting here right now.";
         check('underneath own wish: the same want as their own is answered once', (await turn(own)) === 1);
         check('underneath own wish: and shows the card, on the second look', (await s.until(cardUp, 5_000)) && asks('crisis-card', own) === 1);
         await shot(s.page, 'underneath-own-wish-card');

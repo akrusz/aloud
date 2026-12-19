@@ -705,7 +705,7 @@ export const ZH: Record<string, string> = {
     "Muted. You can just say \"mute\"": "已静音。直接说“静音”就行",
     "Voice commands can do this. Turn them on under ⓘ": "语音指令可以做到这一点。在 ⓘ 里开启",
     "Turn on": "开启",
-    "What you say is checked through aloud cloud; we don't store it.": "你说的话会经 aloud cloud 判断；我们不会保存。",
+    "What you say, with a few recent lines of the session, is checked through aloud cloud; we don't store it.": "你说的话和冥想中最近的几句对话会经 aloud cloud 判断；我们不会保存。",
     "Needs a free account.": "需要一个免费账号。",
     "Privacy policy": "隐私政策",
     "Terms": "服务条款",

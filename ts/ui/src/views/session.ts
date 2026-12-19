@@ -145,7 +145,6 @@ import {
     VOICE_COMMANDS_CONSENT,
     VOICE_COMMANDS_SIGN_IN,
     canReachJudge,
-    judgeContextFor,
     showVoiceCommandExamples,
     voiceCommandsAccess,
     voiceCommandsConsentLead,
@@ -648,9 +647,8 @@ export async function mountSessionView(
     const inviteToCommands = cloudJudge !== null && claimIntroSession();
     // Asks the command judge while the recognizer is still waiting out the pause.
     // A request can point back at what was just said ("can you do that?").
-    // Read at call time: judgeAccess can change mid-session.
-    const saidBefore = (): JudgeBefore =>
-        judgeContextFor(judgeAccess, saidJustBefore(session.state?.exchanges ?? []));
+    // Read at call time: the log grows.
+    const saidBefore = (): JudgeBefore => saidJustBefore(session.state?.exchanges ?? []);
     let commandPrefetch = cloudJudge ? new CommandPrefetch(cloudJudge, undefined, saidBefore) : null;
     builder.config.appControls = cloudJudge ? 'voice' : 'screen';
     // They opted in and the sign-in lapsed: otherwise the only sign is a command
@@ -2133,13 +2131,12 @@ export async function mountSessionView(
         undefined,
         (text) => crisisJudge() !== undefined && !crisisFlag.shown && !isMuteCommand(text) && !isEndCommand(text)
     );
-    /** What the card's second look is shown (core crisisCardContext): the
-     *  facilitator's lines only on aloud cloud (judgeContextFor's rule), and
-     *  what a hold still on has heard, which the log has not taken. Read when
-     *  the words are final, before the log takes them. */
+    /** What the card's second look is shown (core crisisCardContext): both
+     *  sides' last lines, and what a hold still on has heard, which the log
+     *  has not taken. Read when the words are final, before the log takes
+     *  them. */
     const crisisContextNow = (): string[] =>
         crisisCardContext(session.state?.exchanges ?? [], {
-            withFacilitator: judgeAccess === 'hosted',
             heldSilence: silenceMode ? silenceBuffer : [],
         });
     /** A final utterance: its first ask about the words alone, asked once more

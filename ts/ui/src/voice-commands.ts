@@ -10,7 +10,6 @@
  * the opt-in.
  */
 
-import type { JudgeBefore } from '../../src/facilitation/index.js';
 import { getCloudToken, isGoogleSignInConfigured } from './cloud-auth.js';
 import { isDevBypass } from './app-mode.js';
 import { alertDialog } from './dialog.js';
@@ -31,19 +30,6 @@ export function voiceCommandsAccess(args: {
     return args.signedIn ? 'opted-in' : 'signed-out';
 }
 
-/**
- * What the command check may be shown of the exchange before an utterance
- * (detectVoiceCommand's second look). The facilitator's line only goes along
- * on aloud cloud, where every word already passes through our server. An
- * opt-in or own-key session was told that only what the meditator says reaches
- * the judge, and that the facilitator's replies go nowhere new (the consent
- * line below, and the privacy policy's voice-commands paragraph).
- */
-export function judgeContextFor(access: VoiceCommandsAccess, before: JudgeBefore): JudgeBefore {
-    if (access === 'hosted') return before;
-    return before.meditator ? { meditator: before.meditator } : {};
-}
-
 /** True when a judge call can get a token without a sign-in popup: one is
  *  stored, or this server mints dev sessions (ensureCloudToken). */
 export async function canReachJudge(): Promise<boolean> {
@@ -57,7 +43,7 @@ export async function canReachJudge(): Promise<boolean> {
 
 // English source strings; callers pass them through t().
 /** Trailed by privacyPolicyLink (legal-links.ts) wherever it is shown. */
-export const VOICE_COMMANDS_CONSENT = "What you say is checked through aloud cloud; we don't store it.";
+export const VOICE_COMMANDS_CONSENT = "What you say, with a few recent lines of the session, is checked through aloud cloud; we don't store it.";
 export const VOICE_COMMANDS_NEEDS_ACCOUNT = 'Needs a free account.';
 export const VOICE_COMMANDS_SIGN_IN = 'Sign in to enable voice commands.';
 export const VOICE_COMMANDS_OWN_KEY = 'On with your TypeSafe key. Nothing goes through aloud cloud.';

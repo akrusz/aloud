@@ -80,10 +80,11 @@ describe('the crisis card in the session view', () => {
         expect(context).not.toMatch(/addUserMessage|appendSystemNote|appendNoteAfter|logUtterance/);
     });
 
-    it("shows the second look the facilitator's lines on aloud cloud only, and a hold's words", () => {
+    it("shows the judge both sides whoever runs it, and the second look a hold's words", () => {
         const at = session.indexOf('const crisisContextNow = ');
         const context = session.slice(at, session.indexOf('});', at));
-        expect(context).toContain("withFacilitator: judgeAccess === 'hosted'");
+        expect(context).not.toContain('judgeAccess');
+        expect(session).toContain('const saidBefore = (): JudgeBefore => saidJustBefore(session.state?.exchanges ?? []);');
         expect(context).toContain('heldSilence: silenceMode ? silenceBuffer : []');
     });
 

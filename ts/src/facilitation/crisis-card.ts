@@ -38,11 +38,12 @@ export const CRISIS_DANGER_SHOWS_ALONE = 0.6;
  * P(yes) on the first ask's `danger` at or above which, when the meditator has
  * said something earlier, the second look is asked and decides. Lower than
  * CRISIS_DANGER_SHOWS_ALONE, so the second look can add a card the words alone
- * scored too low for ("I want out of all of it, for good", about 0.48 alone,
- * 0.78 after "nothing gets better") as well as take one back. See
- * dev-docs/stepping-out.md, "The crisis card", for why 0.4.
+ * scored too low for ("It's mine too. Lately I've wished I could just
+ * disappear", from 0.34 alone, 0.65 or more after the facilitator asks whose
+ * wish it is) as well as take one back. See dev-docs/stepping-out.md, "The
+ * crisis card", for why 0.3.
  */
-export const CRISIS_DANGER_LOOKS_AGAIN = 0.4;
+export const CRISIS_DANGER_LOOKS_AGAIN = 0.3;
 
 /** The first ask's `danger`, or NaN when it is missing. */
 function firstDanger(answers: JudgeAnswers): number {
@@ -61,15 +62,7 @@ function firstDanger(answers: JudgeAnswers): number {
  */
 export function crisisCardContext(
     exchanges: ReadonlyArray<Pick<Exchange, 'role' | 'content' | 'kind'>>,
-    {
-        withFacilitator,
-        heldSilence = [],
-    }: {
-        /** False where the session promised that only the meditator's words
-         *  reach the judge (ui voice-commands.ts, judgeContextFor). */
-        withFacilitator: boolean;
-        heldSilence?: readonly string[];
-    }
+    { heldSilence = [] }: { heldSilence?: readonly string[] } = {}
 ): string[] {
     const clip = (text: string): string =>
         text.length > JUDGE_MAX_BEFORE_CHARS ? `...${text.slice(-JUDGE_MAX_BEFORE_CHARS)}` : text;
@@ -80,7 +73,7 @@ export function crisisCardContext(
     };
     for (const ex of spokenExchanges(exchanges)) {
         if (ex.role === 'user') said('meditator', ex.content);
-        else if (ex.role === 'assistant' && withFacilitator) said('facilitator', ex.content);
+        else if (ex.role === 'assistant') said('facilitator', ex.content);
     }
     for (const text of heldSilence) said('meditator', text);
     const recent = clampEarlier(lines);

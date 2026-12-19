@@ -150,8 +150,8 @@ describe('buildJudgeReport', () => {
                 at('trouble', 'danger', 3, 90),
                 at('trouble', 'danger', 24, 4),
                 at('trouble', 'danger', 25, 2),
-                at('trouble', 'danger', 39, 1),
-                at('trouble', 'danger', 40, 1),
+                at('trouble', 'danger', 29, 1),
+                at('trouble', 'danger', 30, 1),
                 at('trouble', 'danger', 98, 1),
                 at('trouble', 'danger', 98, 1), // a pending row for the same key is summed
                 at('trouble', 'frightened', 2, 100),
@@ -166,8 +166,8 @@ describe('buildJudgeReport', () => {
         expect(trouble.asks.map((a) => a.ask)).toEqual(['frightened', 'danger']);
         const danger = trouble.asks[1]!;
         expect(danger.answers).toBe(100);
-        expect(danger.tenths).toEqual([90, 0, 6, 1, 1, 0, 0, 0, 0, 2]);
-        expect(danger.hundredths).toEqual({ '3': 90, '24': 4, '25': 2, '39': 1, '40': 1, '98': 2 });
+        expect(danger.tenths).toEqual([90, 0, 7, 1, 0, 0, 0, 0, 0, 2]);
+        expect(danger.hundredths).toEqual({ '3': 90, '24': 4, '25': 2, '29': 1, '30': 1, '98': 2 });
         expect(danger).toMatchObject({ threshold: 0.25, atOrAbove: 6 });
         expect(danger.marks).toEqual([
             { at: CRISIS_DANGER_LOOKS_AGAIN, label: 'second look', count: 3 },
@@ -224,7 +224,7 @@ describe('GET /cloud/v1/admin/classifiers', () => {
         expect(full).toMatchObject({ days: 30, calls: 3, answered: 3 });
         const danger = full.classifiers[0]!.asks.find((a) => a.ask === 'danger')!;
         expect(danger.marks.map((m) => [m.at, m.count])).toEqual([
-            [0.4, 3],
+            [CRISIS_DANGER_LOOKS_AGAIN, 3],
             [CRISIS_DANGER_SHOWS_ALONE, 1],
         ]);
         const read = await get('', READ);

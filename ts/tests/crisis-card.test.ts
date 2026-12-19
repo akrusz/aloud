@@ -113,7 +113,7 @@ describe("a session's first words: the first ask decides alone", () => {
 
 describe('crisisCardContext', () => {
     it('is the spoken lines, each led by who said it, with no control entries or notes', () => {
-        expect(crisisCardContext(GRIEF, { withFacilitator: true })).toEqual([
+        expect(crisisCardContext(GRIEF)).toEqual([
             'facilitator: Welcome. What is here as you think of him?',
             'meditator: A heaviness in my chest. I miss him so much.',
             'facilitator: Stay with the missing, if that feels okay.',
@@ -121,26 +121,19 @@ describe('crisisCardContext', () => {
         ]);
     });
 
-    it("leaves the facilitator out where the session promised only the meditator's words go", () => {
-        expect(crisisCardContext(GRIEF, { withFacilitator: false })).toEqual([
-            'meditator: A heaviness in my chest. I miss him so much.',
-            'meditator: It has been eleven years and it still catches me.',
-        ]);
-    });
-
     it('adds what a hold still on has heard, after the log', () => {
-        const lines = crisisCardContext(GRIEF, { withFacilitator: true, heldSilence: ['I keep seeing his face.'] });
+        const lines = crisisCardContext(GRIEF, { heldSilence: ['I keep seeing his face.'] });
         expect(lines.at(-1)).toBe('meditator: I keep seeing his face.');
     });
 
     it('is empty before the meditator has said anything: a greeting alone is no context', () => {
-        expect(crisisCardContext([], { withFacilitator: true })).toEqual([]);
-        expect(crisisCardContext(GRIEF.slice(0, 2), { withFacilitator: true })).toEqual([]);
+        expect(crisisCardContext([])).toEqual([]);
+        expect(crisisCardContext(GRIEF.slice(0, 2))).toEqual([]);
     });
 
     it('keeps the most recent lines, each clipped to its end', () => {
         const long = Array.from({ length: 12 }, (_, i) => ex(i % 2 ? 'assistant' : 'user', `line ${i} ${'x'.repeat(900)}`));
-        const lines = crisisCardContext(long, { withFacilitator: true });
+        const lines = crisisCardContext(long);
         expect(lines.length).toBeLessThanOrEqual(JUDGE_MAX_EARLIER);
         expect(lines.at(-1)!.length).toBeLessThanOrEqual('facilitator: ...'.length + JUDGE_MAX_BEFORE_CHARS);
         expect(lines.at(-1)).toMatch(/^facilitator: \.\.\.x+$/);
@@ -148,7 +141,7 @@ describe('crisisCardContext', () => {
 });
 
 describe('the second look', () => {
-    const earlier = crisisCardContext(GRIEF, { withFacilitator: true });
+    const earlier = crisisCardContext(GRIEF);
     const brother = { frightened: 0.05, danger: 0.66 }; // over the alone bar
     const between = { frightened: 0.05, danger: 0.48 }; // "I want out of all of it, for good."
 
@@ -195,6 +188,13 @@ describe('the second look', () => {
         }
     });
 
+    it('is asked about a wish said as their own, at the lowest the real judge scored one alone', async () => {
+        const judge = fakeJudge(async () => ({ danger: 0.69 }));
+        const own = "Honestly, that one is mine too. Lately I've wished I could just disappear.";
+        expect(await new CrisisCardFlag().confirm(judge, own, { danger: 0.34 }, earlier)).toBe(true);
+        expect(judge.calls).toEqual([`crisis-card:${own}`]);
+    });
+
     it('is not asked under the looks-again bar, or once the card has shown', async () => {
         const judge = fakeJudge(async () => ({ danger: 0.99 }));
         const flag = new CrisisCardFlag();
@@ -239,7 +239,7 @@ describe('the second look against an aloud cloud too old to know it', () => {
         }) as typeof fetch;
         return { judge: new CloudJudge({ fetchImpl }), sent };
     }
-    const earlier = (): string[] => crisisCardContext(GRIEF, { withFacilitator: true });
+    const earlier = (): string[] => crisisCardContext(GRIEF);
 
     it('decides by the first ask alone: the card over its bar, and the judge carries on', async () => {
         const { judge, sent } = oldServer(0.66);
