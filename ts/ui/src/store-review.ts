@@ -1,8 +1,8 @@
 /**
- * Play's in-app review sheet, offered in the Android app after a long session
- * that went well (StoreReviewPlugin.java). Play's own quota decides whether the
- * sheet shows, and never says whether it did; this adds a long gap between
- * asks. Play's policy forbids asking anything before or around the sheet.
+ * The store's rating prompt, offered in the phone apps after a long session
+ * that went well (StoreReviewPlugin.java / .swift). The store's own quota
+ * decides whether it shows, and never says whether it did; this adds a long
+ * gap between asks. Both stores forbid asking anything before or around it.
  */
 
 import { hasSpokenUserTurn, type SessionState } from '../../src/facilitation/session.js';
@@ -12,7 +12,7 @@ import { diag } from './diag.js';
 
 export const REVIEW_MIN_SESSION_SEC = 15 * 60;
 export const REVIEW_REASK_MS = 120 * 24 * 60 * 60 * 1000;
-// Epoch ms of the last ask that reached Play.
+// Epoch ms of the last ask that reached the store.
 const ASKED_AT_KEY = 'storeReviewAskedAt';
 
 export interface FinishedSession {
@@ -42,7 +42,7 @@ let plugin: StoreReviewPlugin | null = null;
  *  sound). Never throws. */
 export async function offerStoreReview(finished: FinishedSession, closed: Promise<unknown>): Promise<void> {
     try {
-        if (capacitorPlatform() !== 'android' || !earnsReviewAsk(finished)) return;
+        if (capacitorPlatform() === 'web' || !earnsReviewAsk(finished)) return;
         const last = Number(await sharedKv.get(ASKED_AT_KEY));
         if (last > 0 && Date.now() - last < REVIEW_REASK_MS) return;
         await closed;

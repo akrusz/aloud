@@ -1,6 +1,6 @@
 /**
- * store-review.ts: Play's review sheet after a long session that went well,
- * Android only, with a long gap between asks.
+ * store-review.ts: the store's rating prompt after a long session that went
+ * well, in the phone apps only, with a long gap between asks.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { emptyUsage, type Exchange, type SessionState } from '../src/facilitation/session.js';
@@ -90,15 +90,21 @@ describe('offerStoreReview', () => {
         expect(H.request).toHaveBeenCalledTimes(2);
     });
 
-    it('asks again next time when Play could not run the flow', async () => {
+    it('asks again next time when the store could not run it', async () => {
         H.request.mockResolvedValueOnce({ launched: false, detail: 'not from Play' });
         await offer();
         await offer();
         expect(H.request).toHaveBeenCalledTimes(2);
     });
 
-    it('never asks off Android, after a short session, in a new session or with the phone put away', async () => {
+    it('asks on iOS too', async () => {
         platform = 'ios';
+        await offer();
+        expect(H.request).toHaveBeenCalledTimes(1);
+    });
+
+    it('never asks off the phone apps, after a short session, in a new session or with the phone put away', async () => {
+        platform = 'web';
         await offer();
         platform = 'android';
         await offer(session(5));
