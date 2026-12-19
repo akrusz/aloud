@@ -559,7 +559,7 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     }
     s.stars(kind === 'meteors' && level > 0 ? Math.round(emberCount(level, w) * 5 * share) : 0);
     s.meteors(kind === 'meteors' ? level : 0, share);
-    s.lights(kind === 'lights' ? level : 0, Math.round(emberCount(level, w) * 2.6), share);
+    s.lights(kind === 'lights' ? level : 0, share);
     const banded = kind === 'fire-bands';
     if ((kind === 'fire' || banded) && level > 0) {
         if (fire && fire.banded !== banded) putOutFire(0);
