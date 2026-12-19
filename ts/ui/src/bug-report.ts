@@ -27,7 +27,7 @@ import { showSuccessToast } from './toast.js';
 import { sendAiReport, type AiReportMeta } from './ai-report.js';
 import { t } from './i18n.js';
 
-/** Same inbox as the About "Kind words" / privacy contact. */
+/** Same inbox as the privacy contact. */
 const SUPPORT_EMAIL = 'lexkrusz@gmail.com';
 
 function platformLabel(): string {
