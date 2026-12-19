@@ -76,14 +76,15 @@ describe('what the select offers', () => {
         expect(gate('aloud', 'anthropic/claude-haiku-5-5', HOSTED)?.choices.map((o) => o.label)).toEqual([
             'Claude Opus 5.5 (3☁)',
             'Claude Sonnet 5.5 (2☁)',
+            'GPT-6.1 Terra (2☁)',
         ]);
-        expect(gate('claude_proxy', 'fable', SUBSCRIPTION)?.choices.map((o) => o.value)).toEqual(['opus', 'sonnet']);
+        expect(gate('claude_proxy', 'haiku', SUBSCRIPTION)?.choices.map((o) => o.value)).toEqual(['opus', 'fable', 'sonnet']);
     });
 
     it('nothing where the provider has none: Ollama, or a key with none of them', () => {
         expect(gate('ollama', 'qwen3.5:4b', [{ value: 'qwen3.5:4b', label: 'qwen3.5:4b' }])?.choices).toEqual([]);
-        const openai = [{ value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' }, { value: 'gpt-6-sol', label: 'GPT-6 Sol' }];
-        expect(gate('openai', 'gpt-6.1-terra', openai)?.choices).toEqual([]);
+        const openai = [{ value: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' }, { value: 'gpt-6-luna', label: 'GPT-6 Luna' }];
+        expect(gate('openai', 'gpt-6.3-astra', openai)?.choices).toEqual([]);
     });
 
     it('is lifted by a pick from it', () => {

@@ -1210,7 +1210,7 @@ textarea::placeholder {
 
 /* What's Underneath?'s label takes two lines on a phone: in a row of its
    own, "(optional)" follows its last word rather than standing apart. */
-label[for="felt-sense-intention"] {
+#felt-sense-panel[data-mode="outcome_chain"] label[for="felt-sense-intention"] {
     display: block;
 }
 

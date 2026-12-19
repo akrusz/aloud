@@ -16,9 +16,12 @@ describe("What's Underneath? runs on Opus and Sonnet from 5.5", () => {
         expect(runs('aloud', 'anthropic/claude-opus-4-8')).toBe(false);
         expect(runs('aloud', 'anthropic/claude-opus-5')).toBe(false);
         expect(runs('aloud', 'anthropic/claude-3-opus-20240229')).toBe(false);
-        expect(runs('aloud', 'anthropic/claude-fable-5-2')).toBe(false);
-        expect(runs('aloud', 'openai/gpt-6.1-terra')).toBe(false);
-        expect(runs('aloud', 'openai/gpt-6-sol')).toBe(false);
+        expect(runs('aloud', 'anthropic/claude-fable-5-2')).toBe(true);
+        expect(runs('aloud', 'openai/gpt-6.1-terra')).toBe(true);
+        expect(runs('aloud', 'openai/gpt-6-sol')).toBe(true);
+        expect(runs('aloud', 'openai/gpt-6.3-astra')).toBe(false);
+        expect(runs('aloud', 'openai/gpt-6-luna')).toBe(false);
+        expect(runs('openai', 'gpt-5.6-sol')).toBe(false);
     });
 
     it("reads an Anthropic key's ids, date stamps and all", () => {
@@ -49,7 +52,7 @@ describe("What's Underneath? runs on Opus and Sonnet from 5.5", () => {
         expect(runs('claude_proxy', 'sonnet')).toBe(true);
         expect(runs('claude_proxy', 'Sonnet')).toBe(true);
         expect(runs('claude_proxy', 'haiku')).toBe(false);
-        expect(runs('claude_proxy', 'fable')).toBe(false);
+        expect(runs('claude_proxy', 'fable')).toBe(true);
         expect(runs('claude_proxy', 'claude-opus-5-5')).toBe(true);
     });
 
