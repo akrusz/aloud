@@ -48,11 +48,12 @@ and is a no-op on web/desktop, so these changes never touch the other builds:
 | Back button (Android) | closes the overlay on top and nothing else for that press (`dismissTopOverlay` in `overlay-stack.ts`): every modal that registers through `onBackdropClick`, so a modal kept in the page calls it as it opens, plus the session info panel, the More sheet, the tours, the end-session confirm, the dimmed screen and a new install's welcome (`welcome.ts`); and while the setup steps show Back, a press is one step back (`syncBackPress` in `setup-steps.ts`). With none open, in-app history (mid-session that is the end-session confirm), and from the root view the app goes to the background. A screen that must stay up (age, update) never registers | the browser's own back | `android-back.ts`, `overlay-stack.ts` |
 | Sign-in | native Google/Apple via `@capgo/capacitor-social-login` (+ email) | web GIS / Apple JS, or desktop loopback PKCE | `sign-in-modal.ts`, `native-signin.ts` |
 | Copy about other platforms | left out, since a store reviewer can reach it: the TTS engine menu and its hints (desktop only, `renderTtsEngineControls`), the Claude subscription and Ollama in the LLM "?" panel (`llmInfoPanelHtml`; pinned by `tests/phone-desktop-passages.test.ts`), and the Settings tour's line about AI on your computer, said only where the provider menu lists Ollama (`modelCardText`) | all of it | `views/settings.ts`, `tour/settings-tour.ts` |
+| Review prompt (Android) | after a session of 15 minutes or more with something said, no stepping out or crisis card, and not ended by the idle auto-quit, the app's own `StoreReview` plugin (`StoreReviewPlugin.java`) runs Play's in-app review sheet, at most once every 120 days. Play's quota decides whether it shows and never says. To see it: a build from the internal test track (quota off there); internal app sharing shows it with submit disabled, and a dev install shows nothing | nothing | `store-review.ts` |
 | Store age signal | the app's own `AgeSignals` plugin (`AgeSignalsPlugin.java` / `.swift`): Play Age Signals / Apple's Declared Age Range, read at boot; under 13, or a parent's approval pending or declined, is a blocking screen ([age-tier.md](age-tier.md)) | nothing is asked: always adult | `age-tier.ts` |
 
 The plugins local to the app (Android's `ScreenDim`, iOS's `AudioRoute`,
 `DeviceStore` and `StoreBilling`, both apps' `FileExport`, `OutputVolume`, `AppSettings` and
-`AgeSignals`)
+`AgeSignals`, Android's `StoreReview`)
 aren't found through npm, so each is registered by hand: Android in
 `MainActivity.onCreate`, before `super.onCreate`; iOS in
 `MainViewController.capacitorDidLoad`. That subclass
