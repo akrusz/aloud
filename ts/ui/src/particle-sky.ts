@@ -11,7 +11,7 @@ const pick = <T>(a: readonly T[]): T => a[Math.floor(R() * a.length)]!;
 const fmt = (n: number): string => n.toFixed(1);
 
 /** How dark the overcast gets with each level of rain. */
-const OVERCAST: readonly number[] = [0, 0.14, 0.22, 0.3, 0.38];
+const OVERCAST: readonly number[] = [0, 0.2, 0.26, 0.32, 0.38];
 /** Mean seconds between meteors per level: a third as long with each. */
 const METEOR_MEAN_S: readonly number[] = [0, 9, 3, 1, 1 / 3];
 

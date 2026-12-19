@@ -10,7 +10,8 @@
  * the session view. A moving pointer or a tilted phone stirs them (ember-stir.ts).
  * The near ones fly in a layer of their own that is in front of the gazed orb
  * or candle; what is in the sky rather than flying (stars, meteors, lights, the
- * fire) is in one behind (particle-sky.ts, particle-fire.ts).
+ * fire, the rain) is in one behind (particle-sky.ts, particle-fire.ts,
+ * particle-rain.ts).
  * Beside the rainbow orb they are a starfield instead: out of it in every
  * direction, drawn over it, growing and brightening as they come
  * (spawnStarEmber).
@@ -27,10 +28,7 @@ import type { FlightScene, Launch } from './particle-flights.js';
 import {
     LANTERN_DEFS,
     blowSeeds,
-    burstRain,
     fireflyWave,
-    rainDensity,
-    spawnDrop,
     spawnFlake,
     spawnFly,
     spawnLantern,
@@ -41,6 +39,8 @@ import {
 import type { ParticleChoice, ParticleFamily, ParticleKindId } from './particle-kinds.js';
 import { parseChoice, particleKind, resolveChoice } from './particle-kinds.js';
 import { closeParticlePicker, toggleParticlePicker } from './particle-picker.js';
+import type { Rain } from './particle-rain.js';
+import { startRain } from './particle-rain.js';
 import type { Sky } from './particle-sky.js';
 import { createSky } from './particle-sky.js';
 
@@ -127,6 +127,11 @@ const STAR_BURST_MS = 3500;
 const NEAR_DEPTH = 0.55;
 /** How long a fire takes to die down once it is no longer wanted. */
 const FIRE_OUT_MS = 3000;
+/** How long the rain takes to stop once it is no longer wanted: the last drops
+ *  land and their rings fade. */
+const RAIN_OUT_MS = 2500;
+/** A downpour's length. */
+const DOWNPOUR_MS = 8000;
 
 /** One level of the ember control: the kind's icon (a flame for embers, two
  *  petals for petals), that grows a little with its level (sized there by
@@ -231,6 +236,8 @@ let bursts: number[] = [];
 let sky: Sky | null = null;
 let fire: { fire: Fire; banded: boolean } | null = null;
 let fireOut: ReturnType<typeof setTimeout> | null = null;
+let rain: Rain | null = null;
+let rainOut: ReturnType<typeof setTimeout> | null = null;
 let up: ReturnType<typeof watchUp> | null = null;
 let stopStrokes: (() => void) | null = null;
 /** The rainbow orb, while there is one: where the star embers come from. */
@@ -294,8 +301,7 @@ function shownKind(): ParticleKindId {
 
 function wantedEmbers(kind: Flying = flying()): number {
     const w = window.innerWidth;
-    const density =
-        kind === 'stars' ? 1 : kind === 'rain' ? rainDensity(slant, w, window.innerHeight) : particleKind(kind).density;
+    const density = kind === 'stars' ? 1 : particleKind(kind).density;
     if (!density) return 0;
     const full = emberCount(state.level, w) * density;
     return state.level > 0 ? Math.round(full * shareLeft()) : 0;
@@ -431,6 +437,7 @@ export function unmountEmberContainer(): void {
     stopStirring();
     closeParticlePicker();
     putOutFire(0);
+    stopRain(0);
     sky?.clear();
     sky = null;
     up?.stop();
@@ -528,8 +535,8 @@ function fitEmbers(stagger = true): void {
 }
 
 /** What the kind puts in the sky, at the level and the timer's share: the
- *  night sky under snow, rain's overcast, stars and meteors, string lights,
- *  the fire. */
+ *  night sky under snow, the rain and its overcast, stars and meteors, string
+ *  lights, the fire. */
 function fitSky(kind: Flying, container: HTMLElement): void {
     const s = sky;
     if (!s) return;
@@ -539,6 +546,14 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     const k = kind === 'stars' ? null : particleKind(kind);
     s.nightSky(!!k?.nightSky && family() === 'night');
     s.overcast(kind === 'rain' ? level : 0);
+    if (kind === 'rain' && level > 0) {
+        if (rainOut) clearTimeout(rainOut);
+        rainOut = null;
+        rain ??= startRain(skyLayer(container), slant, () => up?.angle() ?? 0);
+        rain.set(level, share);
+    } else if (rain && !rainOut) {
+        stopRain(RAIN_OUT_MS);
+    }
     s.stars(kind === 'meteors' && level > 0 ? Math.round(emberCount(level, w) * 5 * share) : 0);
     s.meteors(kind === 'meteors' ? level : 0, share);
     s.lights(kind === 'lights' ? level : 0, Math.round(emberCount(level, w) * 2.6), share);
@@ -576,6 +591,25 @@ function putOutFire(ms: number): void {
     }, ms);
 }
 
+/** Let the rain stop over `ms`, and take it down. */
+function stopRain(ms: number): void {
+    if (rainOut) clearTimeout(rainOut);
+    rainOut = null;
+    const r = rain;
+    if (!r) return;
+    if (!ms) {
+        r.stop();
+        rain = null;
+        return;
+    }
+    r.set(0, 0);
+    rainOut = setTimeout(() => {
+        rainOut = null;
+        r.stop();
+        if (rain === r) rain = null;
+    }, ms);
+}
+
 /** The scene the particle kinds' flights are made for (particle-flights.ts). */
 function flightScene(container: HTMLElement): FlightScene {
     return {
@@ -583,7 +617,6 @@ function flightScene(container: HTMLElement): FlightScene {
         h: window.innerHeight,
         level: state.level,
         breeze,
-        slant,
         day: family() === 'day',
         launch: (p) => launch(p, container),
         place: (el, z) => {
@@ -626,15 +659,10 @@ function launch(p: Launch, container: HTMLElement): void {
 }
 
 /** Burn one ember out where it is: its dot shrinks and dims on the way it
- *  was going, and then it is gone. A raindrop's wrap fades. */
+ *  was going, and then it is gone. */
 function retireEmber(el: HTMLElement, container: HTMLElement): void {
     if (el.dataset['finishing']) return;
     el.dataset['finishing'] = '1';
-    if (el.classList.contains('ember-wrap')) {
-        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: EMBER_BURNOUT_MS / 2, fill: 'forwards' }).onfinish =
-            () => el.remove();
-        return;
-    }
     const dot = el.firstElementChild as HTMLElement | null;
     // One that has not set out yet is unseen.
     const waiting = el.getAnimations()[0]?.effect?.getComputedTiming().progress == null;
@@ -762,8 +790,6 @@ function spawnEmber(
             return spawnSnow(sc, delay);
         case 'snowflakes':
             return spawnFlake(sc, delay);
-        case 'rain':
-            return spawnDrop(sc, delay);
         case 'leaves':
             return spawnLeaf(sc, delay);
         case 'dandelion':
@@ -778,6 +804,7 @@ function spawnEmber(
             return spawnLantern(sc, delay);
         case 'meteors':
         case 'lights':
+        case 'rain':
             return;
     }
 }
@@ -1009,7 +1036,7 @@ function burst(): boolean {
             times(70, () => spawnFlake(sc, 0, true));
             break;
         case 'rain':
-            burstRain(sc, emberCount(3, sc.w) * 3);
+            rain?.downpour(DOWNPOUR_MS);
             break;
         case 'leaves':
             times(60, () => spawnLeaf(sc, 0, true));

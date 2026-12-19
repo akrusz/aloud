@@ -1,7 +1,7 @@
 /**
  * The flights of the particle kinds other than petals and embers (embers.ts
- * flies those): snow, snowflakes, rain, leaves, dandelion seeds, fireflies and
- * sky lanterns. Each is a span that flies and a dot inside it that shows, as
+ * flies those): snow, snowflakes, leaves, dandelion seeds, fireflies and sky
+ * lanterns. Each is a span that flies and a dot inside it that shows, as
  * embers.ts has them; the frames give the span's top-left on screen, and the
  * caller (embers.ts launch) turns them into its flight and its stir path.
  */
@@ -12,9 +12,8 @@ export interface FlightScene {
     h: number;
     /** The level, for sizes. */
     level: number;
-    /** The way the breeze blows, and rain's slant (radians, + to the right). */
+    /** The way the breeze blows. */
     breeze: 1 | -1;
-    slant: number;
     /** The light theme. */
     day: boolean;
     launch(p: Launch): void;
@@ -50,7 +49,6 @@ export interface Launch {
 
 /** How far over its least size a particle runs, per level (embers.ts). */
 export const SIZE_RANGE: readonly number[] = [0, 2, 4.25, 6.5, 8];
-const EGG = 4;
 
 const R = Math.random;
 const rr = (a: number, b: number): number => a + R() * (b - a);
@@ -178,81 +176,6 @@ export function spawnFlake(sc: FlightScene, delay: number, burst = false): void 
         opacity: sc.day ? 1 : 0.6 + 0.35 * z,
     });
     sc.launch({ span, width: size, height: size, frames, timing: { duration: ms, delay: burst ? R() * 2500 : delay }, burst, z });
-}
-
-/** More drops than the level's count: the slant widens the band they fall
- *  through. */
-export function rainDensity(slant: number, w: number, h: number): number {
-    return 2.5 * (1 + (Math.abs(Math.tan(slant)) * h) / w);
-}
-
-/** A raindrop and the ring it leaves, on a loop like the rising embers, so
- *  nothing is made per drop. Not stirred: it falls too fast to push. */
-export function spawnDrop(sc: FlightScene, delay: number, burst = false): void {
-    const z = R() ** 1.1;
-    const len = 9 + z * (14 + (SIZE_RANGE[burst ? EGG : sc.level] ?? 0) * 1.5);
-    const wid = z > 0.55 ? 2 : 1.4;
-    const wrap = document.createElement('span');
-    wrap.className = 'ember ember-wrap';
-    wrap.style.left = '0';
-    wrap.style.width = `${len}px`;
-    if (burst) wrap.dataset['burst'] = '1';
-    const drop = document.createElement('span');
-    const ring = document.createElement('span');
-    drop.className = 'rain-drop';
-    ring.className = 'rain-ring';
-    drop.style.width = `${wid}px`;
-    drop.style.height = `${len}px`;
-    const rw = 5 + z * 13;
-    ring.style.width = `${rw}px`;
-    ring.style.height = `${rw * 0.3}px`;
-    wrap.append(drop, ring);
-    const { w, h } = sc;
-    // The wrap rests 10px under the screen (.ember); the drops' paths are
-    // from the top.
-    const top = -(h + 10);
-    const yEnd = h * (1 - (1 - z) * 0.2) - rr(0, 0.03) * h;
-    const speed = (burst ? 1.5 : 1) * (0.55 + z * 0.5) * h;
-    const yStart = -len - 10;
-    const fallMs = ((yEnd - yStart) / speed) * 1000;
-    const tanA = Math.tan(sc.slant);
-    const dx = tanA * (yEnd - yStart);
-    // Landing past the downwind edge, so the slant leaves no dry corner up top.
-    const xLand = rr(Math.min(0, dx), w + Math.max(0, dx));
-    const x0 = xLand - dx;
-    const ang = (-Math.atan(tanA) * 180) / Math.PI;
-    const landAt = 0.76;
-    const period = fallMs / landAt;
-    const opacity = 0.55 + z * 0.45;
-    const timing = { duration: period, delay, iterations: Infinity };
-    const at = `translate(${fmt(xLand)}px,${fmt(top + yEnd - len)}px) rotate(${fmt(ang)}deg)`;
-    drop.animate(
-        [
-            { offset: 0, opacity, transform: `translate(${fmt(x0)}px,${fmt(top + yStart)}px) rotate(${fmt(ang)}deg)` },
-            { offset: landAt, opacity, transform: at },
-            { offset: landAt + 0.001, opacity: 0, transform: at },
-            { offset: 1, opacity: 0, transform: at },
-        ],
-        timing
-    );
-    const ringAt = (s: number): string =>
-        `translate(${fmt(xLand - rw / 2)}px,${fmt(top + yEnd - rw * 0.15)}px) scale(${s})`;
-    ring.animate(
-        [
-            { offset: 0, opacity: 0, transform: ringAt(0.2) },
-            { offset: landAt, opacity: 0, transform: ringAt(0.2) },
-            { offset: landAt + 0.01, opacity, transform: ringAt(0.3) },
-            { offset: 1, opacity: 0, transform: ringAt(1) },
-        ],
-        timing
-    );
-    sc.place(wrap, z);
-}
-
-/** A downpour: drops of the third level's number, gone again in 8 s. */
-export function burstRain(sc: FlightScene, count: number): void {
-    for (let i = 0; i < count; i++) spawnDrop(sc, R() * 600, true);
-    sc.later(() => sc.all('[data-burst]').forEach((el) => sc.retire(el)), 8000);
 }
 
 const LEAVES = [

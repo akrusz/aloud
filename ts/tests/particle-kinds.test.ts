@@ -1,11 +1,10 @@
 /**
  * Which particle kind the calendar picks for each theme (particle-kinds.ts),
- * the kinds each theme offers, the rain's density with its slant, and which
- * way is up for the fire and the candle (ember-stir.ts upAngle).
+ * the kinds each theme offers, and which way is up for the fire, the rain and
+ * the candle (ember-stir.ts upAngle).
  */
 import { describe, it, expect } from 'vitest';
 import { deviceToScreen, upAngle } from '../ui/src/ember-stir.js';
-import { rainDensity } from '../ui/src/particle-flights.js';
 import {
     PARTICLE_KINDS,
     kindsFor,
@@ -83,14 +82,6 @@ describe('the kinds each theme offers', () => {
     it('resolves a fixed choice to itself and a seasonal one by the calendar', () => {
         expect(resolveChoice('rain', 'day', on(2027, 1, 10))).toBe('rain');
         expect(PARTICLE_KINDS.map((k) => k.id)).toContain(resolveChoice('season', 'night', on(2027, 3, 3)));
-    });
-});
-
-describe('rainDensity', () => {
-    it('is the base without a slant, and more with one', () => {
-        expect(rainDensity(0, 400, 800)).toBe(2.5);
-        expect(rainDensity(0.2, 400, 800)).toBeGreaterThan(rainDensity(0.1, 400, 800));
-        expect(rainDensity(-0.2, 400, 800)).toBe(rainDensity(0.2, 400, 800));
     });
 });
 

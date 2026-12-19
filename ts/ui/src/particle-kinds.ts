@@ -100,8 +100,8 @@ export const PARTICLE_KINDS: readonly ParticleKind[] = [
         families: ['day'],
         icon: '<path class="f" d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
         lit: ['#3f7fb0', '#9fbfd8'],
-        // And more with the slant (particle-flights.ts rainDensity).
-        density: 2.5,
+        // Drawn on a canvas of its own (particle-rain.ts).
+        density: 0,
         burstMs: 6000,
     },
     {
