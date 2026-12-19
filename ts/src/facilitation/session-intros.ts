@@ -27,10 +27,10 @@ export const SESSION_INTROS = {
     },
     outcome_chain: {
         en:
-            "This is a process for something in yourself you'd like to change, like a reaction or a habit. " +
-            "We'll ask the part of you that does it what it wants, and keep asking until we get to what's underneath.",
+            "This is a process for working with something in yourself you'd like to change, like a reaction or a habit. " +
+            "We'll find the part of yourself that's behind it - then ask what it wants, and keep asking until we get to what's underneath.",
         'zh-CN':
-            '这个过程适合你身上想要改变的某样东西，比如一种反应，或者一个习惯。我们会去问你内在做这件事的那个部分，它想要什么，然后一直问下去，直到看见底下是什么。',
+            '这个过程用来处理你身上想要改变的某样东西，比如一种反应，或者一个习惯。我们会先找到它背后的那个部分，然后问它想要什么，再一直问下去，直到看见底下是什么。',
     },
     unwind: {
         en:
