@@ -189,7 +189,7 @@ export async function mountNotingSessionView(
                 <!-- The phone's volume is off or nearly off (output-volume.ts). -->
                 <div class="stt-trouble hidden" id="volume-trouble" role="status"></div>
                 <div class="input-row input-row-noting">
-                    <div id="voice-status" class="voice-status">${t('Starting…')}</div>
+                    <div id="voice-status" class="voice-status"><span class="voice-status-text">${t('Starting…')}</span></div>
                     <button type="button" class="session-timer" id="timer" title="${t('Session Clock')}">0:00</button>
                     <button id="tts-toggle" class="btn btn-tts active" title="${t('Read notes aloud')}" aria-label="${t('Toggle text-to-speech')}">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
@@ -301,7 +301,7 @@ export async function mountNotingSessionView(
         ?.addEventListener('click', () => infoPanel.toggle());
 
     const conversation = root.querySelector<HTMLElement>('#conversation')!;
-    const statusEl = root.querySelector<HTMLElement>('#voice-status')!;
+    const statusEl = root.querySelector<HTMLElement>('#voice-status .voice-status-text')!;
     const micBtn = root.querySelector<HTMLButtonElement>('#voice-btn')!;
     const ttsToggle = root.querySelector<HTMLButtonElement>('#tts-toggle')!;
     const timerEl = root.querySelector<HTMLElement>('#timer')!;

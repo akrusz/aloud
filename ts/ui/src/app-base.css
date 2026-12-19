@@ -4384,8 +4384,17 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     isolation: isolate;
 }
 
-/* The fire climbs past the controls: back them while it burns. */
-.ember-level::before {
+/* The fire climbs past the controls: back them, the status line and the
+   clock while it burns. */
+.voice-status-text,
+.session-timer {
+    position: relative;
+    isolation: isolate;
+}
+
+.ember-level::before,
+.voice-status-text::before,
+.session-timer::before {
     content: '';
     position: absolute;
     inset: -0.15rem -0.6rem;
@@ -4397,7 +4406,21 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     pointer-events: none;
 }
 
-body.ember-fire-lit .ember-level::before {
+.voice-status-text::before {
+    inset: -0.3rem -0.7rem;
+}
+
+.session-timer::before {
+    inset: 0.55rem -0.5rem;
+}
+
+.voice-status-text:empty::before {
+    content: none;
+}
+
+body.ember-fire-lit .ember-level::before,
+body.ember-fire-lit .voice-status-text::before,
+body.ember-fire-lit .session-timer::before {
     opacity: 0.85;
 }
 

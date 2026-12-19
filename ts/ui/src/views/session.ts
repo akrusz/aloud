@@ -1263,7 +1263,7 @@ export async function mountSessionView(
 
     const conversation = root.querySelector<HTMLElement>('#conversation')!;
     const typingIndicator = root.querySelector<HTMLElement>('#typing-indicator')!;
-    const statusEl = root.querySelector<HTMLElement>('#voice-status')!;
+    const statusEl = root.querySelector<HTMLElement>('#voice-status .voice-status-text')!;
     const timerEl = root.querySelector<HTMLElement>('#timer')!;
     const ttsToggle = root.querySelector<HTMLButtonElement>('#tts-toggle')!;
     const micBtn = root.querySelector<HTMLButtonElement>('#voice-btn')!;
@@ -4993,7 +4993,7 @@ function renderSessionHTML(): string {
             <!-- The phone's volume is off or nearly off (output-volume.ts). -->
             <div class="stt-trouble hidden" id="volume-trouble" role="status"></div>
             <div class="input-row">
-                <div id="voice-status" class="voice-status">${t('Connecting…')}</div>
+                <div id="voice-status" class="voice-status"><span class="voice-status-text">${t('Connecting…')}</span></div>
                 <span class="session-phase hidden" id="session-phase"></span>
                 <!-- Live cloud balance: hidden unless the user opts in
                      (Settings, "Show credit balance during sessions"). -->
