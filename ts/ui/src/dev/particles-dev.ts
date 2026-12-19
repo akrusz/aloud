@@ -47,6 +47,8 @@ const press = (times: number): void => {
 // The egg's level is four presses of + at the top, and then each + is a burst.
 const bursts = Number(q.get('burst') ?? 0);
 if (level >= 4 || bursts > 0) {
+    // Four presses unlock the egg only from the top level.
+    setEmberLevel(3);
     press(4);
     setTimeout(() => {
         if (level < 4) setEmberLevel(level);

@@ -952,6 +952,7 @@ export const ZH: Record<string, string> = {
     "Rain": "雨",
     "Leaves": "落叶",
     "Dandelion seeds": "蒲公英",
+    "Bubbles": "泡泡",
     "Embers": "余烬",
     "Fire": "篝火",
     "Fire in bands": "彩色篝火",

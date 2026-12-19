@@ -223,6 +223,9 @@ export interface EmberShape {
      *  to see at the start, and from which it is again at the end. A pushed
      *  ember's offset comes off in that stretch. */
     quiet?: readonly [number, number];
+    /** Called once when a pointer or finger reaches it (within `size / 2`),
+     *  at any speed, with its centre on screen: a bubble pops. */
+    touched?: (x: number, y: number) => void;
 }
 
 /** How long (ms) until an ember `progress` through a flight of `duration` ms
@@ -235,6 +238,16 @@ export function msToQuiet(
     if (progress === null || progress === undefined) return 0;
     if (progress <= quiet[0] || progress >= quiet[1]) return 0;
     return (quiet[1] - progress) * duration;
+}
+
+/** Whether a pointer moving from (ax, ay) to (bx, by) comes within `r` of
+ *  (px, py). */
+export function reaches(px: number, py: number, r: number, ax: number, ay: number, bx: number, by: number): boolean {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    const f = len2 > 0 ? clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1) : 0;
+    return Math.hypot(px - ax - f * dx, py - ay - f * dy) <= r;
 }
 
 /** Where an ember's centre is at `progress` through its flight, in a
@@ -323,10 +336,23 @@ let slosh = createSlosh();
 /** Repeating embers off their own path, moving or at rest. */
 const displaced = new Set<HTMLElement>();
 let resetTimer: ReturnType<typeof setTimeout> | null = null;
+/** Embers that want to know when a pointer reaches them (EmberShape.touched). */
+const touchable = new Set<HTMLElement>();
+/** How far past its edge a finger still reaches one: a fingertip is wide. */
+const FINGER_SLACK = 8;
 
 /** Called by embers.ts for each ember it starts. */
 export function trackEmber(el: HTMLElement, anim: Animation, shape: EmberShape): void {
     tracked.set(el, { ...shape, anim, body: newBody(), awake: false });
+    if (!shape.touched) return;
+    if (touchable.size > 32) for (const old of touchable) if (!old.isConnected) touchable.delete(old);
+    touchable.add(el);
+}
+
+/** How far it has been stirred from its own path, px. */
+export function stirOffset(el: Element): [number, number] {
+    const t = tracked.get(el);
+    return t ? [t.body.x, t.body.y] : [0, 0];
 }
 
 /** Listen for stirring while embers are up in `container`. */
@@ -337,6 +363,7 @@ export function startStirring(container: HTMLElement): void {
     measure();
     window.addEventListener('resize', measure, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
     // Touch has its own listener: a drag that scrolls the transcript cancels
     // its pointer events a few px in, while touchmove carries on.
     if (STIR_BY_TOUCH) window.addEventListener('touchmove', onTouchMove, { passive: true });
@@ -359,6 +386,7 @@ export function stopStirring(): void {
     listening = false;
     window.removeEventListener('resize', measure);
     window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerdown', onPointerDown);
     window.removeEventListener('touchmove', onTouchMove);
     window.removeEventListener('devicemotion', onMotion);
     pointer = null;
@@ -377,8 +405,33 @@ function wake(): void {
     if (!raf && host) raf = requestAnimationFrame(frame);
 }
 
+/** Tell each touchable ember the pointer's way from (ax, ay) to (bx, by)
+ *  reaches that it was touched. */
+function feelTouch(ax: number, ay: number, bx: number, by: number, slack: number): void {
+    for (const el of touchable) {
+        const t = tracked.get(el);
+        if (!t || !el.isConnected) {
+            touchable.delete(el);
+            continue;
+        }
+        const progress = t.anim.effect?.getComputedTiming().progress;
+        if (progress === null || progress === undefined) continue;
+        const [cx, cy] = emberCenter(t, progress, viewW, viewH);
+        const x = cx + t.body.x;
+        const y = cy + t.body.y;
+        if (reaches(x, y, t.size / 2 + slack, ax, ay, bx, by)) {
+            touchable.delete(el);
+            t.touched?.(x, y);
+        }
+    }
+}
+
 function feedPointer(x: number, y: number, t: number, id: number): void {
     const p = pointer;
+    if (touchable.size) {
+        const joined = p && p.id === id && t - p.t <= STROKE_GAP_MS;
+        feelTouch(joined ? p.x : x, joined ? p.y : y, x, y, id === -1 ? 0 : FINGER_SLACK);
+    }
     if (!p || p.id !== id || t - p.t > STROKE_GAP_MS) {
         pointer = { x, y, t, vx: 0, vy: 0, id };
         return;
@@ -407,6 +460,10 @@ function feedPointer(x: number, y: number, t: number, id: number): void {
 function onPointerMove(e: PointerEvent): void {
     if (e.pointerType === 'touch') return;
     feedPointer(e.clientX, e.clientY, e.timeStamp, -1);
+}
+
+function onPointerDown(e: PointerEvent): void {
+    if (touchable.size) feelTouch(e.clientX, e.clientY, e.clientX, e.clientY, e.pointerType === 'touch' ? FINGER_SLACK : 0);
 }
 
 function onTouchMove(e: TouchEvent): void {

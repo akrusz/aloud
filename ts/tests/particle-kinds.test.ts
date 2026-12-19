@@ -74,6 +74,16 @@ describe('the kinds each theme offers', () => {
         expect(kindsFor('day').map((k) => k.id)).not.toContain('fire');
     });
 
+    it('offers bubbles by day, and the calendar never picks them', () => {
+        expect(kindsFor('day').map((k) => k.id)).toContain('bubbles');
+        expect(kindsFor('night').map((k) => k.id)).not.toContain('bubbles');
+        for (const tz of ['', 'Australia/Sydney']) {
+            for (let d = 0; d < 366; d++) {
+                expect(seasonalKind('day', new Date(2027, 0, 1 + d, 12), tz)).not.toBe('bubbles');
+            }
+        }
+    });
+
     it('lists every kind on one theme or the other', () => {
         const offered = new Set([...kindsFor('day'), ...kindsFor('night')].map((k) => k.id));
         expect(offered.size).toBe(PARTICLE_KINDS.length);

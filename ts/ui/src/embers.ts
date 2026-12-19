@@ -18,7 +18,7 @@
  */
 
 import { markEggFound } from './eggs.js';
-import { startStirring, stirLayer, stopStirring, trackEmber, watchStrokes, watchUp } from './ember-stir.js';
+import { startStirring, stirLayer, stirOffset, stopStirring, trackEmber, watchStrokes, watchUp } from './ember-stir.js';
 import type { GazeObject } from './gaze-object.js';
 import { gazeObject, gazing, setGazeObject } from './gaze-object.js';
 import { t } from './i18n.js';
@@ -29,8 +29,10 @@ import { startFire } from './particle-fire.js';
 import type { FlightScene, Launch } from './particle-flights.js';
 import {
     LANTERN_DEFS,
+    blowBubbles,
     blowSeeds,
     fireflyWave,
+    spawnBubble,
     spawnFly,
     spawnLantern,
     spawnLeaf,
@@ -686,8 +688,14 @@ function launch(p: Launch, container: HTMLElement): void {
         p.timing
     );
     layerFor(p.z, container).appendChild(p.span);
+    const pop = p.pop;
     anim.onfinish = () => {
         const done = p.burst || p.span.dataset['finishing'];
+        if (pop && p.popsAtEnd && !done) {
+            const end = p.frames[p.frames.length - 1]!;
+            const [sx, sy] = stirOffset(p.span);
+            pop(end.x + p.width / 2 + sx, end.y + p.height / 2 + sy);
+        }
         p.span.remove();
         if (!done) fitEmbers(false);
     };
@@ -697,6 +705,16 @@ function launch(p: Launch, container: HTMLElement): void {
         left: 0,
         size: p.height,
         path: p.frames.map((f) => [f.offset, f.x + dx, f.y - base, 0] as const),
+        ...(pop && {
+            touched: (x: number, y: number) => {
+                anim.cancel();
+                p.span.remove();
+                pop(x, y);
+                // Staggered: another rises from below in its own time, not
+                // at once where it popped.
+                if (!p.burst) fitEmbers();
+            },
+        }),
     });
 }
 
@@ -811,8 +829,8 @@ function offsetToPoint(x: number, y: number, size: number): [number, number] {
 
 /** Start one particle of `kind` from its source: at once, or with `stagger`
  *  some time in the next EMBER_STAGGER_MS, so a batch does not leave as one
- *  line. `slot` is its place in the batch, [index, count]: sky lanterns,
- *  slower than the stagger by far, spread theirs over a whole flight. */
+ *  line. `slot` is its place in the batch, [index, count]: sky lanterns and
+ *  bubbles, slower than the stagger by far, spread theirs over a flight. */
 function spawnEmber(
     kind: Flying,
     sc: FlightScene,
@@ -836,6 +854,8 @@ function spawnEmber(
             return spawnLeaf(sc, delay);
         case 'dandelion':
             return spawnSeed(sc, delay);
+        case 'bubbles':
+            return spawnBubble(sc, delay, stagger ? slot : null);
         case 'fire':
         case 'fire-bands':
             return;
@@ -1082,6 +1102,9 @@ function burst(): boolean {
             break;
         case 'dandelion':
             blowSeeds(sc);
+            break;
+        case 'bubbles':
+            blowBubbles(sc);
             break;
         case 'fire':
         case 'fire-bands':

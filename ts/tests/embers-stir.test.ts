@@ -4,7 +4,8 @@
  * a moving pointer pushes and curls embers by its speed, a phone moves them as
  * if they floated in a cup of water, every stir coasts to a stop so the frame
  * loop ends, and a pushed ember keeps its offset until the faint end of its
- * flight. The phone's side pins the maths and the sign as Android reports it.
+ * flight, and a pointer reaching a bubble pops it. The phone's side pins the
+ * maths and the sign as Android reports it.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { emberCount, emberEbbShare, exitDistance, petalCourse } from '../ui/src/embers.js';
@@ -20,6 +21,7 @@ import {
     emberCenter,
     msToQuiet,
     newBody,
+    reaches,
     resetBody,
     sloshBody,
     stepBody,
@@ -86,6 +88,10 @@ describe('emberCount', () => {
     it('takes another reference width', () => {
         expect(emberCount(3, 1600, 1600)).toBe(27);
         expect(emberCount(3, 800, 1600)).toBe(14);
+    });
+
+    it("steps by a kind's own gentler step", () => {
+        expect([0, 1, 2, 3, 4].map((l) => emberCount(l, 1100, 1100, 2.3))).toEqual([0, 3, 7, 16, 37]);
     });
 });
 
@@ -324,6 +330,23 @@ describe('ember positions', () => {
     it('reads px keyframes (the burst)', () => {
         const burst = { left: 0.1, size: 6, path: [[0, 0, 0, 0], [0.3, 15, -90, 0], [1, 50, -300, 0]] as const };
         expect(emberCenter(burst, 0.3, 1000, 800)).toEqual([100 + 3 + 15, 807 - 90]);
+    });
+});
+
+describe('a pointer reaching a bubble', () => {
+    it('reaches one it passes over, at any speed', () => {
+        expect(reaches(0, 0, 10, -20, 0, 20, 0)).toBe(true);
+        expect(reaches(0, 0, 10, -20, 9.9, 20, 9.9)).toBe(true);
+    });
+
+    it('does not reach one it passes beside, or stops short of', () => {
+        expect(reaches(0, 0, 10, -20, 11, 20, 11)).toBe(false);
+        expect(reaches(0, 0, 10, -40, 0, -11, 0)).toBe(false);
+    });
+
+    it('reaches one tapped inside its edge', () => {
+        expect(reaches(0, 0, 10, 6, 6, 6, 6)).toBe(true);
+        expect(reaches(0, 0, 10, 8, 8, 8, 8)).toBe(false);
     });
 });
 

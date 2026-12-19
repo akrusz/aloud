@@ -1,6 +1,6 @@
 /**
  * The flights of the particle kinds other than petals and embers (embers.ts
- * flies those): snow, leaves, dandelion seeds, fireflies and sky
+ * flies those): snow, leaves, dandelion seeds, bubbles, fireflies and sky
  * lanterns. Each is a span that flies and a dot inside it that shows, as
  * embers.ts has them; the frames give the span's top-left on screen, and the
  * caller (embers.ts launch) turns them into its flight and its stir path.
@@ -45,6 +45,11 @@ export interface Launch {
     burst: boolean;
     /** 0 far to 1 near: the near ones pass in front of the gazed orb or candle. */
     z: number;
+    /** It pops where a pointer or finger reaches it, gone at once: this draws
+     *  the pop at its centre. */
+    pop?: (x: number, y: number) => void;
+    /** Its flight ends in a pop where it is, instead of off the screen. */
+    popsAtEnd?: boolean;
 }
 
 /** How far over its least size a particle runs, per level (embers.ts). */
@@ -309,6 +314,175 @@ export function blowSeeds(sc: FlightScene): void {
         const a = sc.breeze > 0 ? t : Math.PI - t;
         const { frames, ms } = seedFrames(sc, size, px, py, { a, r: rr(50, 190) });
         sc.launch({ span, width: size, height: size, frames, timing: { duration: ms, delay: R() * 250 }, burst: true, z: R() });
+    }
+}
+
+/** Soap film's faint tints, one to a bubble: the brand's pastels. */
+const BUBBLE_TINTS: readonly string[] = ['#ffc6dc', '#ffd3bf', '#fff0a8', '#c2f3df', '#c4eefb', '#dcd0ff'];
+/** The share of bubbles that pop by themselves, high on the screen. */
+const BUBBLE_SELF_POP = 0.1;
+const POP_MS = 200;
+
+/** A bubble `size` px across: a thin ring over a faint tint, with a highlight
+ *  arc at the top left and a smaller one opposite. */
+function bubbleSVG(size: number): string {
+    const u = 24 / size;
+    const ring = ((1 + size * 0.012) * u).toFixed(2);
+    const shine = ((1.3 + size * 0.03) * u).toFixed(2);
+    return (
+        `<svg viewBox="-12 -12 24 24" aria-hidden="true">` +
+        `<circle r="11" fill="${pick(BUBBLE_TINTS)}" fill-opacity=".55"/>` +
+        `<circle class="bubble-ring" r="11" stroke-width="${ring}"/>` +
+        `<path class="bubble-shine" d="M-6.95-2.53A7.4 7.4 0 0 1-2.29-7.04" stroke-width="${shine}"/>` +
+        `<path class="bubble-shine" d="M6.71 3.13A7.4 7.4 0 0 1 4.76 5.67" stroke-width="${(Number(shine) * 0.7).toFixed(2)}"/>` +
+        `</svg>`
+    );
+}
+
+/** A bubble's span and look. Only the bigger ones squash and stretch: on a
+ *  small one it is too slight to see, and each is one more animation. */
+function bubble(size: number): HTMLElement {
+    const { span, dot } = particle(size, size, size < 20 ? 'is-bubble' : 'is-bubble wobbles');
+    dot.innerHTML = bubbleSVG(size);
+    dot.style.setProperty('--wobble', `${fmt(rr(1.6, 2.8))}s`);
+    dot.style.setProperty('--wobble-at', `-${fmt(rr(0, 2.8))}s`);
+    return span;
+}
+
+/** A bubble popping at (x, y): a ring that snaps outward and a few short
+ *  dashes, gone in a moment. */
+function popBubble(sc: FlightScene, x: number, y: number, size: number, z: number): void {
+    const r = size / 2;
+    const el = document.createElement('span');
+    el.className = 'bubble-pop';
+    el.style.transform = `translate(${fmt(x)}px, ${fmt(y)}px)`;
+    const ring = document.createElement('i');
+    ring.className = 'bubble-pop-ring';
+    ring.style.cssText = `left:${fmt(-r)}px;top:${fmt(-r)}px;width:${fmt(size)}px;height:${fmt(size)}px`;
+    el.appendChild(ring);
+    const snap = 'cubic-bezier(.15,.8,.3,1)';
+    ring.animate(
+        [
+            { transform: 'scale(1)', opacity: 1, easing: snap },
+            { offset: 0.55, transform: 'scale(1.22)', opacity: 0.8 },
+            { transform: 'scale(1.3)', opacity: 0 },
+        ],
+        { duration: POP_MS * 0.8, fill: 'forwards' }
+    );
+    const n = size < 24 ? 5 : 7;
+    const len = 2.5 + size * 0.12;
+    const from = r + 2;
+    const to = r + 6 + size * 0.22;
+    const turn = R() * 360;
+    for (let i = 0; i < n; i++) {
+        const dash = document.createElement('i');
+        dash.className = 'bubble-pop-dash';
+        dash.style.height = `${fmt(len)}px`;
+        const a = `rotate(${fmt(turn + (i * 360) / n + rr(-12, 12))}deg)`;
+        el.appendChild(dash);
+        dash.animate(
+            [
+                { transform: `${a} translateY(${fmt(from)}px) scaleY(1)`, opacity: 1, easing: snap },
+                { offset: 0.5, opacity: 1 },
+                { transform: `${a} translateY(${fmt(to)}px) scaleY(0.35)`, opacity: 0 },
+            ],
+            { duration: POP_MS, fill: 'forwards' }
+        );
+    }
+    sc.place(el, z);
+    sc.later(() => el.remove(), POP_MS + 40);
+}
+
+/**
+ * A soap bubble rising from below the screen, wobbling a little side to side
+ * and carried on the breeze: far ones small, slow and fainter, a few near ones
+ * large. It pops where a pointer or finger reaches it, and now and then by
+ * itself high on the screen. In a batch (`slot`, as spawnLantern has it) the
+ * first sets out within `delay` and the rest over half a flight, so a level's
+ * worth does not rise as one cloud.
+ */
+export function spawnBubble(sc: FlightScene, delay: number, slot: readonly [number, number] | null = null): void {
+    const z = R();
+    const size = 10 + 34 * z ** 1.8;
+    const span = bubble(size);
+    const speed = (14 + 30 * z) * rr(0.85, 1.15);
+    const y0 = sc.h + 10;
+    const popsAtEnd = R() < BUBBLE_SELF_POP;
+    const y1 = popsAtEnd ? rr(0.08, 0.35) * sc.h - size / 2 : -size - 10;
+    const sec = (y0 - y1) / speed;
+    const drift = sc.breeze * rr(0.04, 0.14) * sc.h * (0.5 + z) * ((y0 - y1) / sc.h);
+    const x0 = rr(Math.min(0, -drift), Math.max(sc.w, sc.w - drift)) - size / 2;
+    const sway = 4 + 10 * z;
+    const period = rr(3, 6);
+    const phase = R() * TAU;
+    const steps = Math.ceil((sec / period) * 8) + 2;
+    const frames: Frame[] = [];
+    for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        frames.push({
+            offset: f,
+            x: x0 + drift * f + sway * Math.sin(phase + (TAU * f * sec) / period),
+            y: y0 + (y1 - y0) * f,
+            opacity: 0.6 + 0.35 * z,
+        });
+    }
+    const [k, n] = slot ?? [0, 1];
+    sc.launch({
+        span,
+        width: size,
+        height: size,
+        frames,
+        timing: { duration: sec * 1000, delay: k ? Math.max(delay, ((k + R() - 0.5) / n) * sec * 500) : delay },
+        burst: false,
+        z,
+        pop: (x, y) => popBubble(sc, x, y, size, z),
+        popsAtEnd,
+    });
+}
+
+/** A stream of bubbles blown from a wand low on the upwind side, spreading
+ *  as they go and rising away on the breeze. */
+export function blowBubbles(sc: FlightScene): void {
+    const px = sc.breeze > 0 ? rr(0.06, 0.18) * sc.w : rr(0.82, 0.94) * sc.w;
+    const py = rr(0.62, 0.8) * sc.h;
+    const count = 34;
+    for (let i = 0; i < count; i++) {
+        const z = rr(0.15, 1);
+        const size = 10 + 30 * z ** 1.6;
+        const span = bubble(size);
+        const t0 = rr(-0.6, 0.25);
+        const a = sc.breeze > 0 ? t0 : Math.PI - t0;
+        const out = rr(80, 380);
+        const rise = (16 + 26 * z) * rr(0.8, 1.2);
+        const wind = sc.breeze * rr(10, 40);
+        const sway = 3 + 8 * z;
+        const period = rr(3, 5.5);
+        const phase = R() * TAU;
+        const sec = Math.min(40, (py + Math.sin(a) * out + size + 20) / rise + 1.5);
+        const steps = Math.ceil((sec / period) * 8) + 8;
+        const frames: Frame[] = [];
+        for (let k = 0; k <= steps; k++) {
+            const f = (k / steps) ** 1.6;
+            const t = f * sec;
+            const puff = out * (1 - Math.exp(-t / 0.7));
+            const up = rise * Math.max(0, t - 0.7 * (1 - Math.exp(-t / 0.7)));
+            frames.push({
+                offset: f,
+                x: px + Math.cos(a) * puff + wind * t + sway * Math.sin(phase + (TAU * t) / period) * Math.min(1, t / 1.5) - size / 2,
+                y: py + Math.sin(a) * puff - up - size / 2,
+                opacity: 0.65 + 0.3 * z,
+            });
+        }
+        sc.launch({
+            span,
+            width: size,
+            height: size,
+            frames,
+            timing: { duration: sec * 1000, delay: i * 120 + R() * 90 },
+            burst: true,
+            z,
+            pop: (x, y) => popBubble(sc, x, y, size, z),
+        });
     }
 }
 

@@ -5920,6 +5920,58 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     stroke-linecap: round;
 }
 
+/* Bubbles: a ring deep enough to hold on the pale day sky, white highlights
+   on a faint tint, and a slow squash and stretch. */
+.ember-dot.is-bubble {
+    border-radius: 0;
+}
+
+.ember-dot.is-bubble.wobbles {
+    animation: bubbleWobble var(--wobble, 2.2s) ease-in-out var(--wobble-at, 0s) infinite alternate;
+}
+
+@keyframes bubbleWobble {
+    from { scale: 1.04 0.96; }
+    to { scale: 0.965 1.035; }
+}
+
+.bubble-ring {
+    fill: none;
+    stroke: #5d9bc6;
+}
+
+.bubble-shine {
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+}
+
+.bubble-pop {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.bubble-pop i {
+    position: absolute;
+    display: block;
+}
+
+.bubble-pop-ring {
+    box-sizing: border-box;
+    border: 1.5px solid #5d9bc6;
+    border-radius: 50%;
+}
+
+.bubble-pop-dash {
+    left: -1px;
+    top: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: #5d9bc6;
+    transform-origin: 50% 0;
+}
+
 .ember-dot.is-fly b {
     display: block;
     width: 100%;
