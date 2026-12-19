@@ -613,6 +613,17 @@ body[data-session-active] .nav-brand {
     border-bottom-color: color-mix(in oklab, var(--orb-orange), var(--accent));
 }
 
+/* "(beta)" after a mode's name where it is offered (beta-modes.ts
+   betaTagHTML): plain, a size down from the name. */
+.beta-tag {
+    font-size: 0.8em;
+    font-weight: 400;
+}
+
+.setup-step-head h1 .beta-tag {
+    font-size: 0.5em;
+}
+
 .tab-panel {
     display: flex;
     flex-direction: column;
@@ -8284,13 +8295,17 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     /* Tap targets - the form is built around a cursor; on phones we
        need thumb-sized hit zones. Roughly aiming for 44px minimums on
        the most-tapped controls. */
+    /* Four tabs don't fit across a phone: the row wraps, centred, so the
+       first three keep their row and What's Underneath? (beta) sits on its
+       own under them. */
     .tab-bar {
-        gap: 12px;
+        gap: 4px 12px;
+        flex-wrap: wrap;
     }
     .tab-btn {
-        /* Narrower side padding than desktop so all three labels ("Felt
-           Sense" included) fit one line on a 360dp phone; nowrap so a
-           label never breaks internally. Height stays thumb-sized. The vw
+        /* Narrower side padding than desktop so the first three labels
+           ("Felt Sense" included) fit one line on a 360dp phone; nowrap so
+           a label never breaks internally. Height stays thumb-sized. The vw
            caps are the widest the three English labels fit across the
            screen: past them a bigger text size stops growing the tabs,
            which would otherwise run off the edge. */

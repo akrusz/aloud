@@ -866,6 +866,7 @@ export const ZH: Record<string, string> = {
     "Felt Sense and Noting": "体会和标记",
     "Felt Sense, Noting and more": "体会、标记，还有更多",
     "What's Underneath?": "底下是什么？",
+    "(beta)": "（测试版）",
     "Ask a habit or reaction what it wants for you, and follow the answers to what it wants most.": "问问一个习惯或反应，它想为你得到什么，再顺着它的回答，一直找到它最想要的。",
     "Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.": "选一个你想改变的习惯或反应。你去问内在做这件事的那个部分，它想要什么，再问它有了这个之后还想要什么，直到找到它最想要的。你在那里歇一歇，然后把它带回到你开始的地方。",
     "Core Transformation": "核心转化（Core Transformation）",

@@ -31,7 +31,7 @@ import {
     isStagedMode,
     type StagedMode,
 } from '../settings.js';
-import { betaModesEnabled, isOfferedMode, offeredMode } from '../beta-modes.js';
+import { betaModesEnabled, betaTagHTML, isOfferedMode, offeredMode } from '../beta-modes.js';
 import type { SessionState } from '../../../src/facilitation/session.js';
 import type { SttEngine } from '../../../src/platform/index.js';
 import {
@@ -3197,7 +3197,7 @@ function renderSetupHTML(
             <button type="button" class="tab-btn active" data-tab="exploration">${t('Exploration')}</button>
             <button type="button" class="tab-btn" data-tab="felt_sense">${t('Felt Sense')}</button>
             <button type="button" class="tab-btn" data-tab="noting">${t('Noting')}</button>
-            ${beta ? `<button type="button" class="tab-btn" data-tab="outcome_chain">${t("What's Underneath?")}</button>` : ''}
+            ${beta ? `<button type="button" class="tab-btn" data-tab="outcome_chain">${t("What's Underneath?")}${betaTagHTML()}</button>` : ''}
             <button type="button" class="info-btn" data-info="methods" aria-label="${t('About meditation methods')}">?</button>
         </div>
         <div class="info-panel hidden" id="info-methods">

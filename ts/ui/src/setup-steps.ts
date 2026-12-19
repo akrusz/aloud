@@ -28,7 +28,7 @@ import {
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { trackOverlay } from './overlay-stack.js';
-import { betaModesEnabled } from './beta-modes.js';
+import { betaModesEnabled, betaTagHTML } from './beta-modes.js';
 import { defaultSetup, type MeditationType, type SessionSetup } from './settings.js';
 import { hillsHTML, mountHills } from './setup-hills.js';
 import { mountSunrise, sunriseHTML } from './setup-sunrise.js';
@@ -226,11 +226,11 @@ const FELT_SENSE_LINE = 'Stay with one thing on your mind, and find words for ho
 const NOTING_LINE = 'Name what you notice, a word or two at a time, alone or taking turns.';
 const OUTCOME_CHAIN_LINE = 'Ask a habit or reaction what it wants for you, and follow the answers to what it wants most.';
 
-function head(step: SetupStep, title: string, line: string | null, quiet = false): string {
+function head(step: SetupStep, title: string, line: string | null, quiet = false, tag = ''): string {
     const p = line === null ? '' : `<p class="${quiet ? 'setup-step-hint' : 'setup-step-line'}">${escapeHtml(t(line))}</p>`;
     return `
     <div class="setup-step-head" data-on="${step}">
-        <h1 tabindex="-1">${escapeHtml(t(title))}</h1>
+        <h1 tabindex="-1">${escapeHtml(t(title))}${tag}</h1>
         ${p}
     </div>`;
 }
@@ -254,7 +254,7 @@ export function stepHeadsHTML(firstRun: boolean): string {
     ${head('finish', 'Final touches', 'All optional. You can just begin.', true)}
     ${head('felt_sense', 'Felt Sense', FELT_SENSE_LINE)}
     ${head('noting', 'Noting', NOTING_LINE)}
-    ${betaModesEnabled() ? head('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE) : ''}
+    ${betaModesEnabled() ? head('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE, false, betaTagHTML()) : ''}
     ${sound}`;
 }
 
@@ -267,15 +267,15 @@ export function focusAskHTML(): string {
     </div>`;
 }
 
-function cardTextHTML(name: string, line: string): string {
-    return `<span class="step-card-text"><span class="step-card-name">${escapeHtml(t(name))}</span><span class="step-card-line">${escapeHtml(t(line))}</span></span>`;
+function cardTextHTML(name: string, line: string, tag = ''): string {
+    return `<span class="step-card-text"><span class="step-card-name">${escapeHtml(t(name))}${tag}</span><span class="step-card-line">${escapeHtml(t(line))}</span></span>`;
 }
 
 /** A card that goes to a step. */
-function stepCardHTML(to: SetupStep, name: string, line: string, at: number): string {
+function stepCardHTML(to: SetupStep, name: string, line: string, at: number, tag = ''): string {
     return `
         <button type="button" class="step-card" data-go="${to}" ${sweepAttrs(at)}>
-            ${cardTextHTML(name, line)}
+            ${cardTextHTML(name, line, tag)}
             ${CHEVRON_RIGHT}
         </button>`;
 }
@@ -303,7 +303,7 @@ export function cardsHTML(): string {
     <div class="setup-cards" data-on="types">
         ${stepCardHTML('felt_sense', 'Felt Sense', FELT_SENSE_LINE, 0.5)}
         ${stepCardHTML('noting', 'Noting', NOTING_LINE, 0)}
-        ${beta ? stepCardHTML('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE, 0.75) : ''}
+        ${beta ? stepCardHTML('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE, 0.75, betaTagHTML()) : ''}
     </div>`;
 }
 
