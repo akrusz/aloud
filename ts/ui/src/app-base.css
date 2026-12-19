@@ -5788,7 +5788,8 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     bottom: 0;
 }
 
-.ember-rain {
+.ember-rain,
+.ember-fire-sparks {
     position: absolute;
     left: 0;
     top: 0;
@@ -5871,14 +5872,6 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     stroke: #8fbcd6;
     stroke-width: 1.5;
     stroke-linecap: round;
-}
-
-.ember-dot.is-spark {
-    background: #fff6dc;
-    box-shadow:
-        0 0 2px 1.5px rgba(255, 236, 180, 1),
-        0 0 6px 2.5px rgba(255, 170, 60, 0.8),
-        0 0 14px 4px rgba(255, 110, 25, 0.35);
 }
 
 .ember-dot.is-fly b {

@@ -138,7 +138,7 @@ export const PARTICLE_KINDS: readonly ParticleKind[] = [
         families: ['night'],
         icon: FLAME,
         lit: ['#e08a00', '#e0a038'],
-        density: 1.1,
+        density: 0,
         burstMs: 4000,
     },
     {
@@ -148,7 +148,7 @@ export const PARTICLE_KINDS: readonly ParticleKind[] = [
         families: ['night'],
         icon: FLAME,
         lit: ['#e71f75', '#e71f75'],
-        density: 1.1,
+        density: 0,
         burstMs: 4000,
     },
     {

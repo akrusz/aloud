@@ -23,7 +23,7 @@ import type { GazeObject } from './gaze-object.js';
 import { gazeObject, gazing, setGazeObject } from './gaze-object.js';
 import { t } from './i18n.js';
 import type { Fire } from './particle-fire.js';
-import { spawnSpark, startFire } from './particle-fire.js';
+import { startFire } from './particle-fire.js';
 import type { FlightScene, Launch } from './particle-flights.js';
 import {
     LANTERN_DEFS,
@@ -413,7 +413,7 @@ export function mountEmberContainer(opts: EmberMount = {}): void {
     flown = chosenKind();
     sky = createSky(skyLayer(containerEl!));
     up = watchUp();
-    stopStrokes = watchStrokes((s, strength) => fire?.fire.feel(s.vx, Math.max(s.ay, s.by), strength));
+    stopStrokes = watchStrokes((s, strength) => fire?.fire.feel(s, strength));
     refreshBlocks();
     setEmberLevel(state.level);
     window.addEventListener('resize', onResize, { passive: true });
@@ -797,7 +797,6 @@ function spawnEmber(
             return spawnSeed(sc, delay);
         case 'fire':
         case 'fire-bands':
-            if (fire) spawnSpark(sc, fire.fire, delay);
             return;
         case 'fireflies':
             return spawnFly(sc, delay);
@@ -1047,11 +1046,7 @@ function burst(): boolean {
             break;
         case 'fire':
         case 'fire-bands':
-            if (fire) {
-                const f = fire.fire;
-                f.flare(5000);
-                times(70, () => spawnSpark(sc, f, 0, true));
-            }
+            fire?.fire.flare(5000);
             break;
         case 'fireflies':
             fireflyWave(sc);
