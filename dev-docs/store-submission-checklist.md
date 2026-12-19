@@ -334,9 +334,10 @@ these are exposure rather than known blocks):
       Built: the sheet and Settings → Privacy and history (`cloud-consent.ts`), copy
       approved 2026-12-14; the purpose string; and the iOS app leaves out the
       Inworld voices, Grok and Kimi (`hidden-options.ts`), which shortens the
-      sheet's list. Left: the policy paragraph, waiting on TypeSafe's answer
-      about retention. Reviewer note: the sheet shows at the first Begin on
-      aloud cloud.
+      sheet's list. TypeSafe turned zero data retention on for our org
+      (2026-12-18) and the policy says so. Left: the third-party paragraph's
+      equal-protection wording, Alex's to approve. Reviewer note: the sheet
+      shows at the first Begin on aloud cloud.
 - [ ] **"Beta" in the build** (2.2): before review, the admin panel's iOS
       sign-in bonus to 0, then the bonus code out (`b73h`), since a
       reviewer's first Apple sign-in otherwise reads "Thanks for joining the
