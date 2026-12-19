@@ -229,7 +229,7 @@ default, Ollama, keeps it (`keepEarlierProvider` in `ui/src/app-settings.ts`).
 A provider that can't run (no API key, Ollama stopped or missing) blocks Begin with
 a notice that says why and links to Settings (`paintProviderNotice`).
 A mode that runs only on some models (`ModeSpec.passingModels`, read by
-`modeRunsOn` in `src/facilitation/modes.ts`; What's Underneath? so far) blocks
+`modeRunsOn` in `src/facilitation/modes.ts`; What's Underneath so far) blocks
 Begin on any other, with a notice on its panel offering the models that run it
 on every provider the person can use now (`usableProviders` in
 `ui/src/provider-markers.ts`, the rule that holds Begin), this setup's own

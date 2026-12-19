@@ -50,7 +50,7 @@ const OPENAI: ModelOption[] = [
 ];
 
 describe('when the notice shows', () => {
-    it("shows for What's Underneath? on a model that does not run it, named as the session panel names it", () => {
+    it("shows for What's Underneath on a model that does not run it, named as the session panel names it", () => {
         expect(gate('aloud', 'anthropic/claude-haiku-5-5', HOSTED)?.name).toBe('Claude Haiku 5.5');
         expect(gate('claude_proxy', 'haiku', SUBSCRIPTION)?.name).toBe('Haiku (latest)');
         expect(gate('ollama', 'qwen3.5:4b', [{ value: 'qwen3.5:4b', label: 'qwen3.5:4b' }])?.name).toBe('Qwen3.5:4b');

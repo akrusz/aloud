@@ -601,7 +601,7 @@ body[data-session-active] .nav-brand {
 
 /* The active tab's label and underline wear its mode's colour: pink for
    Exploration (the main mode gets the brand colour), orange for Felt Sense,
-   gold for Noting, coral (halfway from orange to pink) for What's Underneath?. */
+   gold for Noting, coral (halfway from orange to pink) for What's Underneath. */
 .tab-btn.active {
     color: var(--accent-text);
     border-bottom-color: var(--accent);
@@ -1208,7 +1208,7 @@ textarea::placeholder {
     color: var(--text-muted);
 }
 
-/* What's Underneath?'s label takes two lines on a phone: in a row of its
+/* What's Underneath's label takes two lines on a phone: in a row of its
    own, "(optional)" follows its last word rather than standing apart. */
 #felt-sense-panel[data-mode="outcome_chain"] label[for="felt-sense-intention"] {
     display: block;
@@ -8892,7 +8892,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
        need thumb-sized hit zones. Roughly aiming for 44px minimums on
        the most-tapped controls. */
     /* Four tabs don't fit across a phone: the row wraps, centred, so the
-       first three keep their row and What's Underneath? (beta) sits on its
+       first three keep their row and What's Underneath (beta) sits on its
        own under them. */
     .tab-bar {
         gap: 4px 12px;

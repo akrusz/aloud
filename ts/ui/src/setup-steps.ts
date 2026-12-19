@@ -220,7 +220,7 @@ const CHEVRON_RIGHT =
 const MODE_NAMES: Readonly<Record<Exclude<MeditationType, 'exploration'>, string>> = {
     felt_sense: 'Felt Sense',
     noting: 'Noting',
-    outcome_chain: "What's Underneath?",
+    outcome_chain: "What's Underneath",
 };
 const FELT_SENSE_LINE = 'Stay with one thing on your mind, and find words for how it feels in your body.';
 const NOTING_LINE = 'Name what you notice, a word or two at a time, alone or taking turns.';

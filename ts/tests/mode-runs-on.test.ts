@@ -8,7 +8,7 @@ import { modelLine } from '../src/llm/model-line.js';
 
 const runs = (provider: string, model: string): boolean => modeRunsOn('outcome_chain', provider, model);
 
-describe("What's Underneath? runs on Opus and Sonnet from 5.5", () => {
+describe("What's Underneath runs on Opus and Sonnet from 5.5", () => {
     it('reads aloud cloud values', () => {
         expect(runs('aloud', 'anthropic/claude-opus-5-5')).toBe(true);
         expect(runs('aloud', 'anthropic/claude-sonnet-5-5')).toBe(true);

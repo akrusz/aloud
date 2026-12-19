@@ -1,5 +1,5 @@
 /**
- * "What's Underneath?": a staged arc shortened from Connirae and Tamara
+ * "What's Underneath": a staged arc shortened from Connirae and Tamara
  * Andreas's Core Transformation. The part behind an unwanted reaction is asked
  * what it wants, then what it wants through having that, until it reaches a
  * way of being; the meditator rests there, then brings it back through each
@@ -133,7 +133,7 @@ export const OUTCOME_CHAIN_OPENER_PROMPT =
 
 export const OUTCOME_CHAIN_MODE: ModeSpec = {
     id: 'outcome_chain',
-    label: "What's Underneath?",
+    label: "What's Underneath",
     basePrompt: OUTCOME_CHAIN_SYSTEM_PROMPT,
     composes: { focuses: false, qualities: false, directiveness: false, verbosity: false, custom: false },
     openers: OUTCOME_CHAIN_OPENERS,

@@ -287,7 +287,7 @@ function resumeModeLabel(state: SessionState): string {
         exploration: 'Exploration',
         noting: 'Noting',
         felt_sense: 'Felt sense',
-        outcome_chain: "What's Underneath?",
+        outcome_chain: "What's Underneath",
     };
     return t(labels[state.meditationType ?? ''] ?? 'Session');
 }
@@ -3331,7 +3331,7 @@ function renderSetupHTML(
             <button type="button" class="tab-btn active" data-tab="exploration">${t('Exploration')}</button>
             <button type="button" class="tab-btn" data-tab="felt_sense">${t('Felt Sense')}</button>
             <button type="button" class="tab-btn" data-tab="noting">${t('Noting')}</button>
-            ${beta ? `<button type="button" class="tab-btn" data-tab="outcome_chain">${t("What's Underneath?")}${betaTagHTML()}</button>` : ''}
+            ${beta ? `<button type="button" class="tab-btn" data-tab="outcome_chain">${t("What's Underneath")}${betaTagHTML()}</button>` : ''}
             <button type="button" class="info-btn" data-info="methods" aria-label="${t('About meditation methods')}">?</button>
         </div>
         <div class="info-panel hidden" id="info-methods">
@@ -3349,7 +3349,7 @@ function renderSetupHTML(
                 <p>${t('Adapted from')} <a href="https://focusing.org/" target="_blank" rel="noopener">${t("Eugene Gendlin's Focusing")}</a>${t(', which deserves the credit for the method.')}</p>
             </div>
             ${beta ? `<div data-method="outcome_chain" class="hidden">
-                <p><strong>${t("What's Underneath?")}</strong>: ${t("Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.")}</p>
+                <p><strong>${t("What's Underneath")}</strong>: ${t("Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.")}</p>
                 <p>${betaInfoHTML('outcome_chain')}</p>
                 <p>${t('Adapted from')} <a href="https://www.coretransformation.org/" target="_blank" rel="noopener">${t('Core Transformation')}</a>${t(', by Connirae Andreas and Tamara Andreas.')}</p>
             </div>` : ''}

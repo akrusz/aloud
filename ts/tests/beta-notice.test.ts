@@ -1,5 +1,5 @@
 /**
- * What's Underneath?'s one-time beta notice (ui/src/beta-notice.ts): when it
+ * What's Underneath's one-time beta notice (ui/src/beta-notice.ts): when it
  * is due, and its words. Showing it over the setup screen, once, is DOM and
  * is checked by hand.
  */
@@ -23,7 +23,7 @@ function store(seen: Record<string, string> = {}) {
 }
 
 describe('when it is due', () => {
-    it("once per device, for What's Underneath? alone", async () => {
+    it("once per device, for What's Underneath alone", async () => {
         expect(await betaNoticeDue('outcome_chain', store())).toBe(true);
         expect(await betaNoticeDue('outcome_chain', store({ [betaNoticeKey('outcome_chain')]: '1' }))).toBe(false);
         for (const mode of ['exploration', 'felt_sense', 'noting']) expect(await betaNoticeDue(mode, store())).toBe(false);
@@ -38,7 +38,7 @@ describe('when it is due', () => {
 describe('its words', () => {
     it('a title, then the caution', () => {
         expect(betaNoticeHTML('outcome_chain')).toBe(
-            '<strong>What&#39;s Underneath? is in beta</strong>\n\n' + 'We have run some evaluations on it, but please proceed with care.'
+            '<strong>What&#39;s Underneath is in beta</strong>\n\n' + 'We have run some evaluations on it, but please proceed with care.'
         );
     });
 
@@ -52,7 +52,7 @@ describe('its words', () => {
     it('is in Chinese in a Chinese app', () => {
         setUiLang('zh');
         const html = betaNoticeHTML('outcome_chain');
-        expect(html).toContain('“底下是什么？”还在测试阶段');
+        expect(html).toContain('“底下是什么”还在测试阶段');
         expect(html.replace(/<[^>]+>/g, '')).not.toMatch(/[A-Za-z]{4,}/);
         expect(betaPageNoteHTML('outcome_chain')).toContain('内在部分');
     });

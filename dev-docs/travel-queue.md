@@ -906,7 +906,7 @@ Size, a guess: 4 to 6 hours plus the probe. Lightly eval-heavy.
   you go, and the probes run on his subscription.
 - Status: in progress on main since 2026-12-18, behind a dev-only gate
   (`betaModesEnabled` in `ts/ui/src/beta-modes.ts`). Working name "What's
-  Underneath?", mode id `outcome_chain`. The next step is Alex's own session.
+  Underneath", mode id `outcome_chain`. The next step is Alex's own session.
 - Issues: meditation-pal-alyj holds the decisions and the state; where it and
   the sketch below disagree, the issue is right (five stages, no growing up).
 

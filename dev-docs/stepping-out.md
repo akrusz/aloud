@@ -136,7 +136,7 @@ failure.
   them in `handleSilenceUtterance`, and a yes ends the hold and carries the note
   into the reply.
 - **A stage move asked again.** In a staged mode with
-  `ModeSpec.reaskOnStageChange` (What's Underneath?), a reply that opens with
+  `ModeSpec.reaskOnStageChange` (What's Underneath), a reply that opens with
   `[NEXT]` or `[BACK]` is dropped unheard, the new stage's note goes into the
   log and the reply is asked for again (`respondTo` in `views/session.ts`). On
   a turn with the note, the note goes in once more behind the stage note, so

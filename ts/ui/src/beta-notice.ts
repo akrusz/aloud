@@ -20,7 +20,7 @@ interface Store {
 // general, since both a focus and a preset are about them.
 const NOTICES: Readonly<Record<string, { title: string; lines: readonly string[]; page: string }>> = {
     outcome_chain: {
-        title: "What's Underneath? is in beta",
+        title: "What's Underneath is in beta",
         lines: [
             'We have run some evaluations on it, but please proceed with care.',
         ],

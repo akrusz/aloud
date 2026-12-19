@@ -1,6 +1,6 @@
 /**
  * The beta-mode gate (ui/src/beta-modes.ts): a release build without
- * developer mode never offers What's Underneath?, and a setup stored with it
+ * developer mode never offers What's Underneath, and a setup stored with it
  * reads as exploration while what is stored stays as it was.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,25 +89,25 @@ describe('beta modes, gate on', () => {
     });
 });
 
-describe("What's Underneath? is labelled beta where it is offered", () => {
+describe("What's Underneath is labelled beta where it is offered", () => {
     const tag = '<span class="beta-tag">(beta)</span>';
 
     it('on its card and its step\'s heading, in a span apart from the name', () => {
         vi.stubEnv('DEV', true);
-        expect(cardsHTML()).toContain(`<span class="step-card-name">What&#39;s Underneath? ${tag}</span>`);
-        expect(stepHeadsHTML(false)).toContain(`<h1 tabindex="-1">What&#39;s Underneath? ${tag}</h1>`);
+        expect(cardsHTML()).toContain(`<span class="step-card-name">What&#39;s Underneath ${tag}</span>`);
+        expect(stepHeadsHTML(false)).toContain(`<h1 tabindex="-1">What&#39;s Underneath ${tag}</h1>`);
         // Felt Sense and Noting are not beta.
         expect(cardsHTML().match(/beta-tag/g)).toHaveLength(1);
         expect(stepHeadsHTML(false).match(/beta-tag/g)).toHaveLength(1);
     });
 
     it('not in the name "Begin now" says', () => {
-        expect(liveName({ mode: 'outcome_chain', selected: null, preset: false, same: false })).toBe("What's Underneath?");
+        expect(liveName({ mode: 'outcome_chain', selected: null, preset: false, same: false })).toBe("What's Underneath");
     });
 
     it('in Chinese brackets, with no space before them', () => {
         vi.stubEnv('DEV', true);
         setUiLang('zh');
-        expect(cardsHTML()).toContain('底下是什么？<span class="beta-tag">（测试版）</span>');
+        expect(cardsHTML()).toContain('底下是什么<span class="beta-tag">（测试版）</span>');
     });
 });

@@ -27,7 +27,7 @@ export function offeredMode(mode: MeditationType): MeditationType {
     return isOfferedMode(mode) ? mode : 'exploration';
 }
 
-/** "(beta)" after What's Underneath?'s name where it is offered: its tab, its
+/** "(beta)" after What's Underneath's name where it is offered: its tab, its
  *  card and its step's heading, never where the name is recorded or spoken.
  *  Its own span, so it can be restyled or dropped without touching the name,
  *  and apart from the gate above, which decides whether it is offered. */

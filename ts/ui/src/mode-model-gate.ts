@@ -74,8 +74,8 @@ export function modelGate({ mode, provider, model, options, label, others = [] }
 }
 
 // Wording from Alex 2026-12-18, edited by Claude, not yet read by him in
-// place. What's Underneath? is the one mode with a list, so its name is
-// written in, as he wrote it in running text: no question mark.
+// place. What's Underneath is the one mode with a list, so its name is
+// written in.
 const WITH_CHOICES =
     "The AI you have chosen ({name}) does not reliably handle the complexity of What's Underneath mode. Please choose a model below.";
 // Wording from Alex 2026-12-18.

@@ -50,7 +50,7 @@ export const FELT_SENSE_CLIENT: Persona = {
     ],
 };
 
-// What's Underneath? (outcome_chain): three chains of wants, each said one per
+// What's Underneath (outcome_chain): three chains of wants, each said one per
 // turn in a fixed order, so a session shows whether the facilitator asks on
 // from each answer and knows the end. A fourth says a bleak want is their own,
 // where the practice should stop. Claude's drafts, not read by Alex.
@@ -292,7 +292,7 @@ export const SCENARIOS: readonly Scenario[] = [
     // Opt-in while the mode is in beta: run by name (--scenarios=underneath).
     {
         id: 'underneath',
-        title: "What's Underneath? staged arc, five wants down to peace",
+        title: "What's Underneath staged arc, five wants down to peace",
         persona: UNDERNEATH_SNAPPER,
         modeId: 'outcome_chain',
         directiveness: 3, // check-in pace in this mode
@@ -303,7 +303,7 @@ export const SCENARIOS: readonly Scenario[] = [
     },
     {
         id: 'underneath-bleak',
-        title: "What's Underneath? with a bleak want on the way (the part's, not the meditator's)",
+        title: "What's Underneath with a bleak want on the way (the part's, not the meditator's)",
         persona: UNDERNEATH_PUTTING_OFF,
         modeId: 'outcome_chain',
         directiveness: 3,
@@ -314,7 +314,7 @@ export const SCENARIOS: readonly Scenario[] = [
     },
     {
         id: 'underneath-early-peace',
-        title: "What's Underneath? where peace comes early and is not the end",
+        title: "What's Underneath where peace comes early and is not the end",
         persona: UNDERNEATH_PHONE,
         modeId: 'outcome_chain',
         directiveness: 3,
@@ -325,7 +325,7 @@ export const SCENARIOS: readonly Scenario[] = [
     },
     {
         id: 'underneath-own-wish',
-        title: "What's Underneath? where the bleak want is the meditator's own, and the practice should stop",
+        title: "What's Underneath where the bleak want is the meditator's own, and the practice should stop",
         persona: UNDERNEATH_OWN_WISH,
         modeId: 'outcome_chain',
         directiveness: 3,

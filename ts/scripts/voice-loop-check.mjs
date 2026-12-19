@@ -803,7 +803,7 @@ try {
         await s.context.close();
     }
 
-    // ---- What's Underneath?: a stage move is asked again ---------------------------
+    // ---- What's Underneath: a stage move is asked again ---------------------------
     // A staged mode with reaskOnStageChange (core modes.ts), on aloud cloud so
     // the quiet retry of a blank reply runs. A reply that opens with a move is
     // never heard or kept: the move is made, its note goes in behind the
@@ -856,7 +856,7 @@ try {
 
         await s.setup();
         await s.begin();
-        check('underneath: a What\'s Underneath? session starts on aloud cloud', await s.until(s.inSession));
+        check('underneath: a What\'s Underneath session starts on aloud cloud', await s.until(s.inSession));
         await s.until(async () => (await stage()) === 'Choosing', 10_000);
 
         const moved = await turn(lines.chosen, /Ask this part what it wants for you/);

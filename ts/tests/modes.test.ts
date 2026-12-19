@@ -457,7 +457,7 @@ describe('the stage frame, asking again on a move or not', () => {
         expect(sha(system)).toBe('4b89e04df3a42499dc95ce32b8a4c29358948ceee6c303753452b9b9068939c4');
     });
 
-    it('is on for What\'s Underneath?', () => {
+    it('is on for What\'s Underneath', () => {
         expect(OUTCOME_CHAIN_MODE.reaskOnStageChange).toBe(true);
     });
 

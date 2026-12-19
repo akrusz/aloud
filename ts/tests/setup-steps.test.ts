@@ -144,7 +144,7 @@ describe('liveName', () => {
         expect(liveName(explore)).toBe('Custom Exploration');
         expect(liveName({ ...explore, mode: 'felt_sense' })).toBe('Felt Sense');
         expect(liveName({ ...explore, mode: 'noting' })).toBe('Noting');
-        expect(liveName({ ...explore, mode: 'outcome_chain' })).toBe("What's Underneath?");
+        expect(liveName({ ...explore, mode: 'outcome_chain' })).toBe("What's Underneath");
     });
 });
 
