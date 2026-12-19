@@ -31,6 +31,8 @@ export interface GateGroup {
 export interface ModelGate {
     /** The model's display name (sessionModelLabel). */
     name: string;
+    /** This setup's provider. */
+    provider: string;
     /** The models that run the mode, by provider, this setup's own first.
      *  Empty: none on any provider the person can use. */
     groups: GateGroup[];
@@ -68,7 +70,7 @@ export function modelGate({ mode, provider, model, options, label, others = [] }
             choices: p.options.filter((o) => modeRunsOn(mode, p.provider, o.value)),
         }))
         .filter((g) => g.choices.length > 0);
-    return { name: sessionModelLabel(provider, model), groups, pending: others === null };
+    return { name: sessionModelLabel(provider, model), provider, groups, pending: others === null };
 }
 
 // Wording from Alex 2026-12-18, edited by Claude, not yet read by him in
@@ -81,7 +83,8 @@ const NO_PROVIDER_HAS_ONE =
     "Your available providers don't have a model verified to handle the complexity of What's Underneath mode. Please add more providers in Settings.";
 
 /** The notice's inside: its words, then a select of the models that run the
- *  mode with none picked, grouped by provider where there is more than one;
+ *  mode with none picked, under their provider's name unless all are this
+ *  setup's own;
  *  where no provider has one, the way to Settings that the provider notice
  *  has (paintProviderNotice). Empty while that is not known yet. */
 export function modelGateHTML(gate: ModelGate): string {
@@ -93,8 +96,10 @@ export function modelGateHTML(gate: ModelGate): string {
         g.choices
             .map((o) => `<option value="${escapeHtml(o.value)}" data-provider="${escapeHtml(g.provider)}">${escapeHtml(o.label)}</option>`)
             .join('');
+    // Unlabelled only when every choice is on this setup's own provider: a
+    // pick from any other switches provider, and its name is what says so.
     const list =
-        gate.groups.length === 1
+        gate.groups.length === 1 && gate.groups[0]!.provider === gate.provider
             ? optionsOf(gate.groups[0]!)
             : gate.groups.map((g) => `<optgroup label="${escapeHtml(g.label)}">${optionsOf(g)}</optgroup>`).join('');
     const words = `<p class="model-gate-text">${escapeHtml(t(WITH_CHOICES, { name: gate.name }))}</p>`;

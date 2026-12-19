@@ -174,6 +174,20 @@ describe('the notice', () => {
         expect(html).toContain('<option value="openai/gpt-6.1-terra" data-provider="aloud">GPT-6.1 Terra (2☁)</option>');
     });
 
+    it("names the provider when the only choices are another provider's, since a pick switches to it", () => {
+        const html = modelGateHTML(
+            modelGate({
+                mode: 'outcome_chain',
+                provider: 'ollama',
+                model: 'qwen3.5:4b',
+                options: [],
+                label: 'Ollama (Local)',
+                others: [{ provider: 'aloud', label: 'aloud cloud', options: HOSTED }],
+            })!
+        );
+        expect(html).toContain('<optgroup label="aloud cloud"><option value="anthropic/claude-opus-5-5" data-provider="aloud">');
+    });
+
     it("says no usable provider has one, and sends to Settings, where none has", () => {
         const html = modelGateHTML(gate('ollama', 'qwen3.5:4b', [{ value: 'qwen3.5:4b', label: 'qwen3.5:4b' }])!);
         expect(html).toContain(
