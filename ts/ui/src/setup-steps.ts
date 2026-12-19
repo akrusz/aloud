@@ -224,7 +224,7 @@ const MODE_NAMES: Readonly<Record<Exclude<MeditationType, 'exploration'>, string
 };
 const FELT_SENSE_LINE = 'Stay with one thing on your mind, and find words for how it feels in your body.';
 const NOTING_LINE = 'Name what you notice, a word or two at a time, alone or taking turns.';
-const OUTCOME_CHAIN_LINE = 'Ask a habit or reaction what it wants for you, and follow the answers to what it wants most.';
+const OUTCOME_CHAIN_LINE = 'Think of a behavioral pattern or a part of yourself, and follow the answers to what it wants most.';
 
 function head(step: SetupStep, title: string, line: string | null, quiet = false, tag = ''): string {
     const p = line === null ? '' : `<p class="${quiet ? 'setup-step-hint' : 'setup-step-line'}">${escapeHtml(t(line))}</p>`;
