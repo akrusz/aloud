@@ -171,7 +171,7 @@ export function mountCandle(host: HTMLElement): Candle {
         const pull = Math.min(1, Math.abs(dr) / DRAFT_MAX);
         const sy = 1 + 0.05 * a + gy - 0.08 * pull;
         const sx = 1 - 0.03 * a - gy * 0.5;
-        flame.style.transform = `rotate(${tilt.toFixed(2)}deg) translateX(${(0.7 * b + dr * 0.12).toFixed(2)}px) skewX(${(2.4 * b + gs + dr).toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+        flame.style.transform = `rotate(${tilt.toFixed(2)}deg) translateX(${(0.7 * b + dr * 0.12).toFixed(2)}px) skewX(${(2.4 * b + gs - dr).toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
         glow.style.opacity = (0.84 + 0.12 * a + gy - 0.12 * pull).toFixed(3);
         lit.style.opacity = clamp(0.9 + 0.1 * a + gy - 0.1 * pull, 0.5, 1).toFixed(3);
     }
