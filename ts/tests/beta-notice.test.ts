@@ -42,9 +42,9 @@ describe('its words', () => {
         );
     });
 
-    it("keeps the practices to try first for the mode's page, named as the setup names them", () => {
+    it("keeps the practices to try first for the mode's page", () => {
         expect(betaPageNoteHTML('outcome_chain')).toBe(
-            'This mode benefits from experience with other practices like Exploration (especially with Parts &amp; inner world) and Felt Sense, so we recommend trying those first.'
+            'This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.'
         );
         expect(betaPageNoteHTML('felt_sense')).toBe('');
     });
@@ -54,14 +54,14 @@ describe('its words', () => {
         const html = betaNoticeHTML('outcome_chain');
         expect(html).toContain('“底下是什么？”还在测试阶段');
         expect(html.replace(/<[^>]+>/g, '')).not.toMatch(/[A-Za-z]{4,}/);
-        expect(betaPageNoteHTML('outcome_chain')).toContain('内在部分与内心世界');
+        expect(betaPageNoteHTML('outcome_chain')).toContain('内在部分');
     });
 });
 
 describe('the info text', () => {
     it("holds the notice's two sentences as one paragraph", () => {
         expect(betaInfoHTML('outcome_chain')).toBe(
-            'We have run some evaluations on it, but please proceed with care. This mode benefits from experience with other practices like Exploration (especially with Parts &amp; inner world) and Felt Sense, so we recommend trying those first.'
+            'We have run some evaluations on it, but please proceed with care. This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.'
         );
         setUiLang('zh');
         expect(betaInfoHTML('outcome_chain')).toMatch(/谨慎使用。如果/);

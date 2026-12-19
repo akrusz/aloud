@@ -16,9 +16,8 @@ interface Store {
     set(key: string, value: string): Promise<void>;
 }
 
-// Draft by Claude from Alex's words 2026-12-18, not read by Alex. "Parts &
-// inner world" is Exploration's focus card as named (settings.ts
-// FOCUS_LABELS).
+// Draft by Claude from Alex's words 2026-12-18, not read by Alex. Parts in
+// general, since both a focus and a preset are about them.
 const NOTICES: Readonly<Record<string, { title: string; lines: readonly string[]; page: string }>> = {
     outcome_chain: {
         title: "What's Underneath? is in beta",
@@ -26,7 +25,7 @@ const NOTICES: Readonly<Record<string, { title: string; lines: readonly string[]
             'We have run some evaluations on it, but please proceed with care.',
         ],
         // On the mode's page every time, not in the pop-up (Alex, 2026-12-18).
-        page: 'This mode benefits from experience with other practices like Exploration (especially with Parts & inner world) and Felt Sense, so we recommend trying those first.',
+        page: 'This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.',
     },
 };
 
