@@ -59,6 +59,7 @@ if (level >= 4 || bursts > 0) {
 if (q.get('candle')) {
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2';
+    host.className = 'orb-candle';
     document.body.appendChild(host);
     mountCandle(host);
 }

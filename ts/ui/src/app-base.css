@@ -6097,14 +6097,18 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 
 /* The candle in the gazed orb's place (candle.ts): the orb's own look goes,
    and the candle stands with its flame over the orb's middle. Only the flame
-   gives light; the stick is a dark shape the colour of the night. */
+   gives light; where it doesn't reach, the stick is a dark shape a little
+   lighter than the night, or its base reads as see-through. */
 .orb-kasina.orb-candle {
     background: none !important;
     box-shadow: none !important;
     filter: none !important;
     animation: none !important;
     opacity: 1 !important;
-    --candle-dark: #0c0906;
+}
+
+.orb-candle {
+    --candle-dark: #1b140b;
 }
 
 body:has(.ember-night-sky.shown) .orb-candle {

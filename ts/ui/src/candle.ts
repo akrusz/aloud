@@ -1,8 +1,8 @@
 /**
  * A candle to gaze at in the orb's place: a taper in a brass chamberstick, lit
- * only by its flame. The stick is drawn twice, as a dark shape the colour of
- * the night (--candle-dark) and in its lit colours under a mask that fades
- * with distance from the flame. The flame flickers, leans and shivers in a
+ * only by its flame. The stick is drawn twice, as a dark shape near the colour
+ * of the night (--candle-dark) and in its lit colours under a mask that fades
+ * with distance from the flame, never to nothing. The flame flickers, leans and shivers in a
  * draft now and then, leans away from a pointer swept past it, and on a phone
  * keeps to the world's up.
  */
@@ -60,7 +60,7 @@ const CANDLE_HTML = `<div class="candle">
   <svg class="candle-stick candle-dark" viewBox="-120 0 240 200" aria-hidden="true"><g>${stickShapes(true)}</g></svg>
   <svg class="candle-stick candle-lit" viewBox="-120 0 240 200" aria-hidden="true">
     <defs>
-      <radialGradient id="candle-light" cx="0" cy="-8" r="235" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".16" stop-color="#fff"/><stop offset=".42" stop-color="#b4b4b4"/><stop offset=".64" stop-color="#5c5c5c"/><stop offset=".82" stop-color="#262626"/><stop offset="1" stop-color="#000"/></radialGradient>
+      <radialGradient id="candle-light" cx="0" cy="-8" r="235" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".18" stop-color="#fff"/><stop offset=".45" stop-color="#cdcdcd"/><stop offset=".68" stop-color="#959595"/><stop offset=".85" stop-color="#666"/><stop offset="1" stop-color="#484848"/></radialGradient>
       <mask id="candle-mask" maskUnits="userSpaceOnUse" x="-120" y="0" width="240" height="200"><rect x="-120" y="0" width="240" height="200" fill="url(#candle-light)"/></mask>
       <linearGradient id="candle-wax"><stop offset="0" stop-color="#5e4224"/><stop offset=".17" stop-color="#b99666"/><stop offset=".38" stop-color="#ecd6a8"/><stop offset=".5" stop-color="#f4e2bc"/><stop offset=".68" stop-color="#dcc08e"/><stop offset=".86" stop-color="#9c7748"/><stop offset="1" stop-color="#4e341a"/></linearGradient>
       <linearGradient id="candle-waxv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a4" stop-opacity=".85"/><stop offset=".22" stop-color="#ffcf8a" stop-opacity=".35"/><stop offset=".5" stop-color="#ffc070" stop-opacity="0"/></linearGradient>
