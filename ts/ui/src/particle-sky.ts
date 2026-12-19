@@ -15,7 +15,13 @@ const OVERCAST: readonly number[] = [0, 0.2, 0.26, 0.32, 0.38];
 /** Mean seconds between meteors per level: a third as long with each. */
 const METEOR_MEAN_S: readonly number[] = [0, 9, 3, 1, 1 / 3];
 
-const STAR_COLOURS = ['#f4efe6', '#dfe7ff', '#ffe9c4'];
+/** Stars' colours, as r g b. */
+const STAR_COLOURS = ['244 239 230', '223 231 255', '255 233 196'];
+/** The share of stars that twinkle, each on its own, and the most that do;
+ *  the rest are steady, or in one of two groups that breathe as one. */
+const STAR_TWINKLE_SHARE = 0.05;
+const STAR_TWINKLE_MAX = 10;
+const STAR_FADE_MS = 1800;
 const METEOR_COLOURS = ['#fff1cc', '#fff1cc', '#d6ffe0', '#ffd8a8'];
 const BULB_COLOURS = ['#ff4a3d', '#ffb020', '#3ec46d', '#3d8bff', '#e71f75'];
 
@@ -44,7 +50,16 @@ export function createSky(host: HTMLElement): Sky {
     winter.className = 'ember-winter-sky';
     const cloud = document.createElement('div');
     cloud.className = 'ember-overcast';
-    host.append(night, winter, cloud);
+    // Steady, and two breathing slowly out of step: three layers, not a
+    // twinkle per star.
+    const starLayers = [0, 1, 2].map((i) => {
+        const layer = document.createElement('div');
+        layer.className = `ember-stars ember-stars-${i}`;
+        return layer;
+    });
+    host.append(night, winter, cloud, ...starLayers);
+    const shining: HTMLElement[] = [];
+    let twinklers = 0;
 
     let meteorTimer: ReturnType<typeof setTimeout> | null = null;
     let meteorMean = 0;
@@ -61,7 +76,9 @@ export function createSky(host: HTMLElement): Sky {
         timers.add(id);
     };
 
-    /** One meteor, out from the shower's radiant, gone in under a second. */
+    /** One meteor, out from the shower's radiant, gone in about a second: it
+     *  brightens and fades as it goes, its tail drawn out behind it. About one
+     *  in eight is brighter and longer. */
     function meteor(fast = false): void {
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -69,22 +86,26 @@ export function createSky(host: HTMLElement): Sky {
         const sx = rr(0.05, 0.95) * w;
         const sy = rr(0.03, 0.62) * h;
         const ang = (Math.atan2(sy - radiant.y, sx - radiant.x) * 180) / Math.PI;
-        const len = rr(90, 260) * (fast ? 1.3 : 1);
-        const tail = len * rr(0.5, 0.9);
+        const bright = R() < 0.12;
+        const peak = bright ? 1 : rr(0.45, 0.85);
+        const len = rr(110, 240) * (fast ? 1.3 : 1) * (bright ? 1.4 : 1);
+        const tail = len * rr(0.5, 0.75);
         const el = document.createElement('span');
-        el.className = 'ember-meteor';
+        el.className = bright ? 'ember-meteor bright' : 'ember-meteor';
         el.style.width = `${tail}px`;
         el.style.left = `${sx - tail}px`;
         el.style.top = `${sy}px`;
         el.style.setProperty('--c', pick(METEOR_COLOURS));
         host.appendChild(el);
+        const at = (x: number, scale: number): string => `rotate(${fmt(ang)}deg) translateX(${fmt(x)}px) scaleX(${scale})`;
         el.animate(
             [
-                { offset: 0, opacity: 0, transform: `rotate(${fmt(ang)}deg) translateX(0) scaleX(.1)` },
-                { offset: 0.15, opacity: 1 },
-                { offset: 1, opacity: 0, transform: `rotate(${fmt(ang)}deg) translateX(${fmt(len)}px) scaleX(1)` },
+                { offset: 0, opacity: 0, transform: at(0, 0.04), easing: 'ease-out' },
+                { offset: 0.3, opacity: peak, transform: at(len * 0.3, 0.55) },
+                { offset: 0.6, opacity: peak * 0.9, transform: at(len * 0.6, 0.9), easing: 'ease-in' },
+                { offset: 1, opacity: 0, transform: at(len, 1) },
             ],
-            { duration: rr(450, 1000), easing: 'ease-in' }
+            { duration: rr(650, 1100) * (fast ? 0.75 : 1) * (bright ? 1.25 : 1) }
         ).onfinish = () => el.remove();
     }
 
@@ -96,16 +117,58 @@ export function createSky(host: HTMLElement): Sky {
         }, -Math.log(1 - R()) * meteorMean * 1000);
     }
 
+    /** Stars to `count`, many faint and a few bright. The new ones fade in
+     *  together, in a layer of their own within each group, and the ones too
+     *  many, picked at random, are moved into one that fades out: a fade per
+     *  star was hundreds of animated layers at once. */
     function stars(count: number): void {
-        const have = host.querySelectorAll<HTMLElement>(':scope > .ember-star');
-        for (let i = have.length; i < count; i++) {
-            const s = document.createElement('span');
-            const size = rr(1, 2.3);
-            s.className = 'ember-star';
-            s.style.cssText = `left:${fmt(rr(0, 100))}%;top:${fmt(rr(0, 88))}%;width:${size}px;height:${size}px;--c:${pick(STAR_COLOURS)};--d:${fmt(rr(2, 7))}s;--dl:-${fmt(rr(0, 7))}s`;
-            cloud.after(s);
+        if (count > shining.length) {
+            const batch: (HTMLElement | null)[] = [null, null, null];
+            while (shining.length < count) {
+                const s = document.createElement('span');
+                const twinkle = twinklers < STAR_TWINKLE_MAX && R() < STAR_TWINKLE_SHARE;
+                const b = twinkle ? rr(0.4, 1) : R() ** 2.4;
+                const size = 0.9 + 1.4 * b;
+                const c = pick(STAR_COLOURS);
+                s.className = b > 0.75 ? 'ember-star bright' : 'ember-star';
+                s.style.cssText = `left:${fmt(rr(0, 100))}%;top:${fmt(rr(0, 88))}%;width:${fmt(size)}px;height:${fmt(size)}px;background:rgb(${c} / ${(0.25 + 0.75 * b).toFixed(2)});--c:rgb(${c} / 0.5)`;
+                if (twinkle) {
+                    twinklers++;
+                    s.classList.add('twinkle');
+                    s.style.setProperty('--d', `${fmt(rr(3, 6))}s`);
+                    s.style.setProperty('--dl', `-${fmt(rr(0, 6))}s`);
+                }
+                const g = twinkle || R() < 0.45 ? 0 : R() < 0.5 ? 1 : 2;
+                s.dataset['g'] = String(g);
+                batch[g] ??= starBatch(g, [0, 1], 'ease-out');
+                batch[g].appendChild(s);
+                shining.push(s);
+            }
+            return;
         }
-        for (let i = count; i < have.length; i++) have[i]!.remove();
+        if (count === shining.length) return;
+        const leaving: (HTMLElement | null)[] = [null, null, null];
+        while (shining.length > count) {
+            const s = shining.splice(Math.floor(R() * shining.length), 1)[0]!;
+            if (s.classList.contains('twinkle')) twinklers--;
+            const g = Number(s.dataset['g']);
+            leaving[g] ??= starBatch(g, [1, 0], 'ease-in', true);
+            leaving[g].appendChild(s);
+        }
+        for (const layer of starLayers) {
+            layer.querySelectorAll(':scope > .ember-star-batch:empty').forEach((el) => el.remove());
+        }
+    }
+
+    /** A layer in star group `g` fading `opacity` over STAR_FADE_MS, gone
+     *  after if it is `leaving`. */
+    function starBatch(g: number, opacity: [number, number], easing: string, leaving = false): HTMLElement {
+        const batch = document.createElement('div');
+        batch.className = 'ember-star-batch';
+        starLayers[g]!.appendChild(batch);
+        const fade = batch.animate({ opacity }, { duration: STAR_FADE_MS, easing, fill: leaving ? 'forwards' : 'none' });
+        if (leaving) fade.onfinish = () => batch.remove();
+        return batch;
     }
 
     /** Swags hung from under the top bar: 1, 3, 9 and 27 of them, the bulbs
@@ -201,9 +264,10 @@ export function createSky(host: HTMLElement): Sky {
             timers.forEach(clearTimeout);
             timers.clear();
             builtLights = builtBulbs = -1;
-            host.querySelectorAll(':scope > .ember-star, :scope > .ember-meteor, :scope > .ember-lights').forEach((el) =>
-                el.remove()
-            );
+            shining.length = 0;
+            twinklers = 0;
+            starLayers.forEach((layer) => layer.replaceChildren());
+            host.querySelectorAll(':scope > .ember-meteor, :scope > .ember-lights').forEach((el) => el.remove());
         },
     };
 }

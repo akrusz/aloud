@@ -5666,36 +5666,74 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     transition: opacity 2.5s ease;
 }
 
+/* Stars (particle-sky.ts stars): a steady group and two breathing slowly
+   out of step, and a few twinkling on their own. */
+.ember-stars,
+.ember-star-batch {
+    position: absolute;
+    inset: 0;
+}
+
+.ember-stars-1 {
+    animation: emberStarsBreathe 11s ease-in-out -4s infinite alternate;
+}
+
+.ember-stars-2 {
+    animation: emberStarsBreathe 8s ease-in-out -1s infinite alternate;
+}
+
+@keyframes emberStarsBreathe {
+    to { opacity: 0.7; }
+}
+
 .ember-star {
     position: absolute;
     border-radius: 50%;
-    background: var(--c);
+}
+
+.ember-star.bright {
+    box-shadow: 0 0 3px 0.5px var(--c);
+}
+
+.ember-star.twinkle {
     animation: emberTwinkle var(--d) ease-in-out var(--dl) infinite alternate;
 }
 
 @keyframes emberTwinkle {
-    from { opacity: 0.2; }
-    to { opacity: 0.95; }
+    from { opacity: 0.3; }
+    to { opacity: 1; }
 }
 
 .ember-meteor {
     position: absolute;
-    height: 1.6px;
-    border-radius: 2px;
+    height: 1.2px;
+    border-radius: 1px;
     transform-origin: 100% 50%;
     opacity: 0;
-    background: linear-gradient(90deg, transparent, var(--c));
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 30%, transparent) 55%, var(--c));
 }
 
 .ember-meteor::after {
     content: '';
     position: absolute;
+    right: -1.2px;
+    top: -0.8px;
+    width: 2.8px;
+    height: 2.8px;
+    border-radius: 50%;
+    background: #fffdf4;
+    box-shadow: 0 0 4px 1px var(--c);
+}
+
+.ember-meteor.bright {
+    height: 1.6px;
+}
+
+.ember-meteor.bright::after {
     right: -1.6px;
     top: -1px;
     width: 3.6px;
     height: 3.6px;
-    border-radius: 50%;
-    background: #fffdf4;
     box-shadow: 0 0 6px 2px var(--c);
 }
 
