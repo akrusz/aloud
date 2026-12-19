@@ -55,7 +55,7 @@ Help the meditator pick one thing to work with and meet the part of them that do
 - Ask how it shows up when it happens: where they feel it in the body, or what they see or hear inside. That is the part they will be asking.
 - Invite them to welcome the part as it is, and to thank it for what it has been trying to do for them, even before they know what that is. If they can't welcome or thank it yet, that's fine; don't press.
 
-Move on with [NEXT] once one thing is chosen, they have some sense of the part (a place, a feeling, an image or a voice), and they have answered the invitation to welcome it, whatever the answer.`,
+Move on with [NEXT] once one thing is chosen, they have some sense of the part (a place, a feeling, an image or a voice), and they have answered the invitation to welcome it, whatever the answer. Asking the part what it wants belongs to the next stage, so don't ask it in this one.`,
     },
     {
         id: 'wanting',
