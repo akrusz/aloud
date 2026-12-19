@@ -525,7 +525,9 @@ function fitEmbers(stagger = true): void {
         const palette = emberPalette();
         const origin = starOrigin();
         const sc = flightScene(container);
-        for (let i = live.length; i < want; i++) spawnEmber(kind, sc, container, palette, origin, stagger);
+        for (let i = live.length; i < want; i++) {
+            spawnEmber(kind, sc, container, palette, origin, stagger, [i - live.length, want - live.length]);
+        }
         startStirring(container);
     }
     if (state.level === 0) {
@@ -770,14 +772,16 @@ function offsetToPoint(x: number, y: number, size: number): [number, number] {
 
 /** Start one particle of `kind` from its source: at once, or with `stagger`
  *  some time in the next EMBER_STAGGER_MS, so a batch does not leave as one
- *  line. */
+ *  line. `slot` is its place in the batch, [index, count]: sky lanterns,
+ *  slower than the stagger by far, spread theirs over a whole flight. */
 function spawnEmber(
     kind: Flying,
     sc: FlightScene,
     container: HTMLElement,
     palette: readonly string[],
     origin: StarOrigin | null,
-    stagger: boolean
+    stagger: boolean,
+    slot: readonly [number, number] = [0, 1]
 ): void {
     const delay = stagger ? Math.random() * EMBER_STAGGER_MS : 0;
     if (origin) return spawnStarEmber(container, palette, origin, delay);
@@ -801,7 +805,7 @@ function spawnEmber(
         case 'fireflies':
             return spawnFly(sc, delay);
         case 'lanterns':
-            return spawnLantern(sc, delay);
+            return spawnLantern(sc, delay, false, stagger ? slot : null);
         case 'meteors':
         case 'lights':
         case 'rain':

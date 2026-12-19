@@ -5897,7 +5897,7 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     height: 240%;
     border-radius: 50%;
     background: radial-gradient(circle closest-side, rgba(255, 170, 70, 0.34), rgba(255, 150, 60, 0.1) 55%, transparent);
-    animation: emberLanternFlicker 2.6s ease-in-out infinite alternate;
+    animation: emberLanternFlicker var(--flicker, 2.6s) ease-in-out var(--flicker-at, 0s) infinite alternate;
 }
 
 @keyframes emberLanternFlicker {

@@ -434,13 +434,24 @@ const LANTERN =
 export const LANTERN_DEFS =
     '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="ember-lantern-clip"><path d="M2.5 1.6Q10-.4 17.5 1.6L15.7 21.6Q10 23.6 4.3 21.6Z"/></clipPath></defs></svg>';
 
-/** Sky lanterns: few and slow, smaller as they rise away. */
-export function spawnLantern(sc: FlightScene, delay: number, burst = false): void {
+/** Sky lanterns: few and slow, smaller and dimmer as they rise away, the far
+ *  ones smaller and dimmer than the near. In a batch (`slot`: its index and
+ *  the batch's count) the first sets out within `delay` and the rest one by
+ *  one over a whole flight: all within the usual stagger, they rose as one
+ *  row. */
+export function spawnLantern(
+    sc: FlightScene,
+    delay: number,
+    burst = false,
+    slot: readonly [number, number] | null = null
+): void {
     const z = R();
     const w = 13 + z * 5 + (burst ? 0 : sc.level * 2);
     const h = w * 1.3;
     const { span, dot } = particle(w, h, 'is-lantern');
     dot.innerHTML = LANTERN;
+    dot.style.setProperty('--flicker', `${fmt(rr(2, 3.4))}s`);
+    dot.style.setProperty('--flicker-at', `-${fmt(rr(0, 3.4))}s`);
     const speed = burst ? rr(30, 55) : rr(14, 24);
     const y0 = sc.h + 20;
     const y1 = -h - 60;
@@ -451,6 +462,7 @@ export function spawnLantern(sc: FlightScene, delay: number, burst = false): voi
     const period = rr(7, 12);
     const phase = R() * TAU;
     const far = rr(0.32, 0.6);
+    const lit = 0.6 + 0.4 * z;
     const steps = Math.ceil((sec / period) * 6) + 2;
     const frames: Frame[] = [];
     for (let i = 0; i <= steps; i++) {
@@ -460,17 +472,11 @@ export function spawnLantern(sc: FlightScene, delay: number, burst = false): voi
             offset: f,
             x: x0 + drift * f + sway * s - w / 2,
             y: y0 + (y1 - y0) * f,
-            opacity: f > 0.9 ? (1 - f) * 10 : 1,
+            opacity: lit * (1 - 0.35 * f) * (f > 0.9 ? (1 - f) * 10 : 1),
             tail: ` rotate(${fmt(3 * s)}deg) scale(${(1 - (1 - far) * f).toFixed(3)})`,
         });
     }
-    sc.launch({
-        span,
-        width: w,
-        height: h,
-        frames,
-        timing: { duration: sec * 1000, delay: burst ? R() * 3000 : delay },
-        burst,
-        z,
-    });
+    const [k, n] = slot ?? [0, 1];
+    const wait = burst ? R() * 3000 : k ? Math.max(delay, ((k + R() - 0.5) / n) * sec * 1000) : delay;
+    sc.launch({ span, width: w, height: h, frames, timing: { duration: sec * 1000, delay: wait }, burst, z });
 }
