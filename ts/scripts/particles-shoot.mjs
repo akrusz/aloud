@@ -47,10 +47,8 @@ for (const spec of process.argv.slice(2)) {
     page.on('console', (m) => {
         if (m.type() === 'error') console.log('CONSOLE', spec, m.text());
     });
-    await page.goto(
-        `${BASE}/particles-dev.html?theme=${theme}&kind=${kind}&level=${level}&burst=${bursts}${query ? `&${query}` : ''}`
-    );
-    await page.evaluate(() => {
+    // As an init script, so the count survives a reload by Vite.
+    await page.addInitScript(() => {
         window.__frames = [];
         let last = performance.now();
         const tick = (now) => {
@@ -60,6 +58,9 @@ for (const spec of process.argv.slice(2)) {
         };
         requestAnimationFrame(tick);
     });
+    await page.goto(
+        `${BASE}/particles-dev.html?theme=${theme}&kind=${kind}&level=${level}&burst=${bursts}${query ? `&${query}` : ''}`
+    );
     await page.waitForTimeout(Number(wait));
     if (sweep) {
         const [y, x0 = '0.2', x1 = '0.5', ms = '200'] = sweep.split(':');
