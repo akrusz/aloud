@@ -1,0 +1,62 @@
+/**
+ * The particles on a bare page, for looking at one kind at a time
+ * (/particles-dev.html in a dev server). Query: theme=dark|light, kind=<a
+ * ParticleKindId or season>, level=0..4 (4 is the egg's), burst=<how many>,
+ * candle=1 for the gaze candle in the middle.
+ */
+
+import { mountCandle } from '../candle.js';
+import {
+    emberBlocksHTML,
+    emberKindButtonHTML,
+    mountEmberContainer,
+    recolorEmbers,
+    setEmberLevel,
+    wireEmberControls,
+} from '../embers.js';
+import type { ParticleChoice } from '../particle-kinds.js';
+import { parseChoice } from '../particle-kinds.js';
+
+const q = new URLSearchParams(location.search);
+const theme = q.get('theme') === 'light' ? 'light' : 'dark';
+const family = theme === 'light' ? 'day' : 'night';
+const level = Math.max(0, Math.min(4, Number(q.get('level') ?? 2)));
+const choice: ParticleChoice = parseChoice(q.get('kind'), family);
+
+document.documentElement.setAttribute('data-theme', theme);
+
+const controls = document.getElementById('dev-controls')!;
+controls.innerHTML =
+    `<div class="input-controls"><div class="ember-level" role="group">` +
+    `<button class="ember-btn" id="ember-minus" type="button">−</button>` +
+    `<div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>` +
+    `<button class="ember-btn" id="ember-plus" type="button">+</button>` +
+    `${emberKindButtonHTML()}</div></div>`;
+
+mountEmberContainer({
+    settings: { particlesDay: choice, particlesNight: choice, gazeObject: 'orb' },
+});
+wireEmberControls(controls);
+recolorEmbers();
+setEmberLevel(Math.min(level, 3));
+
+const plus = document.getElementById('ember-plus')!;
+const press = (times: number): void => {
+    for (let i = 0; i < times; i++) plus.click();
+};
+// The egg's level is four presses of + at the top, and then each + is a burst.
+const bursts = Number(q.get('burst') ?? 0);
+if (level >= 4 || bursts > 0) {
+    press(4);
+    setTimeout(() => {
+        if (level < 4) setEmberLevel(level);
+        press(Math.max(0, bursts - 1));
+    }, 600);
+}
+
+if (q.get('candle')) {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2';
+    document.body.appendChild(host);
+    mountCandle(host);
+}

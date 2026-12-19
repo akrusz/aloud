@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- Dev only (Vite serves it, the build leaves it out): the session's particles
+     on their own, with no session behind them. src/dev/particles-dev.ts reads
+     the query. -->
+<html lang="en" data-theme="dark">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>particles</title>
+        <link rel="stylesheet" href="/src/style.css" />
+    </head>
+    <body>
+        <nav class="nav" style="height: 56px"></nav>
+        <div id="dev-controls" style="position: fixed; left: 16px; bottom: 16px; z-index: 5"></div>
+        <div class="ember-container" id="ember-container"></div>
+        <script type="module" src="/src/dev/particles-dev.ts"></script>
+    </body>
+</html>
