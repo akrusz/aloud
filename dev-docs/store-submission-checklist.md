@@ -335,9 +335,11 @@ these are exposure rather than known blocks):
       approved 2026-12-14; the purpose string; and the iOS app leaves out the
       Inworld voices, Grok and Kimi (`hidden-options.ts`), which shortens the
       sheet's list. TypeSafe turned zero data retention on for our org
-      (2026-12-18) and the policy says so. Left: the third-party paragraph's
-      equal-protection wording, Alex's to approve. Reviewer note: the sheet
-      shows at the first Begin on aloud cloud.
+      (2026-12-18) and the policy says so; its third-party paragraph now
+      affirms equal protection, with each provider's retention and Inworld
+      as the exception (`2igi`). Not read: OpenRouter's own terms, which
+      cover Grok's path to xAI. Reviewer note: the sheet shows at the first
+      Begin on aloud cloud.
 - [ ] **"Beta" in the build** (2.2): before review, the admin panel's iOS
       sign-in bonus to 0, then the bonus code out (`b73h`), since a
       reviewer's first Apple sign-in otherwise reads "Thanks for joining the
