@@ -46,9 +46,12 @@ export function computeProviderMarker(
     // the /ollama proxy is genuinely usable.
     if (provider === 'ollama' && capabilitiesSync().ollama) info = { available: true };
 
-    const needsKeyMissing =
-        providerNeedsKey(provider as Provider) && keyPresent[provider] === false;
-    if (needsKeyMissing) return { suffix: ' ⚙', unavailable: true };
+    // The key stored here is the whole answer for a key provider: the desktop
+    // backend can only see its own environment, which no session reads.
+    if (providerNeedsKey(provider as Provider)) {
+        const missing = keyPresent[provider] === false;
+        return { suffix: missing ? ' ⚙' : '', unavailable: missing };
+    }
     if (info && !info.available) {
         return info.installed
             ? { suffix: ' ✱', unavailable: false }
@@ -74,7 +77,8 @@ export interface UsableOpts {
  * blocks.
  */
 export function providerUsable(provider: string, { status, keyPresent, caps, webMode }: UsableOpts): boolean {
-    if (providerNeedsKey(provider as Provider) && keyPresent[provider] === false) return false;
+    // As in computeProviderMarker: the stored key alone decides.
+    if (providerNeedsKey(provider as Provider)) return keyPresent[provider] !== false;
     // A running local Ollama daemon (direct probe) is usable even when the
     // app backend can't see it (browser dev preview against Hono).
     if (provider === 'ollama' && caps.ollama) return true;

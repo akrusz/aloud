@@ -40,6 +40,12 @@ describe('computeProviderMarker', () => {
         expect(m.unavailable).toBe(false);
     });
 
+    it("a stored key clears it whatever the backend says: the desktop shell looks only at its own environment", () => {
+        const status = { openai: { available: false } };
+        expect(mod.computeProviderMarker('openai', status, { openai: true })).toEqual({ suffix: '', unavailable: false });
+        expect(mod.computeProviderMarker('openai', { openai: { available: true } }, { openai: false }).suffix).toBe(' ⚙');
+    });
+
     it('marks installed-but-not-running as ✱ and keeps it selectable', () => {
         // e.g. the desktop claude_proxy / a stopped daemon: present, not usable.
         const status = { claude_proxy: { available: false, installed: true } };
@@ -80,6 +86,14 @@ describe('providerUsable / usableProviders: what a session could start on now', 
         expect(mod.providerUsable('openai', { ...web, keyPresent: { openai: false } })).toBe(false);
         expect(mod.providerUsable('openai', { ...web, keyPresent: { openai: true } })).toBe(true);
         expect(mod.providerUsable('openai', web)).toBe(true);
+    });
+
+    it('a stored key is enough on desktop, where the shell reports a key provider by its environment alone', () => {
+        const status = { openai: { available: false }, anthropic: { available: false } };
+        const keys = { anthropic: false, openai: true, groq: false, openrouter: false, venice: false };
+        expect(mod.providerUsable('openai', { ...desktop, status, keyPresent: keys })).toBe(true);
+        expect(mod.usableProviders({ ...desktop, status, keyPresent: keys }).map((p) => p.value)).toContain('openai');
+        expect(mod.usableProviders({ ...desktop, status, keyPresent: keys }).map((p) => p.value)).not.toContain('anthropic');
     });
 
     it('aloud cloud on the web is when it answers, signed in or not; Begin asks for the sign-in', () => {

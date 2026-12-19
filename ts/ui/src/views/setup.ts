@@ -2573,7 +2573,8 @@ export async function mountSetupView(
         }
         // The company's name alone: "OpenAI", not the menu's "OpenAI (API Key)".
         const label = (ALL_PROVIDERS.find((p) => p.value === setup.provider)?.label ?? setup.provider).replace(/\s*\(.*\)$/, '');
-        if (providerNeedsKey(setup.provider) && keyPresent[setup.provider] === false) {
+        if (providerNeedsKey(setup.provider)) {
+            if (providerAvailable()) return null;
             return { text: t('{provider} needs an API key.', { provider: label }), link: t('Add one in Settings') };
         }
         // A directly-probed running Ollama is usable even when the app
