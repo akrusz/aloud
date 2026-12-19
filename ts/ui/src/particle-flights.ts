@@ -316,91 +316,114 @@ export function blowSeeds(sc: FlightScene): void {
     }
 }
 
-/** A firefly's flash: dark most of the way, lit once somewhere in it. */
-function blinkFrames(): Keyframe[] {
-    const a = rr(0, 0.65);
-    return [
-        { offset: 0, opacity: 0 },
-        { offset: a, opacity: 0 },
-        { offset: a + 0.07, opacity: 1 },
-        { offset: a + 0.11, opacity: 1 },
-        { offset: a + 0.3, opacity: 0 },
-        { offset: 1, opacity: 0 },
-    ];
+/** A firefly's glow, s: it swells, holds a moment and fades for longer. */
+const GLOW_IN_S = 1;
+const GLOW_HOLD_S = 0.35;
+const GLOW_OUT_S = 1.9;
+const GLOW_S = GLOW_IN_S + GLOW_HOLD_S + GLOW_OUT_S;
+/** How long the rise it makes while lit lasts, s, from the glow's start. */
+const SWOOP_S = 2.4;
+const BREATHE = 'cubic-bezier(0.45, 0, 0.55, 1)';
+
+/** A firefly's light over a flight of `sec` s, glowing at each of `glows` (s),
+ *  up to `peak`. */
+function glowFrames(glows: readonly number[], sec: number, peak: number): Keyframe[] {
+    const frames: Keyframe[] = [{ offset: 0, opacity: 0 }];
+    for (const g of glows) {
+        frames.push(
+            { offset: g / sec, opacity: 0, easing: BREATHE },
+            { offset: (g + GLOW_IN_S) / sec, opacity: peak },
+            { offset: (g + GLOW_IN_S + GLOW_HOLD_S) / sec, opacity: peak, easing: BREATHE },
+            { offset: (g + GLOW_S) / sec, opacity: 0 }
+        );
+    }
+    frames.push({ offset: 1, opacity: 0 });
+    return frames;
 }
 
-/** A firefly wandering a smooth path through the lower screen. */
+/**
+ * A firefly, near or far (the far ones smaller, dimmer and slower), drifting
+ * through the lower screen on a heading that turns smoothly, and glowing every
+ * few seconds. It sinks a little in the dark and rises in a short swoop while
+ * lit, the way they do; the light and the flight are one timeline, so each
+ * swoop comes with its glow. It is dark as it sets out and as it ends. A
+ * burst's first glows wait for fireflyWave's light to pass.
+ */
 export function spawnFly(sc: FlightScene, delay: number, burst = false): void {
-    const size = rr(2.5, 4.5);
+    const z = burst ? rr(0.35, 1) : R();
+    const size = 2 + z * 2.4;
     const { span, dot } = particle(size, size, 'is-fly');
     const light = document.createElement('b');
     dot.appendChild(light);
     const { w, h } = sc;
-    const pts: [number, number][] = [[rr(0, w), rr(0.25, 0.95) * h]];
-    for (let i = 0; i < 10; i++) {
-        const [px, py] = pts[i]!;
-        const a = R() * TAU;
-        const d = rr(50, 150);
-        pts.push([clamp(px + Math.cos(a) * d, 10, w - 10), clamp(py + Math.sin(a) * d, 0.15 * h, h - 10)]);
-    }
-    const seg = pts.length - 1;
-    const sub = 6;
-    const path: [number, number][] = [];
-    for (let i = 0; i < seg; i++) {
-        const p0 = pts[Math.max(0, i - 1)]!;
-        const p1 = pts[i]!;
-        const p2 = pts[i + 1]!;
-        const p3 = pts[Math.min(seg, i + 2)]!;
-        for (let s = 0; s < sub; s++) {
-            const t = s / sub;
-            // Catmull-Rom through the points.
-            const cr = (j: 0 | 1): number =>
-                0.5 *
-                (2 * p1[j] +
-                    (-p0[j] + p2[j]) * t +
-                    (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t +
-                    (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t * t * t);
-            path.push([cr(0), cr(1)]);
+    const sec = burst ? rr(14, 20) : rr(28, 46);
+    const glows: number[] = [];
+    for (let g = burst ? rr(4.5, 6.5) : rr(0.3, 2.5); g + GLOW_S < sec - 0.3; g += GLOW_S + rr(0.5, 2.6)) glows.push(g);
+
+    const speed = 5 + 11 * z;
+    const sink = 2 + 2.5 * z;
+    const left = 16;
+    const right = w - 16;
+    const top = 0.22 * h;
+    const bottom = 0.88 * h;
+    let x = rr(left + 20, right - 20);
+    let y = rr(top + 20, bottom - 20);
+    let heading = R() * TAU;
+    const wobble = [rr(5, 9), rr(11, 17), R() * TAU, R() * TAU];
+    // Each swoop lifts it as far as it sank since the last, so it keeps its
+    // height on the whole.
+    const lift = glows.map((g, i) => (sink * (g - (i ? glows[i - 1]! : 0))) / (SWOOP_S / 2));
+    const swoop = (t: number): [number, number] => {
+        for (let i = 0; i < glows.length; i++) {
+            const u = (t - glows[i]!) / SWOOP_S;
+            if (u >= 0 && u <= 1) return [Math.sin(Math.PI * u) ** 2, lift[i]!];
         }
+        return [0, 0];
+    };
+    const dt = 0.05;
+    const every = 6;
+    const steps = Math.ceil(sec / dt);
+    const frames: Frame[] = [];
+    for (let i = 0; i <= steps; i++) {
+        const t = Math.min(sec, i * dt);
+        if (i % every === 0 || i === steps) {
+            frames.push({ offset: t / sec, x: x - size / 2, y: y - size / 2, opacity: 1 });
+        }
+        // Turn by a slow wobble, and back toward the middle near an edge.
+        let turn = 0.32 * Math.sin((TAU * t) / wobble[0]! + wobble[2]!) + 0.2 * Math.sin((TAU * t) / wobble[1]! + wobble[3]!);
+        const toward = Math.atan2((top + bottom) / 2 - y, w / 2 - x);
+        const near = Math.max(0, 1 - Math.min(x - left, right - x, (y - top) * 2, (bottom - y) * 2) / 90);
+        turn += 1.6 * near * Math.sin(toward - heading);
+        heading += turn * dt;
+        const [b, a] = swoop(t);
+        const v = speed * (1 + b);
+        x = clamp(x + Math.cos(heading) * v * dt, 4, w - 4);
+        y = clamp(y + (0.6 * Math.sin(heading) * v + sink - a * b) * dt, 0.1 * h, h - 4);
     }
-    path.push(pts[seg]!);
-    const ms = burst ? rr(12000, 20000) : rr(25000, 45000);
-    const n = path.length - 1;
-    const frames = path.map(([x, y], i): Frame => ({
-        offset: i / n,
-        x: x - size / 2,
-        y: y - size / 2,
-        opacity: i === 0 || i === n ? 0 : 1,
-    }));
-    sc.launch({
-        span,
-        width: size,
-        height: size,
-        frames,
-        timing: { duration: ms, delay: burst ? -R() * ms * 0.3 : delay },
-        burst,
-        z: R(),
-    });
-    const period = rr(2600, 6000);
-    light.animate(blinkFrames(), { duration: period, iterations: Infinity, delay: -R() * period, easing: 'ease-in-out' });
+    sc.launch({ span, width: size, height: size, frames, timing: { duration: sec * 1000, delay }, burst, z });
+    const peak = 0.5 + 0.5 * z;
+    light.dataset['peak'] = peak.toFixed(2);
+    light.animate(glowFrames(glows, sec, peak), { duration: sec * 1000, delay });
 }
 
 /** The fireflies' burst: a few more come out, and one slow wave of light runs
  *  out from the middle through all of them, each lighting once as it passes. */
 export function fireflyWave(sc: FlightScene): void {
-    for (let i = 0; i < 24; i++) spawnFly(sc, 0, true);
+    for (let i = 0; i < 10; i++) spawnFly(sc, 0, true);
     const cx = sc.w / 2;
     const cy = sc.h / 2;
     const far = Math.hypot(cx, cy);
     for (const light of sc.all('.is-fly b')) {
         const r = light.getBoundingClientRect();
         const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy);
-        light.animate([{ opacity: 0 }, { offset: 0.35, opacity: 1 }, { opacity: 0 }], {
-            duration: 1300,
-            delay: 300 + (d / far) * 2400,
-            easing: 'ease-in-out',
-            composite: 'add',
-        });
+        light.animate(
+            [
+                { opacity: 0, easing: BREATHE },
+                { offset: 0.35, opacity: Number(light.dataset['peak'] ?? 1), easing: BREATHE },
+                { opacity: 0 },
+            ],
+            { duration: GLOW_S * 1000, delay: 300 + (d / far) * 3200, composite: 'add' }
+        );
     }
 }
 

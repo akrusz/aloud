@@ -157,7 +157,7 @@ export const PARTICLE_KINDS: readonly ParticleKind[] = [
         families: ['night'],
         icon: '<circle class="f" cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.8" stroke-dasharray="1.6 3.4"/>',
         lit: ['#7a9a10', '#d0ef5a'],
-        density: 1.6,
+        density: 0.5,
         burstMs: 3500,
     },
     {
