@@ -67,6 +67,7 @@ import { getKnownBalance, subscribeBalance } from '../cloud-balance.js';
 import { cloudsPillFace, lowBalanceAside, lowBalanceLine, lowBalanceMinutes } from '../low-balance.js';
 import { createTtsForVoice } from '../adapters/tts-picker.js';
 import { cloudUtilityCreditsPerHour, noteModelPick, resolveModel, type ModelOption } from '../model-picker.js';
+import { modelGate, modelGateHTML, type ModelGate } from '../mode-model-gate.js';
 import {
     sttEngineOptions,
     sttChoiceForMode,
@@ -186,6 +187,7 @@ import {
     intentionStep,
     isUntouchedSetup,
     backHTML,
+    beginStep,
     mountSetupSteps,
     openingStep,
     cardsHTML,
@@ -507,6 +509,16 @@ export async function mountSetupView(
                 detail: resumeBannerDetail(state),
                 onResume: () => {
                     selectMode(t); // enter the paused session's own mode
+                    if (currentModelGate() !== null) {
+                        // Not on this model: held on the setup as History's
+                        // Continue holds it, the notice up, and Begin resumes
+                        // once a model that runs the mode is picked.
+                        pendingContinue = { state, reason: 'history' };
+                        sessionStorage.setItem('continueReason', 'history');
+                        steps?.hold(continuationMode());
+                        selectMode(t);
+                        return;
+                    }
                     const resumed = state;
                     pendingContinue = null;
                     clearContinueStorage();
@@ -864,6 +876,9 @@ export async function mountSetupView(
     // free provider, and the list a model named aloud is picked from.
     let modelRate = 0;
     let modelOptions: ModelOption[] = [];
+    // A read has landed, listed or not: until then the model is not judged
+    // (currentModelGate).
+    let modelKnown = false;
     // Whether a cloud narrator voice would actually be read in an AI-free
     // noting circle (signed in with credits, aloud cloud not turned down).
     // Learned after /me; when false the narrator leg is 0, matching the
@@ -1347,8 +1362,51 @@ export async function mountSetupView(
             modelOptions = resolved?.options ?? [];
             modelRate = resolved?.creditsPerHour ?? 0;
             if (resolved) setup.model = resolved.value;
+            modelKnown = true;
             updateSessionEstimate();
+            updateBeginButton();
         });
+    }
+
+    /** The notice for a mode that does not run on this setup's model
+     *  (mode-model-gate.ts), or null. Unlisted, the saved model is judged. */
+    function currentModelGate(): ModelGate | null {
+        return modelGate({
+            mode: setup.meditationType,
+            provider: setup.provider,
+            model: modelKnown ? setup.model : null,
+            options: modelOptions,
+        });
+    }
+
+    function paintModelGate(gate: ModelGate | null): void {
+        const el = root.querySelector<HTMLElement>('#model-gate');
+        if (!el) return;
+        el.classList.toggle('hidden', gate === null);
+        const html = gate ? modelGateHTML(gate) : '';
+        // Rebuilt only when it changes: this runs on every gate change, and
+        // a rebuild would shut the select under a pick in progress.
+        if (el.dataset['painted'] === html) return;
+        el.dataset['painted'] = html;
+        el.innerHTML = html;
+        const select = el.querySelector<HTMLSelectElement>('.model-gate-select');
+        select?.addEventListener('change', () => {
+            const option = modelOptions.find((o) => o.value === select.value);
+            if (option) pickModel(option);
+        });
+    }
+
+    /** A model picked on this screen, from the notice or by voice. Settings
+     *  holds the model, so this changes it there, the provider it runs on
+     *  with it. */
+    function pickModel(option: ModelOption): void {
+        setup.model = option.value;
+        modelRate = option.creditsPerHour ?? 0;
+        noteModelPick(setup.provider, option.value, modelOptions);
+        Object.assign(appSettings, { defaultProvider: setup.provider, defaultModel: option.value });
+        void saveAppPatch({ defaultProvider: setup.provider, defaultModel: option.value });
+        updateSessionEstimate();
+        updateBeginButton();
     }
 
     // Provider status from /app/v1/providers - see provider-markers.ts.
@@ -1742,14 +1800,7 @@ export async function mountSetupView(
         if (pick.kind === 'model') {
             const option = modelOptions.find((o) => o.value === pick.value);
             if (!option) return;
-            // Settings holds the model, so the request changes it there, the
-            // provider it runs on with it.
-            setup.model = option.value;
-            modelRate = option.creditsPerHour ?? 0;
-            noteModelPick(setup.provider, option.value, modelOptions);
-            Object.assign(appSettings, { defaultProvider: setup.provider, defaultModel: option.value });
-            void saveAppPatch({ defaultProvider: setup.provider, defaultModel: option.value });
-            updateSessionEstimate();
+            pickModel(option);
             return sayLines([modelSetLine(option.label, appSettings.language)]);
         }
         if (pick.preview) {
@@ -2230,6 +2281,12 @@ export async function mountSetupView(
      *  cold-boot resume runs through its modal, so a pending continuation
      *  here is only ever a History "Continue". */
     function beginNow(): void {
+        // "Begin now" on a step without the mode's panel, which is enabled
+        // past the gate: the step with the notice, in place of a session.
+        if (currentModelGate() !== null) {
+            steps?.go(beginStep(setup.meditationType));
+            return;
+        }
         const queued = pendingContinue?.state ?? null;
         if (pendingContinue) {
             pendingContinue = null;
@@ -2399,18 +2456,20 @@ export async function mountSetupView(
         // A known-bad mic blocks Begin outright: aloud has no text-only mode, so
         // there's nothing to start. Only the certain cases reach here (see
         // probeMic); the rest are caught by the Begin handler's own check.
-        const disabled =
-            beginning ||
-            (needsLLM() && !providerAvailable()) ||
-            micStatus !== 'ok' ||
-            whisperStatus.state !== 'ready';
+        const held = (needsLLM() && !providerAvailable()) || micStatus !== 'ok' || whisperStatus.state !== 'ready';
+        // A mode that does not run on the model holds Begin, by tap and by
+        // voice (the listener needs Begin), until a model that runs it is
+        // picked.
+        const gate = currentModelGate();
+        const disabled = beginning || held || gate !== null;
         beginBtn.disabled = disabled;
         beginBtn.classList.toggle('btn-disabled', disabled);
         beginBtn.textContent = t(beginning ? 'Starting…' : beginName);
         beginBtn.classList.toggle('is-starting', beginning);
         const beginNowBtn = root.querySelector<HTMLButtonElement>('#setup-begin-now');
-        if (beginNowBtn) beginNowBtn.disabled = disabled;
+        if (beginNowBtn) beginNowBtn.disabled = beginning || held;
         paintProviderNotice();
+        paintModelGate(gate);
         void syncVoiceStart();
     }
 
@@ -3332,6 +3391,9 @@ function renderSetupHTML(
         </div>
 
         <div class="tab-panel hidden" id="felt-sense-panel" data-on="felt_sense outcome_chain">
+            <!-- A mode that does not run on this setup's model, and the
+                 models that do (paintModelGate). -->
+            <div id="model-gate" class="provider-hint model-gate hidden" role="status"></div>
             <div class="form-group">
                 <label for="felt-sense-intention"><span class="intention-label">${t('Something to sit with')}</span> <span class="optional">${t('(optional)')}</span></label>
                 <textarea id="felt-sense-intention" rows="2"

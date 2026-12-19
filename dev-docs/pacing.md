@@ -228,6 +228,13 @@ platform; a desktop install from 3.0 or before that was running on the old
 default, Ollama, keeps it (`keepEarlierProvider` in `ui/src/app-settings.ts`).
 A provider that can't run (no API key, Ollama stopped or missing) blocks Begin with
 a notice that says why and links to Settings (`paintProviderNotice`).
+A mode that runs only on some models (`ModeSpec.passingModels`, read by
+`modeRunsOn` in `src/facilitation/modes.ts`; What's Underneath? so far) blocks
+Begin on any other, with a notice on its panel offering the provider's models
+that run it, or a link to Settings where it has none (`ui/src/mode-model-gate.ts`,
+`paintModelGate`). A pick there changes the Settings default. A resume on such a
+model is held on the setup screen like History's Continue, and a Begin that beat
+the screen's read of the model is turned back in `goSession` (`ui/src/app.ts`).
 
 A first session is the first one begun from the steps, in exploration or
 felt sense (`firstSitFromSteps` in `ui/src/first-sit.ts`; a noting circle has

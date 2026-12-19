@@ -3199,6 +3199,18 @@ input[type="range"].slider-stops {
     text-decoration: underline;
 }
 
+/* A mode that does not run on the setup's model (mode-model-gate.ts): its
+   words, then the models that do. */
+.model-gate .model-gate-text {
+    margin: 0;
+}
+
+.model-gate .model-gate-select {
+    display: block;
+    width: 100%;
+    margin-top: 0.5rem;
+}
+
 .provider-hint code {
     font-size: 0.875rem;
     background: rgba(0, 0, 0, 0.15);

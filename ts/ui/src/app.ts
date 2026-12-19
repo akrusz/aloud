@@ -21,6 +21,7 @@ import { mountSettingsView } from './views/settings.js';
 import { mountAccountView } from './views/account.js';
 import type { MeditationType, SessionSetup } from './settings.js';
 import { hasSpokenUserTurn, type SessionState } from '../../src/facilitation/session.js';
+import { modeRunsOn } from '../../src/facilitation/modes.js';
 import { applyChromeSettings, keepEarlierProvider, loadAppSettings } from './app-settings.js';
 import { detectCapabilities } from './capabilities.js';
 import { isCloudBuild } from './cloud-base.js';
@@ -549,6 +550,10 @@ async function goSession(
         // that resolves it here, ahead of the sign-in check that asks about it.
         setup.voice = await sessionVoice(setup.voice, setup.language);
         setup.model = await sessionModel(setup.provider, setup.model, setup.language === 'zh');
+        // A Begin that beat the setup screen's read of the model, in a mode
+        // that does not run on it: turned back, and the screen's notice says
+        // why once the read lands (mode-model-gate.ts).
+        if (setup.model && !modeRunsOn(setup.meditationType, setup.provider, setup.model)) return;
         const settings = await loadAppSettings();
         // Pre-flight hosted sign-in: if this session will hit a credit-metered cloud
         // service (hosted LLM, Cloud STT/TTS - all gated on a session token) and
