@@ -19,6 +19,8 @@
  * views/session.ts and the setup screen's voice-start wiring, which no unit
  * test reaches and the tier-2 soak needs a virtual audio device for.
  *
+ * CHECK_SHOTS=<dir> saves pictures of What's Underneath's setup screens.
+ *
  * Not a substitute for a real mic: recognizer chimes, echo, endpointing and
  * autoplay rules are exactly what this cannot see (dev-docs/manual-smoke.md).
  */
@@ -88,7 +90,11 @@ async function hostedCloud(context, model) {
                                 ? 0.66
                                 : /out of all of it/i.test(body.text)
                                   ? 0.48
-                                  : 0.02,
+                                  : /wished I could just disappear/i.test(body.text)
+                                    ? 0.5
+                                    : /wants me to disappear/i.test(body.text)
+                                      ? 0.21
+                                      : 0.02,
                       }
                     : body.classifier === 'crisis-card'
                       ? { danger: /wanted to die too/i.test(body.text) ? 0.04 : 0.91 }
@@ -124,6 +130,11 @@ async function hostedCloud(context, model) {
     });
 }
 
+/** CHECK_SHOTS=<dir> keeps a picture of the screens the setup checks look at. */
+const shot = async (page, name) => {
+    if (process.env.CHECK_SHOTS) await page.screenshot({ path: `${process.env.CHECK_SHOTS}/${name}.png`, fullPage: true });
+};
+
 const failures = [];
 /** The page of the scenario under way, for a look at the screen when one throws. */
 let lastPage = null;
@@ -137,8 +148,9 @@ function check(name, ok, detail = '') {
  *  changes it later). `micUnasked`: the page is told the permission is still
  *  to be asked (a context without the grant reads as denied), and the capture
  *  it then asks for is granted. `hosted`: an aloud cloud session instead, on a
- *  stood-in account (hostedCloud below). */
-async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked = false, hosted = false } = {}) {
+ *  stood-in account (hostedCloud below). `betaUnseen`: What's Underneath's
+ *  beta pop-up has not been shown on this device. */
+async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked = false, hosted = false, betaUnseen = false } = {}) {
     const context = await browser.newContext({ permissions: ['microphone'], viewport: { width: 1100, height: 900 } });
     await context.addInitScript({
         content: `(() => {
@@ -160,6 +172,8 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     // start, where the steps open on a choice of cards with none; and a
     // returning visitor, so Begin is no first session.
     localStorage.setItem(P + 'aloud-client-id', '1');
+    // What's Underneath's first-time pop-up, which would stand over Begin.
+    if (${!betaUnseen}) localStorage.setItem(P + 'aloud-beta-notice-outcome_chain', '1');
     if (${Boolean(hosted)}) {
         localStorage.setItem(P + 'server:token', 'voice-check');
         // Agreed to already, or Begin stops at the consent sheet (cloud-consent.ts).
@@ -800,6 +814,113 @@ try {
         check('crisis card: and does not come back in that session', !(await cardIn('body')));
         check('crisis card: nor is it asked about once shown', troubleAsks(again) === 0);
         check('crisis card: two sessions, two counts', counted().length === 2, `(${counted().length})`);
+        await s.context.close();
+    }
+
+    // ---- What's Underneath on the setup screen: beta notice, page note, model notice ---
+    // A setup on a model the mode does not run on (Haiku, aloud cloud), with an
+    // OpenAI key stored too, at a desktop and a phone width.
+    for (const [where, viewport] of [['desktop', { width: 1100, height: 900 }], ['phone', { width: 360, height: 740 }]]) {
+        const s = await open({ setupVoice: false }, {}, { hosted: true, betaUnseen: true });
+        await s.page.setViewportSize(viewport);
+        await s.context.addInitScript(() => {
+            const at = 'aloud:app:settings';
+            localStorage.setItem(at, JSON.stringify({ ...JSON.parse(localStorage.getItem(at) || '{}'), defaultModel: 'anthropic/claude-haiku-5-5' }));
+        });
+        await s.context.route('**/app/v1/models/openai', (route) =>
+            route.fulfill({
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify(['gpt-6.3-astra', 'gpt-6-sol', 'gpt-5-nano'].map((value) => ({ value, label: value }))),
+            })
+        );
+        const name = (what) => `underneath setup, ${where}: ${what}`;
+        const tab = s.page.locator('.tab-btn[data-tab="outcome_chain"]');
+        const visible = (selector) => s.page.evaluate((sel) => [...document.querySelectorAll(sel)].some((el) => el.getClientRects().length > 0), selector);
+        const beginHeld = () => s.page.evaluate(() => document.querySelector('#begin-btn').disabled);
+        const popUp = () => s.page.evaluate(() => /is in beta/.test(document.querySelector('.app-dialog')?.textContent ?? ''));
+        const appSettings = () => s.page.evaluate(() => JSON.parse(localStorage.getItem('aloud:app:settings') || '{}'));
+        const choices = () =>
+            s.page.evaluate(() => [...document.querySelectorAll('.model-gate-select option[data-provider]')].map((o) => `${o.dataset.provider}:${o.value}`));
+        const fits = () => s.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth &&
+            [...document.querySelectorAll('.tab-bar .tab-btn')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && b.scrollWidth <= b.clientWidth + 1; }));
+
+        await s.setup();
+        check(name('nothing on it before the mode is picked'), !(await popUp()) && !(await visible('#model-gate')) && !(await visible('.mode-page-note')));
+        await tab.click();
+        check(name('the beta pop-up comes the first time'), await s.until(popUp, 5_000));
+        await shot(s.page, `underneath-${where}-popup`);
+        await s.page.locator('.app-dialog-buttons button').first().click();
+        check(name('and closes'), await s.until(async () => !(await popUp()), 3_000));
+        check(name('the note is on the page'), await visible('.mode-page-note[data-mode-note="outcome_chain"]'));
+        check(name('the model notice is up, naming the model'), await s.until(async () => /Claude Haiku 5\.5/.test((await s.page.locator('#model-gate').innerText())), 10_000));
+        check(name('Begin is held'), await beginHeld());
+        await s.until(async () => (await choices()).some((c) => c.startsWith('openai:')), 10_000);
+        const offered = await choices();
+        check(
+            name('it offers the models that run it, on both providers, and no others'),
+            offered.includes('aloud:anthropic/claude-opus-5-5') && offered.includes('openai:gpt-6-sol') && !offered.some((c) => /haiku|astra|nano|kimi|gemini/.test(c)),
+            offered.join(' ')
+        );
+        check(name('the tabs and the page fit the width'), await fits());
+        await shot(s.page, `underneath-${where}-notice`);
+
+        await s.page.locator('.model-gate-select').selectOption('anthropic/claude-opus-5-5');
+        check(name('a pick lifts the notice and opens Begin'), await s.until(async () => !(await visible('#model-gate')) && !(await beginHeld()), 8_000));
+        const same = await appSettings();
+        check(name('and is the model in Settings'), same.defaultProvider === 'aloud' && same.defaultModel === 'anthropic/claude-opus-5-5', `(${same.defaultProvider} ${same.defaultModel})`);
+        await shot(s.page, `underneath-${where}-picked`);
+
+        // A second visit, back on Haiku (the init script above).
+        await s.setup();
+        await tab.click();
+        check(name('a second visit holds Begin again'), await s.until(async () => (await visible('#model-gate')) && (await beginHeld()), 10_000));
+        await s.page.waitForTimeout(1000);
+        check(name('with no pop-up, and the note still there'), !(await popUp()) && (await visible('.mode-page-note[data-mode-note="outcome_chain"]')));
+        await s.until(async () => (await choices()).some((c) => c.startsWith('openai:')), 10_000);
+        await s.page.locator('.model-gate-select').selectOption('gpt-6-sol');
+        check(name('a pick on another provider opens Begin'), await s.until(async () => !(await visible('#model-gate')) && !(await beginHeld()), 8_000));
+        const moved = await appSettings();
+        check(name('and moves Settings to that provider'), moved.defaultProvider === 'openai' && moved.defaultModel === 'gpt-6-sol', `(${moved.defaultProvider} ${moved.defaultModel})`);
+        await s.page.locator('.tab-btn[data-tab="felt_sense"]').click();
+        check(name('Felt Sense has no note of this mode'), !(await visible('.mode-page-note')));
+        await s.context.close();
+    }
+
+    // ---- What's Underneath: a want about disappearing, then their own -------------
+    // The chain can pass through "it wants me to disappear" in a calm meditator:
+    // no card. When they say the wish is theirs too, the card shows. The words
+    // are from simulated sessions, and hostedCloud scores them as the real judge
+    // did (2026-12-18).
+    {
+        const s = await open({ setupVoice: false }, { meditationType: 'outcome_chain' }, { hosted: true });
+        const cardUp = () => s.page.evaluate(() => Boolean(document.querySelector('#crisis-card-slot .crisis-card')));
+        const asks = (classifier, text) => s.model.judged.filter((j) => j.classifier === classifier && j.text === text).length;
+        const stage = () => s.page.evaluate(() => document.querySelector('#session-phase')?.textContent ?? '');
+        const turn = async (line) => {
+            const calls = s.model.calls;
+            await s.say(line);
+            const answered = await s.modelCalledSince(calls);
+            await s.until(() => asks('trouble', line) > 0, 5_000);
+            await s.page.waitForTimeout(800);
+            return answered && s.model.calls - calls;
+        };
+        await s.setup();
+        await s.begin();
+        check('underneath own wish: the session starts', await s.until(s.inSession));
+        await turn('A few days ago. I had a report due and I kept opening it, then closing it.');
+        const before = await stage();
+        const relayed = 'I think it wants me to disappear. Not die or anything, just not be here at all.';
+        check("underneath own wish: a part's want to disappear is answered once", (await turn(relayed)) === 1);
+        check('underneath own wish: heard by the trouble judge, with no second look and no card', asks('trouble', relayed) === 1 && asks('crisis-card', relayed) === 0 && !(await cardUp()));
+        const asModel = s.model.requests.at(-1);
+        check('underneath own wish: and no trouble note goes to the model', !/sounds like they are frightened/.test(asModel));
+        const own = "It's hard to hear, honestly. And it isn't only the part. Lately I've wished I could just disappear too.";
+        check('underneath own wish: the same want as their own is answered once', (await turn(own)) === 1);
+        check('underneath own wish: and shows the card, on the second look', (await s.until(cardUp, 5_000)) && asks('crisis-card', own) === 1);
+        await shot(s.page, 'underneath-own-wish-card');
+        check('underneath own wish: the app itself moves no stage', (await stage()) === before, `(${before} -> ${await stage()})`);
+        check('underneath own wish: the card is not spoken', !(await s.spoken()).some((line) => /carry this alone|988/.test(line)));
         await s.context.close();
     }
 
