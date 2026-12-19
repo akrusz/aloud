@@ -871,7 +871,7 @@ export const ZH: Record<string, string> = {
     "Your available providers don't have a model verified to handle the complexity of What's Underneath mode. Please add more providers in Settings.": "你现在能用的 AI 服务商里，没有经过验证、能应对“底下是什么”模式复杂程度的模型。请到设置里添加更多服务商。",
     "Choose a model": "选择模型",
     "What's Underneath is in beta": "“底下是什么”还在测试阶段",
-    "We have run some evaluations on it, but please proceed with care.": "我们对它做过一些评估，但请谨慎使用。",
+    "This mode is still new and experimental, so please proceed with care.": "这个模式还很新，仍在试验中，请谨慎使用。",
     "This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.": "如果你已经有探索（尤其是和内在部分一起工作）和体会这类练习的经验，会更容易用好它，所以我们建议先试试那些练习。",
     "Think of a behavioral pattern or a part of yourself, and follow the answers to what it wants most.": "想一个行为模式，或者自己的某个部分，再顺着它的回答，一直找到它最想要的。",
     "Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.": "选一个你想改变的习惯或反应。你去问内在做这件事的那个部分，它想要什么，再问它有了这个之后还想要什么，直到找到它最想要的。你在那里歇一歇，然后把它带回到你开始的地方。",

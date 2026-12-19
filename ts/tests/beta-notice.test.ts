@@ -38,7 +38,7 @@ describe('when it is due', () => {
 describe('its words', () => {
     it('a title, then the caution', () => {
         expect(betaNoticeHTML('outcome_chain')).toBe(
-            '<strong>What&#39;s Underneath is in beta</strong>\n\n' + 'We have run some evaluations on it, but please proceed with care.'
+            '<strong>What&#39;s Underneath is in beta</strong>\n\n' + 'This mode is still new and experimental, so please proceed with care.'
         );
     });
 
@@ -61,7 +61,7 @@ describe('its words', () => {
 describe('the info text', () => {
     it("holds the notice's two sentences as one paragraph", () => {
         expect(betaInfoHTML('outcome_chain')).toBe(
-            'We have run some evaluations on it, but please proceed with care. This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.'
+            'This mode is still new and experimental, so please proceed with care. This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.'
         );
         setUiLang('zh');
         expect(betaInfoHTML('outcome_chain')).toMatch(/谨慎使用。如果/);
