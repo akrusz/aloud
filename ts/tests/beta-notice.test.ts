@@ -44,7 +44,7 @@ describe('its words', () => {
 
     it("keeps the practices to try first for the mode's page, named as the setup names them", () => {
         expect(betaPageNoteHTML('outcome_chain')).toBe(
-            'This practice benefits from experience with practices like Exploration (especially with Parts &amp; inner world) and Felt Sense, so we recommend trying those first.'
+            'This mode benefits from experience with other practices like Exploration (especially with Parts &amp; inner world) and Felt Sense, so we recommend trying those first.'
         );
         expect(betaPageNoteHTML('felt_sense')).toBe('');
     });
@@ -61,7 +61,7 @@ describe('its words', () => {
 describe('the info text', () => {
     it("holds the notice's two sentences as one paragraph", () => {
         expect(betaInfoHTML('outcome_chain')).toBe(
-            'We have run some evaluations on it, but please proceed with care. This practice benefits from experience with practices like Exploration (especially with Parts &amp; inner world) and Felt Sense, so we recommend trying those first.'
+            'We have run some evaluations on it, but please proceed with care. This mode benefits from experience with other practices like Exploration (especially with Parts &amp; inner world) and Felt Sense, so we recommend trying those first.'
         );
         setUiLang('zh');
         expect(betaInfoHTML('outcome_chain')).toMatch(/谨慎使用。如果/);

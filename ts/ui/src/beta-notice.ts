@@ -26,7 +26,7 @@ const NOTICES: Readonly<Record<string, { title: string; lines: readonly string[]
             'We have run some evaluations on it, but please proceed with care.',
         ],
         // On the mode's page every time, not in the pop-up (Alex, 2026-12-18).
-        page: 'This practice benefits from experience with practices like Exploration (especially with Parts & inner world) and Felt Sense, so we recommend trying those first.',
+        page: 'This mode benefits from experience with other practices like Exploration (especially with Parts & inner world) and Felt Sense, so we recommend trying those first.',
     },
 };
 
