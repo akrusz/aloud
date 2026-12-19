@@ -960,4 +960,5 @@ export const ZH: Record<string, string> = {
     "Meteors": "流星",
     "String lights": "彩灯",
     "Sky lanterns": "孔明灯",
+    "Aurora": "极光",
 };

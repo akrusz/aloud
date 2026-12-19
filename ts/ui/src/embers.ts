@@ -22,6 +22,8 @@ import { startStirring, stirLayer, stopStirring, trackEmber, watchStrokes, watch
 import type { GazeObject } from './gaze-object.js';
 import { gazeObject, gazing, setGazeObject } from './gaze-object.js';
 import { t } from './i18n.js';
+import type { Aurora } from './particle-aurora.js';
+import { startAurora } from './particle-aurora.js';
 import type { Fire } from './particle-fire.js';
 import { startFire } from './particle-fire.js';
 import type { FlightScene, Launch } from './particle-flights.js';
@@ -132,6 +134,12 @@ const FIRE_OUT_MS = 3000;
 const RAIN_OUT_MS = 2500;
 /** A downpour's length. */
 const DOWNPOUR_MS = 8000;
+/** How long the aurora takes to go out once it is no longer wanted, and a
+ *  substorm's length. */
+const AURORA_OUT_MS = 2100;
+const SUBSTORM_MS = 9000;
+/** The aurora's stars, per ember at level 2: the same field at every level. */
+const AURORA_STARS = 5;
 
 /** One level of the ember control: the kind's icon (a flame for embers, two
  *  petals for petals), that grows a little with its level (sized there by
@@ -238,6 +246,8 @@ let fire: { fire: Fire; banded: boolean } | null = null;
 let fireOut: ReturnType<typeof setTimeout> | null = null;
 let rain: Rain | null = null;
 let rainOut: ReturnType<typeof setTimeout> | null = null;
+let aurora: Aurora | null = null;
+let auroraOut: ReturnType<typeof setTimeout> | null = null;
 let up: ReturnType<typeof watchUp> | null = null;
 let stopStrokes: (() => void) | null = null;
 /** The rainbow orb, while there is one: where the star embers come from. */
@@ -438,6 +448,7 @@ export function unmountEmberContainer(): void {
     closeParticlePicker();
     putOutFire(0);
     stopRain(0);
+    stopAurora(0);
     sky?.clear();
     sky = null;
     up?.stop();
@@ -546,7 +557,7 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     const share = shareLeft();
     const w = window.innerWidth;
     const k = kind === 'stars' ? null : particleKind(kind);
-    s.nightSky(!!k?.nightSky && family() === 'night');
+    s.nightSky((!!k?.nightSky || kind === 'aurora') && family() === 'night');
     s.winterSky(!!k?.nightSky && family() === 'day');
     s.overcast(kind === 'rain' ? level : 0);
     if (kind === 'rain' && level > 0) {
@@ -557,7 +568,8 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     } else if (rain && !rainOut) {
         stopRain(RAIN_OUT_MS);
     }
-    s.stars(kind === 'meteors' && level > 0 ? Math.round(emberCount(level, w) * 5 * share) : 0);
+    const starry = kind === 'meteors' ? emberCount(level, w) * 5 : kind === 'aurora' ? emberCount(2, w) * AURORA_STARS : 0;
+    s.stars(level > 0 ? Math.round(starry * share) : 0);
     s.meteors(kind === 'meteors' ? level : 0, share);
     s.lights(kind === 'lights' ? level : 0, share);
     const banded = kind === 'fire-bands';
@@ -570,6 +582,14 @@ function fitSky(kind: Flying, container: HTMLElement): void {
         fire.fire.set(level, Math.round(emberCount(level, w) * share));
     } else if (fire && !fireOut) {
         putOutFire(FIRE_OUT_MS);
+    }
+    if (kind === 'aurora' && level > 0) {
+        if (auroraOut) clearTimeout(auroraOut);
+        auroraOut = null;
+        aurora ??= startAurora(skyLayer(container), () => up?.angle() ?? 0);
+        aurora.set(level, share);
+    } else if (aurora && !auroraOut) {
+        stopAurora(AURORA_OUT_MS);
     }
 }
 
@@ -610,6 +630,25 @@ function stopRain(ms: number): void {
         rainOut = null;
         r.stop();
         if (rain === r) rain = null;
+    }, ms);
+}
+
+/** Let the aurora go out over `ms`, and take it down. */
+function stopAurora(ms: number): void {
+    if (auroraOut) clearTimeout(auroraOut);
+    auroraOut = null;
+    const a = aurora;
+    if (!a) return;
+    if (!ms) {
+        a.stop();
+        aurora = null;
+        return;
+    }
+    a.set(0, 0);
+    auroraOut = setTimeout(() => {
+        auroraOut = null;
+        a.stop();
+        if (aurora === a) aurora = null;
     }, ms);
 }
 
@@ -809,6 +848,7 @@ function spawnEmber(
         case 'meteors':
         case 'lights':
         case 'rain':
+        case 'aurora':
             return;
     }
 }
@@ -1063,6 +1103,9 @@ function burst(): boolean {
             break;
         case 'lanterns':
             times(30, () => spawnLantern(sc, 0, true));
+            break;
+        case 'aurora':
+            aurora?.substorm(SUBSTORM_MS);
             break;
     }
     startStirring(container);

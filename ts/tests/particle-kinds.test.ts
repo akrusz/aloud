@@ -50,6 +50,14 @@ describe('seasonalKind by night', () => {
         expect(seasonalKind('night', on(2026, 12, 19), 'Australia/Sydney')).toBe('lights');
     });
 
+    it('has aurora in March and September, south too, after the lanterns', () => {
+        expect(seasonalKind('night', on(2027, 3, 10))).toBe('aurora');
+        expect(seasonalKind('night', on(2027, 9, 20))).toBe('aurora');
+        expect(seasonalKind('night', on(2027, 3, 10), 'Australia/Sydney')).toBe('aurora');
+        expect(seasonalKind('night', on(2026, 3, 4))).toBe('lanterns');
+        expect(seasonalKind('night', on(2026, 3, 5))).toBe('aurora');
+    });
+
     it('has fire in winter, fireflies in summer, embers otherwise', () => {
         expect(seasonalKind('night', on(2031, 1, 20))).toBe('fire');
         expect(seasonalKind('night', on(2027, 7, 1))).toBe('fireflies');

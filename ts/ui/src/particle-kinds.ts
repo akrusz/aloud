@@ -21,6 +21,7 @@ export const PARTICLE_KIND_IDS = [
     'meteors',
     'lights',
     'lanterns',
+    'aurora',
 ] as const;
 
 export type ParticleKindId = (typeof PARTICLE_KIND_IDS)[number];
@@ -187,6 +188,16 @@ export const PARTICLE_KINDS: readonly ParticleKind[] = [
         density: 0.6,
         burstMs: 12000,
     },
+    {
+        id: 'aurora',
+        name: 'Aurora',
+        families: ['night'],
+        icon: '<path class="f" d="M2 17.8C2.4 17.8 3.5 17.8 4.5 17.7C5.5 17.6 6.8 17.4 8 17C9.2 16.6 10.3 15.8 11.5 15.4C12.7 15.1 13.8 14.7 15 14.9C16.2 15.1 17.3 15.8 18.5 16.4C19.7 17 21.4 18.2 22 18.6C21.4 18.6 19.7 18.5 18.5 18.4C17.3 18.2 16.2 17.7 15 17.7C13.8 17.7 12.7 18.1 11.5 18.4C10.3 18.7 9.2 19.4 8 19.6C6.8 19.8 5.5 19.7 4.5 19.4C3.5 19.1 2.4 18.1 2 17.8Z"/><path d="M5 17.7v-6M8.5 16.8v-9.5M12 15.2v-6.5M15.5 15v-10M19 16.7v-5.5"/>',
+        lit: ['#1f9a5c', '#5fd39a'],
+        // The sky's (particle-aurora.ts).
+        density: 0,
+        burstMs: 8000,
+    },
 ];
 
 export function particleKind(id: ParticleKindId): ParticleKind {
@@ -239,6 +250,9 @@ export function seasonalKind(family: ParticleFamily, date: Date, timeZone = ''):
         const since = (date.getTime() - new Date(date.getFullYear(), ny[0], ny[1]).getTime()) / 864e5;
         if (since >= 0 && since < 16) return 'lanterns';
     }
+    // The equinox months, when aurora is most active: by the calendar, north
+    // and south alike.
+    if (m === 2 || m === 8) return 'aurora';
     if (m === 11) return 'lights';
     if (sm <= 1) return 'fire';
     if (sm >= 5 && sm <= 7) return 'fireflies';
