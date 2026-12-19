@@ -1,0 +1,258 @@
+/**
+ * The kinds of particle a session can fly, and which one the calendar picks.
+ * The light theme is a day and flies day kinds; the dark theme is a night and
+ * flies night kinds, snow there falling on a dark-blue night sky. Each theme
+ * has its own choice: a kind, or 'season' for the calendar's.
+ */
+
+export type ParticleFamily = 'day' | 'night';
+
+export const PARTICLE_KIND_IDS = [
+    'petals',
+    'soft-snow',
+    'snowflakes',
+    'rain',
+    'leaves',
+    'dandelion',
+    'embers',
+    'fire',
+    'fire-bands',
+    'fireflies',
+    'meteors',
+    'lights',
+    'lanterns',
+] as const;
+
+export type ParticleKindId = (typeof PARTICLE_KIND_IDS)[number];
+export type ParticleChoice = ParticleKindId | 'season';
+
+export interface ParticleKind {
+    id: ParticleKindId;
+    /** English, through t(). */
+    name: string;
+    /** What a spoken "on" calls it, where the name is long. */
+    spoken?: string;
+    families: readonly ParticleFamily[];
+    /** On the dark theme it falls on the night sky (particle-sky.ts). */
+    nightSky?: boolean;
+    /** The level control's icon (24 viewBox): `.f` paths fill when lit,
+     *  `.f2` in a second colour. */
+    icon: string;
+    /** A lit level's colour on the light theme and on the dark. */
+    lit: readonly [string, string];
+    /** Particles per emberCount. 0 for one with no particles of its own. */
+    density: number;
+    /** How long its burst takes to mostly clear, ms: two can fly at once. */
+    burstMs: number;
+}
+
+const FLAME =
+    '<path class="f" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>';
+
+const SNOWFLAKE_ICON = ((): string => {
+    let d = 'M12 2v20M3.34 7l17.32 10M3.34 17l17.32-10';
+    for (let k = 0; k < 6; k++) {
+        const a = ((k * 60 - 90) * Math.PI) / 180;
+        const vx = 12 + 6 * Math.cos(a);
+        const vy = 12 + 6 * Math.sin(a);
+        const end = (s: number): string =>
+            [vx + 3.4 * Math.cos(a + s), vy + 3.4 * Math.sin(a + s)].map((n) => n.toFixed(2)).join(' ');
+        d += `M${end(Math.PI / 4)}L${vx.toFixed(2)} ${vy.toFixed(2)}L${end(-Math.PI / 4)}`;
+    }
+    return `<path d="${d}"/>`;
+})();
+
+export const SEASON_ICON = '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>';
+
+export const PARTICLE_KINDS: readonly ParticleKind[] = [
+    {
+        id: 'petals',
+        name: 'Petals',
+        families: ['day'],
+        icon: '<path class="f" d="M7.4 18.2Q12.7 9.1 21.6 14.6Q16.3 23.7 7.4 18.2Z"/><path class="f f2" d="M5.3 15.6Q3.2 4.6 14.3 2.8Q16.4 13.8 5.3 15.6Z"/>',
+        lit: ['#e71f75', '#e71f75'],
+        density: 1,
+        burstMs: 4000,
+    },
+    {
+        id: 'soft-snow',
+        name: 'Soft snow',
+        families: ['day', 'night'],
+        nightSky: true,
+        icon: '<circle class="f" cx="7" cy="7" r="3"/><circle class="f" cx="17" cy="10.5" r="2.3"/><circle class="f" cx="10" cy="17.5" r="2.7"/>',
+        lit: ['#3d8fc4', '#dfe9f2'],
+        density: 1.6,
+        burstMs: 4500,
+    },
+    {
+        id: 'snowflakes',
+        name: 'Snowflakes',
+        families: ['day', 'night'],
+        nightSky: true,
+        icon: SNOWFLAKE_ICON,
+        lit: ['#3d8fc4', '#dfe9f2'],
+        density: 0.6,
+        burstMs: 5500,
+    },
+    {
+        id: 'rain',
+        name: 'Rain',
+        families: ['day'],
+        icon: '<path class="f" d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+        lit: ['#3f7fb0', '#9fbfd8'],
+        // And more with the slant (particle-flights.ts rainDensity).
+        density: 2.5,
+        burstMs: 6000,
+    },
+    {
+        id: 'leaves',
+        name: 'Leaves',
+        families: ['day'],
+        icon: '<path class="f" d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+        lit: ['#d4652b', '#e07a22'],
+        density: 0.7,
+        burstMs: 6000,
+    },
+    {
+        id: 'dandelion',
+        name: 'Dandelion seeds',
+        families: ['day'],
+        icon: '<path d="M12 21.5V11M12 11 5 5.5M12 11 7.5 3.5M12 11V2.5M12 11l4.5-7.5M12 11l7-5.5M12 11 3.5 8.5M12 11l8.5-2.5"/>',
+        lit: ['#b0862a', '#e8dcc0'],
+        density: 0.6,
+        burstMs: 12000,
+    },
+    {
+        id: 'embers',
+        name: 'Embers',
+        families: ['night'],
+        icon: FLAME,
+        lit: ['#e08a00', '#e0a038'],
+        density: 1,
+        burstMs: 3500,
+    },
+    {
+        id: 'fire',
+        name: 'Fire',
+        families: ['night'],
+        icon: FLAME,
+        lit: ['#e08a00', '#e0a038'],
+        density: 1.1,
+        burstMs: 4000,
+    },
+    {
+        id: 'fire-bands',
+        name: 'Fire in bands',
+        spoken: 'Fire',
+        families: ['night'],
+        icon: FLAME,
+        lit: ['#e71f75', '#e71f75'],
+        density: 1.1,
+        burstMs: 4000,
+    },
+    {
+        id: 'fireflies',
+        name: 'Fireflies',
+        families: ['night'],
+        icon: '<circle class="f" cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="8.8" stroke-dasharray="1.6 3.4"/>',
+        lit: ['#7a9a10', '#d0ef5a'],
+        density: 1.6,
+        burstMs: 3500,
+    },
+    {
+        id: 'meteors',
+        name: 'Meteors',
+        families: ['night'],
+        icon: '<circle class="f" cx="7" cy="17" r="3.2"/><path d="M9.6 14.4 20.5 3.5M10.8 18.3 17 12M5.7 13.2 12 7"/>',
+        lit: ['#9a8a40', '#f0e2b0'],
+        density: 0,
+        burstMs: 5000,
+    },
+    {
+        id: 'lights',
+        name: 'String lights',
+        families: ['night'],
+        icon: '<path d="M10 2.5h4v4h-4z"/><path class="f" d="M12 6.5c3.6 0 5.6 3.2 5.6 6.8S15 21.5 12 21.5s-5.6-4.6-5.6-8.2S8.4 6.5 12 6.5z"/>',
+        lit: ['#e71f75', '#ffb020'],
+        density: 0,
+        burstMs: 5000,
+    },
+    {
+        id: 'lanterns',
+        name: 'Sky lanterns',
+        families: ['night'],
+        icon: '<path class="f" d="M5.5 3.5h13l-1.7 14.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8Z"/><path d="M10 22.5h4"/>',
+        lit: ['#d9512c', '#f59a3c'],
+        density: 0.6,
+        burstMs: 12000,
+    },
+];
+
+export function particleKind(id: ParticleKindId): ParticleKind {
+    return PARTICLE_KINDS.find((k) => k.id === id)!;
+}
+
+/** The kinds a theme offers, in the picker's order: its own, then the ones it
+ *  borrows (snow on the night sky). */
+export function kindsFor(family: ParticleFamily): ParticleKind[] {
+    const own = PARTICLE_KINDS.filter((k) => k.families.includes(family));
+    return [...own.filter((k) => !k.nightSky || family === 'day'), ...own.filter((k) => k.nightSky && family === 'night')];
+}
+
+/** A stored choice, or 'season' for one that isn't a kind of that theme. */
+export function parseChoice(raw: unknown, family: ParticleFamily): ParticleChoice {
+    const kind = PARTICLE_KINDS.find((k) => k.id === raw);
+    return kind && kind.families.includes(family) ? kind.id : 'season';
+}
+
+/** Time zones south of the equator, where the seasons are the other way round. */
+const SOUTH =
+    /^(Australia|Antarctica)\/|^Pacific\/(Auckland|Chatham|Fiji|Tongatapu|Noumea)|^America\/(Argentina|Santiago|Sao_Paulo|Montevideo|Asuncion|La_Paz|Lima)|^Africa\/(Johannesburg|Maputo|Harare|Windhoek|Gaborone|Lusaka|Maseru|Mbabane)|^Indian\/(Mauritius|Reunion)/;
+
+/** Lunar New Year's day, [month (0-based), day]; the lanterns fly from it to
+ *  the Lantern Festival 15 days on. */
+const LUNAR_NEW_YEAR: Readonly<Record<number, readonly [number, number]>> = {
+    2026: [1, 17],
+    2027: [1, 6],
+    2028: [0, 26],
+    2029: [1, 13],
+    2030: [1, 3],
+};
+
+/** The kind the calendar picks for a theme on `date`, in `timeZone` (an IANA
+ *  name, for the hemisphere). */
+export function seasonalKind(family: ParticleFamily, date: Date, timeZone = ''): ParticleKindId {
+    const m = date.getMonth();
+    const day = date.getDate();
+    const sm = SOUTH.test(timeZone) ? (m + 6) % 12 : m;
+    if (family === 'day') {
+        if (sm === 11 || sm <= 1) return 'snowflakes';
+        if (sm <= 4) return 'petals';
+        if (sm <= 7) return 'dandelion';
+        return 'leaves';
+    }
+    // The Perseids and the Geminids at their peaks.
+    if ((m === 7 && day >= 11 && day <= 13) || (m === 11 && day >= 13 && day <= 15)) return 'meteors';
+    const ny = LUNAR_NEW_YEAR[date.getFullYear()];
+    if (ny) {
+        const since = (date.getTime() - new Date(date.getFullYear(), ny[0], ny[1]).getTime()) / 864e5;
+        if (since >= 0 && since < 16) return 'lanterns';
+    }
+    if (m === 11) return 'lights';
+    if (sm <= 1) return 'fire';
+    if (sm >= 5 && sm <= 7) return 'fireflies';
+    return 'embers';
+}
+
+export function localTimeZone(): string {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch {
+        return '';
+    }
+}
+
+/** The kind a choice comes to today. */
+export function resolveChoice(choice: ParticleChoice, family: ParticleFamily, date = new Date()): ParticleKindId {
+    return choice === 'season' ? seasonalKind(family, date, localTimeZone()) : choice;
+}

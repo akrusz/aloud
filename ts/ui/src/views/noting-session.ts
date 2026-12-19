@@ -63,6 +63,7 @@ import { speakShown } from '../orb-voice.js';
 import { initThemeToggle } from '../theme.js';
 import {
     emberBlocksHTML,
+    emberKindButtonHTML,
     emberLineSpoken,
     mountEmberContainer,
     unmountEmberContainer,
@@ -209,10 +210,11 @@ export async function mountNotingSessionView(
                     </button>
                 </div>
                 <div class="input-controls">
-                    <div class="ember-level" role="group" title="${t('Floating ember particles')}" aria-label="${t('Floating ember particles')}">
+                    <div class="ember-level" role="group" title="${t('Floating particles')}" aria-label="${t('Floating particles')}">
                         <button class="ember-btn" id="ember-minus" type="button">−</button>
                         <div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>
                         <button class="ember-btn" id="ember-plus" type="button">+</button>
+                        ${emberKindButtonHTML()}
                     </div>
                     <!-- Hidden state holder for kasina gazing (initKasinaMode).
                          Entry points: tapping the nav orb, or the More sheet's
@@ -364,7 +366,11 @@ export async function mountNotingSessionView(
         },
         { signal: viewCleanup.signal }
     );
-    mountEmberContainer(sessionClock);
+    mountEmberContainer({
+        timer: sessionClock,
+        settings: appSettings,
+        save: (patch) => void patchAppSettings(patch),
+    });
     wireEmberControls(root);
     ttsToggle.addEventListener('click', () => {
         ttsEnabled = !ttsEnabled;

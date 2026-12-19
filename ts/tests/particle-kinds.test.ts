@@ -1,0 +1,110 @@
+/**
+ * Which particle kind the calendar picks for each theme (particle-kinds.ts),
+ * the kinds each theme offers, the rain's density with its slant, and which
+ * way is up for the fire and the candle (ember-stir.ts upAngle).
+ */
+import { describe, it, expect } from 'vitest';
+import { deviceToScreen, upAngle } from '../ui/src/ember-stir.js';
+import { rainDensity } from '../ui/src/particle-flights.js';
+import {
+    PARTICLE_KINDS,
+    kindsFor,
+    parseChoice,
+    resolveChoice,
+    seasonalKind,
+} from '../ui/src/particle-kinds.js';
+
+const on = (y: number, m: number, d: number): Date => new Date(y, m - 1, d, 12);
+
+describe('seasonalKind by day', () => {
+    it('goes snowflakes, petals, dandelion, leaves through the year', () => {
+        expect(seasonalKind('day', on(2027, 1, 10))).toBe('snowflakes');
+        expect(seasonalKind('day', on(2027, 4, 10))).toBe('petals');
+        expect(seasonalKind('day', on(2027, 7, 10))).toBe('dandelion');
+        expect(seasonalKind('day', on(2027, 10, 10))).toBe('leaves');
+        expect(seasonalKind('day', on(2027, 12, 1))).toBe('snowflakes');
+    });
+
+    it('turns the seasons round south of the equator', () => {
+        expect(seasonalKind('day', on(2027, 1, 10), 'Australia/Sydney')).toBe('dandelion');
+        expect(seasonalKind('day', on(2027, 7, 10), 'America/Argentina/Buenos_Aires')).toBe('snowflakes');
+        expect(seasonalKind('day', on(2027, 10, 10), 'Pacific/Auckland')).toBe('petals');
+    });
+});
+
+describe('seasonalKind by night', () => {
+    it('has meteors at the Perseids and the Geminids', () => {
+        expect(seasonalKind('night', on(2027, 8, 12))).toBe('meteors');
+        expect(seasonalKind('night', on(2027, 12, 14))).toBe('meteors');
+        expect(seasonalKind('night', on(2027, 8, 14))).toBe('fireflies');
+    });
+
+    it('has lanterns from Lunar New Year to the Lantern Festival', () => {
+        expect(seasonalKind('night', on(2027, 2, 5))).toBe('fire');
+        expect(seasonalKind('night', on(2027, 2, 6))).toBe('lanterns');
+        expect(seasonalKind('night', on(2027, 2, 21))).toBe('lanterns');
+        expect(seasonalKind('night', on(2027, 2, 22))).toBe('fire');
+    });
+
+    it('has string lights in December, south too', () => {
+        expect(seasonalKind('night', on(2026, 12, 19))).toBe('lights');
+        expect(seasonalKind('night', on(2026, 12, 19), 'Australia/Sydney')).toBe('lights');
+    });
+
+    it('has fire in winter, fireflies in summer, embers otherwise', () => {
+        expect(seasonalKind('night', on(2031, 1, 20))).toBe('fire');
+        expect(seasonalKind('night', on(2027, 7, 1))).toBe('fireflies');
+        expect(seasonalKind('night', on(2027, 4, 1))).toBe('embers');
+        expect(seasonalKind('night', on(2027, 7, 1), 'Australia/Perth')).toBe('fire');
+    });
+});
+
+describe('the kinds each theme offers', () => {
+    it('gives the dark theme its own kinds, then snow on the night sky', () => {
+        const night = kindsFor('night').map((k) => k.id);
+        expect(night.slice(-2)).toEqual(['soft-snow', 'snowflakes']);
+        expect(night).not.toContain('petals');
+        expect(kindsFor('day').map((k) => k.id)).not.toContain('fire');
+    });
+
+    it('lists every kind on one theme or the other', () => {
+        const offered = new Set([...kindsFor('day'), ...kindsFor('night')].map((k) => k.id));
+        expect(offered.size).toBe(PARTICLE_KINDS.length);
+    });
+
+    it('takes a stored choice only for a theme that has the kind', () => {
+        expect(parseChoice('rain', 'day')).toBe('rain');
+        expect(parseChoice('rain', 'night')).toBe('season');
+        expect(parseChoice('snowflakes', 'night')).toBe('snowflakes');
+        expect(parseChoice(undefined, 'day')).toBe('season');
+        expect(parseChoice('nonsense', 'night')).toBe('season');
+    });
+
+    it('resolves a fixed choice to itself and a seasonal one by the calendar', () => {
+        expect(resolveChoice('rain', 'day', on(2027, 1, 10))).toBe('rain');
+        expect(PARTICLE_KINDS.map((k) => k.id)).toContain(resolveChoice('season', 'night', on(2027, 3, 3)));
+    });
+});
+
+describe('rainDensity', () => {
+    it('is the base without a slant, and more with one', () => {
+        expect(rainDensity(0, 400, 800)).toBe(2.5);
+        expect(rainDensity(0.2, 400, 800)).toBeGreaterThan(rainDensity(0.1, 400, 800));
+        expect(rainDensity(-0.2, 400, 800)).toBe(rainDensity(0.2, 400, 800));
+    });
+});
+
+describe('upAngle', () => {
+    it('is 0 for a phone held upright, and leans against a turn', () => {
+        // Upright: the reading points up the device, +9.8 on y.
+        expect(upAngle(...deviceToScreen(0, 9.8, 0))).toBeCloseTo(0);
+        // Turned 20 degrees clockwise: up on the screen is 20 degrees anticlockwise.
+        const a = (20 * Math.PI) / 180;
+        expect(upAngle(...deviceToScreen(-9.8 * Math.sin(a), 9.8 * Math.cos(a), 0))).toBeCloseTo(-20);
+    });
+
+    it('stops at 40 degrees, and is 0 for a phone lying flat', () => {
+        expect(upAngle(...deviceToScreen(9.8, 0, 0))).toBe(40);
+        expect(upAngle(...deviceToScreen(0.5, 0.5, 0))).toBe(0);
+    });
+});
