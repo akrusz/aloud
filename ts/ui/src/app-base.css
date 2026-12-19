@@ -1208,6 +1208,12 @@ textarea::placeholder {
     color: var(--text-muted);
 }
 
+/* What's Underneath?'s label takes two lines on a phone: in a row of its
+   own, "(optional)" follows its last word rather than standing apart. */
+label[for="felt-sense-intention"] {
+    display: block;
+}
+
 /* Intention boxes grow with their text (setup.ts autosizeIntention) up to
    about half a screen, then scroll. Self-sizing, so no manual resize grip. */
 #intention,

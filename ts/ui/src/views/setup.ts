@@ -3049,7 +3049,7 @@ const STAGED_INTENTION_WORDS: Readonly<Record<StagedMode, { label: string; place
         placeholder: 'e.g. the job decision, a conversation yesterday, this restless feeling lately...',
     },
     outcome_chain: {
-        label: 'Something to change',
+        label: "Something you'd like to change about yourself",
         placeholder: 'e.g. snapping when I am interrupted, putting things off, reaching for my phone',
     },
 };

@@ -871,7 +871,7 @@ export const ZH: Record<string, string> = {
     "Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.": "选一个你想改变的习惯或反应。你去问内在做这件事的那个部分，它想要什么，再问它有了这个之后还想要什么，直到找到它最想要的。你在那里歇一歇，然后把它带回到你开始的地方。",
     "Core Transformation": "核心转化（Core Transformation）",
     ", by Connirae Andreas and Tamara Andreas.": "，由康妮瑞·安德烈亚斯和塔玛拉·安德烈亚斯创立。",
-    "Something to change": "想改变的一件事",
+    "Something you'd like to change about yourself": "关于自己，你想改变的一件事",
     "e.g. snapping when I am interrupted, putting things off, reaching for my phone": "例如：被打断时发火、拖延、总忍不住拿起手机",
     "Choosing": "选择",
     "What it wants": "它想要什么",
