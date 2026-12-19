@@ -19,13 +19,14 @@ interface Store {
 // Draft by Claude from Alex's words 2026-12-18, not read by Alex. "Parts &
 // inner world" is Exploration's focus card as named (settings.ts
 // FOCUS_LABELS).
-const NOTICES: Readonly<Record<string, { title: string; lines: readonly string[] }>> = {
+const NOTICES: Readonly<Record<string, { title: string; lines: readonly string[]; page: string }>> = {
     outcome_chain: {
         title: "What's Underneath? is in beta",
         lines: [
             'We have run some evaluations on it, but please proceed with care.',
-            'It benefits from experience with practices like Exploration (especially with Parts & inner world) and Felt Sense, so we recommend trying those first.',
         ],
+        // On the mode's page every time, not in the pop-up (Alex, 2026-12-18).
+        page: 'This practice benefits from experience with practices like Exploration (especially with Parts & inner world) and Felt Sense, so we recommend trying those first.',
     },
 };
 
@@ -46,10 +47,19 @@ export function betaNoticeHTML(mode: string): string {
     return [`<strong>${escapeHtml(t(notice.title))}</strong>`, ...notice.lines.map((line) => escapeHtml(t(line)))].join('\n\n');
 }
 
-/** The notice's sentences as one paragraph, for the mode's info text. */
+/** The note that stays on the mode's page. */
+export function betaPageNoteHTML(mode: string): string {
+    const notice = NOTICES[mode];
+    return notice ? escapeHtml(t(notice.page)) : '';
+}
+
+/** The pop-up's sentences and the page's note as one paragraph, for the
+ *  mode's info text. */
 export function betaInfoHTML(mode: string): string {
+    const notice = NOTICES[mode];
+    if (!notice) return '';
     // Chinese sentences run on with no space.
-    return (NOTICES[mode]?.lines ?? []).map((line) => escapeHtml(t(line))).join(uiLang() === 'zh' ? '' : ' ');
+    return [...notice.lines, notice.page].map((line) => escapeHtml(t(line))).join(uiLang() === 'zh' ? '' : ' ');
 }
 
 /** Whether a dialog is up already: a resume offer, a notice, the welcome,

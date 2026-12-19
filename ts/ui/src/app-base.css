@@ -3199,6 +3199,17 @@ input[type="range"].slider-stops {
     text-decoration: underline;
 }
 
+/* A note that stays on one staged mode's page (beta-notice.ts
+   betaPageNoteHTML): shown only while the shared panel is that mode's. */
+.mode-page-note {
+    display: none;
+    margin: 0 0 1rem;
+}
+
+#felt-sense-panel[data-mode="outcome_chain"] .mode-page-note[data-mode-note="outcome_chain"] {
+    display: block;
+}
+
 /* A mode that does not run on the setup's model (mode-model-gate.ts): its
    words, then the models that do. */
 .model-gate .model-gate-text {

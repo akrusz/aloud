@@ -34,7 +34,7 @@ import {
     type StagedMode,
 } from '../settings.js';
 import { betaModesEnabled, betaTagHTML, isOfferedMode, offeredMode } from '../beta-modes.js';
-import { betaInfoHTML, showBetaNotice } from '../beta-notice.js';
+import { betaInfoHTML, betaPageNoteHTML, showBetaNotice } from '../beta-notice.js';
 import type { SessionState } from '../../../src/facilitation/session.js';
 import type { SttEngine } from '../../../src/platform/index.js';
 import {
@@ -3470,6 +3470,7 @@ function renderSetupHTML(
             <!-- A mode that does not run on this setup's model, and the
                  models that do (paintModelGate). -->
             <div id="model-gate" class="provider-hint model-gate hidden" role="status"></div>
+            ${beta ? `<p class="form-hint mode-page-note" data-mode-note="outcome_chain">${betaPageNoteHTML('outcome_chain')}</p>` : ''}
             <div class="form-group">
                 <label for="felt-sense-intention"><span class="intention-label">${t('Something to sit with')}</span> <span class="optional">${t('(optional)')}</span></label>
                 <textarea id="felt-sense-intention" rows="2"
