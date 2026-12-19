@@ -5581,6 +5581,24 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     opacity: 0;
 }
 
+/* The kinds of particle-flights.ts fly the span inside the box, and the stir
+   moves the box: WebKit rebuilds an element's whole running animation, every
+   keyframe, each time its `translate` is written, and a firefly's wandering
+   flight or a blown seed's puff has a hundred keyframes or more. The box
+   keeps a layer of its own, or the first stir and the settling each cost
+   WebKit a frame to make and drop one. */
+.ember.is-box {
+    opacity: 1;
+    will-change: translate;
+}
+
+.ember-fly {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+}
+
 /* What shows of an ember; the .ember around it only flies (emberSpan). */
 .ember-dot {
     display: block;

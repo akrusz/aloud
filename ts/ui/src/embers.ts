@@ -679,8 +679,8 @@ function flightScene(container: HTMLElement): FlightScene {
 function launch(p: Launch, container: HTMLElement): void {
     const base = window.innerHeight + 10 - p.height;
     if (p.burst) p.span.dataset['burst'] = '1';
-    const anim = p.span.animate(
-        p.frames.map((f) => ({
+    const anim = flier(p.span).animate(
+        (p.line ?? p.frames).map((f) => ({
             offset: f.offset,
             opacity: f.opacity,
             transform: `translate(${f.x.toFixed(1)}px, ${(f.y - base).toFixed(1)}px)${f.tail ?? ''}`,
@@ -718,14 +718,20 @@ function launch(p: Launch, container: HTMLElement): void {
     });
 }
 
+/** The element whose animation is a particle's flight: the span in its box
+ *  for the kinds of particle-flights.ts (`particle`), else the ember itself. */
+function flier(el: HTMLElement): HTMLElement {
+    return el.querySelector<HTMLElement>(':scope > .ember-fly') ?? el;
+}
+
 /** Burn one ember out where it is: its dot shrinks and dims on the way it
  *  was going, and then it is gone. */
 function retireEmber(el: HTMLElement, container: HTMLElement): void {
     if (el.dataset['finishing']) return;
     el.dataset['finishing'] = '1';
-    const dot = el.firstElementChild as HTMLElement | null;
+    const dot = el.querySelector<HTMLElement>('.ember-dot');
     // One that has not set out yet is unseen.
-    const waiting = el.getAnimations()[0]?.effect?.getComputedTiming().progress == null;
+    const waiting = flier(el).getAnimations()[0]?.effect?.getComputedTiming().progress == null;
     const gone = (): void => {
         el.remove();
         if (state.level === 0 && !container.querySelector('.ember')) {
