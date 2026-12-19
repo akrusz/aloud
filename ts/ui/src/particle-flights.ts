@@ -1,6 +1,6 @@
 /**
  * The flights of the particle kinds other than petals and embers (embers.ts
- * flies those): snow, snowflakes, leaves, dandelion seeds, fireflies and sky
+ * flies those): snow, leaves, dandelion seeds, fireflies and sky
  * lanterns. Each is a span that flies and a dot inside it that shows, as
  * embers.ts has them; the frames give the span's top-left on screen, and the
  * caller (embers.ts launch) turns them into its flight and its stir path.
@@ -71,7 +71,7 @@ export function particle(width: number, height: number, dotClass: string): { spa
 }
 
 /** Down from the top across the whole width, swaying, carried along by the
- *  breeze: snow, snowflakes. */
+ *  breeze: snow. */
 function fallFrames(
     sc: FlightScene,
     o: { size: number; speed: number; drift: number; sway: number; waveLen: number; opacity: number }
@@ -90,22 +90,6 @@ function fallFrames(
         frames.push({ offset: f, x: x0 + o.drift * f + o.sway * s, y: y0 + (y1 - y0) * f, opacity: o.opacity });
     }
     return { frames, ms };
-}
-
-/** Soft snow: round flakes, the near ones bigger and faster. */
-export function spawnSnow(sc: FlightScene, delay: number, burst = false): void {
-    const z = burst ? rr(0.4, 1) : R() ** 1.3;
-    const size = (sc.day ? 3 : 2.2) + z * (2.5 + (SIZE_RANGE[burst ? 3 : sc.level] ?? 0) * 0.7);
-    const { span } = particle(size, size, 'is-snow');
-    const { frames, ms } = fallFrames(sc, {
-        size,
-        speed: burst ? rr(180, 300) : rr(24, 36) + z * 46,
-        drift: sc.breeze * (burst ? rr(0.7, 1.1) * sc.w : rr(0.05, 0.16) * sc.h * (0.5 + z)),
-        sway: 3 + z * 12,
-        waveLen: rr(150, 260),
-        opacity: sc.day ? 0.85 + 0.15 * z : 0.5 + 0.45 * z,
-    });
-    sc.launch({ span, width: size, height: size, frames, timing: { duration: ms, delay: burst ? R() * 2500 : delay }, burst, z });
 }
 
 /** Four six-sided flakes, as SVG arms. */
@@ -148,30 +132,42 @@ const FLAKES: readonly string[] = (() => {
     );
 })();
 
-/** Six-sided snowflakes, every one tumbling about an axis with a real
- *  in-plane part, so each turns edge-on now and then. */
-export function spawnFlake(sc: FlightScene, delay: number, burst = false): void {
-    const z = burst ? rr(0.3, 1) : R() ** 1.2;
-    const size = 14 + z * (10 + (SIZE_RANGE[burst ? 3 : sc.level] ?? 0) * 1.8);
-    const { span, dot } = particle(size, size, 'is-flake');
-    const shape = pick(FLAKES);
-    const sw = ((0.9 + size * 0.022) * 24) / size;
-    dot.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g stroke-width="${sw.toFixed(2)}">${shape}</g></svg>`;
-    const th = R() * TAU;
-    const tilt = rr(0.45, 1);
-    const axis = `${fmt(Math.cos(th) * tilt)},${fmt(Math.sin(th) * tilt)},${fmt(rr(-0.5, 0.5))}`;
-    const turn = R() < 0.5 ? 360 : -360;
-    (dot.firstElementChild as SVGElement).animate(
-        [{ transform: `rotate3d(${axis},0deg)` }, { transform: `rotate3d(${axis},${turn}deg)` }],
-        { duration: rr(4500, 11000) / (burst ? 2 : 1), iterations: Infinity, delay: -R() * 11000 }
-    );
+/** Snow nearer than this (0 far, 1 near) falls as crystals, the rest as soft
+ *  round dots. */
+const CRYSTAL_DEPTH = 0.58;
+
+/**
+ * Snow in depth: far flakes are soft round dots, small, slow and faint; the
+ * nearest are six-sided crystals, each tumbling about an axis with a real
+ * in-plane part so it turns edge-on now and then. The nearest dots are about
+ * as big as the smallest crystals, so there is no seam between them.
+ */
+export function spawnSnow(sc: FlightScene, delay: number, burst = false): void {
+    const z = burst ? rr(0.2, 1) : R() ** 1.3;
+    const range = SIZE_RANGE[burst ? 3 : sc.level] ?? 0;
+    const crystal = z > CRYSTAL_DEPTH;
+    const u = crystal ? (z - CRYSTAL_DEPTH) / (1 - CRYSTAL_DEPTH) : z / CRYSTAL_DEPTH;
+    const size = crystal ? 10 + u * (12 + range * 2) : (sc.day ? 3 : 2) + u * (3.2 + range * 0.35);
+    const { span, dot } = particle(size, size, crystal ? 'is-flake' : 'is-snow');
+    if (crystal) {
+        const sw = ((0.9 + size * 0.022) * 24) / size;
+        dot.innerHTML = `<svg viewBox="-12 -12 24 24" aria-hidden="true"><g stroke-width="${sw.toFixed(2)}">${pick(FLAKES)}</g></svg>`;
+        const th = R() * TAU;
+        const tilt = rr(0.45, 1);
+        const axis = `${fmt(Math.cos(th) * tilt)},${fmt(Math.sin(th) * tilt)},${fmt(rr(-0.5, 0.5))}`;
+        const turn = R() < 0.5 ? 360 : -360;
+        (dot.firstElementChild as SVGElement).animate(
+            [{ transform: `rotate3d(${axis},0deg)` }, { transform: `rotate3d(${axis},${turn}deg)` }],
+            { duration: rr(4500, 11000) / (burst ? 2 : 1), iterations: Infinity, delay: -R() * 11000 }
+        );
+    }
     const { frames, ms } = fallFrames(sc, {
         size,
-        speed: burst ? rr(140, 240) : rr(20, 30) + z * 30,
-        drift: sc.breeze * (burst ? rr(0.7, 1.1) * sc.w : rr(0.05, 0.18) * sc.h),
-        sway: 8 + z * 18,
-        waveLen: rr(200, 320),
-        opacity: sc.day ? 1 : 0.6 + 0.35 * z,
+        speed: burst ? rr(150, 260) : (16 + 44 * z) * rr(0.85, 1.15),
+        drift: sc.breeze * (burst ? rr(0.7, 1.1) * sc.w : rr(0.05, 0.16) * sc.h * (0.5 + z)),
+        sway: 3 + 18 * z,
+        waveLen: rr(160, 300),
+        opacity: sc.day ? (crystal ? 1 : 0.8 + 0.2 * u) : crystal ? 0.75 + 0.2 * u : 0.45 + 0.4 * u,
     });
     sc.launch({ span, width: size, height: size, frames, timing: { duration: ms, delay: burst ? R() * 2500 : delay }, burst, z });
 }

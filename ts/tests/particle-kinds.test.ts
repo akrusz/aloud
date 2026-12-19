@@ -16,17 +16,17 @@ import {
 const on = (y: number, m: number, d: number): Date => new Date(y, m - 1, d, 12);
 
 describe('seasonalKind by day', () => {
-    it('goes snowflakes, petals, dandelion, leaves through the year', () => {
-        expect(seasonalKind('day', on(2027, 1, 10))).toBe('snowflakes');
+    it('goes snow, petals, dandelion, leaves through the year', () => {
+        expect(seasonalKind('day', on(2027, 1, 10))).toBe('snow');
         expect(seasonalKind('day', on(2027, 4, 10))).toBe('petals');
         expect(seasonalKind('day', on(2027, 7, 10))).toBe('dandelion');
         expect(seasonalKind('day', on(2027, 10, 10))).toBe('leaves');
-        expect(seasonalKind('day', on(2027, 12, 1))).toBe('snowflakes');
+        expect(seasonalKind('day', on(2027, 12, 1))).toBe('snow');
     });
 
     it('turns the seasons round south of the equator', () => {
         expect(seasonalKind('day', on(2027, 1, 10), 'Australia/Sydney')).toBe('dandelion');
-        expect(seasonalKind('day', on(2027, 7, 10), 'America/Argentina/Buenos_Aires')).toBe('snowflakes');
+        expect(seasonalKind('day', on(2027, 7, 10), 'America/Argentina/Buenos_Aires')).toBe('snow');
         expect(seasonalKind('day', on(2027, 10, 10), 'Pacific/Auckland')).toBe('petals');
     });
 });
@@ -69,7 +69,7 @@ describe('seasonalKind by night', () => {
 describe('the kinds each theme offers', () => {
     it('gives the dark theme its own kinds, then snow on the night sky', () => {
         const night = kindsFor('night').map((k) => k.id);
-        expect(night.slice(-2)).toEqual(['soft-snow', 'snowflakes']);
+        expect(night.at(-1)).toBe('snow');
         expect(night).not.toContain('petals');
         expect(kindsFor('day').map((k) => k.id)).not.toContain('fire');
     });
@@ -82,7 +82,8 @@ describe('the kinds each theme offers', () => {
     it('takes a stored choice only for a theme that has the kind', () => {
         expect(parseChoice('rain', 'day')).toBe('rain');
         expect(parseChoice('rain', 'night')).toBe('season');
-        expect(parseChoice('snowflakes', 'night')).toBe('snowflakes');
+        expect(parseChoice('snow', 'night')).toBe('snow');
+        expect(parseChoice('snowflakes', 'day')).toBe('season');
         expect(parseChoice(undefined, 'day')).toBe('season');
         expect(parseChoice('nonsense', 'night')).toBe('season');
     });

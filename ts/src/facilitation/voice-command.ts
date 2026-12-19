@@ -469,7 +469,7 @@ export const COMMAND_LINES = {
     clockHiddenTimerOn: fixed('Clock hidden. The timer is still running.', '时钟已隐藏。计时仍在继续。'),
     orbShown: fixed("Here's the orb.", '光球来了。'),
     orbHidden: fixed('Orb away.', '光球已收起。'),
-    // `name` is what flies, in the session's language: "Embers", "Soft snow".
+    // `name` is what flies, in the session's language: "Embers", "Snow".
     particlesOn: (l: SessionLanguage, name: string) => zhOr(l, `${name} on.`, `${name}已打开。`),
     particlesOff: (l: SessionLanguage, name: string) => zhOr(l, `${name} off.`, `${name}已关闭。`),
     darkMode: fixed('Dark mode.', '深色模式。'),

@@ -9,8 +9,7 @@ export type ParticleFamily = 'day' | 'night';
 
 export const PARTICLE_KIND_IDS = [
     'petals',
-    'soft-snow',
-    'snowflakes',
+    'snow',
     'rain',
     'leaves',
     'dandelion',
@@ -44,6 +43,9 @@ export interface ParticleKind {
     lit: readonly [string, string];
     /** Particles per emberCount. 0 for one with no particles of its own. */
     density: number;
+    /** What each level up multiplies its count by, where emberCount's 3x is
+     *  too steep. */
+    step?: number;
     /** How long its burst takes to mostly clear, ms: two can fly at once. */
     burstMs: number;
 }
@@ -77,24 +79,15 @@ export const PARTICLE_KINDS: readonly ParticleKind[] = [
         burstMs: 4000,
     },
     {
-        id: 'soft-snow',
-        name: 'Soft snow',
-        families: ['day', 'night'],
-        nightSky: true,
-        icon: '<circle class="f" cx="7" cy="7" r="3"/><circle class="f" cx="17" cy="10.5" r="2.3"/><circle class="f" cx="10" cy="17.5" r="2.7"/>',
-        lit: ['#3d8fc4', '#dfe9f2'],
-        density: 1.6,
-        burstMs: 4500,
-    },
-    {
-        id: 'snowflakes',
-        name: 'Snowflakes',
+        id: 'snow',
+        name: 'Snow',
         families: ['day', 'night'],
         nightSky: true,
         icon: SNOWFLAKE_ICON,
         lit: ['#3d8fc4', '#dfe9f2'],
-        density: 0.6,
-        burstMs: 5500,
+        density: 5,
+        step: 2.3,
+        burstMs: 5000,
     },
     {
         id: 'rain',
@@ -238,7 +231,7 @@ export function seasonalKind(family: ParticleFamily, date: Date, timeZone = ''):
     const day = date.getDate();
     const sm = SOUTH.test(timeZone) ? (m + 6) % 12 : m;
     if (family === 'day') {
-        if (sm === 11 || sm <= 1) return 'snowflakes';
+        if (sm === 11 || sm <= 1) return 'snow';
         if (sm <= 4) return 'petals';
         if (sm <= 7) return 'dandelion';
         return 'leaves';

@@ -31,7 +31,6 @@ import {
     LANTERN_DEFS,
     blowSeeds,
     fireflyWave,
-    spawnFlake,
     spawnFly,
     spawnLantern,
     spawnLeaf,
@@ -177,9 +176,9 @@ const refWidth: number = (() => {
 })();
 
 /** How many embers a level puts on a screen `width` px wide. */
-export function emberCount(level: number, width: number, ref = refWidth): number {
+export function emberCount(level: number, width: number, ref = refWidth, step = EMBER_STEP): number {
     if (level < 1) return 0;
-    const base = EMBER_BASE * EMBER_STEP ** (Math.min(level, EMBER_EGG_LEVEL) - 1);
+    const base = EMBER_BASE * step ** (Math.min(level, EMBER_EGG_LEVEL) - 1);
     const scale = Math.min(EMBER_SCALE_MAX, Math.max(EMBER_SCALE_MIN, width / ref));
     return Math.max(1, Math.round(base * scale));
 }
@@ -311,9 +310,10 @@ function shownKind(): ParticleKindId {
 
 function wantedEmbers(kind: Flying = flying()): number {
     const w = window.innerWidth;
-    const density = kind === 'stars' ? 1 : particleKind(kind).density;
+    const k = kind === 'stars' ? null : particleKind(kind);
+    const density = k ? k.density : 1;
     if (!density) return 0;
-    const full = emberCount(state.level, w) * density;
+    const full = emberCount(state.level, w, refWidth, k?.step) * density;
     return state.level > 0 ? Math.round(full * shareLeft()) : 0;
 }
 
@@ -830,10 +830,8 @@ function spawnEmber(
             return spawnRisingEmber(container, palette, delay);
         case 'petals':
             return spawnPetal(container, palette, delay);
-        case 'soft-snow':
+        case 'snow':
             return spawnSnow(sc, delay);
-        case 'snowflakes':
-            return spawnFlake(sc, delay);
         case 'leaves':
             return spawnLeaf(sc, delay);
         case 'dandelion':
@@ -1073,11 +1071,8 @@ function burst(): boolean {
         case 'embers':
             burstEmbers(100);
             break;
-        case 'soft-snow':
-            times(120, () => spawnSnow(sc, 0, true));
-            break;
-        case 'snowflakes':
-            times(70, () => spawnFlake(sc, 0, true));
+        case 'snow':
+            times(130, () => spawnSnow(sc, 0, true));
             break;
         case 'rain':
             rain?.downpour(DOWNPOUR_MS);
