@@ -255,6 +255,7 @@ export {
 export {
     getMode,
     listModes,
+    modeRunsOn,
     parseTurnSignals,
     turnSignalNames,
     matchWaitToken,

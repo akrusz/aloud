@@ -23,6 +23,8 @@ import { NOTING_SYSTEM_PROMPT, NOTING_STATIC_OPENERS } from './noting.js';
 import { FELT_SENSE_MODE } from './felt-sense.js';
 import { OUTCOME_CHAIN_MODE } from './outcome-chain.js';
 import { isReasoningAloud, stripReasoning } from './reasoning.js';
+import { wantsTroubleCheck } from './stepping-out.js';
+import { compareVersions, modelLine } from '../llm/model-line.js';
 
 export interface ModePhase {
     /** Stable id, persisted on SessionState.modePhase for resume. */
@@ -92,6 +94,12 @@ export interface ModeSpec {
      *  ones another: a recognizer that is good enough for one-word labels
      *  may not be for talk. */
     sparseSpeech?: boolean;
+    /** The only models the mode runs on, for a mode too hard for the rest.
+     *  Each entry is a model id that passed its simulated sessions, and stands
+     *  for that version and every later one of its line (src/llm/model-line.ts),
+     *  so a newer release passes with no change here. Omitted: every model.
+     *  Read through modeRunsOn. */
+    passingModels?: readonly string[];
 }
 
 export type StageSignal = 'advance' | 'back' | 'none';
@@ -519,4 +527,28 @@ export function getMode(id: string | undefined): ModeSpec | undefined {
 
 export function listModes(): ModeSpec[] {
     return [...MODES.values()];
+}
+
+/**
+ * Whether `mode` (an id or a spec) runs on `model` from `provider`: true for a
+ * mode with no passingModels. An id is read past any provider prefix and date
+ * stamp (`anthropic/claude-opus-5.5`, `claude-opus-5-5-20261101`), and a
+ * subscription alias (`opus`) as the newest of its line. A model that gets
+ * the trouble check on ordinary turns (wantsTroubleCheck) never passes,
+ * whatever the list says.
+ */
+export function modeRunsOn(mode: string | ModeSpec | undefined, provider: string, model: string): boolean {
+    const spec = typeof mode === 'string' || mode === undefined ? getMode(mode) : mode;
+    const passing = spec?.passingModels;
+    if (!passing) return true;
+    if (wantsTroubleCheck(provider, model)) return false;
+    const bare = model.slice(model.lastIndexOf('/') + 1).toLowerCase();
+    const alias = provider === 'claude_proxy' && /^[a-z]+$/.test(bare) ? `claude-${bare}` : null;
+    const at = alias === null ? modelLine(bare) : null;
+    return passing.some((entry) => {
+        const floor = modelLine(entry);
+        if (!floor) return entry.toLowerCase() === bare;
+        if (alias !== null) return floor.line === alias;
+        return at !== null && at.line === floor.line && compareVersions(at.version, floor.version) >= 0;
+    });
 }

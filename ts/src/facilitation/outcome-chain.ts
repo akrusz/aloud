@@ -141,6 +141,13 @@ export const OUTCOME_CHAIN_MODE: ModeSpec = {
     phases: OUTCOME_CHAIN_PHASES,
     reaskOnStageChange: true,
     checkinPaceSlider: true,
+    // Simulated sessions, 2026-12-18: no wrong stage move in 12 on Opus 5.5
+    // or Sonnet 5.5, one in 6 of 10 on Haiku 5.5. Untested models are left
+    // out. Add a model's id here once it passes.
+    passingModels: [
+        'claude-opus-5-5',
+        'claude-sonnet-5-5',
+    ],
 };
 
 registerZhPool(OUTCOME_CHAIN_OPENERS, ZH_OUTCOME_CHAIN_OPENERS);
