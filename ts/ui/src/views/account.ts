@@ -21,7 +21,7 @@ import {
     claimReturnedGift,
     type ReturnedGiftView,
 } from '../cloud-billing.js';
-import { creditAmount, RATE_EMOJI } from '../credit-rate.js';
+import { balanceAmount, creditAmount, RATE_EMOJI } from '../credit-rate.js';
 import { showBuyCreditsModal } from '../buy-credits-modal.js';
 import { purchaseChannel, topUpHint } from '../purchase-channel.js';
 import { wireCloudsExplainer } from '../clouds-explainer.js';
@@ -104,7 +104,7 @@ async function render(root: HTMLElement): Promise<void> {
                 <span class="account-credits">${
                     account.retreatCovered
                         ? t('Retreat access - usage is on your retreat for now')
-                        : t('{amount} remaining', { amount: creditAmount(account.creditsRemaining) })
+                        : t('{amount} remaining', { amount: balanceAmount(account.creditsRemaining) })
                 }</span>
                 ${account.retreatCovered || !sells ? '' : `<button type="button" class="btn btn-primary" id="acct-buy">${t('Buy {clouds}', { clouds: RATE_EMOJI })}</button>`}
             </div>
@@ -272,7 +272,7 @@ function wireGiftableList(root: HTMLElement, gifts: ReturnedGiftView[]): void {
         row.className = 'gift-row gift-row-returned';
         row.innerHTML = `
             <div class="gift-row-info">
-                <span class="gift-row-amount">${creditAmount(gift.credits, 0)}</span>
+                <span class="gift-row-amount">${creditAmount(gift.credits)}</span>
                 <span class="provider-hint gift-row-from"> ${t('· was for {email}', { email: escapeHtml(gift.toEmail) })}</span>
             </div>
             <div class="gift-row-actions">
@@ -307,13 +307,13 @@ function wireGiftableList(root: HTMLElement, gifts: ReturnedGiftView[]): void {
             }
             run(
                 () => regiftReturned(gift.id, email),
-                () => showSuccessToast(t('Re-gifted {amount} to {email}.', { amount: creditAmount(gift.credits, 0), email }))
+                () => showSuccessToast(t('Re-gifted {amount} to {email}.', { amount: creditAmount(gift.credits), email }))
             );
         });
         row.querySelector('.gift-claim')?.addEventListener('click', () =>
             run(
                 () => claimReturnedGift(gift.id),
-                () => showSuccessToast(t('{amount} added to your balance.', { amount: creditAmount(gift.credits, 0) }))
+                () => showSuccessToast(t('{amount} added to your balance.', { amount: creditAmount(gift.credits) }))
             )
         );
         list.appendChild(row);

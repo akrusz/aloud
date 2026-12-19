@@ -85,7 +85,7 @@ function showGiftModal(gifts: GiftView[]): void {
         const from = gift.fromEmail ? ` ${t('from {email}', { email: escapeHtml(gift.fromEmail) })}` : '';
         row.innerHTML = `
             <div class="gift-row-info">
-                <span class="gift-row-amount">${creditAmount(gift.credits, 0)}</span>
+                <span class="gift-row-amount">${creditAmount(gift.credits)}</span>
                 <span class="provider-hint gift-row-from">${from}</span>
             </div>
             <div class="gift-row-actions">
@@ -109,7 +109,7 @@ function showGiftModal(gifts: GiftView[]): void {
 
         row.querySelector('.gift-accept')?.addEventListener('click', () =>
             resolve(acceptGift, () => {
-                showSuccessToast(t('{amount} added to your balance.', { amount: creditAmount(gift.credits, 0) }));
+                showSuccessToast(t('{amount} added to your balance.', { amount: creditAmount(gift.credits) }));
                 // The accept endpoint returns no balance, so refresh from /me to
                 // get the gift into live readouts.
                 void fetchMe().catch(() => null);

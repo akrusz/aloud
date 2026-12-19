@@ -161,7 +161,7 @@ import {
 import { ensureCloudToken } from '../cloud-auth.js';
 import { getKnownBalance, subscribeBalance } from '../cloud-balance.js';
 import { getRetreatCovered } from '../cloud-coverage.js';
-import { creditAmount, sessionCreditsPerHour } from '../credit-rate.js';
+import { balanceAmount, sessionCreditsPerHour } from '../credit-rate.js';
 import { CREDITS_LOW_LINES, CreditsLowWarning, sessionWarnCredits } from '../low-balance.js';
 
 import {
@@ -1951,8 +1951,8 @@ export async function mountSessionView(
             }
             if (!revealed && prev != null && b < prev) revealed = true;
             if (revealed) {
-                // creditAmount already carries the ☁.
-                balanceEl.textContent = creditAmount(b);
+                // balanceAmount already carries the ☁.
+                balanceEl.textContent = balanceAmount(b);
                 balanceEl.classList.remove('hidden');
             }
             prev = b;
@@ -1978,7 +1978,7 @@ export async function mountSessionView(
                 balanceEl.classList.add('hidden');
                 return;
             }
-            balanceEl.textContent = creditAmount(b);
+            balanceEl.textContent = balanceAmount(b);
             balanceEl.classList.remove('hidden');
         };
         seen(getKnownBalance());

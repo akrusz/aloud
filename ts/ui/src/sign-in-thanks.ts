@@ -13,7 +13,7 @@ import { t } from './i18n.js';
 export function signInThanks(auth: AuthResponse): string | null {
     const connect = auth.granted?.connect ?? 0;
     const beta = auth.granted?.beta ?? 0;
-    const amount = creditAmount(connect + beta, 0);
+    const amount = creditAmount(connect + beta);
     if (beta > 0) return t('Thanks for joining the beta! {amount} added to your balance.', { amount });
     if (connect > 0) return t('Thanks for connecting an account! {amount} added to your balance.', { amount });
     return null;

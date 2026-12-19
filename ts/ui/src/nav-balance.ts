@@ -8,14 +8,10 @@ import { getKnownBalance, subscribeBalance } from './cloud-balance.js';
 import { getRetreatCovered } from './cloud-coverage.js';
 import { showBuyCreditsModal } from './buy-credits-modal.js';
 import { purchaseChannel } from './purchase-channel.js';
-import { RATE_EMOJI } from './credit-rate.js';
+import { balanceAmount } from './credit-rate.js';
 
-/** Whole ☁, with a decimal where one matters. Rounded down: never more than
- *  there is. */
 export function navBalanceText(balance: number): string {
-    const b = Math.max(0, balance);
-    const shown = b >= 10 ? Math.floor(b) : Math.floor(b * 10) / 10;
-    return `${shown}${RATE_EMOJI}`;
+    return balanceAmount(Math.max(0, balance));
 }
 
 export function wireNavBalance(): void {

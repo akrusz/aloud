@@ -9,6 +9,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import {
+    balanceAmount,
     NOTING_NARRATOR_TTS_FRACTION,
     RATE_EMOJI,
     packHours,
@@ -164,5 +165,24 @@ describe('the ☁ glyph', () => {
         walk(join(here, '../ui/src'));
         const offenders = files.filter((f) => readFileSync(f, 'utf8').includes('\u2601\uFE0F'));
         expect(offenders).toEqual([]);
+    });
+});
+
+describe('balanceAmount', () => {
+    it('shows whole clouds from 10 up, never more than there is', () => {
+        expect(balanceAmount(102.9)).toBe('102☁');
+        expect(balanceAmount(10)).toBe('10☁');
+    });
+
+    it('shows a decimal below 10', () => {
+        expect(balanceAmount(9.99)).toBe('9.9☁');
+        expect(balanceAmount(7.46)).toBe('7.4☁');
+        expect(balanceAmount(0.4)).toBe('0.4☁');
+        expect(balanceAmount(0)).toBe('0☁');
+    });
+
+    it('keeps a debt, without rounding it up', () => {
+        expect(balanceAmount(-0.25)).toBe('-0.2☁');
+        expect(balanceAmount(-30.4)).toBe('-30☁');
     });
 });

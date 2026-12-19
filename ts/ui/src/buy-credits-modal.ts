@@ -28,7 +28,7 @@ import {
 import { payWithUsdc, WalletError } from './x402-pay.js';
 import { getKnownBalance, setKnownBalance, subscribeBalance } from './cloud-balance.js';
 import { fetchMe } from './cloud-auth.js';
-import { creditAmount, packHours, sessionRateEstimate } from './credit-rate.js';
+import { balanceAmount, creditAmount, packHours, sessionRateEstimate } from './credit-rate.js';
 import { manageModalFocus } from './modal-focus.js';
 import { openExternal } from './external-links.js';
 import { purchaseChannel } from './purchase-channel.js';
@@ -182,7 +182,7 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                 balanceEl.classList.add('hidden');
                 return;
             }
-            balanceEl.textContent = t('Balance: {amount}', { amount: creditAmount(bal) });
+            balanceEl.textContent = t('Balance: {amount}', { amount: balanceAmount(bal) });
             balanceEl.classList.remove('hidden');
         };
         renderBalance(getKnownBalance());
@@ -300,7 +300,7 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                         const now = getKnownBalance();
                         if (typeof startBalance === 'number' && typeof now === 'number' && now > startBalance) {
                             stopPolling();
-                            showSuccess(t('Payment received. Balance {balance}.', { balance: creditAmount(now, 0) }));
+                            showSuccess(t('Payment received. Balance {balance}.', { balance: balanceAmount(now) }));
                             setTimeout(() => close(true), 1600);
                         }
                     })
@@ -318,8 +318,8 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                     setKnownBalance(creditsRemaining);
                     showSuccess(
                         t('Added {added}, balance {balance}.', {
-                            added: creditAmount(credits, 0),
-                            balance: creditAmount(creditsRemaining, 0),
+                            added: creditAmount(credits),
+                            balance: balanceAmount(creditsRemaining),
                         })
                     );
                     setTimeout(() => close(true), 1600);
@@ -390,8 +390,8 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                         result.credits > 0 || typeof balance !== 'number'
                             ? t('Thank you! Your ☁ have been added.')
                             : t('Added {added}, balance {balance}.', {
-                                  added: creditAmount(result.credits, 0),
-                                  balance: creditAmount(balance, 0),
+                                  added: creditAmount(result.credits),
+                                  balance: balanceAmount(balance),
                               })
                     );
                     setTimeout(() => close(true), 1600);
@@ -568,7 +568,7 @@ function renderPacks(host: HTMLElement, packs: PackButton[], creditsPerHour: num
         btn.className = 'btn btn-secondary buy-credits-pack';
         const hours = packHours(pack.credits, creditsPerHour);
         btn.innerHTML = `<span class="buy-credits-pack-top">
-                <span class="buy-credits-pack-credits">${creditAmount(pack.credits, 0)}</span>
+                <span class="buy-credits-pack-credits">${creditAmount(pack.credits)}</span>
                 <span class="buy-credits-pack-price">${escapeHtml(pack.price)}</span>
             </span>${hours === null ? '' : `<span class="buy-credits-pack-hours">${escapeHtml(packHoursLabel(hours))}</span>`}`;
         btn.addEventListener('click', () => pack.pick());

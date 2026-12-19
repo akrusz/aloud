@@ -1,6 +1,6 @@
 /**
  * The cloud credit unit, shown site-wide. ☁ IS the credit: a 13.7-credit
- * balance renders "13.7☁", a 50-credit pack "50☁". In the credit-spending
+ * balance renders "13☁", a 50-credit pack "50☁". In the credit-spending
  * pickers (LLM model, hosted voice, cloud STT) the number is a per-HOUR rate,
  * so a user can eyeball burn rate and add model + voice in their head. The
  * voice list carries the "≈ ☁ per hour" legend; on the setup page the badges
@@ -39,9 +39,20 @@ export const RATE_LEGEND = `≈ ${RATE_EMOJI} per hour`;
 export const RATE_LEGEND_TITLE =
     'Rough estimate from typical measured use. Actual ☁ varies with how much is said; noting mode uses fewer for voices.';
 
-/** A credit balance/amount as currency, e.g. "13.7☁". */
-export function creditAmount(credits: number, digits = 1): string {
-    return `${credits.toFixed(digits)}${RATE_EMOJI}`;
+/** An amount bought, granted or gifted, e.g. "50☁". A balance is balanceAmount. */
+export function creditAmount(credits: number): string {
+    return `${credits.toFixed(0)}${RATE_EMOJI}`;
+}
+
+/** A balance's figure: whole ☁, with a decimal below 10, where one matters.
+ *  Rounded toward zero: never more than there is. */
+export function balanceFigure(balance: number): string {
+    return String(Math.abs(balance) >= 10 ? Math.trunc(balance) : Math.trunc(balance * 10) / 10);
+}
+
+/** A balance as currency, e.g. "13☁" or "7.4☁". */
+export function balanceAmount(balance: number): string {
+    return `${balanceFigure(balance)}${RATE_EMOJI}`;
 }
 
 /** Whole emoji-units for a credits/hr rate, rounded to NEAREST. This is the only

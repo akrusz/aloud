@@ -9,6 +9,7 @@
 import { alertDialog, confirmDialog } from './dialog.js';
 import { getCloudToken, fetchMe } from './cloud-auth.js';
 import { getKnownBalance } from './cloud-balance.js';
+import { balanceFigure } from './credit-rate.js';
 import { escapeHtml } from './escape-html.js';
 import { showBuyCreditsModal } from './buy-credits-modal.js';
 import { purchaseChannel, topUpHint } from './purchase-channel.js';
@@ -52,12 +53,12 @@ export interface CloudsExplainerOptions {
     lowLine?: (balance: number) => string | null;
 }
 
-/** Signed in, the cloud is the unit of the balance: "You have 102.3 ☁", to
- *  the decimal the account page shows. On the art's own row, so the dialog,
- *  which fills a phone screen, grows no taller. */
+/** Signed in, the cloud is the unit of the balance: "You have 102 ☁". On
+ *  the art's own row, so the dialog, which fills a phone screen, grows no
+ *  taller. */
 function artWithBalance(balance: number | null, lowLine?: CloudsExplainerOptions['lowLine']): string {
     if (balance === null) return ART;
-    const figure = escapeHtml(t('You have {amount}', { amount: balance.toFixed(1) }));
+    const figure = escapeHtml(t('You have {amount}', { amount: balanceFigure(balance) }));
     const head = `<div class="clouds-explainer-head"><strong>${figure}</strong>${ART.replace('alt=""', 'alt="☁"')}</div>`;
     const low = lowLine?.(balance);
     return low ? `${head}<div class="clouds-explainer-low">${escapeHtml(low)}</div>` : head;
