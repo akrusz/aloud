@@ -11,7 +11,8 @@ import { sharedKv } from './state.js';
 import { diag } from './diag.js';
 
 export const REVIEW_MIN_SESSION_SEC = 15 * 60;
-export const REVIEW_REASK_MS = 120 * 24 * 60 * 60 * 1000;
+// Apple shows it at most 3 times in 365 days; 3 × 123 clears that with margin.
+export const REVIEW_REASK_MS = 123 * 24 * 60 * 60 * 1000;
 // Epoch ms of the last ask that reached the store.
 const ASKED_AT_KEY = 'storeReviewAskedAt';
 
