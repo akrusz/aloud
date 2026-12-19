@@ -1612,7 +1612,8 @@ input[type="range"].slider-stops {
 .step-card,
 .modifier-toggle,
 .participant-row,
-.checkin-card {
+.checkin-card,
+.mode-page-note {
     --to-orange: calc(min(var(--sweep-at, 0) * 2, 1) * 100%);
     --to-pink: calc(max(var(--sweep-at, 0) * 2 - 1, 0) * 100%);
     --mix: color-mix(in oklab, color-mix(in oklab, var(--sweep-gold), var(--orb-orange) var(--to-orange)), var(--sweep-pink) var(--to-pink));
@@ -1777,7 +1778,8 @@ input[type="range"].slider-stops {
     .step-card,
     .modifier-toggle,
     .participant-row,
-    .checkin-card {
+    .checkin-card,
+    .mode-page-note {
         --band: var(--mix);
         --wash: color-mix(in oklab, var(--band) 18%, var(--bg-note));
     }
@@ -3202,8 +3204,18 @@ input[type="range"].slider-stops {
 /* A note that stays on one staged mode's page (beta-notice.ts
    betaPageNoteHTML): shown only while the shared panel is that mode's. */
 .mode-page-note {
+    --sweep-at: 0.75;
     display: none;
     margin: 0 0 1rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--band);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-note);
+    color: var(--text-primary);
+    font-size: 1rem;
+    line-height: 1.45;
+    text-wrap: pretty;
 }
 
 #felt-sense-panel[data-mode="outcome_chain"] .mode-page-note[data-mode-note="outcome_chain"] {
