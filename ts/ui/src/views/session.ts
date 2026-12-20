@@ -275,6 +275,7 @@ import {
 import { onBackdropClick } from '../modal-backdrop.js';
 import { sessionOllama } from '../setup-local-reader.js';
 import { createTurnPreview } from '../turn-preview.js';
+import { offerStoreReview } from '../store-review.js';
 
 const HAIKU_MODEL = 'claude-haiku-5-5';
 /** What a hosted session's background calls run on where the catalog can't say. */
@@ -4401,6 +4402,7 @@ export async function mountSessionView(
     // window, save (if logging is on) and end it. An open session keeps
     // listening and checking in, which slowly spends cloud credit.
     const AUTO_QUIT_POLL_MS = 30_000;
+    let walkedAway = false;
     const idleQuitTimer = setInterval(() => {
         if (torn || busy || closingByVoice) return;
         if (!appSettings.autoQuitAfterSilence) return;
@@ -4411,6 +4413,7 @@ export async function mountSessionView(
         const timerEndedAt = remaining === null ? 0 : Date.now() + remaining * 1000;
         const idleSince = Math.max(lastActivityAt, timerEndedAt);
         if (Date.now() - idleSince < appSettings.autoQuitSilenceMin * 60_000) return;
+        walkedAway = true;
         void endSession(undefined, !appSettings.saveSessionLogs);
     }, AUTO_QUIT_POLL_MS);
 
@@ -4770,7 +4773,7 @@ export async function mountSessionView(
         void tts.cancel();
         // Listening stops now; the mic itself is let go once the closing sound
         // is over, so it never closes under it.
-        void playClosing(signatureSound, stt);
+        const closed = playClosing(signatureSound, stt);
         // Relax Ollama's keep_alive to the short default: the model idles out
         // soon (not the full 30m) but stays warm for an immediate restart.
         if (provider instanceof OllamaProvider) void provider.relaxKeepAlive();
@@ -4852,6 +4855,7 @@ export async function mountSessionView(
         // still belongs to this session's cost group.
         clearCloudSession();
         onEnd(destination);
+        void offerStoreReview({ state: finalState, crisisCard: crisisFlag.shown, walkedAway }, closed);
     }
 
 
