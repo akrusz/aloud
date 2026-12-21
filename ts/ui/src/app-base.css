@@ -6176,6 +6176,7 @@ body:has(.ember-night-sky.shown) .orb-candle {
     height: 420px;
     border-radius: 50%;
     pointer-events: none;
+    translate: 0 var(--burnt, 0px);
     will-change: opacity;
     background: radial-gradient(circle closest-side, rgba(255, 176, 80, 0.24), rgba(255, 140, 50, 0.09) 38%, rgba(255, 120, 40, 0.03) 68%, transparent);
 }
@@ -6223,6 +6224,7 @@ body:has(.ember-night-sky.shown) .orb-candle {
     width: 60px;
     height: 96px;
     transform-origin: 50% 94%;
+    translate: 0 var(--burnt, 0px);
     will-change: transform;
     pointer-events: none;
 }
@@ -6239,7 +6241,33 @@ body:has(.ember-night-sky.shown) .orb-candle {
     height: 100%;
 }
 
+/* The spark on the wick goes out after the flame does. */
+.candle-wick circle {
+    transition: fill 4s ease 1s;
+}
+
+.candle.is-out .candle-wick circle {
+    fill: #22150d;
+}
+
+/* A wisp off the wick as the flame goes out (candle.ts). */
+.candle-smoke {
+    position: absolute;
+    left: -5px;
+    top: -44px;
+    width: 10px;
+    height: 52px;
+    translate: 0 var(--burnt, 0px);
+    transform-origin: 50% 100%;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse closest-side, rgba(190, 180, 170, 0.55), transparent);
+    filter: blur(2px);
+}
+
 .candle-wick {
+    translate: 0 var(--burnt, 0px);
     left: -3px;
     top: 9px;
     width: 8px;

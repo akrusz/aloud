@@ -24,6 +24,7 @@ import { gazeObject, gazing, setGazeObject } from './gaze-object.js';
 import { t } from './i18n.js';
 import type { Aurora } from './particle-aurora.js';
 import { startAurora } from './particle-aurora.js';
+import type { CandleBurn } from './candle.js';
 import type { Fire } from './particle-fire.js';
 import { startFire } from './particle-fire.js';
 import type { FlightScene, Launch } from './particle-flights.js';
@@ -288,6 +289,21 @@ function shareLeft(): number {
     return ebbHeld ? 1 : ebbShare;
 }
 
+/** How a gazed candle stands by a countdown (candle.ts): the share of it left
+ *  to burn, and whether it is lit. It is whole and lit with no countdown, goes
+ *  out as the time is up, and is lit again, a stub, once the session has gone
+ *  on for `linesPast` lines. */
+export function candleBurn(remainingSec: number | null, totalSec: number, linesPast: number): CandleBurn {
+    if (remainingSec === null || totalSec <= 0) return { left: 1, lit: true };
+    if (remainingSec <= 0) return { left: 0, lit: linesPast > EMBER_RELIGHT_LINES };
+    return { left: Math.min(1, remainingSec / totalSec), lit: true };
+}
+
+/** The candle by the running session's countdown. */
+export function candleNow(): CandleBurn {
+    return candleBurn(ebbTimer?.remainingSec() ?? null, ebbTimer?.timerTotalSec() ?? 0, linesPastTime);
+}
+
 /** The kind that flies: the rainbow orb's stars, or the kind in flight. */
 type Flying = ParticleKindId | 'stars';
 
@@ -336,8 +352,9 @@ function holdEbb(): void {
 /** The meditator said a line (the views call this as they log it). */
 export function emberLineSpoken(): void {
     const remaining = ebbTimer?.remainingSec() ?? null;
-    if (remaining === null || remaining > 0 || ebbHeld) return;
-    if (++linesPastTime <= EMBER_RELIGHT_LINES) return;
+    if (remaining === null || remaining > 0) return;
+    // Counted while the embers are held too: the candle goes by it.
+    if (++linesPastTime <= EMBER_RELIGHT_LINES || ebbHeld) return;
     holdEbb();
     fitEmbers();
 }

@@ -17,7 +17,7 @@
 import type { Candle } from './candle.js';
 import { mountCandle } from './candle.js';
 import { markEggFound } from './eggs.js';
-import { setRainbow } from './embers.js';
+import { candleNow, setRainbow } from './embers.js';
 import { gazeObject, onGazeObject } from './gaze-object.js';
 import { floatOrb } from './orb-drift.js';
 import { createOrbTaps, toggleOrbLook } from './orb-look.js';
@@ -218,7 +218,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
                 toggleRainbow(Date.now());
             }
             orb.classList.add('orb-candle');
-            candle = mountCandle(orb);
+            candle = mountCandle(orb, candleNow);
         } else {
             candle?.stop();
             candle = null;

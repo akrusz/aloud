@@ -4,7 +4,8 @@
  * of the night (--candle-dark) and in its lit colours under a mask that fades
  * with distance from the flame, never to nothing. The flame flickers, leans and shivers in a
  * draft now and then, leans away from a pointer swept past it, and on a phone
- * leans softly toward the world's up.
+ * leans softly toward the world's up. With a session timer it burns down as the
+ * time goes and goes out at the end.
  */
 
 import { watchStrokes, watchUp } from './ember-stir.js';
@@ -29,6 +30,25 @@ const TILT_SMOOTH_S = 0.22;
 const TILT_PULL = 20;
 const TILT_DRAG = 6.8;
 
+/** How the candle stands by a session's timer: the share of it left (1 to 0,
+ *  a stub) and whether it is lit. */
+export interface CandleBurn {
+    left: number;
+    lit: boolean;
+}
+
+/** How far the flame comes down from a whole candle to its stub, px. */
+const BURN_PX = 76;
+/** How often the timer is read, ms; how soon the height follows a changed
+ *  timer, s; and how long the flame takes to go out or catch, s. */
+const BURN_POLL_MS = 500;
+const BURN_EASE_S = 1.2;
+const LIGHT_EASE_S = 0.6;
+
+/** What comes down as it burns, cut off where it goes into the socket. */
+const burning = (inner: string): string =>
+    `<g clip-path="url(#candle-socket)"><g class="candle-burning">${inner}</g></g>`;
+
 /** The chamberstick: a ring to carry it by, a dish, a socket, the taper. As a
  *  dark shape (`dark`), or in its lit colours. */
 function stickShapes(dark: boolean): string {
@@ -40,7 +60,20 @@ function stickShapes(dark: boolean): string {
     const lip = `<ellipse cx="0" cy="125" rx="23" ry="5" ${dark ? '' : 'fill="url(#candle-brass)"'}/>`;
     const taper = 'M-14 27L-15.4 126A15.4 3.3 0 0 0 15.4 126L14 27Z';
     const wax = `<path d="${taper}" ${dark ? '' : 'fill="url(#candle-wax)"'}/>`;
-    if (dark) return ring + thumb + band + top + sock + lip + wax;
+    if (dark) return ring + thumb + band + top + sock + lip + burning(wax);
+    const waxShapes =
+        wax +
+        `<path d="${taper}" fill="url(#candle-waxv)"/>` +
+        `<path d="${taper}" fill="url(#candle-waxd)"/>` +
+        `<path d="${taper}" fill="url(#candle-waxs)"/>` +
+        // Two runs of wax, each ending in a bead with a glint.
+        `<path d="M-13.9 27.5C-15.2 33 -15.4 47 -15.6 57C-15.8 62.6 -10.6 62.8 -10.9 57C-11.1 49 -9.6 39 -7.6 29.5Z" fill="url(#candle-run)"/>` +
+        `<path d="M7.4 29.6C9.4 33 9.7 37 9.6 41C9.5 45 13.4 45 13.5 41C13.6 36 14 32 13.9 27.6Z" fill="url(#candle-run)"/>` +
+        `<path d="M-13.9 55C-13.9 57.5 -13.2 58.8 -12.4 59.2" fill="none" stroke="#fff6dc" stroke-opacity=".7" stroke-width=".9" stroke-linecap="round"/>` +
+        // The melted well: a soft rim, higher at the back, round a clear pool.
+        `<path d="M-14 27C-14 24 -7 22.9 0 23.1C7 22.9 14 24 14 27C14 29.4 7 30.6 0 30.4C-7 30.6 -14 29.4 -14 27Z" fill="#ffe7b4"/>` +
+        `<ellipse cx="0" cy="27" rx="11.2" ry="2.5" fill="url(#candle-pool)"/>` +
+        `<path d="M-9.6 25.8A11.2 2.5 0 0 1 9.6 25.8" fill="none" stroke="#b9772c" stroke-opacity=".55" stroke-width=".7"/>`;
     return (
         ring +
         thumb +
@@ -54,20 +87,9 @@ function stickShapes(dark: boolean): string {
         sock +
         lip +
         `<ellipse cx="0" cy="125" rx="16.6" ry="3.4" fill="#1d1206"/>` +
-        wax +
-        `<path d="${taper}" fill="url(#candle-waxv)"/>` +
-        `<path d="${taper}" fill="url(#candle-waxd)"/>` +
-        `<path d="${taper}" fill="url(#candle-waxs)"/>` +
-        `<path d="M-23 125A23 5 0 0 0 23 125L16.6 125A16.6 3.4 0 0 1 -16.6 125Z" fill="url(#candle-brass)"/>` +
         `<path d="M-21 123.4A23 5 0 0 1 21 123.4" fill="none" stroke="#ffe4a6" stroke-opacity=".8" stroke-width="1.1"/>` +
-        // Two runs of wax, each ending in a bead with a glint.
-        `<path d="M-13.9 27.5C-15.2 33 -15.4 47 -15.6 57C-15.8 62.6 -10.6 62.8 -10.9 57C-11.1 49 -9.6 39 -7.6 29.5Z" fill="url(#candle-run)"/>` +
-        `<path d="M7.4 29.6C9.4 33 9.7 37 9.6 41C9.5 45 13.4 45 13.5 41C13.6 36 14 32 13.9 27.6Z" fill="url(#candle-run)"/>` +
-        `<path d="M-13.9 55C-13.9 57.5 -13.2 58.8 -12.4 59.2" fill="none" stroke="#fff6dc" stroke-opacity=".7" stroke-width=".9" stroke-linecap="round"/>` +
-        // The melted well: a soft rim, higher at the back, round a clear pool.
-        `<path d="M-14 27C-14 24 -7 22.9 0 23.1C7 22.9 14 24 14 27C14 29.4 7 30.6 0 30.4C-7 30.6 -14 29.4 -14 27Z" fill="#ffe7b4"/>` +
-        `<ellipse cx="0" cy="27" rx="11.2" ry="2.5" fill="url(#candle-pool)"/>` +
-        `<path d="M-9.6 25.8A11.2 2.5 0 0 1 9.6 25.8" fill="none" stroke="#b9772c" stroke-opacity=".55" stroke-width=".7"/>`
+        burning(waxShapes) +
+        `<path d="M-23 125A23 5 0 0 0 23 125L16.6 125A16.6 3.4 0 0 1 -16.6 125Z" fill="url(#candle-brass)"/>`
     );
 }
 
@@ -78,6 +100,7 @@ const CANDLE_HTML = `<div class="candle">
   <svg class="candle-stick candle-lit" viewBox="-120 0 240 200" aria-hidden="true">
     <defs>
       <radialGradient id="candle-light" cx="0" cy="-8" r="235" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".18" stop-color="#fff"/><stop offset=".45" stop-color="#e2e2e2"/><stop offset=".68" stop-color="#bdbdbd"/><stop offset=".85" stop-color="#989898"/><stop offset="1" stop-color="#747474"/></radialGradient>
+      <clipPath id="candle-socket"><path d="M-40-20H40V126A40 4 0 0 1-40 126Z"/></clipPath>
       <mask id="candle-mask" maskUnits="userSpaceOnUse" x="-120" y="0" width="240" height="200"><rect x="-120" y="0" width="240" height="200" fill="url(#candle-light)"/></mask>
       <linearGradient id="candle-wax"><stop offset="0" stop-color="#6a3f18"/><stop offset=".17" stop-color="#c08a4a"/><stop offset=".38" stop-color="#efc986"/><stop offset=".5" stop-color="#f7d898"/><stop offset=".68" stop-color="#dfb26c"/><stop offset=".86" stop-color="#a06c32"/><stop offset="1" stop-color="#54300f"/></linearGradient>
       <linearGradient id="candle-waxv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a4" stop-opacity=".85"/><stop offset=".22" stop-color="#ffcf8a" stop-opacity=".35"/><stop offset=".5" stop-color="#ffc070" stop-opacity="0"/></linearGradient>
@@ -95,6 +118,7 @@ const CANDLE_HTML = `<div class="candle">
     </defs>
     <g mask="url(#candle-mask)">${stickShapes(false)}</g>
   </svg>
+  <div class="candle-smoke"></div>
   <div class="candle-flame"><svg viewBox="-30 -74 60 96" aria-hidden="true">
     <defs>
       <radialGradient id="candle-fo" cx="0" cy="-16" r="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc35a" stop-opacity=".75"/><stop offset=".55" stop-color="#ff9a30" stop-opacity=".28"/><stop offset="1" stop-color="#ff7a20" stop-opacity="0"/></radialGradient>
@@ -129,13 +153,23 @@ function noise1d(): (t: number) => number {
 }
 
 /** Light a candle in `host`, its flame over the host's middle. */
-export function mountCandle(host: HTMLElement): Candle {
+export function mountCandle(host: HTMLElement, burnNow: () => CandleBurn = () => ({ left: 1, lit: true })): Candle {
     host.insertAdjacentHTML('beforeend', CANDLE_HTML);
     const root = host.lastElementChild as HTMLElement;
     const flame = root.querySelector<HTMLElement>('.candle-flame')!;
     const glow = root.querySelector<HTMLElement>('.candle-glow')!;
     const lit = root.querySelector<SVGElement>('.candle-lit')!;
+    const table = root.querySelector<HTMLElement>('.candle-table')!;
+    const smoke = root.querySelector<HTMLElement>('.candle-smoke')!;
+    const taper = root.querySelectorAll<SVGElement>('.candle-burning');
+    const light = root.querySelector<SVGElement>('#candle-light')!;
     const n = noise1d();
+    let burn = burnNow();
+    let burnRead = performance.now();
+    let down = (1 - burn.left) * BURN_PX;
+    let downDrawn = NaN;
+    /** How lit it is, 1 to 0. */
+    let fire = burn.lit ? 1 : 0;
     const up = watchUp();
     let draft = 0;
     let tilt = 0;
@@ -167,6 +201,32 @@ export function mountCandle(host: HTMLElement): Candle {
         const t = now / 1000;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
+        if (now - burnRead > BURN_POLL_MS) {
+            burnRead = now;
+            const was = burn.lit;
+            burn = burnNow();
+            root.classList.toggle('is-out', !burn.lit);
+            if (was && !burn.lit) {
+                smoke.animate(
+                    [
+                        { opacity: 0, transform: 'translateY(0) scale(0.6, 0.3)' },
+                        { offset: 0.25, opacity: 0.5 },
+                        { opacity: 0, transform: 'translateY(-46px) scale(1.7, 1.3)' },
+                    ],
+                    { duration: 5000, delay: 500, easing: 'ease-out' }
+                );
+            }
+        }
+        down += ((1 - burn.left) * BURN_PX - down) * (1 - Math.exp(-dt / BURN_EASE_S));
+        // Redrawn a tenth of a pixel at a time: every few seconds.
+        if (!(Math.abs(down - downDrawn) < 0.1)) {
+            downDrawn = down;
+            root.style.setProperty('--burnt', `${down.toFixed(1)}px`);
+            taper.forEach((g) => g.setAttribute('transform', `translate(0 ${down.toFixed(1)})`));
+            light.setAttribute('gradientTransform', `translate(0 ${down.toFixed(1)})`);
+        }
+        fire += ((burn.lit ? 1 : 0) - fire) * (1 - Math.exp(-dt / LIGHT_EASE_S));
+        if (Math.abs(fire - (burn.lit ? 1 : 0)) < 0.004) fire = burn.lit ? 1 : 0;
         const a = n(t * 1.3) + 0.5 * n(t * 3.1 + 20);
         const b = n(t * 0.7 + 50) + 0.4 * n(t * 2.3 + 90);
         // A draft now and then: the flame leans and shivers, and settles.
@@ -192,9 +252,11 @@ export function mountCandle(host: HTMLElement): Candle {
         const pull = Math.min(1, Math.abs(dr) / DRAFT_MAX);
         const sy = 1 + 0.05 * a + gy - 0.08 * pull;
         const sx = 1 - 0.03 * a - gy * 0.5;
-        flame.style.transform = `rotate(${tilt.toFixed(2)}deg) translateX(${(0.7 * b + dr * 0.12).toFixed(2)}px) skewX(${(2.4 * b + gs - dr).toFixed(2)}deg) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
-        glow.style.opacity = (0.84 + 0.12 * a + gy - 0.12 * pull).toFixed(3);
-        lit.style.opacity = clamp(0.9 + 0.1 * a + gy - 0.1 * pull, 0.5, 1).toFixed(3);
+        flame.style.transform = `rotate(${tilt.toFixed(2)}deg) translateX(${(0.7 * b + dr * 0.12).toFixed(2)}px) skewX(${(2.4 * b + gs - dr).toFixed(2)}deg) scale(${(sx * (0.3 + 0.7 * fire)).toFixed(3)},${(sy * (0.2 + 0.8 * fire)).toFixed(3)})`;
+        flame.style.opacity = Math.min(1, fire * 1.6).toFixed(3);
+        table.style.opacity = fire.toFixed(3);
+        glow.style.opacity = (fire * (0.84 + 0.12 * a + gy - 0.12 * pull)).toFixed(3);
+        lit.style.opacity = (fire * clamp(0.9 + 0.1 * a + gy - 0.1 * pull, 0.5, 1)).toFixed(3);
     }
     raf = requestAnimationFrame(frame);
 

@@ -2,7 +2,8 @@
  * The particles on a bare page, for looking at one kind at a time
  * (/particles-dev.html in a dev server). Query: theme=dark|light, kind=<a
  * ParticleKindId or season>, level=0..4 (4 is the egg's), burst=<how many>,
- * candle=1 for the gaze candle in the middle.
+ * candle=1 for the gaze candle in the middle, left=0..1 for how much of it is
+ * left to burn (at 0 it goes out).
  */
 
 import { mountCandle } from '../candle.js';
@@ -61,5 +62,7 @@ if (q.get('candle')) {
     host.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2';
     host.className = 'orb-candle';
     document.body.appendChild(host);
-    mountCandle(host);
+    const left = Number(q.get('left') ?? 1);
+    const goesOut = performance.now() + 1500;
+    mountCandle(host, () => ({ left, lit: left > 0 || performance.now() < goesOut }));
 }

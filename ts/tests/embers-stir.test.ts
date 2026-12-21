@@ -8,7 +8,7 @@
  * maths and the sign as Android reports it.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { emberCount, emberEbbShare, exitDistance, petalCourse } from '../ui/src/embers.js';
+import { candleBurn, emberCount, emberEbbShare, exitDistance, petalCourse } from '../ui/src/embers.js';
 import {
     STIR_DRAG,
     STIR_FULL_SPEED,
@@ -664,5 +664,19 @@ describe('the frame loop', () => {
         for (let i = 0; i < 30; i++) w.motion(-3.4, 9.2);
         expect(w.frames.length).toBe(0);
         expect(w.el.style.translate).toBe('');
+    });
+});
+
+describe('candleBurn', () => {
+    it('is whole with no timer, burns down with one, and goes out at the end', () => {
+        expect(candleBurn(null, 0, 0)).toEqual({ left: 1, lit: true });
+        expect(candleBurn(1200, 1200, 0)).toEqual({ left: 1, lit: true });
+        expect(candleBurn(300, 1200, 0)).toEqual({ left: 0.25, lit: true });
+        expect(candleBurn(0, 1200, 0)).toEqual({ left: 0, lit: false });
+    });
+
+    it('is lit again once the session has gone on past the time', () => {
+        expect(candleBurn(-60, 1200, 2).lit).toBe(false);
+        expect(candleBurn(-60, 1200, 3)).toEqual({ left: 0, lit: true });
     });
 });
