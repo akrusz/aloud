@@ -835,8 +835,9 @@ function offsetToPoint(x: number, y: number, size: number): [number, number] {
 
 /** Start one particle of `kind` from its source: at once, or with `stagger`
  *  some time in the next EMBER_STAGGER_MS, so a batch does not leave as one
- *  line. `slot` is its place in the batch, [index, count]: sky lanterns and
- *  bubbles, slower than the stagger by far, spread theirs over a flight. */
+ *  line. `slot` is its place in the batch, [index, count]: sky lanterns,
+ *  bubbles and dandelion seeds, slower than the stagger by far, spread theirs
+ *  over a flight. */
 function spawnEmber(
     kind: Flying,
     sc: FlightScene,
@@ -859,7 +860,7 @@ function spawnEmber(
         case 'leaves':
             return spawnLeaf(sc, delay);
         case 'dandelion':
-            return spawnSeed(sc, delay);
+            return spawnSeed(sc, delay, stagger ? slot : null);
         case 'bubbles':
             return spawnBubble(sc, delay, stagger ? slot : null);
         case 'fire':

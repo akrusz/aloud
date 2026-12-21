@@ -136,16 +136,30 @@ export function createSky(host: HTMLElement): Sky {
         el.style.left = `${sx - tail}px`;
         el.style.top = `${sy}px`;
         el.style.setProperty('--c', pick(METEOR_COLOURS));
+        // The tail alone stretches: scaled with it, the round head is a flat
+        // dash across its own path.
+        const streak = document.createElement('i');
+        el.appendChild(streak);
         host.appendChild(el);
-        const at = (x: number, scale: number): string => `rotate(${fmt(ang)}deg) translateX(${fmt(x)}px) scaleX(${scale})`;
+        const timing = { duration: rr(650, 1100) * (fast ? 0.75 : 1) * (bright ? 1.25 : 1) };
+        const at = (x: number): string => `rotate(${fmt(ang)}deg) translateX(${fmt(x)}px)`;
+        streak.animate(
+            [
+                { offset: 0, transform: 'scaleX(0.04)', easing: 'ease-out' },
+                { offset: 0.3, transform: 'scaleX(0.55)' },
+                { offset: 0.6, transform: 'scaleX(0.9)', easing: 'ease-in' },
+                { offset: 1, transform: 'scaleX(1)' },
+            ],
+            timing
+        );
         el.animate(
             [
-                { offset: 0, opacity: 0, transform: at(0, 0.04), easing: 'ease-out' },
-                { offset: 0.3, opacity: peak, transform: at(len * 0.3, 0.55) },
-                { offset: 0.6, opacity: peak * 0.9, transform: at(len * 0.6, 0.9), easing: 'ease-in' },
-                { offset: 1, opacity: 0, transform: at(len, 1) },
+                { offset: 0, opacity: 0, transform: at(0), easing: 'ease-out' },
+                { offset: 0.3, opacity: peak, transform: at(len * 0.3) },
+                { offset: 0.6, opacity: peak * 0.9, transform: at(len * 0.6), easing: 'ease-in' },
+                { offset: 1, opacity: 0, transform: at(len) },
             ],
-            { duration: rr(650, 1100) * (fast ? 0.75 : 1) * (bright ? 1.25 : 1) }
+            timing
         ).onfinish = () => el.remove();
     }
 

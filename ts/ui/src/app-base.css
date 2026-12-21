@@ -5751,6 +5751,13 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     border-radius: 1px;
     transform-origin: 100% 50%;
     opacity: 0;
+}
+
+.ember-meteor > i {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    transform-origin: 100% 50%;
     background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 30%, transparent) 55%, var(--c));
 }
 
@@ -5853,12 +5860,41 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 
 .ember-fire-glow {
     position: absolute;
-    left: -10%;
-    right: -10%;
+    left: 50%;
     bottom: 0;
-    height: 45%;
+    width: 1300px;
+    height: 460px;
+    transform-origin: 50% 100%;
     opacity: 0;
-    background: radial-gradient(ellipse 60% 100% at 50% 100%, rgba(255, 120, 40, 0.24), rgba(255, 90, 30, 0.07) 55%, transparent 78%);
+    background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(255, 130, 50, 0.3), rgba(255, 100, 36, 0.13) 38%, rgba(255, 90, 30, 0.04) 70%, transparent);
+}
+
+/* particle-fire.ts scales them to the hearth (LOGS_PX). */
+.ember-fire-logs {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 200px;
+    transform-origin: 50% 100%;
+}
+
+.ember-fire-logs svg {
+    display: block;
+}
+
+.fire-seam {
+    fill: none;
+    stroke: #ff8a2c;
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    opacity: 0.8;
+}
+
+.fire-crack {
+    fill: none;
+    stroke: #0d0603;
+    stroke-width: 1;
+    stroke-linecap: round;
 }
 
 /* Drawn at a fraction of the screen's resolution and scaled up
@@ -5912,7 +5948,7 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 .seed-fil {
     fill: none;
     stroke: #fff;
-    stroke-width: 0.7;
+    stroke-width: 0.5;
     stroke-linecap: round;
 }
 
@@ -5934,7 +5970,7 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 .seed-under {
     fill: none;
     stroke: #8fbcd6;
-    stroke-width: 1.5;
+    stroke-width: 0.95;
     stroke-linecap: round;
 }
 
@@ -5942,15 +5978,6 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
    on a faint tint, and a slow squash and stretch. */
 .ember-dot.is-bubble {
     border-radius: 0;
-}
-
-.ember-dot.is-bubble.wobbles {
-    animation: bubbleWobble var(--wobble, 2.2s) ease-in-out var(--wobble-at, 0s) infinite alternate;
-}
-
-@keyframes bubbleWobble {
-    from { scale: 1.04 0.96; }
-    to { scale: 0.965 1.035; }
 }
 
 .bubble-ring {
@@ -6151,6 +6178,19 @@ body:has(.ember-night-sky.shown) .orb-candle {
     pointer-events: none;
     will-change: opacity;
     background: radial-gradient(circle closest-side, rgba(255, 176, 80, 0.24), rgba(255, 140, 50, 0.09) 38%, rgba(255, 120, 40, 0.03) 68%, transparent);
+}
+
+/* The candle's light on whatever it stands on, and the dish's shadow there. */
+.candle-table {
+    position: absolute;
+    left: -190px;
+    top: 128px;
+    width: 380px;
+    height: 76px;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 88px 15px at 50% 37px, rgba(0, 0, 0, 0.6) 60%, transparent),
+        radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 168, 82, 0.2), rgba(255, 140, 60, 0.08) 55%, transparent);
 }
 
 .candle-stick {

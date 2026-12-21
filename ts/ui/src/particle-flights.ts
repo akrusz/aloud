@@ -85,9 +85,9 @@ export function particle(width: number, height: number, dotClass: string): { spa
     return { span, dot };
 }
 
-/** Where a dot is off its line, px, and its turn, deg, at `th` radians
- *  through one turn of its sway. */
-type SwayAt = (th: number) => readonly [number, number, number];
+/** Where a dot is off its line, px, its turn, deg, and how far it is squashed
+ *  (0 for not), at `th` radians through one turn of its sway. */
+type SwayAt = (th: number) => readonly [number, number, number, number?];
 
 /**
  * Sway a particle's dot about its line for as long as it flies: `steps`
@@ -95,13 +95,18 @@ type SwayAt = (th: number) => readonly [number, number, number];
  * Folded into the flight, the same sway takes that many keyframes for every
  * turn, a hundred or more in all, and WebKit pays for each keyframe of a
  * flight as it sets out, a few times a second at the egg's level: that chops
- * the frames.
+ * the frames. A squash goes in the same animation, so a dot has one to tick;
+ * `transform` is left to the burning out (embers.ts retireEmber).
  */
 function swayDot(dot: HTMLElement, at: SwayAt, period: number, phase: number, steps: number, delay: number): void {
     const frames: Keyframe[] = [];
+    const [, , turns, squashes] = at(1);
     for (let k = 0; k <= steps; k++) {
-        const [x, y, turn] = at((TAU * k) / steps);
-        frames.push({ offset: k / steps, translate: `${fmt(x)}px ${fmt(y)}px`, rotate: `${fmt(turn)}deg` });
+        const [x, y, turn, squash = 0] = at((TAU * k) / steps);
+        const f: Keyframe = { offset: k / steps, translate: `${fmt(x)}px ${fmt(y)}px` };
+        if (turns) f['rotate'] = `${fmt(turn)}deg`;
+        if (squashes) f['scale'] = `${(1 + squash).toFixed(3)} ${(1 - squash).toFixed(3)}`;
+        frames.push(f);
     }
     dot.animate(frames, { duration: period * 1000, iterations: Infinity, iterationStart: phase / TAU, delay });
 }
@@ -274,39 +279,53 @@ export function spawnLeaf(sc: FlightScene, delay: number, burst = false): void {
     });
 }
 
+/** The filaments of a seed's tuft: at these sizes more of them, or a wider
+ *  fan, run together into a solid white parasol. */
+const SEED_FILAMENTS = 13;
+
 function seedSVG(): string {
     let d = '';
     let tips = '';
-    for (let k = 0; k < 21; k++) {
-        const a = ((-176 + k * (172 / 20)) * Math.PI) / 180;
-        const r = rr(7.6, 9.4);
+    const fan = rr(132, 156);
+    for (let k = 0; k < SEED_FILAMENTS; k++) {
+        const a = ((-90 - fan / 2 + ((k + rr(-0.25, 0.25)) * fan) / (SEED_FILAMENTS - 1)) * Math.PI) / 180;
+        const r = rr(7.2, 10);
         const x = (r * Math.cos(a)).toFixed(2);
         const y = (-2 + r * Math.sin(a)).toFixed(2);
         d += `M0-2L${x} ${y}`;
-        tips += `<circle class="seed-tip" cx="${x}" cy="${y}" r=".55"/>`;
+        tips += `<circle class="seed-tip" cx="${x}" cy="${y}" r=".7"/>`;
     }
     return `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path class="seed-under" d="${d}M0-2V8.6"/><path class="seed-fil" d="${d}"/>${tips}<path class="seed-beak" d="M0-2V8.6"/><ellipse class="seed-ach" cx="0" cy="10" rx=".95" ry="2"/></svg>`;
 }
 
-/** A seed's way across on the breeze from (sx, sy), bobbing; `out` puffs it
- *  outward first, as a blown seed head does. Without a puff it comes with its
+/** A seed's size by its depth, before the level's share. */
+const seedSize = (z: number): number => 16 + 18 * z;
+
+/** The window width past which seeds fly faster, so a slow one still gets
+ *  all the way across within its longest flight. */
+const SEED_REF_WIDTH = 1100;
+
+/** A seed's way across on the breeze from (sx, sy), bobbing, tuft first, the
+ *  far ones slower and fainter; `out` puffs it outward first, as a blown seed head does. Without a puff it comes with its
  *  bob apart, for swayDot, and its `line`. */
 function seedFrames(
     sc: FlightScene,
     size: number,
+    z: number,
     sx: number,
     sy: number,
     out: { a: number; r: number } | null
 ): { frames: Frame[]; ms: number; line: Frame[]; bob: { at: SwayAt; period: number; phase: number } } {
-    const speed = rr(22, 40);
-    const rise = rr(-14, 4);
+    const speed = (22 + 18 * z) * rr(0.9, 1.1) * Math.max(1, sc.w / SEED_REF_WIDTH);
+    const rise = rr(-8, 3);
+    const opacity = 0.65 + 0.3 * z;
     const edge = sc.breeze > 0 ? sc.w + 20 - sx : sx + size + 20;
     const sec = Math.min(70, (edge + (out ? out.r : 0)) / speed + 1);
     const bob = rr(10, 28);
     const bobT = rr(5, 9);
     const phase = R() * TAU;
-    const rot0 = rr(-8, 8);
-    const at: SwayAt = (th) => [0, bob * Math.sin(th), rot0 + 9 * Math.cos(th)];
+    const rot0 = sc.breeze * rr(2, 24);
+    const at: SwayAt = (th) => [0, bob * Math.sin(th), rot0 + 11 * Math.cos(th)];
     const steps = Math.ceil((sec / bobT) * 8) + 6;
     const frames: Frame[] = [];
     for (let i = 0; i <= steps; i++) {
@@ -316,26 +335,31 @@ function seedFrames(
         const [, by, turn] = at((TAU * t) / bobT + phase);
         const x = sx + (out ? Math.cos(out.a) * puff : 0) + sc.breeze * speed * t;
         const y = sy + (out ? Math.sin(out.a) * puff : 0) + rise * t + by;
-        frames.push({ offset: f, x: x - size / 2, y: y - size / 2, opacity: 0.95, tail: ` rotate(${fmt(turn)}deg)` });
+        frames.push({ offset: f, x: x - size / 2, y: y - size / 2, opacity, tail: ` rotate(${fmt(turn)}deg)` });
     }
     const line = [0, 1].map((f) => ({
         offset: f,
         x: sx + sc.breeze * speed * f * sec - size / 2,
         y: sy + rise * f * sec - size / 2,
-        opacity: 0.95,
+        opacity,
     }));
     return { frames, ms: sec * 1000, line, bob: { at, period: bobT, phase } };
 }
 
-/** Dandelion seeds, across on the breeze. */
-export function spawnSeed(sc: FlightScene, delay: number): void {
-    const size = rr(24, 32) + (SIZE_RANGE[sc.level] ?? 0) * 1.4;
+/** Dandelion seeds, across on the breeze. In a batch (`slot`, as spawnLantern
+ *  has it) they set out over a whole flight: a crossing is many times the
+ *  stagger, so otherwise they went over in one clump, lap after lap. */
+export function spawnSeed(sc: FlightScene, delay: number, slot: readonly [number, number] | null = null): void {
+    const z = R();
+    const size = seedSize(z) + (SIZE_RANGE[sc.level] ?? 0) * 1.2;
     const { span, dot } = particle(size, size, 'is-seed');
     dot.innerHTML = seedSVG();
     const sx = sc.breeze > 0 ? -size : sc.w + size;
-    const { frames, ms, line, bob } = seedFrames(sc, size, sx, rr(0.06, 0.88) * sc.h, null);
-    swayDot(dot, bob.at, bob.period, bob.phase, 8, delay);
-    sc.launch({ span, width: size, height: size, frames, line, timing: { duration: ms, delay }, burst: false, z: R() });
+    const { frames, ms, line, bob } = seedFrames(sc, size, z, sx, rr(0.12, 0.92) * sc.h, null);
+    const [k, n] = slot ?? [0, 1];
+    const wait = k ? Math.max(delay, ((k + R() - 0.5) / n) * ms) : delay;
+    swayDot(dot, bob.at, bob.period, bob.phase, 8, wait);
+    sc.launch({ span, width: size, height: size, frames, line, timing: { duration: ms, delay: wait }, burst: false, z });
 }
 
 /** A seed head blown from low on the upwind side. */
@@ -343,13 +367,14 @@ export function blowSeeds(sc: FlightScene): void {
     const px = sc.breeze > 0 ? rr(0.06, 0.25) * sc.w : rr(0.75, 0.94) * sc.w;
     const py = rr(0.55, 0.8) * sc.h;
     for (let i = 0; i < 40; i++) {
-        const size = rr(22, 32);
+        const z = R();
+        const size = seedSize(z);
         const { span, dot } = particle(size, size, 'is-seed');
         dot.innerHTML = seedSVG();
         const t = rr(-1.1, 0.45);
         const a = sc.breeze > 0 ? t : Math.PI - t;
-        const { frames, ms } = seedFrames(sc, size, px, py, { a, r: rr(50, 190) });
-        sc.launch({ span, width: size, height: size, frames, timing: { duration: ms, delay: R() * 250 }, burst: true, z: R() });
+        const { frames, ms } = seedFrames(sc, size, z, px, py, { a, r: rr(50, 190) });
+        sc.launch({ span, width: size, height: size, frames, timing: { duration: ms, delay: R() * 250 }, burst: true, z });
     }
 }
 
@@ -375,13 +400,10 @@ function bubbleSVG(size: number): string {
     );
 }
 
-/** A bubble's span and look. Only the bigger ones squash and stretch: on a
- *  small one it is too slight to see, and each is one more animation. */
+/** A bubble's span and look. */
 function bubble(size: number): { span: HTMLElement; dot: HTMLElement } {
-    const { span, dot } = particle(size, size, size < 20 ? 'is-bubble' : 'is-bubble wobbles');
+    const { span, dot } = particle(size, size, 'is-bubble');
     dot.innerHTML = bubbleSVG(size);
-    dot.style.setProperty('--wobble', `${fmt(rr(1.6, 2.8))}s`);
-    dot.style.setProperty('--wobble-at', `-${fmt(rr(0, 2.8))}s`);
     return { span, dot };
 }
 
@@ -465,7 +487,9 @@ export function spawnBubble(sc: FlightScene, delay: number, slot: readonly [numb
     }
     const [k, n] = slot ?? [0, 1];
     const wait = k ? Math.max(delay, ((k + R() - 0.5) / n) * sec * 500) : delay;
-    swayDot(dot, (th) => [sway * Math.sin(th), 0, 0], period, phase, 8, wait);
+    // It squashes and stretches a little once a sway.
+    const squashAt = R() * TAU;
+    swayDot(dot, (th) => [sway * Math.sin(th), 0, 0, 0.038 * Math.sin(th + squashAt)], period, phase, 8, wait);
     sc.launch({
         span,
         width: size,

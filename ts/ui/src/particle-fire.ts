@@ -1,11 +1,13 @@
 /**
- * A fire along the bottom of the screen. A small heat grid (3px cells): each
+ * A campfire at the bottom of the screen, in the middle: a hearth wider with
+ * each level, tallest at its heart. (It ran edge to edge at first, which gave
+ * "'hell' more than 'cozy campfire'", Alex; only the egg's level may be a
+ * little extra.) A small heat grid (3px cells): each
  * step every cell takes the average of the ones under it, less a cooling map
  * that scrolls upward, which makes the tongues. The heat comes from a bed of
- * coals along the whole bottom edge, which breathes but barely flames, and
- * from the spots on it where the fire has caught, three times as many with
- * each level: they wander, die down and catch elsewhere, and run together
- * into one fire as they grow in number.
+ * coals across the hearth, which breathes but barely flames, and
+ * from the spots on it where the fire has caught, more with each level: they
+ * wander, die down and catch elsewhere, and run together into one fire.
  *
  * Wind leans each column on a spring of its own, so a pointer through the
  * flames sways them only around its path. The heat rising through a leaning
@@ -21,8 +23,16 @@ import { stirBody } from './ember-stir.js';
 
 /** Flame height per level, as a share of the screen; the burst flares it to
  *  FLARE times that. */
-const FLAME: readonly number[] = [0, 0.105, 0.125, 0.16, 0.235];
+const FLAME: readonly number[] = [0, 0.12, 0.155, 0.21, 0.37];
 const FLARE = 1.2;
+/** The hearth's width per level, px, and the most of the screen's it takes. */
+const HEARTH_PX: readonly number[] = [0, 140, 210, 300, 460];
+const HEARTH_SHARE: readonly number[] = [0, 0.4, 0.55, 0.7, 0.9];
+/** How much faster heat cools at the hearth's edges than at its heart, so the
+ *  flames there are shorter and the fire is a mound. */
+const EDGE_CHILL = 1.1;
+/** The hearth's width to a burning spot, px. */
+const SPOT_EVERY_PX = 32;
 /** How wide a spot burns per level (the spread of its heat, px): wide at the
  *  low levels, so a lone one is a small fire of a few tongues, not a candle. */
 const SPOT_PX: readonly number[] = [0, 30, 24, 18, 14];
@@ -37,7 +47,7 @@ const BED = 0.5;
 const COAL_CELLS = 12;
 const BED_CHILL = 1;
 /** The most of the screen the heat grid covers: the egg's flare at its tallest. */
-const GRID_SHARE = 0.42;
+const GRID_SHARE = 0.52;
 const CELL = 3;
 const STEP_MS = 33;
 
@@ -190,6 +200,33 @@ function coolingMap(cols: number, rows: number): Float32Array {
     return m.map((v) => 0.06 + 0.94 * clamp(((v - lo) / (hi - lo) - 0.5) * 1.6 + 0.5, 0, 1));
 }
 
+/** A log from (x1, y1) to (x2, y2), `r` thick: bark lit along its top by the
+ *  flames, a seam of coal, and a sawn end at the second point. */
+function logSVG(x1: number, y1: number, x2: number, y2: number, r: number): string {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    const deg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+    // The lit side is the one that is up, whichever way the log points.
+    const flip = Math.abs(deg) > 90 ? ' scale(1 -1)' : '';
+    return (
+        `<g transform="translate(${x1} ${y1}) rotate(${deg.toFixed(1)})${flip}">` +
+        `<rect x="${-r}" y="${-r}" width="${len + r}" height="${2 * r}" rx="${r * 0.7}" fill="url(#fire-bark)"/>` +
+        `<path d="M${len * 0.12} ${-r * 0.1}q${len * 0.12} ${r * 0.5} ${len * 0.26} ${r * 0.1}t${len * 0.24} ${r * 0.1}" class="fire-seam"/>` +
+        `<path d="M${len * 0.5} ${r * 0.5}q${len * 0.1} ${-r * 0.3} ${len * 0.3} 0" class="fire-crack"/>` +
+        `<ellipse cx="${len}" cy="0" rx="${r * 0.45}" ry="${r}" fill="#6b3d1c"/>` +
+        `<ellipse cx="${len}" cy="0" rx="${r * 0.27}" ry="${r * 0.62}" fill="none" stroke="#2e180a" stroke-width=".8"/>` +
+        `</g>`
+    );
+}
+
+/** The logs it burns on: two crossed and one lying in front. */
+const LOGS =
+    `<svg viewBox="0 0 200 40" aria-hidden="true"><defs><linearGradient id="fire-bark" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="#c4622a"/><stop offset=".16" stop-color="#6e3516"/><stop offset=".5" stop-color="#34190b"/><stop offset="1" stop-color="#170b05"/>` +
+    `</linearGradient></defs>${logSVG(38, 14, 166, 31, 7.5)}${logSVG(160, 13, 30, 30, 7.5)}${logSVG(58, 34, 146, 35, 6.5)}</svg>`;
+
+/** How wide the logs are drawn, px at scale 1: the hearth's width. */
+const LOGS_PX = 142;
+
 interface Spot {
     /** Column, spread in columns and its own share of the level's, how lit
      *  (0..1) and where that is heading, its tongues, its drift (columns a
@@ -273,6 +310,8 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
     let spots: Spot[] = [];
     let wanted = 0;
     let level = 0;
+    /** Half the hearth's width now, columns: it eases to the level's. */
+    let half = 0;
     let flaring = 0;
     let burn = 0;
     let tilt = 0;
@@ -284,6 +323,7 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
     let last = performance.now();
     let on = true;
     let glowAt = -1;
+    let hearthAt = -1;
     const sparks: Spark[] = [];
     let sparkDue = 0;
     let shower = 0;
@@ -295,7 +335,11 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
     canvas.className = 'ember-fire';
     const sparkCanvas = document.createElement('canvas');
     sparkCanvas.className = 'ember-fire-sparks';
-    host.append(glow, canvas, sparkCanvas);
+    // In front of the flames' foot, behind the sparks.
+    const logs = document.createElement('div');
+    logs.className = 'ember-fire-logs';
+    logs.innerHTML = LOGS;
+    host.append(glow, canvas, logs, sparkCanvas);
     const sctx = sparkCanvas.getContext('2d')!;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const halo = document.createElement('canvas');
@@ -438,6 +482,12 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
     const lifeSteps = (): number => (rr(SPOT_LIFE_S[0], SPOT_LIFE_S[1]) * 1000) / STEP_MS;
     const spotWidth = (): number => (SPOT_PX[level] ?? SPOT_PX[1]!) / CELL;
 
+    /** Half the level's hearth, columns: the last level's while it goes out. */
+    const halfWanted = (): number =>
+        level > 0 ? Math.min(HEARTH_PX[level] ?? 0, w * (HEARTH_SHARE[level] ?? 0)) / 2 / CELL : half;
+    /** Where spots may burn: a little in from the hearth's edges. */
+    const spotRange = (): [number, number] => [(cols - 1) / 2 - half * 0.68, (cols - 1) / 2 + half * 0.68];
+
     /** A new spot goes somewhere in the widest gap and catches slowly; one no
      *  longer wanted dies down. */
     function layout(want: number, now: boolean): void {
@@ -446,12 +496,13 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
             const p = alive.splice(Math.floor(R() * alive.length), 1)[0]!;
             p.target = 0;
         }
+        const [from, to] = spotRange();
         while (alive.length < want) {
-            const xs = [1, ...alive.map((p) => p.x).sort((a, b) => a - b), cols - 2];
+            const xs = [from, ...alive.map((p) => p.x).sort((a, b) => a - b), to];
             let gi = 0;
             for (let i = 1; i < xs.length - 1; i++) if (xs[i + 1]! - xs[i]! > xs[gi + 1]! - xs[gi]!) gi = i;
             const gap = xs[gi + 1]! - xs[gi]!;
-            const x = clamp((xs[gi]! + xs[gi + 1]!) / 2 + rr(-0.3, 0.3) * gap, 3, cols - 4);
+            const x = clamp((xs[gi]! + xs[gi + 1]!) / 2 + rr(-0.3, 0.3) * gap, from, to);
             const target = rr(0.8, 1);
             const k = rr(0.75, 1.25);
             const tongues = [-1, 0, 1].map((o) => ({ o: o * rr(0.7, 1.1) + rr(-0.2, 0.2), f: R() }));
@@ -471,6 +522,9 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
         for (let x = 0; x < cols; x++) fuel[x] = clamp(fuel[x]! + (R() - 0.5) * 0.18, 0, 1);
         for (let x = 1; x < cols - 1; x++) fuel[x] = (fuel[x - 1]! + fuel[x]! * 2 + fuel[x + 1]!) / 4;
 
+        half += (halfWanted() - half) * 0.03;
+        const [from, to] = spotRange();
+
         // The spots: wandering, flickering, dying down when their time is up.
         const sw = spotWidth();
         for (const p of spots) {
@@ -482,9 +536,9 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
             if (level > 0) p.s += (sw * p.k - p.s) * 0.01;
             p.v = clamp(p.v + (R() - 0.5) * 0.01, -0.04, 0.04);
             p.x += p.v;
-            if (p.x < 3 || p.x > cols - 4) {
-                p.x = clamp(p.x, 3, cols - 4);
-                p.v = -p.v;
+            if (p.x < from || p.x > to) {
+                p.v = p.x < from ? Math.abs(p.v) : -Math.abs(p.v);
+                p.x += (clamp(p.x, from, to) - p.x) * 0.05;
             }
             if (p.target > 0 && --p.life <= 0) p.target = 0;
         }
@@ -517,11 +571,13 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
         }
         const boost = flare ? 1.2 : 1;
         for (let x = 0; x < cols; x++) {
+            // Off the hearth nothing burns.
+            const u2 = Math.min(1, ((x - (cols - 1) / 2) / Math.max(1, half)) ** 2);
             const flame = 1 - cover[x]!;
-            const v = (flame * (0.72 + 0.45 * fuel[x]!) * boost + (1 - flame) * bed[x]!) * burn * (1 + FAN * fan[x]!);
+            const v = (flame * (0.72 + 0.45 * fuel[x]!) * boost + (1 - flame) * bed[x]!) * burn * (1 + FAN * fan[x]!) * (1 - u2) ** 0.7;
             heat[rows * cols + x] = v;
             heat[(rows + 1) * cols + x] = v * (0.85 + 0.3 * R());
-            chill[x] = k * (1 + BED_CHILL * cover[x]!);
+            chill[x] = k * (1 + BED_CHILL * cover[x]! + EDGE_CHILL * u2);
         }
 
         // The wind in each column swings back on its spring, a little evened
@@ -596,7 +652,15 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
 
         let sum = 0;
         for (let x = 0; x < cols; x += 4) sum += heat[(rows - 2) * cols + x]!;
-        const lum = clamp((sum / (cols / 4)) * 1.1, 0, 1);
+        const lum = clamp((sum / Math.max(1, half / 2)) * 1.3, 0, 1);
+        // Both go by the hearth, and only while it is changing.
+        const across = Math.round(2 * half * CELL);
+        if (across !== hearthAt) {
+            hearthAt = across;
+            logs.style.transform = `translateX(-50%) scale(${(across / LOGS_PX).toFixed(3)})`;
+            glow.style.transform = `translateX(-50%) scale(${(across / 320).toFixed(3)})`;
+        }
+        logs.style.opacity = Math.min(1, burn * 1.2).toFixed(2);
         if (Math.abs(lum - glowAt) >= 0.02) {
             glowAt = lum;
             glow.style.opacity = lum.toFixed(2);
@@ -760,8 +824,11 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
         set(lv, want) {
             if (window.innerWidth !== w || window.innerHeight !== h) fit();
             level = lv;
-            wanted = want;
-            layout(want, !started);
+            if (!started) half = halfWanted();
+            // As many as fit the hearth, and no more than are asked for, so
+            // the timer's ebb still takes them to none.
+            wanted = Math.min(want, Math.ceil((2 * halfWanted() * CELL) / SPOT_EVERY_PX));
+            layout(wanted, !started);
             if (!started) {
                 k = coolingFor(lv);
                 burn = lv > 0 ? 1 : 0;
@@ -803,6 +870,7 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
             cancelAnimationFrame(raf);
             gl?.getExtension('WEBGL_lose_context')?.loseContext();
             canvas.remove();
+            logs.remove();
             sparkCanvas.remove();
             glow.remove();
         },
