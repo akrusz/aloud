@@ -45,11 +45,11 @@ export async function gateUpfront(deps: Deps, accountId: string, cost: CostBreak
  * Debit a call that passed the gate and record its usage. Returns the
  * response's creditsCharged/creditsRemaining.
  *
- * The debit is clamped to the balance (ledger.debitUpTo): the gate reserved
- * this call's cost against the other upfront legs, but an LLM hold placed
- * since can still have taken the credits, and the provider has already been
- * paid. Under a pass nothing is debited, but usage records the metered credits
- * so per-retreat spend and the daily-cap sum stay honest.
+ * The debit is clamped to the account's funds (ledger.debitUpTo): the gate
+ * reserved this call's cost, but a turn settling past its hold can still have
+ * taken the credits, and the provider has already been paid. Under a pass
+ * nothing is debited, but usage records the metered credits so per-retreat
+ * spend and the daily-cap sum stay honest.
  */
 export function chargeUpfront(
     deps: Deps,

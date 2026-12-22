@@ -109,6 +109,18 @@ describe('Ledger', () => {
         // Released the 25 hold and debited the real 4 once -> 96, not 92.
         expect(await ledger.balance(ACCOUNT.id)).toBe(96);
     });
+
+    it("takes what is owed past another turn's open hold, and ends at zero, not below", async () => {
+        await ledger.grant(ACCOUNT.id, 10);
+        const a = await ledger.placeHold(ACCOUNT.id, 8, 'turn');
+        const b = await ledger.placeHold(ACCOUNT.id, 1, 'turn');
+        expect(await ledger.settleHold(ACCOUNT.id, b, 5, 'llm')).toBe(5);
+        expect(await ledger.debitUpTo(ACCOUNT.id, 3, 'tts')).toBe(3);
+        expect(await ledger.balance(ACCOUNT.id)).toBe(-6); // 2 left, 8 held
+        await expect(ledger.placeHold(ACCOUNT.id, 0.1, 'turn')).rejects.toBeInstanceOf(InsufficientCreditsError);
+        expect(await ledger.settleHold(ACCOUNT.id, a, 7, 'llm')).toBe(2);
+        expect(await ledger.balance(ACCOUNT.id)).toBe(0);
+    });
 });
 
 describe('stale-hold sweeping', () => {

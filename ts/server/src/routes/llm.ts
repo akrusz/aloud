@@ -233,7 +233,8 @@ export function llmRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         // sum. Idempotent; called wherever the turn ends.
         let releaseOverdraft = (): void => undefined;
         if (!pass) {
-            const balance = await deps.ledger.balance(account.id);
+            // Less the STT/TTS calls already admitted and not yet debited.
+            const balance = (await deps.ledger.balance(account.id)) - deps.upfrontPending.openFor(account.id);
             if (balance <= 0) {
                 incident('insufficient_credits', 'llm: balance 0');
                 return errorJson(c, 'insufficient_credits', 'out of credits');

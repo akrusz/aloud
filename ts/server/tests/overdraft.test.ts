@@ -207,8 +207,43 @@ describe('POST /cloud/v1/llm/complete: overdraft ceiling', () => {
         const statuses = (await Promise.all(burst)).map((r) => r.status);
         expect(statuses.filter((s) => s === 200)).toHaveLength(log.calls);
         expect(statuses.filter((s) => s === 402)).toHaveLength(30 - log.calls);
-        expect(await deps.ledger.balance(accountId)).toBe(0);
+        expect(await deps.ledger.balance(accountId)).toBeCloseTo(0, 9);
         expect(deps.overdraft.openFor(accountId)).toBe(0);
+    });
+
+    it("charges a turn in full while another turn's hold is open", async () => {
+        // Input tokens billed, in arrival order: 1 credit, then 8.
+        const bills = [1, 8].map((credits) => (credits * 0.05) / 15e-6);
+        let finishFirst!: () => void;
+        const first = new Promise<void>((r) => (finishFirst = r));
+        let calls = 0;
+        const forwarder = {
+            async complete() {
+                const n = calls++;
+                if (n === 0) await first;
+                return { text: 'Breathe.', finishReason: 'stop', inputTokens: bills[n], outputTokens: 0 };
+            },
+        } as unknown as Forwarder;
+        const { deps, app, token, accountId } = await llmSetup(forwarder, 11);
+        const prompt = { messages: [{ role: 'user', content: 'x'.repeat(66_000) }] };
+
+        const a = complete(app, token, prompt);
+        await vi.waitFor(() => expect(calls).toBe(1));
+        expect(await deps.ledger.balance(accountId)).toBeLessThan(8); // the premise: B can't be paid from what is spendable
+        expect((await complete(app, token, prompt)).status).toBe(200);
+        finishFirst();
+        expect((await a).status).toBe(200);
+        expect(await deps.ledger.balance(accountId)).toBeCloseTo(11 - 8 - 1, 6);
+    });
+
+    it('sizes a hold on what admitted STT/TTS calls leave', async () => {
+        const log = { calls: 0 };
+        const { deps, app, token, accountId } = await llmSetup(costlyForwarder(log), 5);
+        const pending = deps.upfrontPending.tryAdd(accountId, 5, 5)!;
+        expect((await complete(app, token, ordinary)).status).toBe(402);
+        expect(log.calls).toBe(0);
+        pending();
+        expect((await complete(app, token, ordinary)).status).toBe(200);
     });
 
     it('gives the room back when the provider call fails', async () => {

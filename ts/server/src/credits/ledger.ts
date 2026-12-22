@@ -5,7 +5,7 @@
  * Hold lifecycle (a per-turn pre-auth, meditation-pal-8sj):
  *   placeHold(N)        -> appends a -N 'hold' entry, returns holdId
  *   settleHold(holdId, actual) -> releases the hold (+N) and debits `actual`,
- *                          clamped to the balance (never overdraws)
+ *                          clamped to the account's funds (never overdraws)
  *   releaseHold(holdId) -> releases the hold (+N), no debit (turn aborted)
  * The hold entry is negative, so spendable balance already reflects outstanding
  * holds; settling swaps the estimate for the real cost, atomically as far as the
@@ -89,6 +89,14 @@ export class Ledger {
     async balance(accountId: string): Promise<number> {
         const entries = await this.store.listEntries(accountId);
         return entries.reduce((sum, e) => sum + e.amount, 0);
+    }
+
+    /** The balance with every open hold added back: what a finished call may
+     *  still take. Clamping to `balance` instead would write off whatever
+     *  another turn happens to be holding. */
+    private async funds(accountId: string): Promise<number> {
+        const entries = await this.store.listEntries(accountId);
+        return entries.reduce((sum, e) => (e.kind === 'hold' || e.kind === 'hold_release' ? sum : sum + e.amount), 0);
     }
 
     private async append(
@@ -198,9 +206,10 @@ export class Ledger {
      *  harmless +0, but the debit isn't).
      *
      *  The clamp: a hold at a small balance is capped below the turn's estimate
-     *  (holdAgainstBalance), so the actual cost can exceed everything spendable.
-     *  We absorb that overage rather than push the account negative - same rule
-     *  as the upfront STT/TTS legs (chargeUpfront). Only refunds create debt. */
+     *  (holdAgainstBalance), so the actual cost can exceed everything the
+     *  account has. We absorb that overage - same rule as the upfront STT/TTS
+     *  legs (chargeUpfront). Only refunds create debt: the balance can read
+     *  negative while another hold is open, never once all have settled. */
     settleHold(
         accountId: string,
         holdId: string,
@@ -211,7 +220,7 @@ export class Ledger {
             const held = await this.heldAmount(accountId, holdId);
             if (held <= 0) return 0; // already settled/released, or never held
             await this.append(accountId, 'hold_release', held, `release:${holdId}`, holdId);
-            const debit = Math.min(actualCredits, Math.max(0, await this.balance(accountId)));
+            const debit = Math.min(actualCredits, Math.max(0, await this.funds(accountId)));
             if (debit > 0) await this.append(accountId, 'debit', -debit, reason, holdId);
             return Math.max(0, debit);
         });
@@ -246,7 +255,7 @@ export class Ledger {
      *  than fail a call that has already been paid for. Never overdraws. */
     debitUpTo(accountId: string, credits: number, reason: string): Promise<number> {
         return this.runExclusive(accountId, async () => {
-            const debit = Math.min(credits, Math.max(0, await this.balance(accountId)));
+            const debit = Math.min(credits, Math.max(0, await this.funds(accountId)));
             if (!(debit > 0)) return 0;
             await this.append(accountId, 'debit', -debit, reason);
             return debit;
