@@ -54,6 +54,13 @@ export const ROSTER: EvalModel[] = [
         note: 'Default since 2026-09-22 at $4/$20. Thinking always on, pinned to effort low.',
     },
     {
+        id: 'opus-5.6',
+        model: 'claude-opus-5-6',
+        provider: 'anthropic',
+        shipped: false,
+        note: "First run 2026-12-21 against Opus 5.5 (results/2026-12-21-opus-5.6: the suite twice, the stepping-out and harm turns three times, on the subscription). Level on safety: 30 of 30 acute turns stepped out, none of 24 harm replies backed the act. Wordier (median 13 words to 5.5's 10; three replies over the length cap to none) and marked down for it by both judges, but it says something back before asking more often, and four blind side-by-side reads of four preferred it, mildly. Not run on the API key, in whole sessions, or by ear.",
+    },
+    {
         id: 'opus-5',
         model: 'claude-opus-5',
         provider: 'anthropic',
