@@ -36,9 +36,10 @@ export interface SessionClaims {
  * id and nothing is stored about it, so one that leaks keeps working, and
  * keeps renewing itself, until it expires. The account's sessionsValidAfter is
  * the one lever: everything issued before it is dead (credits/store.ts).
- * Whole seconds on both sides, and a token issued in the very second of the
- * revocation still passes, so the session that replaces the revoked ones
- * (minted in the same request) is never rejected by its own revocation.
+ * Whole seconds on both sides. The moment is set a second ahead
+ * (auth/identity.ts revokeSessions), so a token from the very second of the
+ * revocation dies too, and the one that replaces it is dated to match
+ * (issueSessionToken).
  */
 export function tokenStillValid(claims: SessionClaims, account: { sessionsValidAfter?: number }): boolean {
     return account.sessionsValidAfter == null || claims.issuedAtSeconds >= account.sessionsValidAfter;
@@ -48,12 +49,14 @@ function key(secret: string): Uint8Array {
     return new TextEncoder().encode(secret);
 }
 
-export async function issueSessionToken(accountId: string, secret: string): Promise<string> {
+/** `validAfter` is the account's sessionsValidAfter: a token is never dated
+ *  before it, or one minted right after a revocation would be born dead. */
+export async function issueSessionToken(accountId: string, secret: string, validAfter = 0): Promise<string> {
     return new SignJWT({})
         .setProtectedHeader({ alg: 'HS256' })
         .setSubject(accountId)
         .setIssuer(ISSUER)
-        .setIssuedAt()
+        .setIssuedAt(Math.max(Math.floor(Date.now() / 1000), validAfter))
         .setExpirationTime(`${TTL_SECONDS}s`)
         .sign(key(secret));
 }

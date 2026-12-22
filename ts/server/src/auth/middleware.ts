@@ -97,7 +97,7 @@ export function requireAuth(deps: Deps): MiddlewareHandler {
         if (nowSeconds() - claims.issuedAtSeconds > REFRESH_AFTER_SECONDS) {
             c.header(
                 'X-Session-Refresh',
-                await issueSessionToken(account.id, deps.config.sessionSecret)
+                await issueSessionToken(account.id, deps.config.sessionSecret, account.sessionsValidAfter)
             );
         }
         c.set('account', account);

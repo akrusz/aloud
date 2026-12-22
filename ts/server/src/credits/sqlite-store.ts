@@ -681,8 +681,10 @@ export class SqliteCreditsStore implements CreditsStore {
             );
     }
 
-    async setAccountEmailVerified(accountId: string): Promise<void> {
-        this.db.prepare('UPDATE accounts SET email_verified = 1 WHERE id = ?').run(accountId);
+    async setAccountEmailVerified(accountId: string, email?: string): Promise<void> {
+        this.db
+            .prepare('UPDATE accounts SET email_verified = 1, email = COALESCE(?, email) WHERE id = ?')
+            .run(email ?? null, accountId);
     }
 
     async setSessionsValidAfter(accountId: string, ts: number): Promise<void> {
@@ -763,6 +765,10 @@ export class SqliteCreditsStore implements CreditsStore {
         this.db
             .prepare('UPDATE identities SET secret_hash = ? WHERE provider = ? AND sub = ?')
             .run(secretHash, provider, sub);
+    }
+
+    async deleteIdentity(provider: IdentityProvider, sub: string): Promise<void> {
+        this.db.prepare('DELETE FROM identities WHERE provider = ? AND sub = ?').run(provider, sub);
     }
 
     async deleteIdentitiesForAccount(accountId: string): Promise<void> {

@@ -133,6 +133,17 @@ describe('changing the password', () => {
         expect((await login(app, 'second-password')).status).toBe(200);
     });
 
+    it('ends a session opened the same second, even after another change in it', async () => {
+        const { app } = setup();
+        const first = await tokenOf(await signup(app));
+        const second = await tokenOf(await post(app, '/auth/email/set-password', { password: 'second-password' }, first));
+        const third = await tokenOf(await post(app, '/auth/email/set-password', { password: 'third-password' }, second));
+        expect(await me(app, first)).toBe(401);
+        expect(await me(app, second)).toBe(401);
+        expect(await me(app, third)).toBe(200);
+        expect(await me(app, await tokenOf(await login(app, 'third-password')))).toBe(200);
+    });
+
     it('adding a first password to a Google account revokes nothing', async () => {
         const { deps, app } = setup();
         const { account } = await connectIdentity(deps, {

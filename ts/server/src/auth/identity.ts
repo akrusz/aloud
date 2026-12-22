@@ -65,10 +65,11 @@ export class IdentityConflictError extends Error {
 }
 
 /** Raised on a cold sign-in when this mailbox already has a live account we
- *  can't safely auto-link to (a new login can only join an existing account when
- *  BOTH are email-verified). The human signs in with their existing method and
- *  connects this one from settings, the authenticated path. Prevents duplicate
- *  accounts and an unverified signup grafting onto a verified account. */
+ *  can't safely auto-link to: the new login is unverified, or the account is
+ *  unverified and somebody else's Google/Apple login is on it. The human signs
+ *  in with their existing method and connects this one from settings, the
+ *  authenticated path. Prevents duplicate accounts and an unverified signup
+ *  grafting onto a verified account. */
 export class EmailInUseError extends Error {
     constructor() {
         super('An account already exists for this email. Sign in with your original method, then connect this one in settings.');
@@ -96,6 +97,48 @@ async function adoptVerifiedEmail(deps: Deps, account: Account, ident: VerifiedI
     await deps.store.setAccountEmailVerified(account.id);
     log.info('account email verified by a trusted sign-in', { accountId: account.id, provider: ident.provider });
     return { ...account, emailVerified: true };
+}
+
+/** End every session on the account. Issue the caller's replacement token from
+ *  the account this RETURNS: one issued from a copy read earlier is dead, which
+ *  is what stops a sign-in already under way from outliving the revocation. */
+export async function revokeSessions(deps: Deps, account: Account): Promise<Account> {
+    // At least a second past the last revocation, whose replacement token is
+    // itself dated a second ahead.
+    const sessionsValidAfter = Math.max(Math.floor(Date.now() / 1000), account.sessionsValidAfter ?? 0) + 1;
+    await deps.store.setSessionsValidAfter(account.id, sessionsValidAfter);
+    return { ...account, sessionsValidAfter };
+}
+
+/**
+ * A password signup proves nothing about the address typed into it, so an
+ * account that rests on one alone belongs to whoever proves the mailbox: a
+ * trusted sign-in for it takes the account over. The person who signed up may be
+ * a stranger, so nothing they hold still opens it - the password goes and every
+ * session ends. When it was the same person, their balance is where they left
+ * it, and they can set a password again from the account page.
+ *
+ * Undefined when the account doesn't rest on a password alone. A Google/Apple
+ * login for another mailbox means somebody has proven a claim to it.
+ */
+async function takeOverUnprovenAccount(
+    deps: Deps,
+    account: Account,
+    ident: VerifiedIdentity
+): Promise<Account | undefined> {
+    if (account.emailVerified || !ident.emailVerified || !isTrustedProvider(ident.provider)) return undefined;
+    const identities = await deps.store.getIdentitiesForAccount(account.id);
+    if (identities.some((i) => i.provider !== 'email')) return undefined;
+    // Verified last: a crash partway leaves an account the next sign-in takes
+    // over again, never a verified one the old password still opens.
+    await deps.store.deleteIdentitiesForAccount(account.id);
+    const revoked = await revokeSessions(deps, account);
+    await deps.store.setAccountEmailVerified(account.id, ident.email);
+    log.info('unverified password account taken over by its mailbox owner', {
+        accountId: account.id,
+        provider: ident.provider,
+    });
+    return { ...revoked, email: ident.email, emailVerified: true };
 }
 
 export async function connectIdentity(
@@ -134,15 +177,18 @@ export async function connectIdentity(
         // whether this mailbox already has one - canonical match, so Gmail
         // dot/+tag variants count as the same person. If so, attach only when
         // BOTH sides are email-verified (Google/Apple vouch for the address),
-        // which safely reunites a split Google+Apple login into one account.
-        // Otherwise refuse rather than fork a duplicate or let an unverified
-        // signup graft onto a verified account.
+        // which safely reunites a split Google+Apple login into one account, or
+        // when the account rests on an unproven password signup. Otherwise
+        // refuse rather than fork a duplicate or let an unverified signup graft
+        // onto a verified account.
         const sibling = await deps.store.findLiveAccountByEmail(ident.email);
         if (sibling) {
             if (ident.emailVerified && sibling.emailVerified) {
                 account = sibling;
             } else {
-                throw new EmailInUseError();
+                const takenOver = await takeOverUnprovenAccount(deps, sibling, ident);
+                if (!takenOver) throw new EmailInUseError();
+                account = takenOver;
             }
         } else {
             account = {
@@ -227,10 +273,10 @@ export async function connectIdentity(
  * Returns true when an existing password was replaced, false when a first one
  * was added.
  *
- * Guards the one unsafe case: an 'email' identity for this canonical mailbox
- * owned by a DIFFERENT account (a cross-account takeover) → IdentityConflictError.
- * The one-account-per-mailbox invariant makes that unreachable in practice, but
- * we fail closed rather than trust it.
+ * An 'email' identity for this mailbox can sit on a DIFFERENT account: signup
+ * once linked any address typed into it to a signed-in caller. A verified owner
+ * takes it back from an account whose own address is another one. Anything else
+ * is a cross-account takeover → IdentityConflictError.
  */
 export async function setAccountPassword(
     deps: Deps,
@@ -238,9 +284,15 @@ export async function setAccountPassword(
     passwordHash: string
 ): Promise<boolean> {
     const sub = normalizeEmail(account.email);
-    const existing = await deps.store.getIdentity('email', sub);
+    let existing = await deps.store.getIdentity('email', sub);
     if (existing && existing.accountId !== account.id) {
-        throw new IdentityConflictError();
+        const holder = await deps.store.getAccountById(existing.accountId);
+        if (!account.emailVerified || !holder || normalizeEmail(holder.email) === sub) {
+            throw new IdentityConflictError();
+        }
+        await deps.store.deleteIdentity('email', sub);
+        log.info('password login returned to its mailbox owner', { from: holder.id, to: account.id });
+        existing = undefined;
     }
     if (existing) {
         await deps.store.setIdentitySecret('email', sub, passwordHash);
@@ -347,7 +399,7 @@ export async function issueAuthResponse(
     isNewAccount: boolean,
     granted?: SignInGrants
 ): Promise<AuthResponse> {
-    const token = await issueSessionToken(account.id, deps.config.sessionSecret);
+    const token = await issueSessionToken(account.id, deps.config.sessionSecret, account.sessionsValidAfter);
     // Claim invites before building the view, so a freshly-bound pass shows up as
     // covered in the same response.
     await bindRetreatInvites(deps, account);

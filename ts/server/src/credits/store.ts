@@ -197,8 +197,10 @@ export interface CreditsStore {
     findLiveAccountByEmail(email: string): Promise<Account | undefined>;
     /** Mark the account's own email as proven (auth/identity.ts
      *  adoptVerifiedEmail): a trusted provider vouched for that same mailbox.
-     *  One-way; nothing un-verifies an address. */
-    setAccountEmailVerified(accountId: string): Promise<void>;
+     *  One-way; nothing un-verifies an address. `email` also replaces the
+     *  stored spelling, and must be the same mailbox: canonical_email is not
+     *  recomputed. */
+    setAccountEmailVerified(accountId: string, email?: string): Promise<void>;
     /** Revoke every session token issued before `ts` (Account.sessionsValidAfter). */
     setSessionsValidAfter(accountId: string, ts: number): Promise<void>;
     /** Flip the email-updates opt-in (PATCH /me and the signup checkbox). */
@@ -217,6 +219,8 @@ export interface CreditsStore {
     /** Replace an identity's credential hash: a Google/Apple user adding an
      *  email/password, or later changing it. No-op if (provider, sub) is absent. */
     setIdentitySecret(provider: IdentityProvider, sub: string, secretHash: string): Promise<void>;
+    /** Remove one identity, freeing its (provider, sub). No-op if absent. */
+    deleteIdentity(provider: IdentityProvider, sub: string): Promise<void>;
     /** Remove every identity linked to an account, freeing each (provider, sub)
      *  so the same Google/Apple/email can sign in fresh later. Used by account
      *  deletion (meditation-pal-8jc). */

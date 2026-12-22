@@ -383,6 +383,10 @@ nothing needs baking into the build.
   meditation-pal-116). Their address is also unverified until a Google/Apple
   login for the same mailbox signs in to them (`auth/identity.ts`
   `adoptVerifiedEmail`), so gifts and retreat invites sent to it wait until then.
+  Signing in with Google/Apple for that mailbox, rather than connecting it while
+  signed in, keeps the account and its balance but drops the password and ends
+  every other session (`takeOverUnprovenAccount`): the signup may have been
+  somebody else's.
 - **Google** - set `GOOGLE_CLIENT_IDS` (see below). Trusted → connecting unlocks
   the free grant.
 - **Apple** - set `APPLE_CLIENT_IDS`. Trusted, same as Google.

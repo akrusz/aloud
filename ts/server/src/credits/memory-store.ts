@@ -58,9 +58,11 @@ export class MemoryCreditsStore implements CreditsStore {
             .sort((a, b) => a.createdAt - b.createdAt)[0];
     }
 
-    async setAccountEmailVerified(accountId: string): Promise<void> {
+    async setAccountEmailVerified(accountId: string, email?: string): Promise<void> {
         const account = this.accounts.get(accountId);
-        if (account) account.emailVerified = true;
+        if (!account) return;
+        account.emailVerified = true;
+        if (email) account.email = email;
     }
 
     async setSessionsValidAfter(accountId: string, ts: number): Promise<void> {
@@ -108,6 +110,10 @@ export class MemoryCreditsStore implements CreditsStore {
     ): Promise<void> {
         const i = this.identities.get(idKey(provider, sub));
         if (i) i.secretHash = secretHash;
+    }
+
+    async deleteIdentity(provider: IdentityProvider, sub: string): Promise<void> {
+        this.identities.delete(idKey(provider, sub));
     }
 
     async deleteIdentitiesForAccount(accountId: string): Promise<void> {

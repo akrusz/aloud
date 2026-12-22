@@ -186,14 +186,14 @@ describe('connectIdentity — cold sign-in links a second method by verified ema
         expect(a.account.id).toBe(g.account.id);
     });
 
-    it('refuses to auto-link onto an UNVERIFIED account (email/password squatter)', async () => {
+    it('a verified login takes over an account that rests on an unproven password', async () => {
         const d = deps();
-        // An unverified password account claims the mailbox first.
-        await connectIdentity(d, {
+        const before = await connectIdentity(d, {
             provider: 'email', sub: 'a@example.com', email: 'a@example.com', emailVerified: false,
         });
-        // A verified Google sign-in for the same mailbox must NOT graft onto it.
-        await expect(connectIdentity(d, google())).rejects.toBeInstanceOf(EmailInUseError);
+        const owner = await connectIdentity(d, google());
+        expect(owner.account).toMatchObject({ id: before.account.id, emailVerified: true });
+        expect((await d.store.getIdentitiesForAccount(owner.account.id)).map((i) => i.provider)).toEqual(['google']);
     });
 
     it('refuses an UNVERIFIED new identity onto a verified account', async () => {

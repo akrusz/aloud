@@ -1,9 +1,10 @@
 /**
  * Sign-in routes, mounted at /cloud/v1/auth: Google (web + desktop PKCE), Apple,
- * and email/password. Each verifies a proof, then creates an account, or links
- * the identity to the caller's existing account when the request carries a
+ * and email/password. Google and Apple verify a proof, then create an account, or
+ * link the identity to the caller's existing account when the request carries a
  * session token (the "connect to claim free credits" flow), granting credits per
- * auth/identity.ts + quota/freetier.ts (meditation-pal-116).
+ * auth/identity.ts + quota/freetier.ts (meditation-pal-116). An email signup only
+ * ever creates an account.
  *
  * POST /dev is a local-only shortcut minting a session for a fixed dev account,
  * so the browser UI can exercise the metered proxy end-to-end. 404s unless
@@ -27,7 +28,14 @@ import { verifyAppleIdToken } from '../auth/apple.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { bearer, forwardedIp, ipRateLimit, sessionForToken } from '../auth/middleware.js';
 import { RateGuard } from '../quota/freetier.js';
-import { connectIdentity, issueAuthResponse, setAccountPassword, IdentityConflictError, EmailInUseError } from '../auth/identity.js';
+import {
+    connectIdentity,
+    issueAuthResponse,
+    revokeSessions,
+    setAccountPassword,
+    IdentityConflictError,
+    EmailInUseError,
+} from '../auth/identity.js';
 import type { VerifiedIdentity } from '../auth/identity.js';
 import { grantBetaBonus } from '../quota/beta-bonus.js';
 import { EMAIL_RE, normalizeEmail } from '../auth/email-key.js';
@@ -177,8 +185,13 @@ export function authRoutes(deps: Deps): Hono {
             return errorJson(c, 'bad_request', 'an account with this email already exists - try signing in');
         }
 
+        // The address is unproven, so it can't be linked to the caller's account:
+        // that would hold somebody else's mailbox. Their own is refused above.
+        if (await callerAccountId(c, deps)) {
+            return errorJson(c, 'bad_request', 'could not create the account');
+        }
+
         const signupIp = forwardedIp(c, deps.config);
-        const linkToAccountId = await callerAccountId(c, deps);
 
         try {
             const result = await connectIdentity(
@@ -187,7 +200,6 @@ export function authRoutes(deps: Deps): Hono {
                 {
                     secretHash: await hashPassword(password),
                     ...(signupIp ? { signupIp } : {}),
-                    ...(linkToAccountId ? { linkToAccountId } : {}),
                     ...(body.emailUpdates === true ? { emailUpdates: true } : {}),
                 }
             );
@@ -213,7 +225,10 @@ export function authRoutes(deps: Deps): Hono {
             return reject();
         }
         const account = await deps.store.getAccountById(identity.accountId);
-        if (!account) return reject();
+        // Verifying is slow enough for this password to be changed or removed
+        // meanwhile, along with every session it opened.
+        const current = await deps.store.getIdentity('email', normalizeEmail(email));
+        if (!account || current?.secretHash !== identity.secretHash) return reject();
         return c.json(await issueAuthResponse(deps, account, false));
     });
 
@@ -223,22 +238,26 @@ export function authRoutes(deps: Deps): Hono {
     // client-supplied address), so it can't attach a password to someone else's
     // mailbox or mint free credits. Under the same /email/* IP rate limit.
     app.post('/email/set-password', async (c) => {
-        const account = (await sessionForToken(deps, bearer(c)))?.account;
-        if (!account) return errorJson(c, 'unauthenticated', 'sign in first');
+        if (!(await callerAccountId(c, deps))) return errorJson(c, 'unauthenticated', 'sign in first');
         const body = (await c.req.json().catch(() => ({}))) as Partial<SetPasswordRequest>;
         const password = body.password ?? '';
         if (password.length < MIN_PASSWORD_LEN) {
             return errorJson(c, 'bad_request', `password must be at least ${MIN_PASSWORD_LEN} characters`);
         }
         try {
-            const changed = await setAccountPassword(deps, account, await hashPassword(password));
+            const secretHash = await hashPassword(password);
+            // Read after the hash, which is slow enough for this session to be
+            // revoked meanwhile: a password set then would outlive it.
+            const account = (await sessionForToken(deps, bearer(c)))?.account;
+            if (!account) return errorJson(c, 'unauthenticated', 'sign in first');
+            const changed = await setAccountPassword(deps, account, secretHash);
             // Changing a password is what someone does when they think the old
             // one is known, so it ends every session opened before now; the
             // response carries the one that replaces this device's. Adding a
             // first password to a Google/Apple account changes no credential
             // and revokes nothing.
-            if (changed) await deps.store.setSessionsValidAfter(account.id, Math.floor(Date.now() / 1000));
-            return c.json(await issueAuthResponse(deps, account, false));
+            const current = changed ? await revokeSessions(deps, account) : account;
+            return c.json(await issueAuthResponse(deps, current, false));
         } catch (err) {
             if (err instanceof IdentityConflictError) return errorJson(c, 'bad_request', err.message);
             log.error('set-password failed', { err: String(err) });
@@ -254,10 +273,7 @@ export function authRoutes(deps: Deps): Hono {
     app.post('/signout-all', async (c) => {
         const account = (await sessionForToken(deps, bearer(c)))?.account;
         if (!account) return errorJson(c, 'unauthenticated', 'sign in first');
-        // +1: tokenStillValid lets a token from the revoking second through,
-        // for a replacement minted in the same request. There is none here,
-        // and the caller's own token may be that young.
-        await deps.store.setSessionsValidAfter(account.id, Math.floor(Date.now() / 1000) + 1);
+        await revokeSessions(deps, account);
         log.info('all sessions revoked', { accountId: account.id });
         return c.json({ signedOut: true });
     });
