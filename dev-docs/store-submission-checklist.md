@@ -137,6 +137,9 @@ these are exposure rather than known blocks):
 - [ ] **Store description**: paste the current text, with its new "not a
       medical device" line, from
       [store-descriptions.md](store-descriptions.md) into both consoles.
+- [ ] **Data safety, with the first release that has the review prompt**
+      (after 3.1.1): add the "Other user-generated content" row from
+      "Privacy answers on file".
 - [ ] **Health apps declaration**, in Play Console: confirm it says "Stress
       Management, Relaxation, Mental Acuity", not "Mental and Behavioral
       Health", and note the answer under "Privacy answers on file".
@@ -493,6 +496,7 @@ not shared (LLM / STT / TTS / classifier vendors are service providers).
 | Personal info → User IDs | No | App functionality, account management, fraud prevention (one free grant per identity) | Account id + Google/Apple `sub` (`Identity`, `credits/store.ts`). Removed on deletion. |
 | App activity → App interactions | No | App functionality (billing), analytics, fraud prevention | Usage rows (`UsageEvent`, `credits/usage.ts`): session id, provider, model/voice, token and byte counts, never content. Anonymized on deletion. |
 | App info and performance → Diagnostics | No | App functionality, analytics | Error records (`Incident`, `credits/incidents.ts`, some from `POST /cloud/v1/incidents`): kind, provider, model, counts, an error's first line. Anonymized on deletion. |
+| App activity → Other user-generated content | No | App functionality | The rating and review typed into Play's in-app review sheet (`StoreReviewPlugin.java`). They go to Google, never to us, but the form counts what a library sends off the device, whoever receives it, and Google's page for the library lists "rating and free-text review" as collected. Not shared: the person sends it themselves, to post it. Google names no row for it; this one ("open-ended responses") is our reading (2026-12-22). |
 
 Why not ephemeral: Play's test is "only stored in memory ... no longer than
 necessary to service the specific request in real-time". Our server passes,
