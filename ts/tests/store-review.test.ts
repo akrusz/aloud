@@ -31,7 +31,7 @@ const said = (content: string, kind?: Exchange['kind']): Exchange => ({
 
 const lines = (n: number): Exchange[] => Array.from({ length: n }, () => said('warmth in the chest'));
 
-function session(minutes: number, exchanges: Exchange[] = lines(5)): SessionState {
+function session(minutes: number, exchanges: Exchange[] = lines(7)): SessionState {
     return { sessionId: 's', startTime: 1000, endTime: 1000 + minutes * 60, exchanges, notes: '', usage: emptyUsage() };
 }
 
@@ -43,15 +43,17 @@ describe('reviewPoints', () => {
         expect(reviewPoints({ state: session(4.9) })).toBe(0);
     });
 
-    it('wants five lines said in a short session, one in a longer one', () => {
-        expect(reviewPoints({ state: session(8, lines(4)) })).toBe(0);
-        expect(reviewPoints({ state: session(8, lines(5)) })).toBe(1);
-        expect(reviewPoints({ state: session(9, lines(1)) })).toBe(2);
+    it('wants four lines said in a short session, seven for a long one to count double', () => {
+        expect(reviewPoints({ state: session(8, lines(3)) })).toBe(0);
+        expect(reviewPoints({ state: session(8, lines(4)) })).toBe(1);
+        expect(reviewPoints({ state: session(20, lines(7)) })).toBe(2);
+        expect(reviewPoints({ state: session(20, lines(6)) })).toBe(1);
+        expect(reviewPoints({ state: session(20, lines(3)) })).toBe(0);
     });
 
     it('leaves out the lines of the session it continues', () => {
-        const before = lines(5).map((ex) => ({ ...ex, timestamp: 10 }));
-        expect(reviewPoints({ state: session(8, [...before, ...lines(4)]) })).toBe(0);
+        const before = lines(7).map((ex) => ({ ...ex, timestamp: 10 }));
+        expect(reviewPoints({ state: session(8, [...before, ...lines(3)]) })).toBe(0);
         expect(reviewPoints({ state: session(20, before) })).toBe(0);
     });
 
@@ -62,7 +64,7 @@ describe('reviewPoints', () => {
     });
 
     it('passes over a hard session or one walked away from', () => {
-        expect(reviewPoints({ state: session(30, [said('hi'), said('note', 'trouble')]) })).toBe(0);
+        expect(reviewPoints({ state: session(30, [...lines(7), said('note', 'trouble')]) })).toBe(0);
         expect(reviewPoints({ state: session(30), crisisCard: true })).toBe(0);
         expect(reviewPoints({ state: session(30), walkedAway: true })).toBe(0);
     });

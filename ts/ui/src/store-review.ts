@@ -11,13 +11,13 @@ import { capacitorPlatform } from './is-desktop.js';
 import { sharedKv } from './state.js';
 import { diag } from './diag.js';
 
-/** A session shorter than this neither counts nor is asked after. */
-export const REVIEW_MIN_SESSION_SEC = 5 * 60;
-/** What the meditator says at least this often in one that short. */
-export const REVIEW_SHORT_SESSION_LINES = 5;
-/** One this long counts double: 2 of these earn an ask, or 4 shorter ones. */
-export const REVIEW_LONG_SESSION_SEC = 9 * 60;
-export const REVIEW_MIN_POINTS = 4;
+/** What a session needs to count, `lines` being the meditator's own; the first
+ *  that fits. 2 long ones earn an ask, or 4 short. */
+const SESSION_POINTS = [
+    { sec: 9 * 60, lines: 7, points: 2 },
+    { sec: 5 * 60, lines: 4, points: 1 },
+] as const;
+const REVIEW_MIN_POINTS = 4;
 /** How long the screen after the session stays untouched before the ask. */
 export const REVIEW_LULL_MS = 5000;
 // Apple shows it at most 3 times in 365 days; 3 × 123 clears that with margin.
@@ -38,15 +38,14 @@ export interface FinishedSession {
 
 /** What a session counts toward an ask: 0 unless it was long enough, with
  *  enough said and nothing hard in it. */
-export function reviewPoints({ state, crisisCard, walkedAway }: FinishedSession): 0 | 1 | 2 {
+export function reviewPoints({ state, crisisCard, walkedAway }: FinishedSession): number {
     if (!state || state.endTime === null || crisisCard || walkedAway) return 0;
     const { startTime, exchanges } = state;
+    if (exchanges.some((ex) => ex.kind === 'trouble')) return 0;
     const sec = state.endTime - startTime;
-    if (sec < REVIEW_MIN_SESSION_SEC || exchanges.some((ex) => ex.kind === 'trouble')) return 0;
     // A continued session also holds lines from the one before it.
     const lines = spokenExchanges(exchanges).filter((ex) => ex.role === 'user' && ex.timestamp >= startTime).length;
-    if (sec >= REVIEW_LONG_SESSION_SEC) return lines > 0 ? 2 : 0;
-    return lines >= REVIEW_SHORT_SESSION_LINES ? 1 : 0;
+    return SESSION_POINTS.find((need) => sec >= need.sec && lines >= need.lines)?.points ?? 0;
 }
 
 interface StoreReviewPlugin {
