@@ -450,7 +450,9 @@ already linked by then).
       origin** (top of this doc): a missing one fails sign-in and credits on
       that platform only, which browser testing won't catch.
 - [ ] Stripe live keys + webhook endpoint (`POST /cloud/v1/billing/webhook`)
-      registered in the Stripe dashboard.
+      registered in the Stripe dashboard, sending `checkout.session.completed`,
+      `charge.refunded` and `charge.dispute.created`: without the last two, a
+      refund takes no credits back.
 - [ ] `ALOUD_ADMIN_TOKEN` set; spot-check `GET /cloud/v1/admin/metrics`.
 
 Standing limits: [ts-server.md → Known limits](ts-server.md#known-limits).
