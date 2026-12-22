@@ -17,6 +17,7 @@ import { requireAuth } from '../auth/middleware.js';
 import {
     createCheckoutSession,
     customPack,
+    fetchCheckoutSessionId,
     fetchPurchaseMetadata,
     isValidCustomCredits,
     packById,
@@ -30,6 +31,7 @@ import { x402Configured, x402Routes } from '../billing/x402.js';
 import { appleRoutes } from '../billing/apple.js';
 import { EMAIL_RE } from '../auth/email-key.js';
 import { log } from '../logger.js';
+import { reverseGift } from '../credits/gifts.js';
 import { recordIncident } from '../credits/incidents.js';
 import { errorJson } from '../http.js';
 
@@ -155,17 +157,28 @@ export function billingRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
             const reversal = parseChargeReversal(event);
             if (reversal) {
                 const apiKey = deps.config.stripeSecretKey;
-                const meta = apiKey
-                    ? await fetchPurchaseMetadata(reversal.paymentIntentId, apiKey)
-                    : undefined;
-                if (meta && meta.isGift) {
-                    // A gift purchase credited a gift record, not the buyer, so
-                    // auto clawback would wrongly debit them. Flag for a human.
-                    log.error('reversal on a GIFT purchase - manual review needed', {
-                        kind: reversal.kind,
-                        ref: reversal.ref,
-                        paymentIntentId: reversal.paymentIntentId,
+                if (!apiKey) throw new Error('STRIPE_SECRET_KEY is unset: cannot map a reversal');
+                const flag = (accountId: string, detail: string) =>
+                    recordIncident(deps.store, {
+                        accountId,
+                        kind: 'billing_error',
+                        source: 'server',
+                        provider: 'stripe',
+                        detail: `${reversal.ref}: ${detail}`,
                     });
+                const meta = await fetchPurchaseMetadata(reversal.paymentIntentId, apiKey);
+                if (meta && meta.isGift && reversal.fraction < 1) {
+                    log.error('partial refund on a gift, left as it is', { ref: reversal.ref });
+                    await flag(meta.accountId, `partial refund on a ${meta.credits}-credit gift, left as it is`);
+                } else if (meta && meta.isGift) {
+                    // The credits are on a gift record or whoever took it, not
+                    // the buyer.
+                    const sessionId = await fetchCheckoutSessionId(reversal.paymentIntentId, apiKey);
+                    const { outcome, credits } = await reverseGift(deps, sessionId, reversal.ref, Date.now() / 1000);
+                    log.error('gift reversed', { kind: reversal.kind, ref: reversal.ref, outcome, credits });
+                    if (outcome !== 'done') {
+                        await flag(meta.accountId, `${meta.credits}-credit gift ${outcome}, ${credits} recovered`);
+                    }
                 } else if (meta) {
                     const claw = Math.round(meta.credits * reversal.fraction);
                     if (claw > 0) {
@@ -185,6 +198,7 @@ export function billingRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
                         ref: reversal.ref,
                         paymentIntentId: reversal.paymentIntentId,
                     });
+                    await flag('', `no aloud purchase behind ${reversal.paymentIntentId}`);
                 }
             }
         }

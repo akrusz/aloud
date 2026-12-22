@@ -4,12 +4,13 @@
  * to the buyer on decline/expiry — with no refund, no double-grant, no loss.
  */
 
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import { createHmac, randomUUID } from 'node:crypto';
 import { loadConfig } from '../src/config.js';
 import { buildDeps } from '../src/deps.js';
 import type { Deps } from '../src/deps.js';
 import { createApp } from '../src/app.js';
+import { SqliteCreditsStore } from '../src/credits/sqlite-store.js';
 import {
     acceptGift,
     declineGift,
@@ -220,12 +221,12 @@ describe('returned gifts: claim and re-gift (meditation-pal-bd5)', () => {
     });
 });
 
-describe('webhook records a gift instead of crediting the buyer', () => {
-    function sign(payload: string, secret: string, t: number): string {
-        const v1 = createHmac('sha256', secret).update(`${t}.${payload}`).digest('hex');
-        return `t=${t},v1=${v1}`;
-    }
+function sign(payload: string, secret: string, t: number): string {
+    const v1 = createHmac('sha256', secret).update(`${t}.${payload}`).digest('hex');
+    return `t=${t},v1=${v1}`;
+}
 
+describe('webhook records a gift instead of crediting the buyer', () => {
     it('creates one pending gift (idempotent) and leaves the buyer uncredited', async () => {
         const d = deps({ STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_test' });
         const buyer = await account(d, 'buyer@e.com');
@@ -307,5 +308,150 @@ describe('an unverified address claims nothing', () => {
 
         const list = await a.request('/cloud/v1/gifts', { headers: { authorization: `Bearer ${token}` } });
         expect(await list.json()).toEqual({ gifts: [], awaitingVerification: 1 });
+    });
+});
+
+describe("webhook undoes a gift when its payment is taken back", () => {
+    const realFetch = globalThis.fetch;
+    let stripeStatus = 200;
+    let gifted = true;
+    let sessionId = '';
+    let buyerId = '';
+
+    beforeEach(() => {
+        stripeStatus = 200;
+        gifted = true;
+        globalThis.fetch = (async (url: string) => {
+            if (stripeStatus !== 200) return new Response('nope', { status: stripeStatus });
+            if (url === 'https://api.stripe.com/v1/payment_intents/pi_1') {
+                const metadata = gifted ? { account_id: buyerId, credits: '50', gift: '1' } : {};
+                return new Response(JSON.stringify({ metadata }));
+            }
+            expect(url).toBe('https://api.stripe.com/v1/checkout/sessions?limit=1&payment_intent=pi_1');
+            return new Response(JSON.stringify({ data: sessionId ? [{ id: sessionId }] : [] }));
+        }) as unknown as typeof fetch;
+    });
+    afterEach(() => {
+        globalThis.fetch = realFetch;
+    });
+
+    async function setup() {
+        const d = buildDeps(loadConfig({ STRIPE_SECRET_KEY: 'sk_test', STRIPE_WEBHOOK_SECRET: 'whsec_test' }), {
+            store: new SqliteCreditsStore(':memory:'),
+        });
+        const buyer = await account(d, 'buyer@e.com');
+        buyerId = buyer.id;
+        const recip = await account(d, 'recip@e.com');
+        const g = await gift(d, buyer, 'recip@e.com', 50);
+        sessionId = g.stripeSessionId;
+        const app = createApp(d);
+        const post = async (type: string, object: Record<string, unknown>) => {
+            const event = JSON.stringify({ type, data: { object: { payment_intent: 'pi_1', ...object } } });
+            const res = await app.request('/cloud/v1/billing/webhook', {
+                method: 'POST',
+                headers: { 'stripe-signature': sign(event, 'whsec_test', Math.floor(Date.now() / 1000)) },
+                body: event,
+            });
+            return res.status;
+        };
+        const refund = (amount_refunded = 1000) => post('charge.refunded', { id: 'ch_1', amount: 1000, amount_refunded });
+        const dispute = () => post('charge.dispute.created', { id: 'dp_1' });
+        const status = async (id = g.id) => (await d.store.getGiftById(id))?.status;
+        const incidents = async () => (await d.store.incidentsSince(0)).map((i) => i.detail);
+        return { d, buyer, recip, g, refund, dispute, status, incidents };
+    }
+
+    it('voids one nobody accepted, and says so', async () => {
+        const { d, recip, g, refund, status, incidents } = await setup();
+        expect(await refund()).toBe(200);
+        expect(await status()).toBe('reversed');
+        expect(await pendingGiftsForAccount(d, recip, 3000)).toEqual([]);
+        expect((await acceptGift(d, recip, g.id, NOW)).ok).toBe(false);
+        expect(await incidents()).toEqual(['refund:ch_1: 50-credit gift voided, 50 recovered']);
+        expect(await refund()).toBe(200); // redelivered
+        expect(await incidents()).toHaveLength(1);
+    });
+
+    it('voids one waiting for the buyer, who can no longer claim or re-send it', async () => {
+        const { d, buyer, recip, g, dispute, status } = await setup();
+        await declineGift(d, recip, g.id, NOW);
+        expect(await dispute()).toBe(200);
+        expect(await status()).toBe('reversed');
+        expect((await claimReturned(d, buyer, g.id, NOW)).ok).toBe(false);
+        expect((await regiftReturned(d, buyer, g.id, 'x@e.com', NOW)).ok).toBe(false);
+    });
+
+    it('takes an accepted one back from the recipient, once', async () => {
+        const { d, buyer, recip, g, dispute, refund, status } = await setup();
+        await d.ledger.purchase(recip.id, 20, 'purchase:own');
+        await acceptGift(d, recip, g.id, NOW);
+        expect(await dispute()).toBe(200);
+        expect(await d.ledger.balance(recip.id)).toBe(20);
+        expect(await status()).toBe('reversed');
+        expect(await dispute()).toBe(200);
+        expect(await refund()).toBe(200); // the refund that settles the dispute
+        expect(await d.ledger.balance(recip.id)).toBe(20);
+        expect(await d.ledger.balance(buyer.id)).toBe(0);
+    });
+
+    it('never leaves the recipient owing for credits they already used', async () => {
+        const { d, recip, g, dispute, incidents } = await setup();
+        await acceptGift(d, recip, g.id, NOW);
+        await d.ledger.debit(recip.id, 35, 'llm');
+        expect(await dispute()).toBe(200);
+        expect(await d.ledger.balance(recip.id)).toBe(0);
+        expect(await incidents()).toEqual(['dispute:dp_1: 50-credit gift taken_back, 15 recovered']);
+    });
+
+    it('takes all of a claimed one from the buyer, used or not', async () => {
+        const { d, buyer, recip, g, refund } = await setup();
+        await declineGift(d, recip, g.id, NOW);
+        await claimReturned(d, buyer, g.id, NOW);
+        await d.ledger.debit(buyer.id, 35, 'llm');
+        expect(await refund()).toBe(200);
+        expect(await d.ledger.balance(buyer.id)).toBe(-35);
+    });
+
+    it('follows a re-gift to whoever has it now', async () => {
+        const { d, buyer, recip, g, refund } = await setup();
+        await declineGift(d, recip, g.id, NOW);
+        await regiftReturned(d, buyer, g.id, 'third@e.com', NOW);
+        const third = await account(d, 'third@e.com');
+        const fresh = (await d.store.getPendingGiftsForEmail('third@e.com'))[0]!;
+        await acceptGift(d, third, fresh.id, NOW);
+        expect(await refund()).toBe(200);
+        expect(await d.ledger.balance(third.id)).toBe(0);
+        expect((await d.store.getGiftById(fresh.id))?.status).toBe('reversed');
+    });
+
+    it('leaves a partly refunded one alone, flagged', async () => {
+        const { refund, status, incidents } = await setup();
+        expect(await refund(400)).toBe(200);
+        expect(await status()).toBe('pending');
+        expect(await incidents()).toEqual(['refund:ch_1: partial refund on a 50-credit gift, left as it is']);
+    });
+
+    it('fails the delivery when Stripe or the gift cannot be read, so it comes again', async () => {
+        const { refund, status } = await setup();
+        stripeStatus = 429;
+        expect(await refund()).toBe(500);
+        stripeStatus = 200;
+        const known = sessionId;
+        for (const unknown of ['', 'cs_other']) {
+            sessionId = unknown;
+            expect(await refund()).toBe(500);
+        }
+        expect(await status()).toBe('pending');
+        sessionId = known;
+        expect(await refund()).toBe(200);
+        expect(await status()).toBe('reversed');
+    });
+
+    it('accepts a reversal that is not one of ours, flagged', async () => {
+        const { refund, status, incidents } = await setup();
+        gifted = false;
+        expect(await refund()).toBe(200);
+        expect(await status()).toBe('pending');
+        expect(await incidents()).toEqual(['refund:ch_1: no aloud purchase behind pi_1']);
     });
 });

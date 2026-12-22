@@ -1,6 +1,6 @@
 /**
  * Gift-clouds logic (meditation-pal-bd5). Funded by a CLEARED Stripe payment, so
- * the clouds are granted exactly ONCE and never refunded. Lifecycle:
+ * the clouds are granted exactly ONCE. Lifecycle:
  *
  *   pending ──accept──▶ accepted        (clouds → recipient)
  *      │
@@ -12,7 +12,8 @@
  *
  * A bounce does NOT auto-credit the buyer: it sits as 'returned' for them to
  * re-send (no new charge) or claim to their balance, so value stays in the credit
- * system. Returned gifts don't re-expire.
+ * system. Returned gifts don't re-expire. Any state goes to 'reversed' when the
+ * payment itself is refunded or disputed (reverseGift).
  *
  * Exactly-once comes from atomic compare-and-set on status (store.resolveGift for
  * pending→X, store.transitionGift for returned→X): only the winner of the
@@ -152,7 +153,7 @@ export async function regiftReturned(
         recipientEmail: recipient,
         credits: gift.credits,
         // Not a new payment; synthesize a unique ref so the idempotency key holds.
-        stripeSessionId: `regift:${gift.id}`,
+        stripeSessionId: regiftKey(gift),
         status: 'pending',
         createdAt: now, // the new recipient gets the whole window
     };
@@ -177,6 +178,71 @@ export async function claimReturned(
     if (!won) return { ok: false, reason: 'not_returned' }; // lost the race
     await deps.ledger.purchase(account.id, gift.credits, `gift_claimed:${gift.id}`);
     return { ok: true, credits: gift.credits };
+}
+
+export interface GiftReversal {
+    /** 'voided': nobody had the credits yet. 'taken_back': someone did, and
+     *  `credits` is what was left to take. 'done': an earlier event did it.
+     *  'manual': a legacy state this can't undo. */
+    outcome: 'voided' | 'taken_back' | 'done' | 'manual';
+    credits: number;
+}
+
+/**
+ * Undo a gift whose payment was refunded in full or disputed. Follows re-gifts
+ * to wherever the credits are now. Throws while the gift, or its grant, is not
+ * written yet, so the webhook fails and Stripe delivers the event again.
+ *
+ * Someone who accepted a gift is taken no lower than zero: the debt would be
+ * the buyer's, and it would eat the recipient's own next purchase. A buyer who
+ * claimed it back owes all of it, as on an ordinary purchase.
+ */
+export async function reverseGift(
+    deps: Deps,
+    stripeSessionId: string,
+    ref: string,
+    now: number
+): Promise<GiftReversal> {
+    let key = stripeSessionId;
+    for (;;) {
+        const gift = await deps.store.getGiftByStripeSession(key);
+        if (!gift) throw new Error(`no gift recorded for ${key}`);
+        const { status, credits } = gift;
+        switch (status) {
+            case 'regifted':
+                key = regiftKey(gift);
+                continue;
+            case 'pending':
+            case 'returned':
+                if (await deps.store.transitionGift(gift.id, status, 'reversed', now)) return { outcome: 'voided', credits };
+                continue; // it moved on meanwhile: look again
+            case 'accepted':
+            case 'claimed': {
+                const grant = await deps.store.findLedgerEntry('purchase', `gift_${status}:${gift.id}`);
+                if (!grant) throw new Error(`gift ${gift.id} is ${status} but not granted`);
+                const holder = grant.accountId;
+                const taken = await deps.ledger.exclusive(holder, async () => {
+                    const balance = await deps.ledger.balance(holder);
+                    const take = status === 'claimed' ? credits : Math.min(credits, Math.max(0, balance));
+                    if (take > 0) await deps.ledger.refund(holder, take, ref);
+                    return take;
+                });
+                // Last, so a crash above is finished by the redelivery; the
+                // refund is idempotent on ref.
+                await deps.store.transitionGift(gift.id, status, 'reversed', now);
+                return { outcome: 'taken_back', credits: taken };
+            }
+            case 'reversed':
+                return { outcome: 'done', credits: 0 };
+            default:
+                return { outcome: 'manual', credits: 0 };
+        }
+    }
+}
+
+/** What a re-gifted gift's successor carries in place of a checkout session. */
+function regiftKey(gift: Gift): string {
+    return `regift:${gift.id}`;
 }
 
 /** Sweep every gift left pending past expiry to 'returned'. Runs on a timer in

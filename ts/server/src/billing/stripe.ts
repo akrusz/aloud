@@ -210,7 +210,7 @@ export async function createCheckoutSession(
         // (whose object is a charge/dispute, NOT the session) can recover the
         // buyer + amount to claw back (meditation-pal-7tl). 'gift' marks a gift
         // purchase: those credited a gift record, not the buyer, so the reversal
-        // path must NOT debit the buyer, it flags for manual review instead.
+        // path must NOT debit the buyer, it undoes the gift (reverseGift).
         'payment_intent_data[metadata][account_id]': params.accountId,
         'payment_intent_data[metadata][credits]': String(params.pack.credits),
         'payment_intent_data[metadata][pack_id]': params.pack.id,
@@ -325,9 +325,10 @@ export function parseChargeReversal(event: unknown): ChargeReversal | undefined 
 }
 
 /** Resolve the buyer + granted credits behind a payment_intent, from the
- *  metadata stamped at checkout (payment_intent_data[metadata]). Returns
- *  undefined on any failure so the caller flags for manual review rather than
- *  guessing. `isGift` purchases credited a gift record, not the buyer. */
+ *  metadata stamped at checkout (payment_intent_data[metadata]). Undefined when
+ *  the payment isn't one of ours, for the caller to flag; throws when Stripe
+ *  didn't answer, so the webhook fails and is delivered again. `isGift`
+ *  purchases credited a gift record, not the buyer. */
 export async function fetchPurchaseMetadata(
     paymentIntentId: string,
     secretKey: string,
@@ -336,11 +337,29 @@ export async function fetchPurchaseMetadata(
     const res = await fetchImpl(`https://api.stripe.com/v1/payment_intents/${paymentIntentId}`, {
         headers: { authorization: `Bearer ${secretKey}` },
     });
-    if (!res.ok) return undefined;
-    const pi = (await res.json().catch(() => ({}))) as { metadata?: Record<string, string> };
+    if (res.status === 404) return undefined;
+    if (!res.ok) throw new Error(`Stripe payment_intent lookup failed (${res.status})`);
+    const pi = (await res.json()) as { metadata?: Record<string, string> };
     const meta = pi.metadata ?? {};
     const accountId = typeof meta['account_id'] === 'string' ? meta['account_id'] : '';
     const credits = Number(meta['credits']);
     if (!accountId || !(credits > 0)) return undefined;
     return { accountId, credits, isGift: meta['gift'] === '1' };
+}
+
+/** The checkout session behind a payment_intent, which is what a gift is keyed
+ *  on (Gift.stripeSessionId). Throws if there is none to be had. */
+export async function fetchCheckoutSessionId(
+    paymentIntentId: string,
+    secretKey: string,
+    fetchImpl: typeof fetch = fetch
+): Promise<string> {
+    const res = await fetchImpl(
+        `https://api.stripe.com/v1/checkout/sessions?limit=1&payment_intent=${encodeURIComponent(paymentIntentId)}`,
+        { headers: { authorization: `Bearer ${secretKey}` } }
+    );
+    if (!res.ok) throw new Error(`Stripe checkout session lookup failed (${res.status})`);
+    const id = ((await res.json()) as { data?: Array<{ id?: string }> }).data?.[0]?.id;
+    if (!id) throw new Error('Stripe has no checkout session for this payment_intent');
+    return id;
 }

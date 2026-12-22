@@ -264,9 +264,14 @@ describe('fetchPurchaseMetadata', () => {
         expect(meta).toEqual({ accountId: 'acct-9', credits: 110, isGift: true });
     });
 
-    it('returns undefined on a non-ok response or missing fields', async () => {
+    it('returns undefined for an unknown payment or missing fields', async () => {
         const bad = (async () => new Response('nope', { status: 404 })) as unknown as typeof fetch;
         expect(await fetchPurchaseMetadata('pi_x', 'sk', bad)).toBeUndefined();
         expect(await fetchPurchaseMetadata('pi_x', 'sk', okFetch({}))).toBeUndefined();
+    });
+
+    it('throws when Stripe does not answer, so the webhook is delivered again', async () => {
+        const busy = (async () => new Response('slow down', { status: 429 })) as unknown as typeof fetch;
+        await expect(fetchPurchaseMetadata('pi_x', 'sk', busy)).rejects.toThrow(/429/);
     });
 });

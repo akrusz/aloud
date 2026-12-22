@@ -115,7 +115,8 @@ export interface Identity {
  *  once. The recipient accepts ('accepted'), or it bounces (declined, or 30-day
  *  unclaimed) to 'returned', held for the buyer to RE-GIFT ('regifted', spawning
  *  a fresh pending gift) or CLAIM to their own balance ('claimed'). No refunds;
- *  value stays in the credit system. 'declined'/'expired' are legacy terminal
+ *  value stays in the credit system. 'reversed': the buyer got their money back
+ *  (credits/gifts.ts reverseGift). 'declined'/'expired' are legacy terminal
  *  states from before re-gifting, when a bounce credited the buyer directly,
  *  kept so old rows still read. */
 export type GiftStatus =
@@ -124,6 +125,7 @@ export type GiftStatus =
     | 'returned'
     | 'regifted'
     | 'claimed'
+    | 'reversed'
     | 'declined'
     | 'expired';
 
