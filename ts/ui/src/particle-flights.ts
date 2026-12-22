@@ -188,7 +188,7 @@ export function spawnSnow(sc: FlightScene, delay: number, burst = false): void {
     const range = SIZE_RANGE[burst ? 3 : sc.level] ?? 0;
     const crystal = z > CRYSTAL_DEPTH;
     const u = crystal ? (z - CRYSTAL_DEPTH) / (1 - CRYSTAL_DEPTH) : z / CRYSTAL_DEPTH;
-    const size = crystal ? 10 + u * (12 + range * 2) : (sc.day ? 3 : 2) + u * (3.2 + range * 0.35);
+    const size = crystal ? 10 + u * (10 + range * 1.5) : (sc.day ? 3 : 2) + u * (3.2 + range * 0.35);
     const { span, dot } = particle(size, size, crystal ? 'is-flake' : 'is-snow');
     if (crystal) {
         const sw = ((0.9 + size * 0.022) * 24) / size;
