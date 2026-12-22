@@ -36,12 +36,12 @@ import { setupVocabulary } from '@aloud/core/facilitation';
 import { sttModelChoices } from '../config.js';
 import type { SttRoute, TranscribeResponse } from '../contract.js';
 import type { Deps } from '../deps.js';
-import type { AuthVars } from '../auth/middleware.js';
 import { requireAuth } from '../auth/middleware.js';
 import { priceSttSeconds, type CostBreakdown } from '../pricing/meter.js';
 import { sttBilledSeconds, sttPromptIsBilled } from '../pricing/providers.js';
 import { serverIncidents } from '../credits/incidents.js';
 import { recordUsage } from '../credits/usage.js';
+import { ALL_ACCOUNTS, UNFUNDED_MAX_SECONDS, receiveClip, type ClipVars } from './stt-upload.js';
 import { chargeUpfrontLegs, gateUpfront } from './upfront-charge.js';
 import {
     OPENROUTER_STT_MODELS,
@@ -61,12 +61,7 @@ import {
     type SttLeg,
 } from '../providers/stt-hybrid.js';
 import { log } from '../logger.js';
-import { errorJson, sessionIdOf, tooManyRequests } from '../http.js';
-
-/** Sample rates a client legitimately records at (mic captures + the common
- *  output rates). Billing divides by this value, so it's an allowlist, not a
- *  range check. */
-const ALLOWED_SAMPLE_RATES = new Set([16_000, 24_000, 44_100, 48_000]);
+import { errorJson, sessionIdOf } from '../http.js';
 
 /**
  * The longest clip setup listening gets free. The client cuts an utterance at
@@ -77,10 +72,7 @@ const ALLOWED_SAMPLE_RATES = new Set([16_000, 24_000, 44_100, 48_000]);
  * re-sends the buffer with whatever was said while the first pass was in
  * flight. A session's longer turns stay metered whatever the flag says.
  */
-export const SETUP_MAX_CLIP_SECONDS = 15;
-
-/** deps.setupSttGlobalCap's one key: it counts every account together. */
-const ALL_ACCOUNTS = '*';
+export const SETUP_MAX_CLIP_SECONDS = UNFUNDED_MAX_SECONDS;
 
 /** The most of `x-stt-prior` forwarded, in characters, counted from the end
  *  (the words nearest the clip matter most). Bounds what reaches the provider
@@ -116,21 +108,15 @@ interface SttLegCost {
     cost: CostBreakdown;
 }
 
-export function sttRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
-    const app = new Hono<{ Variables: AuthVars }>();
+export function sttRoutes(deps: Deps): Hono<{ Variables: ClipVars }> {
+    const app = new Hono<{ Variables: ClipVars }>();
 
-    app.post('/', requireAuth(deps), async (c) => {
+    app.post('/', requireAuth(deps), receiveClip(deps), async (c) => {
         const account = c.get('account');
 
         const stt = deps.config.sttConfig;
         if (!stt) return errorJson(c, 'provider_error', 'STT is not configured on this server');
-        if (!deps.rateGuard.allow(account.id)) return tooManyRequests(c);
-
-        // Billing divides by the sample rate, so it must be a real capture rate:
-        // an attacker-supplied huge value would shrink the billed seconds of an
-        // arbitrarily long clip toward zero.
-        const sampleRate = Number(c.req.query('sample_rate') ?? 16_000);
-        if (!ALLOWED_SAMPLE_RATES.has(sampleRate)) return errorJson(c, 'bad_request', 'invalid sample_rate');
+        const { pcm, format, sampleRate, seconds } = c.get('clip');
 
         // Optional per-call model pick (the client picker's hosted options).
         // Allowlisted: the configured backend's models, or one of the models
@@ -148,18 +134,6 @@ export function sttRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
         }
         const model = requestedModel || stt.model;
         const provider = viaOpenRouter ? 'openrouter' : stt.provider;
-
-        // Wire format: i16 (current clients), f32 default for old ones. It
-        // keys the alignment check and billed duration, so unknown = 400.
-        const format = c.req.query('format') ?? 'f32';
-        if (format !== 'f32' && format !== 'i16') return errorJson(c, 'bad_request', 'unknown pcm format');
-        const raw = await c.req.arrayBuffer();
-        const bytesPerSample = format === 'i16' ? 2 : 4;
-        if (raw.byteLength === 0 || raw.byteLength % bytesPerSample !== 0) {
-            return errorJson(c, 'bad_request', 'body must be non-empty PCM');
-        }
-        const samples = format === 'i16' ? int16ToFloat32(new Int16Array(raw)) : new Float32Array(raw);
-        const seconds = samples.length / sampleRate;
 
         const sessionId = sessionIdOf(c.req.query('session_id'));
         const incident = serverIncidents(deps.store, { accountId: account.id, provider, model, sessionId });
@@ -212,6 +186,7 @@ export function sttRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
             );
             return errorJson(c, 'insufficient_credits', 'out of credits');
         }
+        const samples = format === 'i16' ? int16ToFloat32(new Int16Array(pcm)) : new Float32Array(pcm);
 
         // Optional language hint (the session language). Advisory only - it
         // keys no billing - so an unparseable value is dropped, not a 400. The

@@ -75,6 +75,9 @@ export interface Deps {
      *  arriving together can't each be admitted on the same balance
      *  (routes/upfront-charge.ts). */
     upfrontPending: InFlightSum;
+    /** Audio samples in memory for STT requests, per account and for all of
+     *  them together (routes/stt-upload.ts). */
+    sttInFlight: InFlightSum;
     /** Each account's running LLM total against the minimum (meter.ts
      *  llmFloorUsd), settled call by call in routes/llm.ts. */
     floorTally: FloorTally;
@@ -119,6 +122,7 @@ export function buildDeps(config: Config, options: BuildDepsOptions = {}): Deps 
         grantBreaker: new FreeGrantBreaker(config.freeGrantBudgetPerHour),
         overdraft: new InFlightSum(),
         upfrontPending: new InFlightSum(),
+        sttInFlight: new InFlightSum(),
         floorTally: new FloorTally(),
         liveness: new ModelLiveness(new HttpModelProber(config.providerKeys)),
     };

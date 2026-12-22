@@ -816,10 +816,13 @@ A curated run costs a few cents (one short clip per voice per treatment).
 
 ## Known limits
 
-- **Request bodies are capped** (`app.ts` `JSON_BODY_LIMIT_BYTES`, 2 MB;
-  `STT_BODY_LIMIT_BYTES`, 32 MB of PCM on `/cloud/v1/stt`), answered with 413.
-  Raise the STT one if the client's `maxUtteranceMs` ever grows past two
-  minutes.
+- **Request bodies are capped** (`app.ts` `JSON_BODY_LIMIT_BYTES`, 2 MB),
+  answered with 413. `/cloud/v1/stt` has its own limits, applied after sign-in
+  (`routes/stt-upload.ts`): 180 s a clip (`MAX_CLIP_SAMPLES`; raise it if the
+  client's `maxUtteranceMs` ever grows past two minutes), two such clips in
+  flight per account and four across the server, past which it answers 502 and
+  the client re-sends. Four at once peaked at 389 MB on a Mac, so raise the
+  last one only with the machine's memory.
 - **The in-flight money guards are per process** (`quota/in-flight.ts`), like
   the rate limits: a restart admits the first calls as if nothing were open.
 

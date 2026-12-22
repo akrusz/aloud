@@ -2,13 +2,14 @@
  * What an account has in flight right now, summed and admitted against a
  * ceiling. The ledger only learns what a call cost when it settles, so
  * anything decided from the balance alone is decided again, on the same
- * balance, by every call that arrives before the first one lands. Two things
+ * balance, by every call that arrives before the first one lands. Three things
  * are counted this way:
  *
  *   - deps.overdraft: how far the LLM turns in flight could run past their
  *     holds (pricing/meter.ts MAX_UNCOVERED_CREDITS);
  *   - deps.upfrontPending: STT/TTS calls that passed the balance gate and
- *     have not been debited yet (routes/upfront-charge.ts).
+ *     have not been debited yet (routes/upfront-charge.ts);
+ *   - deps.sttInFlight: audio held in memory (routes/stt-upload.ts).
  *
  * In memory, like RateGuard: a restart forgets it, which only means the first
  * calls after one are admitted as if nothing were open. Multi-instance would

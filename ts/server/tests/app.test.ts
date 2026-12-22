@@ -204,13 +204,4 @@ describe('request body limit', () => {
         });
         expect(res.status).toBe(401); // read, verified, rejected as a bad token
     });
-
-    it('gives the STT route room for two minutes of audio, and no more than its own limit', async () => {
-        const a = app();
-        const pcm = (bytes: number) =>
-            a.request('/cloud/v1/stt?sample_rate=16000&format=i16', { method: 'POST', body: new Uint8Array(bytes) });
-        // Past the JSON limit, so only the STT allowance lets it reach the auth check.
-        expect((await pcm(4 * 1024 * 1024)).status).toBe(401);
-        expect((await pcm(33 * 1024 * 1024)).status).toBe(413);
-    });
 });
