@@ -193,13 +193,17 @@ uniform sampler2D air,smoke;uniform vec2 texel;uniform float swell;out vec4 o;
 void main(){float d=.5*(texture(air,uv+vec2(texel.x,0.)).x-texture(air,uv-vec2(texel.x,0.)).x+texture(air,uv+vec2(0.,texel.y)).y-texture(air,uv-vec2(0.,texel.y)).y);
   vec4 s=texture(smoke,uv);o=vec4(d-swell*smoothstep(.55,1.,max(s.r,s.g)),0.,0.,1.);}`;
 
-/** One pass of the pressure. The ground is a wall; the other sides are open. */
+/** Two rounds of the pressure in one pass, since a pass costs more than what is
+ *  read in it. The ground is a wall; the other sides are open. */
 export const PRESS =
     HEAD +
     `
 uniform sampler2D press,div;uniform vec2 texel;out vec4 o;
-float P(vec2 u){return u.x<0.||u.x>1.||u.y>1.?0.:texture(press,u).x;}
-void main(){o=vec4((P(uv+vec2(texel.x,0.))+P(uv-vec2(texel.x,0.))+P(uv+vec2(0.,texel.y))+P(uv-vec2(0.,texel.y))-texture(div,uv).x)*.25,0.,0.,1.);}`;
+bool open(vec2 u){return u.x<0.||u.x>1.||u.y>1.;}
+float P(vec2 u){return open(u)?0.:texture(press,u).x;}
+float Q(vec2 u){if(open(u))return 0.;u.y=max(u.y,.5*texel.y);
+  return (P(u+vec2(texel.x,0.))+P(u-vec2(texel.x,0.))+P(u+vec2(0.,texel.y))+P(u-vec2(0.,texel.y))-texture(div,u).x)*.25;}
+void main(){o=vec4((Q(uv+vec2(texel.x,0.))+Q(uv-vec2(texel.x,0.))+Q(uv+vec2(0.,texel.y))+Q(uv-vec2(0.,texel.y))-texture(div,uv).x)*.25,0.,0.,1.);}`;
 
 export const PROJECT =
     HEAD +
@@ -321,20 +325,22 @@ export const FIRE =
     FLAME +
     `
 uniform sampler2D smoke,glow,lit,edge;uniform vec2 dom,px;uniform float t,woodTop;out vec4 o;
+vec2 around(int i){return i<4?vec2(i<2?1.:-1.,i%2==0?1.:-1.)*.75:vec2(i<6?float(i*2-9):0.,i<6?0.:float(i*2-13));}
 void main(){
   vec4 c=vec4(0.);float cover=0.;
   if(uv.y<woodTop){
     vec2 u=vec2(uv.x,uv.y/woodTop);
     c=texture(lit,u);vec2 m=texture(edge,u).rg;cover=m.r;
     // Smooth where one piece ends and another begins.
-    vec4 sum=c;float cs=cover,off=0.;
-    for(int i=0;i<8;i++){vec2 d=i<4?vec2(i<2?1.:-1.,i%2==0?1.:-1.)*.75:vec2(i<6?float(i*2-9):0.,i<6?0.:float(i*2-13));
-      vec2 v=u+d*px;vec2 e=texture(edge,v).rg;off=max(off,max(abs(e.r-m.r),step(.012,abs(e.g-m.g))));sum+=texture(lit,v);cs+=e.r;}
-    if(off>.4){c=sum/9.;cover=cs/9.;}
+    float cs=cover,off=0.;
+    for(int i=0;i<8;i++){vec2 e=texture(edge,u+around(i)*px).rg;off=max(off,max(abs(e.r-m.r),step(.012,abs(e.g-m.g))));cs+=e.r;}
+    if(off>.4){vec4 sum=c;for(int i=0;i<8;i++)sum+=texture(lit,u+around(i)*px);c=sum/9.;cover=cs/9.;}
   }
   // The flames: bent a little by the heat, so they are finer than the air's grid.
-  vec2 q=uv*dom;vec3 at=vec3(q*vec2(9.,6.)-vec2(0.,t*3.4),t*1.4);
-  vec4 s=texture(smoke,uv+(vec2(noise(at),noise(at+30.))-.5)*.014);
+  // Most of the canvas is night: nothing to bend where there is no flame near.
+  vec4 s=vec4(0.);
+  if(textureLod(glow,uv,2.).r>0.){vec3 at=vec3(uv*dom*vec2(9.,6.)-vec2(0.,t*3.4),t*1.4);
+    s=texture(smoke,uv+(vec2(noise(at),noise(at+30.))-.5)*.014);}
   // Before the wood only the flames' hearts show, so it isn't seen through a haze.
   s.g=mix(s.g,max(0.,s.g*1.22-.22),cover);
   vec3 e=flame(s.r)*(1.-.97*cover)+flame(s.g);

@@ -32,7 +32,8 @@ const WOOD_TOP = 0.5;
 /** Air cells across, and how many times finer the flames are. */
 const AIR_ACROSS = 128;
 const FLAME_FINER = 3;
-const PRESSURE_PASSES = 18;
+/** Each is two rounds (PRESS). */
+const PRESSURE_PASSES = 9;
 const STEP_S = 1 / 60;
 
 /** Per level: how tall the flames stand and how wide the coals lie, units. */
@@ -46,6 +47,9 @@ const EASE_S = 0.9;
 const WOOD_FADE_S = 0.7;
 /** The wood is drawn a strip a frame, so a phone doesn't stop for it. */
 const WOOD_STRIPS = 10;
+
+/** The wood is lit again every so many steps: its light may run a frame late. */
+const WOOD_LIT_EVERY = 2;
 
 /** The canvas's pixels to a screen px. A device that can't keep up drops to the
  *  next, once it has taken over SLOW_FRAME_S a frame for SLOW_FOR_S. */
@@ -342,6 +346,7 @@ export function mountCampfire(
     let woodFade = 1;
     /** The wood as it is lit now. */
     let woodLit: Target | null = null;
+    let sinceLit = Infinity;
 
     function fit(): void {
         unit = 100 * clamp(Math.min(window.innerWidth / 520, window.innerHeight / 700), 0.62, 1);
@@ -357,6 +362,7 @@ export function mountCampfire(
         canvas.height = Math.round(TALL * unit * dpr);
         if (woodLit) drop(woodLit);
         woodLit = target(canvas.width, Math.round(canvas.height * WOOD_TOP), [byte, byte]);
+        sinceLit = Infinity;
         drawWood();
     }
 
@@ -422,6 +428,7 @@ export function mountCampfire(
     function step(): void {
         const dt = STEP_S;
         clock += dt;
+        sinceLit++;
         const ease = 1 - Math.exp(-dt / EASE_S);
         // Low by the end of a timed session, and out with it.
         const low = 0.5 + 0.5 * clamp(left / 0.5, 0, 1);
@@ -499,23 +506,26 @@ export function mountCampfire(
         gl.bindTexture(gl.TEXTURE_2D, glow.tex[0]!);
         gl.generateMipmap(gl.TEXTURE_2D);
         if (!wood || !woodLit) return;
-        const was = woodWas ?? wood;
-        // Out, the coals stay a long while.
-        const coals = (1.25 - 0.35 * heat) * (0.6 + 0.4 * lit) * (1 + 0.9 * blown);
-        draw(
-            P.lit,
-            woodLit,
-            { view, fade: woodFade, woodTop: WOOD_TOP, t: clock, heat, coals, burnt: 1 - left, tall, ember: coals },
-            {
-                glow: glow.tex[0]!,
-                a0: wood.tex[0]!,
-                a1: wood.tex[1]!,
-                a2: wood.tex[2]!,
-                b0: was.tex[0]!,
-                b1: was.tex[1]!,
-                b2: was.tex[2]!,
-            }
-        );
+        if (sinceLit >= WOOD_LIT_EVERY) {
+            sinceLit = 0;
+            const was = woodWas ?? wood;
+            // Out, the coals stay a long while.
+            const coals = (1.25 - 0.35 * heat) * (0.6 + 0.4 * lit) * (1 + 0.9 * blown);
+            draw(
+                P.lit,
+                woodLit,
+                { view, fade: woodFade, woodTop: WOOD_TOP, t: clock, heat, coals, burnt: 1 - left, tall, ember: coals },
+                {
+                    glow: glow.tex[0]!,
+                    a0: wood.tex[0]!,
+                    a1: wood.tex[1]!,
+                    a2: wood.tex[2]!,
+                    b0: was.tex[0]!,
+                    b1: was.tex[1]!,
+                    b2: was.tex[2]!,
+                }
+            );
+        }
         draw(
             P.fire,
             null,
