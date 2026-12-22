@@ -6,24 +6,27 @@
  * around it, and Apple advises against asking at launch.
  */
 
-import { hasSpokenUserTurn, type SessionState } from '../../src/facilitation/session.js';
+import { spokenExchanges, type SessionState } from '../../src/facilitation/session.js';
 import { capacitorPlatform } from './is-desktop.js';
 import { sharedKv } from './state.js';
 import { diag } from './diag.js';
 
 /** A session shorter than this neither counts nor is asked after. */
-export const REVIEW_MIN_SESSION_SEC = 9 * 60;
-/** Good sessions since the last ask. */
-export const REVIEW_MIN_SESSIONS = 2;
+export const REVIEW_MIN_SESSION_SEC = 5 * 60;
+/** What the meditator says at least this often in one that short. */
+export const REVIEW_SHORT_SESSION_LINES = 5;
+/** One this long counts double: 2 of these earn an ask, or 4 shorter ones. */
+export const REVIEW_LONG_SESSION_SEC = 9 * 60;
+export const REVIEW_MIN_POINTS = 4;
 /** How long the screen after the session stays untouched before the ask. */
 export const REVIEW_LULL_MS = 5000;
 // Apple shows it at most 3 times in 365 days; 3 × 123 clears that with margin.
 export const REVIEW_REASK_MS = 123 * 24 * 60 * 60 * 1000;
 // Epoch ms of the last ask that reached the store.
 const ASKED_AT_KEY = 'storeReviewAskedAt';
-// Good sessions since then. Kept apart from history, which can be switched off
-// or deleted.
-const COUNT_KEY = 'storeReviewGoodSessions';
+// Points since then. Kept apart from history, which can be switched off or
+// deleted.
+const POINTS_KEY = 'storeReviewPoints';
 
 export interface FinishedSession {
     state: SessionState | null;
@@ -33,11 +36,17 @@ export interface FinishedSession {
     walkedAway?: boolean;
 }
 
-/** Long enough, something said, and nothing hard in it. */
-export function wentWell({ state, crisisCard, walkedAway }: FinishedSession): boolean {
-    if (!state || state.endTime === null || crisisCard || walkedAway) return false;
-    if (state.endTime - state.startTime < REVIEW_MIN_SESSION_SEC) return false;
-    return hasSpokenUserTurn(state.exchanges) && !state.exchanges.some((ex) => ex.kind === 'trouble');
+/** What a session counts toward an ask: 0 unless it was long enough, with
+ *  enough said and nothing hard in it. */
+export function reviewPoints({ state, crisisCard, walkedAway }: FinishedSession): 0 | 1 | 2 {
+    if (!state || state.endTime === null || crisisCard || walkedAway) return 0;
+    const { startTime, exchanges } = state;
+    const sec = state.endTime - startTime;
+    if (sec < REVIEW_MIN_SESSION_SEC || exchanges.some((ex) => ex.kind === 'trouble')) return 0;
+    // A continued session also holds lines from the one before it.
+    const lines = spokenExchanges(exchanges).filter((ex) => ex.role === 'user' && ex.timestamp >= startTime).length;
+    if (sec >= REVIEW_LONG_SESSION_SEC) return lines > 0 ? 2 : 0;
+    return lines >= REVIEW_SHORT_SESSION_LINES ? 1 : 0;
 }
 
 interface StoreReviewPlugin {
@@ -74,10 +83,11 @@ function lull(): Promise<boolean> {
  *  Never throws. */
 export async function offerStoreReview(finished: FinishedSession, closed: Promise<unknown>): Promise<void> {
     try {
-        if (capacitorPlatform() === 'web' || !wentWell(finished)) return;
-        const count = Number(await sharedKv.get(COUNT_KEY)) + 1;
-        await sharedKv.set(COUNT_KEY, String(count));
-        if (count < REVIEW_MIN_SESSIONS) return;
+        const earned = capacitorPlatform() === 'web' ? 0 : reviewPoints(finished);
+        if (!earned) return;
+        const points = Number(await sharedKv.get(POINTS_KEY)) + earned;
+        await sharedKv.set(POINTS_KEY, String(points));
+        if (points < REVIEW_MIN_POINTS) return;
         const last = Number(await sharedKv.get(ASKED_AT_KEY));
         if (last > 0 && Date.now() - last < REVIEW_REASK_MS) return;
         await closed;
@@ -87,7 +97,7 @@ export async function offerStoreReview(finished: FinishedSession, closed: Promis
         diag(`[store-review] ${launched ? 'launched' : `not launched: ${detail ?? '?'}`}`);
         if (launched) {
             await sharedKv.set(ASKED_AT_KEY, String(Date.now()));
-            await sharedKv.delete(COUNT_KEY);
+            await sharedKv.delete(POINTS_KEY);
         }
     } catch {
         /* never in the way */

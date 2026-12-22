@@ -20,35 +20,51 @@ vi.mock('../ui/src/state.js', () => ({
     },
 }));
 
-import { REVIEW_LULL_MS, REVIEW_REASK_MS, offerStoreReview, wentWell, type FinishedSession } from '../ui/src/store-review.js';
+import { REVIEW_LULL_MS, REVIEW_REASK_MS, offerStoreReview, reviewPoints, type FinishedSession } from '../ui/src/store-review.js';
 
 const said = (content: string, kind?: Exchange['kind']): Exchange => ({
     role: kind ? 'system' : 'user',
     content,
-    timestamp: 0,
+    timestamp: 1000,
     ...(kind ? { kind } : {}),
 });
 
-function session(minutes: number, exchanges: Exchange[] = [said('warmth in the chest')]): SessionState {
+const lines = (n: number): Exchange[] => Array.from({ length: n }, () => said('warmth in the chest'));
+
+function session(minutes: number, exchanges: Exchange[] = lines(5)): SessionState {
     return { sessionId: 's', startTime: 1000, endTime: 1000 + minutes * 60, exchanges, notes: '', usage: emptyUsage() };
 }
 
-describe('wentWell', () => {
-    it('takes a session of nine minutes or more with something said', () => {
-        expect(wentWell({ state: session(9) })).toBe(true);
-        expect(wentWell({ state: session(8.9) })).toBe(false);
+describe('reviewPoints', () => {
+    it('takes a session of five minutes with something said, and counts nine double', () => {
+        expect(reviewPoints({ state: session(9) })).toBe(2);
+        expect(reviewPoints({ state: session(8.9) })).toBe(1);
+        expect(reviewPoints({ state: session(5) })).toBe(1);
+        expect(reviewPoints({ state: session(4.9) })).toBe(0);
+    });
+
+    it('wants five lines said in a short session, one in a longer one', () => {
+        expect(reviewPoints({ state: session(8, lines(4)) })).toBe(0);
+        expect(reviewPoints({ state: session(8, lines(5)) })).toBe(1);
+        expect(reviewPoints({ state: session(9, lines(1)) })).toBe(2);
+    });
+
+    it('leaves out the lines of the session it continues', () => {
+        const before = lines(5).map((ex) => ({ ...ex, timestamp: 10 }));
+        expect(reviewPoints({ state: session(8, [...before, ...lines(4)]) })).toBe(0);
+        expect(reviewPoints({ state: session(20, before) })).toBe(0);
     });
 
     it('passes over a silent, unfinished or missing session', () => {
-        expect(wentWell({ state: session(30, []) })).toBe(false);
-        expect(wentWell({ state: { ...session(30), endTime: null } })).toBe(false);
-        expect(wentWell({ state: null })).toBe(false);
+        expect(reviewPoints({ state: session(30, []) })).toBe(0);
+        expect(reviewPoints({ state: { ...session(30), endTime: null } })).toBe(0);
+        expect(reviewPoints({ state: null })).toBe(0);
     });
 
     it('passes over a hard session or one walked away from', () => {
-        expect(wentWell({ state: session(30, [said('hi'), said('note', 'trouble')]) })).toBe(false);
-        expect(wentWell({ state: session(30), crisisCard: true })).toBe(false);
-        expect(wentWell({ state: session(30), walkedAway: true })).toBe(false);
+        expect(reviewPoints({ state: session(30, [said('hi'), said('note', 'trouble')]) })).toBe(0);
+        expect(reviewPoints({ state: session(30), crisisCard: true })).toBe(0);
+        expect(reviewPoints({ state: session(30), walkedAway: true })).toBe(0);
     });
 });
 
@@ -80,16 +96,28 @@ describe('offerStoreReview', () => {
     }
     const asks = () => H.request.mock.calls.length;
 
-    it('asks after the second good session, however long the first', async () => {
+    it('asks after the second session of nine minutes, however long the first', async () => {
         await finish(40);
         expect(asks()).toBe(0);
         await finish(9);
         expect(asks()).toBe(1);
     });
 
+    it('asks after the fourth short one, or two beside a long one', async () => {
+        for (let i = 0; i < 3; i++) await finish(5);
+        expect(asks()).toBe(0);
+        await finish(5);
+        expect(asks()).toBe(1);
+        H.kv.clear();
+        for (const minutes of [5, 20]) await finish(minutes);
+        expect(asks()).toBe(1);
+        await finish(5);
+        expect(asks()).toBe(2);
+    });
+
     it('neither counts nor asks after a session cut short or a hard one', async () => {
         await finish(20);
-        await finish(8);
+        await finish(4);
         await finish(20, undefined, { crisisCard: true });
         expect(asks()).toBe(0);
         await finish(9);
