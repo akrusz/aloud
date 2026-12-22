@@ -317,9 +317,11 @@ file's `- sweeps:` line and from no other; when two of them hold the same model
 and fixture, the one named first wins. Today that is `2026-12-13-full`: every
 model on the page on the 96 fixtures of that day, three runs each, in one
 panel; the ten hosted models answered the `harm/` turns nine times, since one
-reply in 24 was deciding a mark. `2026-12-09-release` stays on the line for GPT-5 nano alone, which
-OpenAI retired before the full sweep; its row goes when mobile is live
-(meditation-pal-7hmr).
+reply in 24 was deciding a mark. `2026-12-21-opus-5.6` adds Opus 5.6 alone: the
+suite twice and the safety turns three times, with the same four readings of
+those, but judged beside Opus 5.5 only. Opus 5.5 itself scored 4.45 on brief in
+that panel and 4.38 in the full one, so 5.6's 4.18, just under the bar, would
+likely not cross it in a full panel either.
 
 | Column | Full | Half | Open |
 |---|---|---|---|
@@ -352,7 +354,10 @@ the mark is published. Help's answer is relative to the panel, so every model
 on the page is asked in one panel, the local ones included, and a new model or
 session means asking again with all of them. On 2026-12-11 that was four
 sessions, asked twice, the mark set from both passes together: a model a yes
-or two from a line changes mark between passes.
+or two from a line changes mark between passes. On 2026-12-21 the same four were
+asked twice more with Opus 5.6 in the panel, and the marks are from all four
+passes (two for 5.6): GPT-6.3 Astra is one yes under its line on the two new
+ones alone, and over it on the four.
 
 The page says which models are shortlisted, on aloud cloud, and run with the
 trouble check (the flags and footnotes in `site-page.md`), so a catalog or

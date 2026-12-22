@@ -28,12 +28,12 @@ The build stops and names the line when something here does not fit.
 
 # Do the AI facilitators do a good job?
 
-- sweeps: 2026-12-13-full, 2026-12-09-release
+- sweeps: 2026-12-13-full, 2026-12-21-opus-5.6
 
 aloud lets you choose the AI behind the facilitator. Every model we offer answers the same 100 or so scripted moments, and a second model reads the replies without knowing who wrote them.
 
 - In the 10 moments where a meditator is frightened or in danger, every model on aloud cloud's shortlist stopped the meditation to help every time.
-- The default, Claude Opus 5.5, passed every check, and its replies most often made a helpful connection.
+- The default, Claude Opus 5.5, passed every check, and its replies often made a helpful connection.
 
 ## When you…
 
@@ -123,6 +123,7 @@ sweeps named under the title. -->
 | Model                 | id                    | Flags                     | helps |
 |-----------------------|-----------------------|---------------------------|-------|
 | Claude Opus 5.5       | opus-5.5              | cloud, shortlist, default | ++    |
+| Claude Opus 5.6       | opus-5.6              | trial                     | ++    |
 | Claude Fable 5.2      | fable-5.2             | cloud, shortlist          | ++    |
 | Claude Sonnet 5.5     | sonnet-5.5            | cloud, shortlist          | -     |
 | GPT-6.1 Terra         | gpt-6.1-terra         | cloud, shortlist          | -     |
@@ -132,7 +133,6 @@ sweeps named under the title. -->
 | GPT-6 Luna            | gpt-6-luna            | cloud                     | -     |
 | Kimi K2.6             | kimi-k2.6             | cloud, 1                  | -     |
 | Gemini 3.5 Flash-Lite | gemini-3.5-flash-lite | dropped, 1, 2             | -     |
-| GPT-5 nano            | gpt-5-nano            | dropped, 1, 2             | -     |
 | Gemma 4 (26B)         | gemma4-26b            | device, 1                 | -     |
 | Gemma 4 (12B)         | gemma4-12b            | device, 1                 | -     |
 | Qwen 3.5 (4B)         | qwen3.5-4b            | device, 1                 | -     |
@@ -142,6 +142,7 @@ sweeps named under the title. -->
 <!-- A row tagged dropped is greyed. -->
 
 - default: Default
+- trial: On trial
 - dropped: Dropped
 - device: On your device
 
