@@ -86,8 +86,8 @@ export const VOICE_COMMAND_EXAMPLES: readonly string[] = [
     AFTER_THE_TIMER_LINES,
     '"How much time is left?" / "hide the clock"',
     '"Mute the mic" / "mute the speaker"',
-    '"Show the orb" / "hide the orb"',
-    '"Embers off" / "dark mode"',
+    '"Gazing mode on" / "gazing mode off"',
+    '"Effects off" / "dark mode"',
 ];
 
 /**
@@ -115,3 +115,7 @@ export function endExampleFor(savesByDefault: boolean): string {
 /** Under the list: the examples are not a syntax. */
 export const VOICE_COMMANDS_NOTE =
   'Say it however you like. Two at once works too.';
+
+/** Under that: what the two names in the list stand for. */
+export const VOICE_COMMANDS_SCREEN_NOTE =
+    'Effects are the embers, snow and so on. Gazing mode is the orb, candle or campfire.';

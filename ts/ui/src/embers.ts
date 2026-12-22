@@ -738,13 +738,6 @@ function emberPalette(): readonly string[] {
     return kind === 'stars' ? EMBER_COLORS_RAINBOW : kind === 'petals' ? EMBER_COLORS_LIGHT : EMBER_COLORS_DARK;
 }
 
-/** What flies now, as a spoken "on" names it. */
-export function particlesName(): string {
-    const kind = flying();
-    const k = particleKind(kind === 'stars' ? 'embers' : kind);
-    return t(k.spoken ?? k.name);
-}
-
 /** One ember's element, set somewhere along the bottom (`left` in percent),
  *  before it has a flight. The span flies; the dot inside it is what shows,
  *  so it can burn out (retireEmber) whatever the flight is doing to the span. */

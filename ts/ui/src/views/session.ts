@@ -217,7 +217,6 @@ import {
     emberKindButtonHTML,
     emberLineSpoken,
     mountEmberContainer,
-    particlesName,
     setEmbersOn,
     unmountEmberContainer,
     wireEmberControls,
@@ -2426,16 +2425,16 @@ export async function mountSessionView(
             }
             case 'show_orb':
                 setKasina(true);
-                return { line: COMMAND_LINES.orbShown(lang) };
+                return { line: COMMAND_LINES.gazingOn(lang) };
             case 'hide_orb':
                 setKasina(false);
-                return { line: COMMAND_LINES.orbHidden(lang) };
+                return { line: COMMAND_LINES.gazingOff(lang) };
             case 'embers_on':
                 setEmbersOn(true);
-                return { line: COMMAND_LINES.particlesOn(lang, particlesName()) };
+                return { line: COMMAND_LINES.effectsOn(lang) };
             case 'embers_off':
                 setEmbersOn(false);
-                return { line: COMMAND_LINES.particlesOff(lang, particlesName()) };
+                return { line: COMMAND_LINES.effectsOff(lang) };
             case 'dark_mode':
             case 'light_mode':
             case 'toggle_theme': {

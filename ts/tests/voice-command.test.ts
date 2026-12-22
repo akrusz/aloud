@@ -25,6 +25,7 @@ import {
     type JudgeContext,
     type UtteranceJudge,
 } from '../src/facilitation/utterance-judge.js';
+import { PARTICLE_KINDS } from '../ui/src/particle-kinds.js';
 
 const none = (): JudgeAnswers => Object.fromEntries(VOICE_COMMAND_IDS.map((id) => [id, 0.03]));
 
@@ -352,6 +353,13 @@ describe('classifyEndConfirm', () => {
 });
 
 describe('command specs', () => {
+    it('knows every effect by its name, since the judge hears only the names it is told', () => {
+        const qs = judgeQuestions('command');
+        for (const kind of PARTICLE_KINDS) {
+            expect(qs['embers_off']!.instructions.question.toLowerCase()).toContain(kind.name.toLowerCase());
+        }
+    });
+
     it('sends one noul per command, each with both criteria sides', () => {
         const qs = judgeQuestions('command');
         expect(Object.keys(qs).sort()).toEqual([...VOICE_COMMAND_IDS].sort());

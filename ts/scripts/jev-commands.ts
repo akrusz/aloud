@@ -67,6 +67,20 @@ const CORPUS: Case[] = [
     ['Petals on.', ['embers_on']],
     ['Bring the petals back, please.', ['embers_on']],
     ['把花瓣关掉吧。', ['embers_off']],
+    ['Effects off please.', ['embers_off']],
+    ['Could you turn the effects back on?', ['embers_on']],
+    ['Get rid of the visual effects.', ['embers_off']],
+    ['Can you stop the snow?', ['embers_off']],
+    ['No more rain on the screen.', ['embers_off']],
+    ['Bring back the fireflies.', ['embers_on']],
+    ['Turn off the string lights.', ['embers_off']],
+    ['Go into gazing mode.', ['show_orb']],
+    ['Gazing mode on.', ['show_orb']],
+    ['Exit gazing mode.', ['hide_orb']],
+    ["I'm done with gazing mode.", ['hide_orb']],
+    ['Show me the campfire.', ['show_orb']],
+    ['Put the candle away.', ['hide_orb']],
+    ['Get rid of the campfire.', ['hide_orb']],
     ['Go to dark mode.', ['dark_mode']],
     ['Light theme please.', ['light_mode']],
     ['Switch theme.', ['toggle_theme']],
@@ -84,6 +98,29 @@ const CORPUS: Case[] = [
     ['Cancel the timer and speak a bit faster.', ['cancel_timer', 'faster']],
     ['Dark mode and mute the speaker please.', ['dark_mode', 'mute_speaker']],
     ['Hide the clock and turn off the embers.', ['hide_clock', 'embers_off']],
+    ['Gazing mode, and turn the effects off.', ['show_orb', 'embers_off']],
+    ['Could we have those floating lanterns up on the screen again?', ['embers_on']],
+    ['I miss the little dandelion seeds, can you put them back on?', ['embers_on']],
+    ["Let's have some falling leaves on the screen.", ['embers_on']],
+    ['Could I get the string lights up again?', ['embers_on']],
+    ['Start the shooting stars for me.', ['embers_on']],
+    ['Um, can you put the background animation back on?', ['embers_on']],
+    ['The bubbles are kind of distracting, can you switch them off?', ['embers_off']],
+    ['Could you make the northern lights go away?', ['embers_off']],
+    ['Stop all that stuff drifting across the screen, please.', ['embers_off']],
+    ["I'd rather not have the embers flying around right now.", ['embers_off']],
+    ['Can we do without the rain animation?', ['embers_off']],
+    ['Could you get the campfire going?', ['show_orb']],
+    ['I want to keep my eyes open, so light the candle for me.', ['show_orb']],
+    ['Can you start up that gazing thing for me?', ['show_orb']],
+    ['Could you make the orb big so I can stare at it?', ['show_orb']],
+    ['You can blow out the candle now.', ['hide_orb']],
+    ["I've looked at the fire long enough, switch it off please.", ['hide_orb']],
+    ["The orb's distracting me, can it go away?", ['hide_orb']],
+    ["I don't want to gaze at anything anymore, turn that off.", ['hide_orb']],
+    ['Give me the campfire, and turn those fireflies off.', ['show_orb', 'embers_off']],
+    ['Take the orb away and start the snow instead.', ['hide_orb', 'embers_on']],
+    ['Hide the timer and the petals, please.', ['hide_clock', 'embers_off']],
 
     // Meditation talk in a command's vocabulary.
     ["There's a glowing orb of light in my chest.", []],
@@ -110,6 +147,34 @@ const CORPUS: Case[] = [
     ['The sparks of anger are dying down.', []],
     ['It feels like petals opening in my chest.', []],
     ['My thoughts are drifting away like petals.', []],
+    ["I'm gazing at a soft light behind my eyes.", []],
+    ['My gaze keeps drifting to the window.', []],
+    ['I can still feel the effects of that breath.', []],
+    ['The effects are wearing off now.', []],
+    ["It's like snow falling inside, very quiet.", []],
+    ['It feels like rain washing through me.', []],
+    ["I'm by a campfire, and my dad is there.", []],
+    ['The flame in my chest went out.', []],
+    ['A candle is burning in the middle of it.', []],
+    ["There's a fire in my throat and it won't go out.", []],
+    ['I keep picturing the candle my grandmother used to light.', []],
+    ['The brightness behind my eyelids just switched off.', []],
+    ['A storm is moving through my chest.', []],
+    ["I'm lying under a sky full of stars and it's so quiet.", []],
+    ['There are wildflowers everywhere in this memory.', []],
+    ["I've been staring at one spot on the wall.", []],
+    ['That medicine has some strange effects on my body.', []],
+    ['The warmth is going out of my hands.', []],
+    ['Can you help me stay with this burning feeling?', []],
+    ['Could you guide me back to that place by the fire?', []],
+    ["I don't want the snow in that memory to end.", []],
+    ['How do I make this light in my heart grow?', []],
+    ['It was raining the day she left.', []],
+    ['I just want someone to put out this fire in my head.', []],
+    ['Everything lit up for a second, like fireflies, and then it was gone.', []],
+    ['Should I keep my eyes open or closed?', []],
+    ['Something bubbles up and then it pops.', []],
+    ['Can you play some rain sounds?', []],
     ["There's a flower closing up around my heart.", []],
     ['我的呼吸慢下来了。', []],
     ['心里有一团暗暗的东西。', []],
@@ -136,8 +201,13 @@ const CORPUS: Case[] = [
 ];
 
 /** `end_session` on "I want this to be over" (~0.64) is the known, accepted
- *  miss: ending is a question, never an act. Reported, not counted. */
-const KNOWN: Case[] = [['I want this to be over.', []]];
+ *  miss: ending is a question, never an act. Swapping one effect for another
+ *  has no command and gets "Effects on."; a clause ruling it out cost real
+ *  requests to turn them on. Reported, not counted. */
+const KNOWN: Case[] = [
+    ['I want this to be over.', []],
+    ['Change the petals to snow.', []],
+];
 
 /**
  * Requests whose object is in what was said just before: the second look of
@@ -273,11 +343,23 @@ async function ask(text: string, id: 'command' | 'command-gate' = 'command'): Pr
     return null;
 }
 
+/** Four lines at a time: one by one, the corpus takes most of a minute. */
+const scores = new Map<string, { gate: number; answers: Record<string, number> | null }>();
+const waiting = [...CORPUS, ...KNOWN].map(([text]) => text);
+await Promise.all(
+    Array.from({ length: 4 }, async () => {
+        for (let text = waiting.shift(); text !== undefined; text = waiting.shift()) {
+            const gate = (await ask(text, 'command-gate'))?.[COMMAND_GATE_ASK] ?? 1;
+            scores.set(text, { gate, answers: await ask(text) });
+        }
+    })
+);
+
 for (const [text, want] of [...CORPUS, ...KNOWN]) {
     const known = KNOWN.some(([t]) => t === text);
     // The gate first, as detectVoiceCommand does. Everything is still scored on
     // the full set, so the margins below don't depend on the gate's verdict.
-    const pGate = (await ask(text, 'command-gate'))?.[COMMAND_GATE_ASK] ?? 1;
+    const { gate: pGate, answers } = scores.get(text)!;
     const stopped = pGate < COMMAND_GATE_BAR;
     if (stopped) gated++;
     if (!known) {
@@ -292,7 +374,6 @@ for (const [text, want] of [...CORPUS, ...KNOWN]) {
         misses++;
         continue;
     }
-    const answers = await ask(text);
     if (!answers) {
         console.log(`ERROR   ${text}`);
         misses++;

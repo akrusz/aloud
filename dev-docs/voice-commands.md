@@ -1087,8 +1087,14 @@ Defined in `voice-command.ts`, with the asks in `voice-command-specs.ts`:
 - **Mic mute**, naturally phrased (the bare word still takes the
   `isMuteCommand` path first), and **speaker mute / unmute** as a separate pair.
 - **On-screen extras**: show/hide the clock readout (the timer keeps running),
-  show/hide the orb, embers on/off ("petals" too; acknowledged with the name
-  of the kind flying, `particlesName`), dark/light/switch theme. These
+  gazing mode on/off, effects on/off, dark/light/switch theme. There is no
+  command per effect or per thing to gaze at: any of their names works
+  ("no more snow", "put the candle away") and turns on or off whichever is
+  chosen on the control, and swapping one for another is done there. The answer
+  says "Effects" or "Gazing mode", and the list behind ⓘ says what those are.
+  Their ids are still `embers_*` and `*_orb`: the server answers by id, and
+  released apps read those. A new effect goes in `EFFECTS`
+  (`voice-command-specs.ts`), or its name isn't heard. These
   use a lower threshold (`VISUAL_THRESHOLD`): Jev scores them softer, and a
   misfire is only a flicker.
 - **Help** ("what can I say?", or "voice commands" on its own).

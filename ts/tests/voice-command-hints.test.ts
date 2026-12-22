@@ -10,6 +10,7 @@ import {
     TIMED_CHECK_IN_EXAMPLE,
     voiceCommandExamples,
     VOICE_COMMANDS_NOTE,
+    VOICE_COMMANDS_SCREEN_NOTE,
     END_EXAMPLE_WHEN_SAVING,
     END_EXAMPLE_WHEN_NOT_SAVING,
 } from '../ui/src/voice-command-hints.js';
@@ -56,6 +57,7 @@ describe('hint copy', () => {
             TIMED_CHECK_IN_EXAMPLE,
             LISTENING_WITH_INVITE,
             VOICE_COMMANDS_NOTE,
+            VOICE_COMMANDS_SCREEN_NOTE,
             END_EXAMPLE_WHEN_SAVING,
             END_EXAMPLE_WHEN_NOT_SAVING,
             'Voice commands',

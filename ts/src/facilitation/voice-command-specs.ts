@@ -14,6 +14,9 @@
 
 import type { JudgeQuestion, JudgeSpec } from './utterance-judge.js';
 
+/** The server answers by these names and a released app reads them, so they stay
+ *  as they are: `*_orb` is gazing mode, whatever is gazed at, and `embers_*` the
+ *  effects, whichever flies. */
 export type VoiceCommandId =
     | 'end_session'
     | 'end_discard'
@@ -92,9 +95,9 @@ const COMMAND_THRESHOLD = 0.6;
 const MUTE_THRESHOLD = 0.75;
 
 /**
- * The on-screen extras (clock readout, orb, embers, theme). Jev has never heard of "embers",
- * so real requests score 0.5-0.7 rather than 0.9, while meditation talk about
- * light, dark, sparks and orbs stays under 0.1. A misfire is a visual flicker
+ * The on-screen extras (clock readout, gazing mode, effects, theme). Jev has
+ * never heard of the last three, so some real requests score 0.5-0.7 rather than
+ * 0.9, while meditation talk about light, dark, sparks and orbs stays under 0.1. A misfire is a visual flicker
  * that a word undoes, so the bar sits lower than for the rest.
  */
 const VISUAL_THRESHOLD = 0.45;
@@ -109,6 +112,11 @@ const VISUAL_COMMANDS: readonly VoiceCommandId[] = [
     'light_mode',
     'toggle_theme',
 ];
+
+/** The effects by name (ui/src/particle-kinds.ts): Jev only knows the ones it is
+ *  told. */
+const EFFECTS =
+    'embers, petals, snow, rain, leaves, dandelion seeds, bubbles, fireflies, meteors, string lights, sky lanterns or aurora';
 
 const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
     end_session: ask(
@@ -204,33 +212,33 @@ const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
         'Calling the facilitator back from a silence, or asking it to say more. Bringing back the clock or anything else on screen.'
     ),
     show_orb: ask(
-        'Is the meditator asking the app to show the orb, its glowing circle on screen for gazing at?',
-        ['Show the orb.', 'Bring up the orb.', 'Can I have the orb to look at?', '显示光球。'],
-        'A light, glow or shape in their own experience.',
-        [],
-        'A request to show, bring up or enlarge the orb.'
+        'Is the meditator asking the app to turn on gazing mode, which puts something to look at in the middle of the screen: a glowing orb, a candle or a campfire?',
+        ['Gazing mode.', 'Show the orb.', 'Can I have the candle to look at?', '打开凝视模式。'],
+        `A light, glow, flame or shape in their own experience. An imagined scene or a memory, even when they ask to go back to it. The effects that float across the screen: ${EFFECTS}.`,
+        ['Embers on.', 'String lights on.'],
+        'A request for gazing mode, or to show, light or enlarge the orb, candle or campfire.'
     ),
     hide_orb: ask(
-        'Is the meditator asking the app to hide the orb, its glowing circle on screen?',
-        ['Hide the orb.', 'Put the orb away.', '隐藏光球。'],
-        'A light or image in their experience fading.',
-        [],
-        'A request to hide, dismiss or put away the orb.'
+        'Is the meditator asking the app to turn off gazing mode, the glowing orb, candle or campfire it shows in the middle of the screen to look at?',
+        ['Turn off gazing mode.', 'Put the orb away.', 'Put out the fire.', '关闭凝视模式。'],
+        'The effects that float across the screen, which are not for gazing at: embers, petals, snow and the rest. A light, flame or image in their experience fading or going out.',
+        ['No more embers.', 'Get rid of the effects.', 'Stop the string lights.'],
+        'A request to leave gazing mode, or to hide, put away or put out the orb, candle or campfire.'
     ),
     embers_on: ask(
-        'Is the meditator asking the app to turn on "embers" or "petals", the decorative floating animation it draws on screen?',
-        ['Turn on embers.', 'Embers on.', 'Can I have the petals back?', '打开余烬。'],
-        'Warmth, fire, sparks or flowers in their own experience.',
-        ["There's a warm glow in my belly."],
-        // Jev has never heard of "embers"; without this the asks score ~0.4.
-        'A request to turn on, show or bring back the embers, sparks or petals animation.'
+        `Is the meditator asking the app to turn on its "effects", the decorative animation it draws across the screen: ${EFFECTS}?`,
+        ['Effects on.', 'Bring the effects back.', 'Can I have the snow again?', '打开特效。'],
+        'Warmth, weather, sparks or flowers in their own experience. An imagined scene or a memory, even when they ask to go back to it. A sound. The orb, candle or campfire they look at, which is gazing mode.',
+        ["There's a warm glow in my belly.", 'Show the orb.', 'Can I have the fire to look at?'],
+        // Jev has never heard of these; without this the asks score ~0.4.
+        'A request to turn on, show or bring back the effects, or one of them by name.'
     ),
     embers_off: ask(
-        'Is the meditator asking the app to turn off "embers" or "petals", the decorative floating animation it draws on screen?',
-        ['Turn off embers.', 'No more petals.', 'Get rid of the sparks.', '关掉余烬。'],
-        'Warmth or fire dying down, or a flower closing, in their experience.',
-        ['The anger is burning itself out.'],
-        'A request to turn off, hide or remove the embers, sparks or petals animation.'
+        `Is the meditator asking the app to turn off its "effects", the decorative animation it draws across the screen: ${EFFECTS}?`,
+        ['Turn off the effects.', 'No more petals.', 'Get rid of the snow.', '关掉特效。'],
+        'Warmth or weather in their experience dying down, or a flower closing. The orb, candle or campfire they look at, which is gazing mode.',
+        ['The anger is burning itself out.', 'Hide the orb.', 'Put out the fire.'],
+        'A request to turn off, stop, hide or remove the effects, or one of them by name.'
     ),
     dark_mode: ask(
         "Is the meditator asking the app to switch its screen to the dark theme?",
@@ -285,7 +293,8 @@ export const COMMAND_SPECS: Readonly<Record<'command' | 'command-gate' | 'end-co
                         inspect: '`utterance`',
                         focus:
                             'App controls: the timer and clock, speaking speed, reply timing, repeating, the ' +
-                            'microphone and speaker, the orb, embers or petals and theme on screen, ending the session, ' +
+                            'microphone and speaker, gazing mode with its orb, candle or campfire, the effects on screen ' +
+                            `(${EFFECTS}), the theme, ending the session, ` +
                             'and what commands exist.',
                     },
                     criteria: {
@@ -294,7 +303,7 @@ export const COMMAND_SPECS: Readonly<Record<'command' | 'command-gate' | 'end-co
                             examples: [
                                 'Can you slow down a bit?',
                                 'Never mind the timer.',
-                                'Put the orb away.',
+                                'Turn off the effects.',
                                 'You keep cutting me off.',
                                 "You're taking too long to answer.",
                                 'How much time is left?',

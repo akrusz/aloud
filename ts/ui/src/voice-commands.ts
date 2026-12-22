@@ -14,7 +14,7 @@ import { getCloudToken, isGoogleSignInConfigured } from './cloud-auth.js';
 import { isDevBypass } from './app-mode.js';
 import { alertDialog } from './dialog.js';
 import { t } from './i18n.js';
-import { VOICE_COMMANDS_NOTE, voiceCommandExamples } from './voice-command-hints.js';
+import { VOICE_COMMANDS_NOTE, VOICE_COMMANDS_SCREEN_NOTE, voiceCommandExamples } from './voice-command-hints.js';
 
 export type VoiceCommandsAccess = 'hosted' | 'own-key' | 'opted-in' | 'off' | 'signed-out';
 
@@ -60,7 +60,8 @@ export function showVoiceCommandExamples(opts: { savesByDefault: boolean; smartC
     return alertDialog(
         `<strong>${t('Voice commands')}</strong><ul class="voice-command-list">` +
             voiceCommandExamples(opts).map((line) => `<li>${t(line)}</li>`).join('') +
-            `</ul><p class="voice-command-note">${t(VOICE_COMMANDS_NOTE)}</p>`,
+            `</ul><p class="voice-command-note">${t(VOICE_COMMANDS_NOTE)}</p>` +
+            `<p class="voice-command-note">${t(VOICE_COMMANDS_SCREEN_NOTE)}</p>`,
         undefined,
         { html: true }
     );

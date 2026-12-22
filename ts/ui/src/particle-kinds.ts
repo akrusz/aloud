@@ -29,8 +29,6 @@ export interface ParticleKind {
     id: ParticleKindId;
     /** English, through t(). */
     name: string;
-    /** What a spoken "on" calls it, where the name is long. */
-    spoken?: string;
     families: readonly ParticleFamily[];
     /** It falls on a sky of its own (particle-sky.ts): the night sky on the
      *  dark theme, a winter sky on the light. */
