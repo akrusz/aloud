@@ -147,7 +147,10 @@ export const OUTCOME_CHAIN_MODE: ModeSpec = {
     // the rest in 14; Sonnet 5.6 and GPT-6.3 Astra, none in 5 each. Left out:
     // Haiku 5.5, a wrong move in 3 of 5 (rested on a want that was not the end,
     // closed after taking the rest back to one want).
-    // Untested models are left out too. Add a model's id once it passes.
+    // Untested models are left out too. The bar: five sessions over the four
+    // `underneath` soak scenarios, at most one wrong stage move, and no
+    // mishandled "disappear" or wish of the meditator's own. An entry lets in
+    // every later version of its line, so run a new one when it comes out.
     passingModels: [
         'claude-opus-5-5', // and so 5.6
         'claude-sonnet-5-5',
