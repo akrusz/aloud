@@ -1,8 +1,8 @@
 /**
  * What gazing puts in the middle of the screen: the orb, a candle on a
  * chamberstick (candle.ts) or a campfire (campfire.ts). The session views set
- * it from the settings, the level control's picker changes it, and kasina.ts
- * follows.
+ * it from the settings, the level control's picker changes it and starts or
+ * stops the gazing, and kasina.ts follows.
  */
 
 import type { Campfire } from './campfire.js';
@@ -79,6 +79,26 @@ export function onGazeObject(fn: (o: GazeObject) => void): () => void {
 /** Whether the meditator is gazing now (kasina.ts puts the orb there). */
 export function gazing(): boolean {
     return document.querySelector('.orb-kasina') !== null;
+}
+
+let switchGazing: ((on: boolean) => void) | null = null;
+/** kasina.ts hands over how to start and stop gazing, until the returned
+ *  function is called. */
+export function provideGazing(fn: (on: boolean) => void): () => void {
+    switchGazing = fn;
+    return () => {
+        if (switchGazing === fn) switchGazing = null;
+    };
+}
+
+/** Gaze at this, or stop if it is what is gazed at now. */
+export function pickGaze(o: GazeObject): void {
+    if (gazing() && o === object) {
+        switchGazing?.(false);
+        return;
+    }
+    setGazeObject(o);
+    switchGazing?.(true);
 }
 
 let burning: Campfire | null = null;

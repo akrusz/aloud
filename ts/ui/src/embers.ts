@@ -19,7 +19,7 @@
 import { markEggFound } from './eggs.js';
 import { startStirring, stirLayer, stirOffset, stopStirring, trackEmber, watchUp } from './ember-stir.js';
 import type { GazeObject } from './gaze-object.js';
-import { gazeObject, gazing, litCampfire, parseGaze, setGazeObject } from './gaze-object.js';
+import { gazeObject, gazing, litCampfire, parseGaze, pickGaze, setGazeObject } from './gaze-object.js';
 import { t } from './i18n.js';
 import type { Aurora } from './particle-aurora.js';
 import { startAurora } from './particle-aurora.js';
@@ -1370,7 +1370,7 @@ export function wireEmberControls(root: ParentNode): void {
                 recolorEmbers();
             },
             pickGaze(o) {
-                setGazeObject(o);
+                pickGaze(o);
                 saveSettings?.({ gazeObject: o });
             },
         });

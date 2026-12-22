@@ -1,7 +1,7 @@
 /**
  * The pop-out over the session's level control that picks what flies: "By
- * season" first, then the kinds the theme offers. While gazing, it also picks
- * what is gazed at.
+ * season" first, then the kinds the theme offers. Under them is what can be
+ * gazed at: a pick starts gazing at it, and a pick of the one gazed at stops.
  */
 
 import type { GazeObject } from './gaze-object.js';
@@ -51,12 +51,10 @@ export function toggleParticlePicker(anchor: HTMLElement, o: PickerOptions): voi
         kindsFor(o.family)
             .map((k) => option(k.id, t(k.name), k.icon, o.choice === k.id, k.lit[lit]))
             .join('') +
-        (o.gaze
-            ? `<div class="particle-picker-head">${t('Gaze at')}</div>` +
-              gazeChoices()
-                  .map((g) => option(`gaze:${g.id}`, t(g.name), g.icon, o.gaze === g.id))
-                  .join('')
-            : '');
+        `<div class="particle-picker-head">${t('Gaze at')}</div>` +
+        gazeChoices()
+            .map((g) => option(`gaze:${g.id}`, t(g.name), g.icon, o.gaze === g.id))
+            .join('');
 
     const place = (): void => {
         const r = anchor.closest('.ember-level')?.getBoundingClientRect() ?? anchor.getBoundingClientRect();
@@ -64,6 +62,7 @@ export function toggleParticlePicker(anchor: HTMLElement, o: PickerOptions): voi
         const left = Math.min(window.innerWidth - width - 8, Math.max(8, r.left + r.width / 2 - width / 2));
         pop.style.left = `${left}px`;
         pop.style.bottom = `${window.innerHeight - r.top + 10}px`;
+        pop.style.maxHeight = `${r.top - 18}px`;
     };
 
     const close = (): void => {

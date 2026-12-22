@@ -39,3 +39,42 @@ describe('what can be gazed at', () => {
         expect(g.parseGaze('lava lamp')).toBe('orb');
     });
 });
+
+describe('a pick in the level control\'s picker', () => {
+    async function session() {
+        const g = await on(null);
+        let gazing = false;
+        const switches: boolean[] = [];
+        vi.stubGlobal('document', { querySelector: () => (gazing ? {} : null) });
+        const stop = g.provideGazing((on) => {
+            if (on !== gazing) switches.push(on);
+            gazing = on;
+        });
+        return { g, switches, stop };
+    }
+
+    it('starts gazing at it, changes it, and stops on the one gazed at', async () => {
+        const { g, switches } = await session();
+        g.pickGaze('candle');
+        expect([g.gazeObject(), switches]).toEqual(['candle', [true]]);
+        g.pickGaze('orb');
+        expect([g.gazeObject(), switches]).toEqual(['orb', [true]]);
+        g.pickGaze('orb');
+        expect([g.gazeObject(), switches]).toEqual(['orb', [true, false]]);
+    });
+
+    it('starts gazing at the one last gazed at too', async () => {
+        const { g, switches } = await session();
+        g.pickGaze(g.gazeObject());
+        expect(switches).toEqual([true]);
+    });
+
+    it("leaves the next session's gazing alone when an old one ends", async () => {
+        const { g, stop } = await session();
+        const next: boolean[] = [];
+        g.provideGazing((on) => next.push(on));
+        stop();
+        g.pickGaze('orb');
+        expect(next).toEqual([true]);
+    });
+});

@@ -19,7 +19,7 @@ import { mountCandle } from './candle.js';
 import { markEggFound } from './eggs.js';
 import { campfireLevel, candleNow, refreshLevelControl, setRainbow } from './embers.js';
 import type { GazeObject } from './gaze-object.js';
-import { gazeObject, onGazeObject, setLitCampfire } from './gaze-object.js';
+import { gazeObject, onGazeObject, provideGazing, setLitCampfire } from './gaze-object.js';
 import { floatOrb } from './orb-drift.js';
 import { createOrbTaps, toggleOrbLook } from './orb-look.js';
 
@@ -248,6 +248,11 @@ export function initKasinaMode(opts: KasinaOptions): void {
         show(o);
         orb.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' });
     });
+    const stopProviding = provideGazing((on) => {
+        if (toggle.checked === on) return;
+        toggle.checked = on;
+        toggle.dispatchEvent(new Event('change'));
+    });
 
     /** Two taps: bands to smooth or back, the old look fading out over the
      *  new one. The rainbow is in the same look as the orb, so going to it and
@@ -276,6 +281,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
         taps.reset();
         stopFloating?.();
         stopFollowing();
+        stopProviding();
         show('orb');
     });
 
