@@ -49,9 +49,9 @@ grab the latest release for your platform below, or from [releases](https://gith
 |----------|----------|
 | **Android** | [Google Play](https://play.google.com/store/apps/details?id=app.aloud.meditation) |
 | **iPhone and iPad** | in beta: [join on TestFlight](https://aloud.rest/mobile-beta/) |
-| **macOS** | [`aloud_3.1.1_aarch64.dmg`](https://github.com/akrusz/aloud/releases/download/v3.1.1/aloud_3.1.1_aarch64.dmg) - open the DMG, drag aloud to Applications |
-| **Windows** | [`aloud_3.1.1_x64-setup.exe`](https://github.com/akrusz/aloud/releases/download/v3.1.1/aloud_3.1.1_x64-setup.exe) - run the installer |
-| **Linux** | [`aloud_3.1.1_amd64.AppImage`](https://github.com/akrusz/aloud/releases/download/v3.1.1/aloud_3.1.1_amd64.AppImage) - `chmod +x`, double-click or run from terminal |
+| **macOS** | [`aloud_3.2.0_aarch64.dmg`](https://github.com/akrusz/aloud/releases/download/v3.2.0/aloud_3.2.0_aarch64.dmg) - open the DMG, drag aloud to Applications |
+| **Windows** | [`aloud_3.2.0_x64-setup.exe`](https://github.com/akrusz/aloud/releases/download/v3.2.0/aloud_3.2.0_x64-setup.exe) - run the installer |
+| **Linux** | [`aloud_3.2.0_amd64.AppImage`](https://github.com/akrusz/aloud/releases/download/v3.2.0/aloud_3.2.0_amd64.AppImage) - `chmod +x`, double-click or run from terminal |
 
 all settings (LLM provider, voice, microphone, whisper model, display) are configurable from the settings page inside the app. a whisper model downloads automatically on first launch; the settings page shows which model sizes are on your device and lets you download or remove them (changing size or language also downloads on demand). the app checks for updates on startup and will prompt you when a new version is available.
 
