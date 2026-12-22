@@ -6134,7 +6134,7 @@ body:has(.ember-night-sky.shown) .orb-candle {
     border-radius: 50%;
     pointer-events: none;
     translate: 0 var(--burnt, 0px);
-    will-change: opacity;
+    will-change: opacity, transform;
     background: radial-gradient(circle closest-side, rgba(255, 176, 80, 0.24), rgba(255, 140, 50, 0.09) 38%, rgba(255, 120, 40, 0.03) 68%, transparent);
 }
 
@@ -6161,8 +6161,18 @@ body:has(.ember-night-sky.shown) .orb-candle {
 }
 
 .candle-lit {
+    position: absolute;
     will-change: opacity;
     pointer-events: none;
+}
+
+/* Its light falls off with distance from the flame. The mask is on the picture
+   as a whole: WebKit puts an svg mask on each shape of a group alone, and the
+   brass showed through itself. */
+.candle-lit .candle-stick {
+    --falloff: radial-gradient(circle 235px at 120px calc(var(--burnt, 0px) - 8px), #000 18%, rgba(0, 0, 0, 0.89) 45%, rgba(0, 0, 0, 0.74) 68%, rgba(0, 0, 0, 0.6) 85%, rgba(0, 0, 0, 0.45));
+    -webkit-mask-image: var(--falloff);
+    mask-image: var(--falloff);
 }
 
 .candle-dark * {
@@ -6186,16 +6196,28 @@ body:has(.ember-night-sky.shown) .orb-candle {
     pointer-events: none;
 }
 
-.candle-flame svg,
+.candle-halo,
 .candle-wick {
     position: absolute;
     overflow: visible;
 }
 
-.candle-flame svg {
+/* Leaned from the flame's root (candle-flame.ts ROOT_Y). */
+.candle-halo {
     inset: 0;
     width: 100%;
     height: 100%;
+    transform-origin: 50% 90px;
+    will-change: transform;
+}
+
+/* The size and root of candle.ts's PAD_X, ROOT_AT and PAD_Y. */
+.candle-flame canvas {
+    position: absolute;
+    left: -34px;
+    top: -6px;
+    width: 128px;
+    height: 104px;
 }
 
 /* The spark on the wick goes out after the flame does. */
