@@ -33,7 +33,7 @@ import {
     isStagedMode,
     type StagedMode,
 } from '../settings.js';
-import { betaModesEnabled, betaTagHTML, isOfferedMode, offeredMode } from '../beta-modes.js';
+import { betaTagHTML } from '../beta-modes.js';
 import { betaInfoHTML, betaPageNoteHTML, showBetaNotice } from '../beta-notice.js';
 import type { SessionState } from '../../../src/facilitation/session.js';
 import type { SttEngine } from '../../../src/platform/index.js';
@@ -445,7 +445,7 @@ export async function mountSetupView(
     function continuationMode(): MeditationType | null {
         if (pendingContinue?.reason !== 'history') return null;
         const t = pendingContinue.state.meditationType;
-        return t === 'exploration' || t === 'noting' || isStagedMode(t) ? offeredMode(t) : 'exploration';
+        return t === 'exploration' || t === 'noting' || isStagedMode(t) ? t : 'exploration';
     }
 
     function clearContinueStorage(): void {
@@ -508,8 +508,8 @@ export async function mountSetupView(
 
         if (reason === 'resume') {
             const t = state.meditationType;
-            if ((t !== 'exploration' && !isStagedMode(t)) || !isOfferedMode(t)) {
-                // Not a resumable mode (noting / legacy / not offered): drop it silently.
+            if (t !== 'exploration' && !isStagedMode(t)) {
+                // Not a resumable mode (noting / legacy): drop it silently.
                 dropPendingContinue();
                 return;
             }
@@ -2632,7 +2632,6 @@ export async function mountSetupView(
             btn.addEventListener('click', () => {
                 const tab = btn.dataset['tab'];
                 if (tab !== 'exploration' && tab !== 'noting' && !isStagedMode(tab)) return;
-                if (!isOfferedMode(tab)) return;
                 selectMode(tab);
             });
         });
@@ -3322,7 +3321,6 @@ function renderSetupHTML(
     const verbosityOptions = VERBOSITY_OPTIONS.map(
         (v) => `<option value="${v.value}">${escapeHtml(t(v.label))}</option>`
     ).join('');
-    const beta = betaModesEnabled();
 
     return `
     <div class="setup-view" data-view="${stepped ? 'steps' : 'full'}">
@@ -3338,7 +3336,7 @@ function renderSetupHTML(
             <button type="button" class="tab-btn active" data-tab="exploration">${t('Exploration')}</button>
             <button type="button" class="tab-btn" data-tab="felt_sense">${t('Felt Sense')}</button>
             <button type="button" class="tab-btn" data-tab="noting">${t('Noting')}</button>
-            ${beta ? `<button type="button" class="tab-btn" data-tab="outcome_chain">${t("What's Underneath")}${betaTagHTML()}</button>` : ''}
+            <button type="button" class="tab-btn" data-tab="outcome_chain">${t("What's Underneath")}${betaTagHTML()}</button>
             <button type="button" class="info-btn" data-info="methods" aria-label="${t('About meditation methods')}">?</button>
         </div>
         <div class="info-panel hidden" id="info-methods">
@@ -3355,11 +3353,11 @@ function renderSetupHTML(
                 <p><strong>${t('Felt Sense')}</strong>: ${t('This mode follows a six step process: settling in, letting a vague body-sense of one thing form, finding words that fit it, checking them against the body, asking into it, and receiving whatever comes up. The facilitator keeps track of the steps; you talk and take your time.')}</p>
                 <p>${t('Adapted from')} <a href="https://focusing.org/" target="_blank" rel="noopener">${t("Eugene Gendlin's Focusing")}</a>${t(', which deserves the credit for the method.')}</p>
             </div>
-            ${beta ? `<div data-method="outcome_chain" class="hidden">
+            <div data-method="outcome_chain" class="hidden">
                 <p><strong>${t("What's Underneath")}</strong>: ${t("Pick a habit or reaction you'd like to change. You ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. You rest there, then bring it back to where you started.")}</p>
                 <p>${betaInfoHTML('outcome_chain')}</p>
                 <p>${t('Adapted from')} <a href="https://www.coretransformation.org/" target="_blank" rel="noopener">${t('Core Transformation')}</a>${t(', by Connirae Andreas and Tamara Andreas.')}</p>
-            </div>` : ''}
+            </div>
             <p class="info-panel-link"><button type="button" class="btn btn-small btn-secondary" id="start-guide-link">${t('Take the full tour')}</button></p>
         </div>
     </div>
@@ -3477,7 +3475,7 @@ function renderSetupHTML(
             <!-- A mode that does not run on this setup's model, and the
                  models that do (paintModelGate). -->
             <div id="model-gate" class="provider-hint model-gate hidden" role="status"></div>
-            ${beta ? `<p class="mode-page-note" data-mode-note="outcome_chain">${betaPageNoteHTML('outcome_chain')}</p>` : ''}
+            <p class="mode-page-note" data-mode-note="outcome_chain">${betaPageNoteHTML('outcome_chain')}</p>
             <div class="form-group">
                 <label for="felt-sense-intention"><span class="intention-label">${t('Something to sit with')}</span> <span class="optional">${t('(optional)')}</span></label>
                 <textarea id="felt-sense-intention" rows="2"

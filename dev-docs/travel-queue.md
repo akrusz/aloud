@@ -37,7 +37,7 @@ When a cloud item comes back, merge its branch into main on the Mac.
 | 6 | Email plumbing | Cloud | Waiting on your answer (D) |
 | 7 | Admin panel pass | Cloud | Ready |
 | 8 | A `[CLOSE]` bid the meditator answers | Mac | Waiting on item 2 |
-| 9 | A staged mode inspired by Core Transformation | Mac, with you there | In progress on main, behind a dev-only gate; next is your own session (meditation-pal-alyj) |
+| 9 | A staged mode inspired by Core Transformation | Mac, with you there | On main as a beta, out with the next release; still to come: your own session, picking it by voice (meditation-pal-n8pp) |
 
 Questions for you, one line each is enough (A, B and C are answered, in items 1, 3 and 2):
 
@@ -904,9 +904,10 @@ Size, a guess: 4 to 6 hours plus the probe. Lightly eval-heavy.
 
 - Where: the Mac, with Alex at it: he decides names, copy and prompt wording as
   you go, and the probes run on his subscription.
-- Status: in progress on main since 2026-12-18, behind a dev-only gate
-  (`betaModesEnabled` in `ts/ui/src/beta-modes.ts`). Working name "What's
-  Underneath", mode id `outcome_chain`. The next step is Alex's own session.
+- Status: on main and offered to everyone, labelled "(beta)", from the next
+  release on (Alex, 2026-12-21, who has not run a session of his own yet).
+  Named "What's Underneath", mode id `outcome_chain`. What is left is in
+  meditation-pal-n8pp.
 - Issues: meditation-pal-alyj holds the decisions and the state; where it and
   the sketch below disagree, the issue is right (five stages, no growing up).
 

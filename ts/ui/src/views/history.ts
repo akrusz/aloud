@@ -19,7 +19,6 @@ import { isTauri } from '../is-desktop.js';
 import { t, uiLocale } from '../i18n.js';
 import { escapeHtml } from '../escape-html.js';
 import { saveTextFile } from '../file-export.js';
-import { isOfferedMode } from '../beta-modes.js';
 
 export interface HistoryViewHandle {
     show(): Promise<void>;
@@ -218,8 +217,7 @@ function renderShellHTML(sessions: readonly SessionState[]): string {
 function sessionTypeAndSummary(session: SessionState): {
     typeLabel: string;
     summary: string;
-    /** A noting circle can't be continued: its session takes no transcript.
-     *  Nor can a mode this build does not offer (beta-modes.ts). */
+    /** A noting circle can't be continued: its session takes no transcript. */
     resumable: boolean;
 } {
     const rawNotes = session.notes ?? '';
@@ -230,7 +228,7 @@ function sessionTypeAndSummary(session: SessionState): {
         // A mode this build doesn't know (removed, or newer) shows no label.
         typeLabel: mode ? (mode.historyLabel ?? mode.label) : '',
         summary: legacyNoting ? '' : rawNotes,
-        resumable: type !== 'noting' && isOfferedMode(type),
+        resumable: type !== 'noting',
     };
 }
 

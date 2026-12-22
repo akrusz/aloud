@@ -28,7 +28,7 @@ import {
 import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { trackOverlay } from './overlay-stack.js';
-import { betaModesEnabled, betaTagHTML } from './beta-modes.js';
+import { betaTagHTML } from './beta-modes.js';
 import { defaultSetup, type MeditationType, type SessionSetup } from './settings.js';
 import { hillsHTML, mountHills } from './setup-hills.js';
 import { mountSunrise, sunriseHTML } from './setup-sunrise.js';
@@ -254,7 +254,7 @@ export function stepHeadsHTML(firstRun: boolean): string {
     ${head('finish', 'Final touches', 'All optional. You can just begin.', true)}
     ${head('felt_sense', 'Felt Sense', FELT_SENSE_LINE)}
     ${head('noting', 'Noting', NOTING_LINE)}
-    ${betaModesEnabled() ? head('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE, false, betaTagHTML()) : ''}
+    ${head('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE, false, betaTagHTML())}
     ${sound}`;
 }
 
@@ -285,7 +285,6 @@ function stepCardHTML(to: SetupStep, name: string, line: string, at: number, tag
  *  orange, noting gold, what's underneath coral). The sunrise stands under the
  *  last of them (setup-sunrise.ts). */
 export function cardsHTML(): string {
-    const beta = betaModesEnabled();
     const presets = SETUP_PRESETS.map(
         (preset, i) => `
         <button type="button" class="step-card" data-preset="${escapeHtml(preset.id)}" aria-pressed="false" ${sweepAttrs(sweepAt(i, SETUP_PRESETS.length))}>
@@ -297,13 +296,13 @@ export function cardsHTML(): string {
     ${hillsHTML([
         { to: 'presets', name: 'Presets', line: 'Our favorite combinations, ready to start' },
         { to: 'focus', name: 'Custom', line: 'Build your own session in three easy steps' },
-        { to: 'types', name: 'Other Types', line: beta ? 'Felt Sense, Noting and more' : 'Felt Sense and Noting' },
+        { to: 'types', name: 'Other Types', line: 'Felt Sense, Noting and more' },
     ])}
     <div class="setup-cards" data-on="presets">${presets}</div>
     <div class="setup-cards" data-on="types">
         ${stepCardHTML('felt_sense', 'Felt Sense', FELT_SENSE_LINE, 0.5)}
         ${stepCardHTML('noting', 'Noting', NOTING_LINE, 0)}
-        ${beta ? stepCardHTML('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE, 0.75, betaTagHTML()) : ''}
+        ${stepCardHTML('outcome_chain', MODE_NAMES.outcome_chain, OUTCOME_CHAIN_LINE, 0.75, betaTagHTML())}
     </div>`;
 }
 

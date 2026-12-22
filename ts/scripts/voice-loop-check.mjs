@@ -859,7 +859,7 @@ try {
         const offered = await choices();
         check(
             name('it offers the models that run it, on both providers, and no others'),
-            offered.includes('aloud:anthropic/claude-opus-5-5') && offered.includes('openai:gpt-6-sol') && !offered.some((c) => /haiku|astra|nano|kimi|gemini/.test(c)),
+            offered.includes('aloud:anthropic/claude-opus-5-5') && offered.includes('openai:gpt-6-sol') && !offered.some((c) => /haiku|nano|kimi|gemini/.test(c)),
             offered.join(' ')
         );
         check(name('the tabs and the page fit the width'), await fits());

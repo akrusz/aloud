@@ -7,14 +7,14 @@ import { hillsHTML, ridgePath } from '../ui/src/setup-hills.js';
 
 const html = hillsHTML([
     { to: 'presets', name: 'Presets', line: 'Our favorite combinations, ready to start' },
-    { to: 'types', name: 'Other Types', line: 'Felt Sense and Noting' },
+    { to: 'types', name: 'Other Types', line: 'Felt Sense, Noting and more' },
 ]);
 
 describe('the hills', () => {
     it('are a button each, named, to its step', () => {
         expect([...html.matchAll(/class="hill" data-go="(\w+)"/g)].map((m) => m[1])).toEqual(['presets', 'types']);
         expect(html).toContain('Other Types');
-        expect(html).toContain('Felt Sense and Noting');
+        expect(html).toContain('Felt Sense, Noting and more');
     });
 
     it('hide the sky from screen readers, its clouds without their outline', () => {

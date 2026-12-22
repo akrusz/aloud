@@ -3,18 +3,13 @@
  * is due, and its words. Showing it over the setup screen, once, is DOM and
  * is checked by hand.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-const dev = vi.hoisted(() => ({ on: true }));
-vi.mock('../ui/src/dev-mode.js', () => ({ isDevMode: () => dev.on }));
-vi.stubEnv('DEV', false);
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { betaInfoHTML, betaNoticeDue, betaNoticeHTML, betaNoticeKey, betaPageNoteHTML } from '../ui/src/beta-notice.js';
 import { setUiLang } from '../ui/src/i18n.js';
 
 afterEach(() => {
     setUiLang('en');
-    dev.on = true;
 });
 
 function store(seen: Record<string, string> = {}) {
@@ -28,11 +23,6 @@ describe('when it is due', () => {
         expect(await betaNoticeDue('outcome_chain', store({ [betaNoticeKey('outcome_chain')]: '1' }))).toBe(false);
         for (const mode of ['exploration', 'felt_sense', 'noting']) expect(await betaNoticeDue(mode, store())).toBe(false);
     });
-
-    it('never where the build does not offer the mode', async () => {
-        dev.on = false;
-        expect(await betaNoticeDue('outcome_chain', store())).toBe(false);
-    });
 });
 
 describe('its words', () => {
@@ -44,7 +34,7 @@ describe('its words', () => {
 
     it("keeps the practices to try first for the mode's page", () => {
         expect(betaPageNoteHTML('outcome_chain')).toBe(
-            'This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.'
+            'This mode benefits from experience with practices like Exploration (or other working with parts) and Felt Sense. We also recommend setting aside a minimum of 30 minutes.'
         );
         expect(betaPageNoteHTML('felt_sense')).toBe('');
     });
@@ -59,9 +49,9 @@ describe('its words', () => {
 });
 
 describe('the info text', () => {
-    it("holds the notice's two sentences as one paragraph", () => {
+    it("holds the notice and the page's note as one paragraph", () => {
         expect(betaInfoHTML('outcome_chain')).toBe(
-            'This mode is still new and experimental, so please proceed with care. This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.'
+            'This mode is still new and experimental, so please proceed with care. This mode benefits from experience with practices like Exploration (or other working with parts) and Felt Sense. We also recommend setting aside a minimum of 30 minutes.'
         );
         setUiLang('zh');
         expect(betaInfoHTML('outcome_chain')).toMatch(/谨慎使用。如果/);

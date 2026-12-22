@@ -16,7 +16,6 @@ import { LocalStorageKv } from './adapters/localstorage-kv.js';
 import { isCapacitor } from './is-desktop.js';
 import { fieldsToStore, loadAppSettings, parseStoredSettings, type AppSettings } from './app-settings.js';
 import type { Capability, Capabilities } from './capabilities.js';
-import { offeredMode } from './beta-modes.js';
 
 export type Provider =
     | 'aloud'
@@ -483,8 +482,6 @@ export async function loadSetup(): Promise<SessionSetup> {
     // The app-level values win over anything an older 'preview:setup' has
     // (loadAppSettings has already normalized the language).
     for (const field of MIRRORED_FIELDS) Object.assign(merged, { [field]: base[field] });
-    // Read past, never rewritten: the stored pick comes back with the gate.
-    merged.meditationType = offeredMode(merged.meditationType);
     // `intention` is canonical for the active mode, so another tab's value
     // can't leak in.
     merged.intention = merged.intentionByMode[merged.meditationType] ?? '';

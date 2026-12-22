@@ -1,12 +1,10 @@
 /**
  * Once per device, the first time a mode in beta is shown on the setup
  * screen: its tab picked, its step entered, or the setup opening on it
- * (views/setup.ts offerBetaNotice). Never over another dialog, and never for
- * a mode this build does not offer (beta-modes.ts). The tips reset brings it
- * back (settings-reset.ts resetTourAndTips).
+ * (views/setup.ts offerBetaNotice). Never over another dialog. The tips reset
+ * brings it back (settings-reset.ts resetTourAndTips).
  */
 
-import { isOfferedMode } from './beta-modes.js';
 import { alertDialog } from './dialog.js';
 import { escapeHtml } from './escape-html.js';
 import { t, uiLang } from './i18n.js';
@@ -16,8 +14,7 @@ interface Store {
     set(key: string, value: string): Promise<void>;
 }
 
-// The line and the page's note are Alex's wording, 2026-12-18. Parts in
-// general, since both a focus and a preset are about them.
+// The line and the page's note are Alex's wording.
 const NOTICES: Readonly<Record<string, { title: string; lines: readonly string[]; page: string }>> = {
     outcome_chain: {
         title: "What's Underneath is in beta",
@@ -25,7 +22,7 @@ const NOTICES: Readonly<Record<string, { title: string; lines: readonly string[]
             'This mode is still new and experimental, so please proceed with care.',
         ],
         // On the mode's page every time, not in the pop-up (Alex, 2026-12-18).
-        page: 'This mode benefits from experience with other practices like Exploration (especially working with parts) and Felt Sense, so we recommend trying those first.',
+        page: 'This mode benefits from experience with practices like Exploration (or other working with parts) and Felt Sense. We also recommend setting aside a minimum of 30 minutes.',
     },
 };
 
@@ -35,7 +32,7 @@ export const betaNoticeKey = (mode: string): string => `aloud-beta-notice-${mode
 export const BETA_NOTICE_KEYS: readonly string[] = Object.keys(NOTICES).map(betaNoticeKey);
 
 export async function betaNoticeDue(mode: string, kv: Store): Promise<boolean> {
-    return mode in NOTICES && isOfferedMode(mode) && !(await kv.get(betaNoticeKey(mode)));
+    return mode in NOTICES && !(await kv.get(betaNoticeKey(mode)));
 }
 
 /** The dialog's copy, as markup: the title, then a paragraph a sentence
