@@ -188,7 +188,11 @@ export function authRoutes(deps: Deps): Hono {
         // The address is unproven, so it can't be linked to the caller's account:
         // that would hold somebody else's mailbox. Their own is refused above.
         if (await callerAccountId(c, deps)) {
-            return errorJson(c, 'bad_request', 'could not create the account');
+            return errorJson(
+                c,
+                'bad_request',
+                "You're already signed in. Sign out first to create another account."
+            );
         }
 
         const signupIp = forwardedIp(c, deps.config);

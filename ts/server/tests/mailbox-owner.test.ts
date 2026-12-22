@@ -145,7 +145,9 @@ describe('an email signup from a signed-in caller', () => {
     it("does not put somebody else's address on the caller's account", async () => {
         const { deps, app } = setup();
         const caller = await read(await google(app, 'caller@example.com'));
-        expect((await signup(app, OWNER, 'some-password', caller.token)).status).toBe(400);
+        const refused = await signup(app, OWNER, 'some-password', caller.token);
+        expect(refused.status).toBe(400);
+        expect(await refused.text()).toContain('Sign out first');
         expect(await deps.store.getIdentity('email', OWNER)).toBeUndefined();
         expect(await me(app, caller.token)).toBe(200);
     });
