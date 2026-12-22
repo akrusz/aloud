@@ -12,7 +12,7 @@ vi.mock('../ui/src/is-desktop.js', async (importOriginal) => ({
 }));
 
 import { modelGate } from '../ui/src/mode-model-gate.js';
-import { nearestSubscriptionModel, resolveModel } from '../ui/src/model-picker.js';
+import { followSubscription, forgetModelPickerState, nearestSubscriptionModel, noteModelPick, resolveModel } from '../ui/src/model-picker.js';
 
 const HOSTED = {
     models: [
@@ -24,17 +24,20 @@ const HOSTED = {
 };
 const SUBSCRIPTION = [
     { value: 'opus', label: 'Opus (latest)' },
+    { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
     { value: 'haiku', label: 'Haiku (latest)' },
     { value: 'claude-opus-5-5', label: 'Opus 5.5', expanded: true },
+    { value: 'sonnet', label: 'Sonnet (latest)', expanded: true },
 ];
 
-beforeEach(() => {
+beforeEach(async () => {
     const kept = new Map<string, string>();
     vi.stubGlobal('localStorage', {
         getItem: (k: string) => kept.get(k) ?? null,
         setItem: (k: string, v: string) => void kept.set(k, v),
         removeItem: (k: string) => void kept.delete(k),
     });
+    await forgetModelPickerState();
     vi.stubGlobal(
         'fetch',
         vi.fn(async (url: unknown) => {
@@ -46,6 +49,8 @@ beforeEach(() => {
     );
 });
 afterEach(() => vi.unstubAllGlobals());
+
+const SHORTLIST = ['opus', 'claude-sonnet-5-5', 'haiku'];
 
 const values = (options: readonly { value: string }[]): string[] => options.map((o) => o.value);
 
@@ -59,11 +64,12 @@ describe('a hosted model off the shortlist', () => {
 });
 
 describe("the subscription's exact versions", () => {
-    it('are held back, except one already picked', async () => {
+    it('are held back, except one picked from "Show all"', async () => {
         const fresh = (await resolveModel('claude_proxy', '', false))!;
         expect(fresh.value).toBe('opus');
-        expect(values(fresh.options)).toEqual(['opus', 'haiku']);
-        expect(values(fresh.forModes)).toEqual(['opus', 'haiku']);
+        expect(values(fresh.options)).toEqual(SHORTLIST);
+        expect(values(fresh.forModes)).toEqual(SHORTLIST);
+        noteModelPick('claude_proxy', 'claude-opus-5-5', SUBSCRIPTION);
         const pinned = (await resolveModel('claude_proxy', 'claude-opus-5-5', false))!;
         expect(pinned.value).toBe('claude-opus-5-5');
         expect(values(pinned.options)).toContain('claude-opus-5-5');
@@ -73,7 +79,29 @@ describe("the subscription's exact versions", () => {
         expect(nearestSubscriptionModel('claude-opus-5-5')).toBe('opus');
         expect(nearestSubscriptionModel('claude-haiku-5-5')).toBe('haiku');
         expect(nearestSubscriptionModel('claude-fable-5-2')).toBe('opus');
-        expect(nearestSubscriptionModel('opus')).toBe('sonnet');
+        expect(nearestSubscriptionModel('opus')).toBe('claude-sonnet-5-5');
+        expect(nearestSubscriptionModel('claude-sonnet-5-5')).toBe('sonnet');
         expect(nearestSubscriptionModel('sonnet')).toBeNull();
+    });
+
+    it('move "Sonnet (latest)" to the Sonnet on the shortlist, unless it is picked again from "Show all"', async () => {
+        const moved = (await resolveModel('claude_proxy', 'sonnet', false))!;
+        expect(moved.value).toBe('claude-sonnet-5-5');
+        expect(values(moved.options)).toEqual(SHORTLIST);
+        noteModelPick('claude_proxy', 'sonnet', SUBSCRIPTION);
+        expect((await resolveModel('claude_proxy', 'sonnet', false))!.value).toBe('sonnet');
+    });
+
+    it('move back when "Sonnet (latest)" returns to the shortlist', () => {
+        const swapped = [
+            { value: 'opus', label: 'Opus (latest)' },
+            { value: 'sonnet', label: 'Sonnet (latest)' },
+            { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5', expanded: true },
+        ];
+        const follow = (pick: string, over = {}) =>
+            followSubscription(pick, swapped, { keepOffShortlist: false, deliberate: new Set(), ...over });
+        expect(follow('claude-sonnet-5-5')).toBe('sonnet');
+        expect(follow('claude-sonnet-5-5', { keepOffShortlist: true })).toBe('claude-sonnet-5-5');
+        expect(follow('opus')).toBe('opus');
     });
 });

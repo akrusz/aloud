@@ -33,7 +33,7 @@ const HOSTED: ModelOption[] = [
 const SUBSCRIPTION: ModelOption[] = [
     { value: 'opus', label: 'Opus (latest)' },
     { value: 'fable', label: 'Fable (latest)' },
-    { value: 'sonnet', label: 'Sonnet (latest)' },
+    { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
     { value: 'haiku', label: 'Haiku (latest)' },
 ];
 
@@ -88,7 +88,7 @@ describe('what the select offers', () => {
             'Claude Sonnet 5.5 (2☁)',
             'GPT-6.1 Terra (2☁)',
         ]);
-        expect(choices(gate('claude_proxy', 'haiku', SUBSCRIPTION)).map((o) => o.value)).toEqual(['opus', 'fable', 'sonnet']);
+        expect(choices(gate('claude_proxy', 'haiku', SUBSCRIPTION)).map((o) => o.value)).toEqual(['opus', 'fable', 'claude-sonnet-5-5']);
     });
 
     it('nothing where the provider has none and no other is usable: Ollama, or a key with none of them', () => {
@@ -111,7 +111,7 @@ describe('what the select offers', () => {
             ],
         });
         expect(g?.groups.map((x) => [x.provider, x.label, x.choices.map((o) => o.value)])).toEqual([
-            ['claude_proxy', 'Anthropic (Subscription)', ['opus', 'fable', 'sonnet']],
+            ['claude_proxy', 'Anthropic (Subscription)', ['opus', 'fable', 'claude-sonnet-5-5']],
             ['aloud', 'aloud cloud', ['anthropic/claude-opus-5-5', 'anthropic/claude-sonnet-5-5', 'openai/gpt-6.1-terra']],
             ['openai', 'OpenAI (API Key)', ['gpt-6.1-terra']],
         ]);

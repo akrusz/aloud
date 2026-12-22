@@ -171,20 +171,25 @@ export function isSlowModel(value: string): boolean {
 export const SLOW_MODEL_NOTE =
     'This model responds more slowly than others.';
 
+/** The Sonnet the subscription's shortlist offers (claude_proxy_models() in
+ *  providers.rs says why it is not the latest). */
+const SUBSCRIPTION_SONNET = 'claude-sonnet-5-5';
+
 /**
  * The nearest still-standard Claude subscription model, for when the selected
  * one can't be served (e.g. Anthropic pulls Fable from the subscription). Fable
- * → Opus, an exact version → the latest of its family, Opus → Sonnet, everything
- * else → Sonnet, the dependable default. Null when the model IS the safe default.
+ * → Opus, an exact version → the latest of its family, Opus → Sonnet 5.5,
+ * everything else → Sonnet 5.5, the dependable default. Null when there is
+ * nothing dependable left to try.
  */
 export function nearestSubscriptionModel(model: string): string | null {
     const m = model.toLowerCase();
     if (m.includes('fable')) return 'opus';
     const family = /^claude-(opus|sonnet|haiku)-\d/.exec(m)?.[1];
     if (family) return family;
-    if (m === 'opus' || m.includes('claude-3-opus') || m.includes('opus-')) return 'sonnet';
+    if (m === 'opus' || m.includes('claude-3-opus') || m.includes('opus-')) return SUBSCRIPTION_SONNET;
     if (m === 'sonnet' || m === 'haiku') return null;
-    return 'sonnet';
+    return SUBSCRIPTION_SONNET;
 }
 
 /** Subscription aliases resolve to "the latest of this family", so there's no
@@ -428,6 +433,23 @@ export function followShortlist(
     return next?.value ?? '';
 }
 
+/**
+ * Shortlist follow-through on the Claude subscription: a pick that has left the
+ * shortlist moves to the shortlisted model of its family, whichever way that
+ * goes, since `sonnet` and `claude-sonnet-5-5` swap places as the latest proves
+ * itself or not. A pick made off the shortlist stays, as on aloud cloud.
+ */
+export function followSubscription(
+    pick: string,
+    models: readonly ModelOption[],
+    opts: { keepOffShortlist: boolean; deliberate: ReadonlySet<string> }
+): string {
+    const current = models.find((m) => m.value === pick);
+    if (!current?.expanded || opts.keepOffShortlist || opts.deliberate.has(pick)) return pick;
+    const family = /opus|fable|sonnet|haiku/.exec(pick)?.[0];
+    return models.find((m) => !m.expanded && family !== undefined && m.value.includes(family))?.value ?? pick;
+}
+
 const cache = new Map<string, ModelOption[]>();
 let providerStatusCache: Record<string, { available: boolean; models?: string[] }> | null = null;
 
@@ -578,8 +600,8 @@ async function fetchProviderStatus(): Promise<typeof providerStatusCache | null>
 
 /**
  * What a picker on `provider`'s `models` shows: the options on view, and the
- * one selected. That is the saved pick after shortlist follow-through (aloud
- * cloud, followShortlist), shown even off the shortlist, or unmatched, the
+ * one selected. That is the saved pick after shortlist follow-through
+ * (followShortlist, followSubscription), shown even off the shortlist, or unmatched, the
  * default it promotes: the language's flagged default, else an own key's
  * best-placed model (ownKeyDefault), else the first. So it always names a
  * concrete model, never a "(provider default)".
@@ -593,7 +615,7 @@ function settlePick(
 ): { visible: ModelOption[]; value: string } {
     const expandedHere = (m: ModelOption): boolean => offShortlist(m, zh);
     let value = saved;
-    if (provider === 'aloud' && deliberatePicks) {
+    if (hasTiers(provider) && deliberatePicks) {
         // A model back on the shortlist is no longer a deliberate
         // off-list pick; forget it so a later drop moves its sitters too.
         let pruned = false;
@@ -601,12 +623,15 @@ function settlePick(
             if (!expandedHere(m) && deliberatePicks.delete(m.value)) pruned = true;
         }
         const kept = deliberatePicks.size;
-        value = followShortlist(value, models, {
-            offShortlist: expandedHere,
-            keepOffShortlist,
-            deliberate: deliberatePicks,
-            languageDefault: defaultModelFor(models, zh),
-        });
+        value =
+            provider === 'claude_proxy'
+                ? followSubscription(value, models, { keepOffShortlist, deliberate: deliberatePicks })
+                : followShortlist(value, models, {
+                      offShortlist: expandedHere,
+                      keepOffShortlist,
+                      deliberate: deliberatePicks,
+                      languageDefault: defaultModelFor(models, zh),
+                  });
         if (pruned || deliberatePicks.size !== kept) saveDeliberatePicks();
     }
     // Curated vs expanded tier: expanded models hide until the user opts in,
@@ -636,11 +661,10 @@ async function pickerModels(
     if (models.length === 0) return null;
     // The tier toggle's persisted state must be known before the first
     // hosted render, or the curated filter would flicker.
-    if (provider === 'aloud') {
+    if (hasTiers(provider)) {
         await Promise.all([loadShowAllModels(), loadShortlistState()]);
         return { models, catalog: null };
     }
-    if (hasTiers(provider)) await loadShowAllModels();
     if (!providerNeedsKey(provider as Provider) || models.some((m) => m.value === saved)) return { models, catalog: null };
     // Nothing saved on an own key: its default follows the hosted
     // dropdown's order. The catalog is public and asked for without the
@@ -678,7 +702,7 @@ export async function resolveModel(provider: string, saved: string, zh: boolean)
     const { visible, value: settled } = settlePick(provider, loaded.models, saved, loaded.catalog, zh);
     let value = settled;
     if (provider === 'claude_proxy' && /fable/i.test(value) && (await probeClaudeProxyModel(value)) === 'unavailable') {
-        const fallback = nearestSubscriptionModel(value) ?? 'sonnet';
+        const fallback = nearestSubscriptionModel(value) ?? SUBSCRIPTION_SONNET;
         value = (loaded.models.find((m) => m.value === fallback) ?? loaded.models[0])?.value ?? value;
     }
     // Less the one the account can't use, if that is what moved it.
@@ -695,7 +719,7 @@ export async function resolveModel(provider: string, saved: string, zh: boolean)
  *  as a deliberate pick when it is off the shortlist, as a pick in the
  *  picker is. */
 export function noteModelPick(provider: string, value: string, options: readonly ModelOption[]): void {
-    if (provider !== 'aloud' || !deliberatePicks) return;
+    if (!hasTiers(provider) || !deliberatePicks) return;
     const picked = options.find((m) => m.value === value);
     if (picked && offShortlist(picked, uiLang() === 'zh')) {
         deliberatePicks.add(picked.value);
@@ -768,7 +792,7 @@ export function mountModelPicker(
         onChange(currentValue);
         sel.addEventListener('change', () => {
             currentValue = sel.value;
-            if (provider === 'aloud' && deliberatePicks) {
+            if (hasTiers(provider) && deliberatePicks) {
                 const picked = models.find((m) => m.value === currentValue);
                 if (picked && expandedHere(picked)) {
                     deliberatePicks.add(picked.value);
@@ -806,7 +830,7 @@ export function mountModelPicker(
                 opt.textContent = t('{label} - unavailable on your subscription', { label: m.label });
             }
             if (currentValue === m.value) {
-                const fallback = nearestSubscriptionModel(m.value) ?? 'sonnet';
+                const fallback = nearestSubscriptionModel(m.value) ?? SUBSCRIPTION_SONNET;
                 const target =
                     currentModels.find((o) => o.value === fallback) ?? currentModels[0];
                 if (target) {

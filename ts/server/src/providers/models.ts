@@ -122,14 +122,14 @@ function claudeProxyModels(): ModelOption[] {
     return [
         { value: 'opus', label: 'Opus (latest)' },
         { value: 'fable', label: 'Fable (latest)' },
-        { value: 'sonnet', label: 'Sonnet (latest)' },
+        { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
         { value: 'haiku', label: 'Haiku (latest)' },
         { value: 'claude-opus-5-6', label: 'Opus 5.6', expanded: true },
         { value: 'claude-opus-5-5', label: 'Opus 5.5', expanded: true },
         { value: 'claude-opus-4-5', label: 'Opus 4.5', expanded: true },
         { value: 'claude-fable-5-2', label: 'Fable 5.2', expanded: true },
+        { value: 'sonnet', label: 'Sonnet (latest)', expanded: true },
         { value: 'claude-sonnet-5-6', label: 'Sonnet 5.6', expanded: true },
-        { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5', expanded: true },
         { value: 'claude-sonnet-4-6', label: 'Sonnet 4.6', expanded: true },
         { value: 'claude-haiku-5-5', label: 'Haiku 5.5', expanded: true },
     ];
