@@ -378,7 +378,8 @@ these are exposure rather than known blocks):
       record from "1.0" to the build's version.
 - [ ] Once the listing is live: the update screen's iOS button opens
       TestFlight and must become the App Store URL (`STORE_LISTING` in
-      `ts/ui/src/views/update-block.ts`).
+      `ts/ui/src/views/update-block.ts`). Then Settings' "Rate aloud" can show
+      on iOS too (`renderRateSection` in `ts/ui/src/views/settings.ts`).
 
 ## 3. Both stores
 

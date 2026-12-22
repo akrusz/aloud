@@ -82,6 +82,7 @@ import { MIC_SIM_STATUSES, getSimMic, setSimMic, type MicStatus } from '../mic-c
 import { sessionFilesSupported } from '../session-file-log.js';
 import { appUrl } from '../app-base.js';
 import { openAbout, PREVIEW_UPDATE_KEY } from '../about.js';
+import { openStoreListing, STORE_LISTING } from './update-block.js';
 import {
     computeProviderMarker,
     fetchKeyPresence,
@@ -1371,6 +1372,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     function wireUpdatesSection(): void {
         const btn = root.querySelector<HTMLButtonElement>('#s-check-update');
         btn?.addEventListener('click', () => openAbout());
+        root.querySelector('#s-rate')?.addEventListener('click', () => void openStoreListing(STORE_LISTING.android));
     }
 
     // ---- Developer (hidden unless dev mode; see dev-mode.ts) -----------
@@ -1724,6 +1726,10 @@ function renderHTML(s: AppSettings, prefs: SessionPrefs): string {
             ${
                 // The auto-updater only applies to desktop / self-host builds.
                 isWebMode() ? '' : renderUpdatesSection()
+            }
+            ${
+                // Android alone until the App Store listing is live (STORE_LISTING).
+                capacitorPlatform() === 'android' ? renderRateSection() : ''
             }
             ${
                 // Dev mode = tap the About-box version line 7 times (dev-mode.ts).
@@ -2480,6 +2486,21 @@ function renderUpdatesSection(): string {
             <div class="settings-update-row">
                 <span class="settings-update-status" id="s-update-status">${t('Version {v}', { v: escapeHtml(__APP_VERSION__) })}</span>
                 <button type="button" class="btn btn-small btn-secondary" id="s-check-update">${t('Check for Updates')}</button>
+            </div>
+        </div>
+    </section>`;
+}
+
+/** Opens the store page, never the in-app rating sheet (store-review.ts):
+ *  Google bars a button for that one, since its quota may show nothing. */
+function renderRateSection(): string {
+    return `
+    <section class="settings-section">
+        <h2>${t('About')}</h2>
+        <div class="form-group">
+            <div class="settings-update-row">
+                <span class="settings-update-status">${t('Version {v}', { v: escapeHtml(__APP_VERSION__) })}</span>
+                <button type="button" class="btn btn-small btn-secondary" id="s-rate">${t('Rate aloud')}</button>
             </div>
         </div>
     </section>`;

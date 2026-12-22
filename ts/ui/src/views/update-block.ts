@@ -21,7 +21,8 @@ export const STORE_LISTING = {
     ios: 'https://testflight.apple.com/join/qYwFhwt8',
 } as const;
 
-async function openStoreListing(url: string): Promise<void> {
+/** Also Settings' "Rate aloud" on Android. */
+export async function openStoreListing(url: string): Promise<void> {
     if (isCapacitor()) {
         // A top-level navigation off the app's origin is handed to the OS
         // (Capacitor's navigation handlers), which opens the Play Store or

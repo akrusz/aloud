@@ -417,6 +417,7 @@ export const ZH: Record<string, string> = {
     "Ready": "就绪",
     "Receiving": "接纳",
     "Recipient's email": "收礼人邮箱",
+    "Rate aloud": "给 aloud 评分",
     "Relaxed": "从容",
     "Remove": "移除",
     "Remove download": "删除下载",
