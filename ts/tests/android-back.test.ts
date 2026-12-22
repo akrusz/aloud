@@ -27,6 +27,8 @@ vi.mock('@capacitor/app', () => ({
 import { initAndroidBack, onBackPress } from '../ui/src/android-back.js';
 import { trackOverlay } from '../ui/src/overlay-stack.js';
 import { onBackdropClick } from '../ui/src/modal-backdrop.js';
+import { closeParticlePicker, toggleParticlePicker } from '../ui/src/particle-picker.js';
+import { particleKind } from '../ui/src/particle-kinds.js';
 import { showEndConfirm } from '../ui/src/views/end-confirm.js';
 
 interface FakeOverlay extends EventTarget {
@@ -195,6 +197,52 @@ describe('the end-session confirm', () => {
         expect(confirm.shown).toBe(false);
         expect(end).not.toHaveBeenCalled();
         expect(nav.back).not.toHaveBeenCalled();
+    });
+});
+
+describe('the effects picker', () => {
+    function openPicker() {
+        const pop = Object.assign(overlay(), {
+            style: {},
+            offsetWidth: 200,
+            setAttribute() {},
+            querySelector: () => null,
+            remove: () => (pop.isConnected = false),
+        });
+        const g = globalThis as { window?: unknown; document?: unknown };
+        g.document = Object.assign(new EventTarget(), {
+            createElement: (tag: string) => (tag === 'canvas' ? { getContext: () => null } : pop),
+            body: { appendChild() {} },
+        });
+        g.window = Object.assign(new EventTarget(), { innerWidth: 400, innerHeight: 800 });
+        const anchor = {
+            closest: () => null,
+            getBoundingClientRect: () => ({ left: 100, top: 700, width: 40 }),
+            setAttribute: vi.fn(),
+        };
+        toggleParticlePicker(anchor as unknown as HTMLElement, {
+            family: 'night',
+            choice: 'season',
+            seasonal: particleKind('embers'),
+            gaze: null,
+            pick() {},
+            pickGaze() {},
+        });
+        return { pop, anchor };
+    }
+
+    afterEach(() => {
+        closeParticlePicker();
+        delete (globalThis as { document?: unknown }).document;
+    });
+
+    it('closes on back, and the page beneath it stays', () => {
+        const { pop, anchor } = openPicker();
+        const nav = press(true);
+        expect(pop.isConnected).toBe(false);
+        expect(anchor.setAttribute).toHaveBeenLastCalledWith('aria-expanded', 'false');
+        expect(nav.back).not.toHaveBeenCalled();
+        expect(press(true).back).toHaveBeenCalledTimes(1);
     });
 });
 

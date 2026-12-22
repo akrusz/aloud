@@ -7,6 +7,7 @@
 import type { GazeObject } from './gaze-object.js';
 import { gazeChoices } from './gaze-object.js';
 import { t } from './i18n.js';
+import { trackOverlay } from './overlay-stack.js';
 import type { ParticleChoice, ParticleFamily, ParticleKind } from './particle-kinds.js';
 import { SEASON_ICON, kindsFor } from './particle-kinds.js';
 
@@ -66,6 +67,7 @@ export function toggleParticlePicker(anchor: HTMLElement, o: PickerOptions): voi
     };
 
     const close = (): void => {
+        untrack();
         pop.remove();
         anchor.setAttribute('aria-expanded', 'false');
         document.removeEventListener('pointerdown', outside, true);
@@ -94,6 +96,7 @@ export function toggleParticlePicker(anchor: HTMLElement, o: PickerOptions): voi
     });
 
     document.body.appendChild(pop);
+    const untrack = trackOverlay(pop, close);
     place();
     anchor.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', outside, true);
