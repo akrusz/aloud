@@ -19,7 +19,7 @@ describe("What's Underneath runs on Opus and Sonnet from 5.5", () => {
         expect(runs('aloud', 'anthropic/claude-fable-5-2')).toBe(true);
         expect(runs('aloud', 'openai/gpt-6.1-terra')).toBe(true);
         expect(runs('aloud', 'openai/gpt-6-sol')).toBe(true);
-        expect(runs('aloud', 'openai/gpt-6.3-astra')).toBe(false);
+        expect(runs('aloud', 'openai/gpt-6.3-astra')).toBe(true);
         expect(runs('aloud', 'openai/gpt-6-luna')).toBe(false);
         expect(runs('openai', 'gpt-5.6-sol')).toBe(false);
     });

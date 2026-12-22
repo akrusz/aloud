@@ -44,7 +44,7 @@ const choices = (g: ModelGate | null): ModelOption[] => g?.groups.flatMap((x) =>
 
 /** An OpenAI key's list: none of them runs the mode but Terra and Sol. */
 const OPENAI: ModelOption[] = [
-    { value: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' },
+    { value: 'gpt-6-luna', label: 'GPT-6 Luna' },
     { value: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
     { value: 'gpt-6-luna', label: 'GPT-6 Luna' },
 ];
@@ -93,8 +93,8 @@ describe('what the select offers', () => {
 
     it('nothing where the provider has none and no other is usable: Ollama, or a key with none of them', () => {
         expect(gate('ollama', 'qwen3.5:4b', [{ value: 'qwen3.5:4b', label: 'qwen3.5:4b' }])?.groups).toEqual([]);
-        const openai = [{ value: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' }, { value: 'gpt-6-luna', label: 'GPT-6 Luna' }];
-        expect(gate('openai', 'gpt-6.3-astra', openai)?.groups).toEqual([]);
+        const openai = [{ value: 'gpt-6-luna', label: 'GPT-6 Luna' }, { value: 'gpt-5.6-sol', label: 'GPT-5.6 Sol' }];
+        expect(gate('openai', 'gpt-6-luna', openai)?.groups).toEqual([]);
     });
 
     it("the other usable providers' models that run it, after this setup's own, each under its provider", () => {
@@ -121,7 +121,7 @@ describe('what the select offers', () => {
         const g = modelGate({
             mode: 'outcome_chain',
             provider: 'openai',
-            model: 'gpt-6.3-astra',
+            model: 'gpt-6-luna',
             options: [OPENAI[0]!],
             others: [{ provider: 'aloud', label: 'aloud cloud', options: HOSTED }],
         });
@@ -164,7 +164,7 @@ describe('the notice', () => {
             modelGate({
                 mode: 'outcome_chain',
                 provider: 'openai',
-                model: 'gpt-6.3-astra',
+                model: 'gpt-6-luna',
                 options: OPENAI,
                 label: 'OpenAI (API Key)',
                 others: [{ provider: 'aloud', label: 'aloud cloud', options: HOSTED }],
