@@ -71,7 +71,7 @@ describe('the kinds each theme offers', () => {
         const night = kindsFor('night').map((k) => k.id);
         expect(night.at(-1)).toBe('snow');
         expect(night).not.toContain('petals');
-        expect(kindsFor('day').map((k) => k.id)).not.toContain('fire-bands');
+        expect(kindsFor('day').map((k) => k.id)).not.toContain('embers');
     });
 
     it('offers bubbles by day, and the calendar never picks them', () => {

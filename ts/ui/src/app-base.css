@@ -4380,48 +4380,6 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     gap: 0.3rem;
     font-size: inherit;
     color: var(--text-muted);
-    position: relative;
-    isolation: isolate;
-}
-
-/* The fire climbs past the controls: back them, the status line and the
-   clock while it burns. */
-.voice-status-text,
-.session-timer {
-    position: relative;
-    isolation: isolate;
-}
-
-.ember-level::before,
-.voice-status-text::before,
-.session-timer::before {
-    content: '';
-    position: absolute;
-    inset: -0.15rem -0.6rem;
-    z-index: -1;
-    border-radius: 999px;
-    background: var(--bg-primary);
-    opacity: 0;
-    transition: opacity 0.6s ease;
-    pointer-events: none;
-}
-
-.voice-status-text::before {
-    inset: -0.3rem -0.7rem;
-}
-
-.session-timer::before {
-    inset: 0.55rem -0.5rem;
-}
-
-.voice-status-text:empty::before {
-    content: none;
-}
-
-body.ember-fire-lit .ember-level::before,
-body.ember-fire-lit .voice-status-text::before,
-body.ember-fire-lit .session-timer::before {
-    opacity: 0.85;
 }
 
 .ember-btn {
@@ -5659,7 +5617,7 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 }
 
 /* Behind the particles: what is in the sky rather than flying
-   (particle-sky.ts, particle-fire.ts). */
+   (particle-sky.ts, particle-rain.ts, particle-aurora.ts). */
 .ember-sky {
     position: fixed;
     inset: 0;
@@ -5855,27 +5813,10 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     to { opacity: 1; }
 }
 
-.ember-fire {
-    position: absolute;
-    bottom: 0;
-}
-
-.ember-rain,
-.ember-fire-sparks {
+.ember-rain {
     position: absolute;
     left: 0;
     top: 0;
-}
-
-.ember-fire-glow {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 1300px;
-    height: 460px;
-    transform-origin: 50% 100%;
-    opacity: 0;
-    background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(255, 130, 50, 0.3), rgba(255, 100, 36, 0.13) 38%, rgba(255, 90, 30, 0.04) 70%, transparent);
 }
 
 /* Drawn at a fraction of the screen's resolution and scaled up

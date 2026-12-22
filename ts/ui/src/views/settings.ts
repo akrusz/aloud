@@ -2108,11 +2108,11 @@ function renderAppearanceSection(s: AppSettings): string {
         </div>
         <div class="form-row">
             <div class="form-group form-group-half">
-                <label for="s-particles-day">${t('Particles in light mode')}</label>
+                <label for="s-particles-day">${t('Effects in light mode')}</label>
                 <select id="s-particles-day">${particleOpts('day', s.particlesDay)}</select>
             </div>
             <div class="form-group form-group-half">
-                <label for="s-particles-night">${t('Particles in dark mode')}</label>
+                <label for="s-particles-night">${t('Effects in dark mode')}</label>
                 <select id="s-particles-night">${particleOpts('night', s.particlesNight)}</select>
             </div>
         </div>

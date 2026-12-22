@@ -10,23 +10,20 @@
  * the session view. A moving pointer or a tilted phone stirs them (ember-stir.ts).
  * The near ones fly in a layer of their own that is in front of the gazed orb
  * or candle; what is in the sky rather than flying (stars, meteors, lights, the
- * fire, the rain) is in one behind (particle-sky.ts, particle-fire.ts,
- * particle-rain.ts).
+ * rain) is in one behind (particle-sky.ts, particle-rain.ts).
  * Beside the rainbow orb they are a starfield instead: out of it in every
  * direction, drawn over it, growing and brightening as they come
  * (spawnStarEmber).
  */
 
 import { markEggFound } from './eggs.js';
-import { startStirring, stirLayer, stirOffset, stopStirring, trackEmber, watchStrokes, watchUp } from './ember-stir.js';
+import { startStirring, stirLayer, stirOffset, stopStirring, trackEmber, watchUp } from './ember-stir.js';
 import type { GazeObject } from './gaze-object.js';
 import { gazeObject, gazing, litCampfire, parseGaze, setGazeObject } from './gaze-object.js';
 import { t } from './i18n.js';
 import type { Aurora } from './particle-aurora.js';
 import { startAurora } from './particle-aurora.js';
 import type { CandleBurn } from './candle.js';
-import type { Fire } from './particle-fire.js';
-import { startFire } from './particle-fire.js';
 import type { FlightScene, Launch } from './particle-flights.js';
 import {
     LANTERN_DEFS,
@@ -131,8 +128,6 @@ const STAR_BURST_MS = 3500;
 /** Particles nearer than this (0 far, 1 near) fly in front of the gazed orb or
  *  candle (frontLayer). */
 const NEAR_DEPTH = 0.55;
-/** How long a fire takes to die down once it is no longer wanted. */
-const FIRE_OUT_MS = 3000;
 /** How long the rain takes to stop once it is no longer wanted: the last drops
  *  land and their rings fade. */
 const RAIN_OUT_MS = 2500;
@@ -159,7 +154,7 @@ export function emberBlockHTML(level: number, extraClass = ''): string {
 
 /** The caret after + that opens the kind picker (particle-picker.ts). */
 export function emberKindButtonHTML(): string {
-    const label = t('Choose particles');
+    const label = t('Choose effects');
     return (
         `<button class="ember-btn ember-kind-btn" id="ember-kind" type="button" aria-haspopup="dialog" aria-expanded="false" title="${label}" aria-label="${label}">` +
         `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`
@@ -246,14 +241,11 @@ let slant = 0;
 /** When each burst in flight will have mostly cleared (performance.now()). */
 let bursts: number[] = [];
 let sky: Sky | null = null;
-let fire: Fire | null = null;
-let fireOut: ReturnType<typeof setTimeout> | null = null;
 let rain: Rain | null = null;
 let rainOut: ReturnType<typeof setTimeout> | null = null;
 let aurora: Aurora | null = null;
 let auroraOut: ReturnType<typeof setTimeout> | null = null;
 let up: ReturnType<typeof watchUp> | null = null;
-let stopStrokes: (() => void) | null = null;
 /** The rainbow orb, while there is one: where the star embers come from. */
 let rainbowOrb: HTMLElement | null = null;
 
@@ -445,7 +437,6 @@ export function mountEmberContainer(opts: EmberMount = {}): void {
     flown = chosenKind();
     sky = createSky(skyLayer(containerEl!));
     up = watchUp();
-    stopStrokes = watchStrokes((s, strength) => fire?.feel(s, strength));
     refreshBlocks();
     setEmberLevel(state.level);
     window.addEventListener('resize', onResize, { passive: true });
@@ -468,15 +459,12 @@ export function unmountEmberContainer(): void {
     ebbTimer = null;
     stopStirring();
     closeParticlePicker();
-    putOutFire(0);
     stopRain(0);
     stopAurora(0);
     sky?.clear();
     sky = null;
     up?.stop();
     up = null;
-    stopStrokes?.();
-    stopStrokes = null;
     const el = existingContainer();
     el?.parentElement
         ?.querySelectorAll(':scope > .ember-under, :scope > .ember-front, :scope > .ember-sky')
@@ -571,7 +559,7 @@ function fitEmbers(stagger = true): void {
 
 /** What the kind puts in the sky, at the level and the timer's share: the
  *  night or winter sky under snow, the rain and its overcast, stars and
- *  meteors, string lights, the fire. */
+ *  meteors, string lights. */
 function fitSky(kind: Flying, container: HTMLElement): void {
     const s = sky;
     if (!s) return;
@@ -594,15 +582,6 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     s.stars(level > 0 ? Math.round(starry * share) : 0);
     s.meteors(kind === 'meteors' ? level : 0, share);
     s.lights(kind === 'lights' ? level : 0, share);
-    if (kind === 'fire-bands' && level > 0) {
-        if (fireOut) clearTimeout(fireOut);
-        fireOut = null;
-        fire ??= startFire(skyLayer(container), () => up?.angle() ?? 0);
-        document.body.classList.add('ember-fire-lit');
-        fire.set(level, Math.round(emberCount(level, w) * share));
-    } else if (fire && !fireOut) {
-        putOutFire(FIRE_OUT_MS);
-    }
     if (kind === 'aurora' && level > 0) {
         if (auroraOut) clearTimeout(auroraOut);
         auroraOut = null;
@@ -611,27 +590,6 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     } else if (aurora && !auroraOut) {
         stopAurora(AURORA_OUT_MS);
     }
-}
-
-/** Let the fire die down over `ms`, and put it out. */
-function putOutFire(ms: number): void {
-    if (fireOut) clearTimeout(fireOut);
-    fireOut = null;
-    const f = fire;
-    if (!f) return;
-    if (!ms) {
-        f.stop();
-        fire = null;
-        document.body.classList.remove('ember-fire-lit');
-        return;
-    }
-    f.set(0, 0);
-    fireOut = setTimeout(() => {
-        fireOut = null;
-        f.stop();
-        if (fire === f) fire = null;
-        document.body.classList.remove('ember-fire-lit');
-    }, ms);
 }
 
 /** Let the rain stop over `ms`, and take it down. */
@@ -881,8 +839,6 @@ function spawnEmber(
             return spawnSeed(sc, delay, stagger ? slot : null);
         case 'bubbles':
             return spawnBubble(sc, delay, stagger ? slot : null);
-        case 'fire-bands':
-            return;
         case 'fireflies':
             return spawnFly(sc, delay);
         case 'lanterns':
@@ -1129,9 +1085,6 @@ function burst(): boolean {
             break;
         case 'bubbles':
             blowBubbles(sc);
-            break;
-        case 'fire-bands':
-            fire?.flare(5000);
             break;
         case 'fireflies':
             fireflyWave(sc);

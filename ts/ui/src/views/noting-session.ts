@@ -210,7 +210,7 @@ export async function mountNotingSessionView(
                     </button>
                 </div>
                 <div class="input-controls">
-                    <div class="ember-level" role="group" title="${t('Floating particles')}" aria-label="${t('Floating particles')}">
+                    <div class="ember-level" role="group" title="${t('Effects')}" aria-label="${t('Effects')}">
                         <button class="ember-btn" id="ember-minus" type="button">−</button>
                         <div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>
                         <button class="ember-btn" id="ember-plus" type="button">+</button>
