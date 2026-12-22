@@ -1,7 +1,7 @@
 /**
  * Ember particles - ambient background animation, of the kind the theme's
  * choice calls for (particle-kinds.ts): petals or embers as before, or snow,
- * rain, a fire, fireflies, meteors and the rest. Easter egg: four presses of +
+ * rain, fireflies, meteors and the rest. Easter egg: four presses of +
  * at the top level unlock one more, with a burst, and + there bursts again
  * (two at once at most).
  *
@@ -20,7 +20,7 @@
 import { markEggFound } from './eggs.js';
 import { startStirring, stirLayer, stirOffset, stopStirring, trackEmber, watchStrokes, watchUp } from './ember-stir.js';
 import type { GazeObject } from './gaze-object.js';
-import { gazeObject, gazing, setGazeObject } from './gaze-object.js';
+import { gazeObject, gazing, litCampfire, parseGaze, setGazeObject } from './gaze-object.js';
 import { t } from './i18n.js';
 import type { Aurora } from './particle-aurora.js';
 import { startAurora } from './particle-aurora.js';
@@ -40,7 +40,7 @@ import {
     spawnSeed,
     spawnSnow,
 } from './particle-flights.js';
-import type { ParticleChoice, ParticleFamily, ParticleKindId } from './particle-kinds.js';
+import type { ParticleChoice, ParticleFamily, ParticleKind, ParticleKindId } from './particle-kinds.js';
 import { parseChoice, particleKind, resolveChoice } from './particle-kinds.js';
 import { closeParticlePicker, toggleParticlePicker } from './particle-picker.js';
 import type { Rain } from './particle-rain.js';
@@ -117,6 +117,8 @@ const STAR_MIN_SCALE = 0.3;
 const STAR_LIT_BY = 0.4;
 
 const STORAGE_KEY = 'aloud-embers';
+const CAMPFIRE_KEY = 'aloud-campfire';
+const CAMPFIRE_LEVEL = 2;
 
 /** The egg flame's growth (0.4s, ember-block-grow) and time for a run of
  *  taps on + to stop (wireEmberControls). */
@@ -150,7 +152,7 @@ export function emberBlockHTML(level: number, extraClass = ''): string {
     const cls = ['ember-block', level <= 1 ? 'filled' : '', extraClass].filter(Boolean).join(' ');
     return (
         `<span class="${cls}" data-level="${level}">` +
-        `<svg viewBox="0 0 24 24" aria-hidden="true">${particleKind(shownKind()).icon}</svg>` +
+        `<svg viewBox="0 0 24 24" aria-hidden="true">${controlKind().icon}</svg>` +
         `</span>`
     );
 }
@@ -244,7 +246,7 @@ let slant = 0;
 /** When each burst in flight will have mostly cleared (performance.now()). */
 let bursts: number[] = [];
 let sky: Sky | null = null;
-let fire: { fire: Fire; banded: boolean } | null = null;
+let fire: Fire | null = null;
 let fireOut: ReturnType<typeof setTimeout> | null = null;
 let rain: Rain | null = null;
 let rainOut: ReturnType<typeof setTimeout> | null = null;
@@ -299,7 +301,7 @@ export function candleBurn(remainingSec: number | null, totalSec: number, linesP
     return { left: Math.min(1, remainingSec / totalSec), lit: true };
 }
 
-/** The candle by the running session's countdown. */
+/** The candle, or the campfire, by the running session's countdown. */
 export function candleNow(): CandleBurn {
     return candleBurn(ebbTimer?.remainingSec() ?? null, ebbTimer?.timerTotalSec() ?? 0, linesPastTime);
 }
@@ -321,9 +323,10 @@ function flying(): Flying {
     return state.rainbow ? 'stars' : (flown ?? chosenKind());
 }
 
-/** The kind whose icon the level control shows. */
-function shownKind(): ParticleKindId {
-    return flown ?? chosenKind();
+/** The kind whose icon the level control shows: flames while it feeds a
+ *  campfire. */
+function controlKind(): ParticleKind {
+    return particleKind(litCampfire() ? 'embers' : (flown ?? chosenKind()));
 }
 
 function wantedEmbers(kind: Flying = flying()): number {
@@ -405,7 +408,7 @@ export function mountEmberContainer(opts: EmberMount = {}): void {
             day: parseChoice(settings.particlesDay, 'day'),
             night: parseChoice(settings.particlesNight, 'night'),
         };
-        setGazeObject(settings.gazeObject === 'candle' ? 'candle' : 'orb');
+        setGazeObject(parseGaze(settings.gazeObject));
     }
     saveSettings = save ?? null;
     // The session/noting views render their own `.ember-container`; reuse it
@@ -442,7 +445,7 @@ export function mountEmberContainer(opts: EmberMount = {}): void {
     flown = chosenKind();
     sky = createSky(skyLayer(containerEl!));
     up = watchUp();
-    stopStrokes = watchStrokes((s, strength) => fire?.fire.feel(s, strength));
+    stopStrokes = watchStrokes((s, strength) => fire?.feel(s, strength));
     refreshBlocks();
     setEmberLevel(state.level);
     window.addEventListener('resize', onResize, { passive: true });
@@ -591,14 +594,12 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     s.stars(level > 0 ? Math.round(starry * share) : 0);
     s.meteors(kind === 'meteors' ? level : 0, share);
     s.lights(kind === 'lights' ? level : 0, share);
-    const banded = kind === 'fire-bands';
-    if ((kind === 'fire' || banded) && level > 0) {
-        if (fire && fire.banded !== banded) putOutFire(0);
+    if (kind === 'fire-bands' && level > 0) {
         if (fireOut) clearTimeout(fireOut);
         fireOut = null;
-        fire ??= { fire: startFire(skyLayer(container), banded, () => up?.angle() ?? 0), banded };
+        fire ??= startFire(skyLayer(container), () => up?.angle() ?? 0);
         document.body.classList.add('ember-fire-lit');
-        fire.fire.set(level, Math.round(emberCount(level, w) * share));
+        fire.set(level, Math.round(emberCount(level, w) * share));
     } else if (fire && !fireOut) {
         putOutFire(FIRE_OUT_MS);
     }
@@ -619,15 +620,15 @@ function putOutFire(ms: number): void {
     const f = fire;
     if (!f) return;
     if (!ms) {
-        f.fire.stop();
+        f.stop();
         fire = null;
         document.body.classList.remove('ember-fire-lit');
         return;
     }
-    f.fire.set(0, 0);
+    f.set(0, 0);
     fireOut = setTimeout(() => {
         fireOut = null;
-        f.fire.stop();
+        f.stop();
         if (fire === f) fire = null;
         document.body.classList.remove('ember-fire-lit');
     }, ms);
@@ -833,7 +834,7 @@ export function recolorEmbers(): void {
 
 /** The level control's icons and colour follow the kind. */
 function refreshBlocks(): void {
-    const k = particleKind(shownKind());
+    const k = controlKind();
     const lit = k.lit[family() === 'day' ? 0 : 1];
     document.querySelectorAll<HTMLElement>('.ember-blocks').forEach((blocks) => {
         blocks.style.setProperty('--ember-lit', lit);
@@ -880,7 +881,6 @@ function spawnEmber(
             return spawnSeed(sc, delay, stagger ? slot : null);
         case 'bubbles':
             return spawnBubble(sc, delay, stagger ? slot : null);
-        case 'fire':
         case 'fire-bands':
             return;
         case 'fireflies':
@@ -1130,9 +1130,8 @@ function burst(): boolean {
         case 'bubbles':
             blowBubbles(sc);
             break;
-        case 'fire':
         case 'fire-bands':
-            fire?.fire.flare(5000);
+            fire?.flare(5000);
             break;
         case 'fireflies':
             fireflyWave(sc);
@@ -1237,9 +1236,59 @@ function levelCap(): number {
 
 /** Light the flames up to the level, in whichever view shows them. */
 function fillBlocks(root: ParentNode = document): void {
+    const level = litCampfire() ? campfireLevel() : state.level;
     root.querySelectorAll<HTMLElement>('.ember-block').forEach((block, i) =>
-        block.classList.toggle('filled', i < state.level)
+        block.classList.toggle('filled', i < level)
     );
+}
+
+let fireLevel: number | null = null;
+/** How much wood is on the campfire (campfire.ts), 0 for coals alone. It has a
+ *  level of its own: while it is gazed at the control feeds it, and what flies
+ *  stays as it was. */
+export function campfireLevel(): number {
+    if (fireLevel === null) {
+        const saved = parseInt(localStorage.getItem(CAMPFIRE_KEY) ?? '', 10);
+        fireLevel = Number.isNaN(saved) ? CAMPFIRE_LEVEL : Math.max(0, saved);
+    }
+    fireLevel = Math.min(fireLevel, levelCap());
+    return fireLevel;
+}
+
+/** The level the control sets, and its burst: the campfire's while it is gazed
+ *  at, the particles' otherwise. */
+function controlLevel(): number {
+    return litCampfire() ? campfireLevel() : state.level;
+}
+
+function setControlLevel(level: number): void {
+    const campfire = litCampfire();
+    if (!campfire) {
+        setEmberLevel(level);
+        saveLevel();
+        return;
+    }
+    fireLevel = Math.max(0, Math.min(level, levelCap()));
+    campfire.feed(fireLevel);
+    fillBlocks();
+    try {
+        localStorage.setItem(CAMPFIRE_KEY, String(Math.min(fireLevel, EMBER_TOP_LEVEL)));
+    } catch {
+        /* ignore */
+    }
+}
+
+function controlBurst(): boolean {
+    const campfire = litCampfire();
+    if (!campfire) return burst();
+    campfire.flare();
+    return true;
+}
+
+/** The control shows the campfire's flames while it is gazed at (kasina.ts). */
+export function refreshLevelControl(): void {
+    refreshBlocks();
+    fillBlocks();
 }
 
 export function setEmberLevel(level: number): void {
@@ -1324,27 +1373,24 @@ export function wireEmberControls(root: ParentNode): void {
         }
         setTimeout(() => {
             eggBlock()?.classList.remove('growing');
-            setEmberLevel(EMBER_EGG_LEVEL);
-            saveLevel();
-            burst();
+            setControlLevel(EMBER_EGG_LEVEL);
+            controlBurst();
         }, 400);
     }
 
     minus.addEventListener('click', () => {
-        holdEbb();
-        setEmberLevel(state.level - 1);
-        saveLevel();
+        if (!litCampfire()) holdEbb();
+        setControlLevel(controlLevel() - 1);
     });
 
     plus.addEventListener('click', () => {
-        holdEbb();
-        if (state.level < levelCap()) {
-            setEmberLevel(state.level + 1);
-            saveLevel();
+        if (!litCampfire()) holdEbb();
+        if (controlLevel() < levelCap()) {
+            setControlLevel(controlLevel() + 1);
             return;
         }
         if (state.eggUnlocked) {
-            if (!burst()) shakeBlocks();
+            if (!controlBurst()) shakeBlocks();
             return;
         }
         shakeBlocks();
@@ -1361,9 +1407,8 @@ export function wireEmberControls(root: ParentNode): void {
         const block = (e.target as HTMLElement).closest<HTMLElement>('.ember-block');
         if (!block || Date.now() < flamesTakeTapsAt) return;
         const clicked = parseInt(block.dataset['level'] ?? '0', 10);
-        holdEbb();
-        setEmberLevel(clicked === state.level ? 0 : clicked);
-        saveLevel();
+        if (!litCampfire()) holdEbb();
+        setControlLevel(clicked === controlLevel() ? 0 : clicked);
     });
 
     kindBtn?.addEventListener('click', () => {

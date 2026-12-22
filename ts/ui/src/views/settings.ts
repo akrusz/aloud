@@ -140,6 +140,7 @@ import {
 } from '../signature-sound.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { applyTheme, resolveTheme, updateThemeIcon } from '../theme.js';
+import { gazeChoices, parseGaze } from '../gaze-object.js';
 import type { ParticleFamily } from '../particle-kinds.js';
 import { kindsFor, parseChoice } from '../particle-kinds.js';
 
@@ -1173,7 +1174,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             persist();
         });
         gazeSel.addEventListener('change', () => {
-            settings.gazeObject = gazeSel.value === 'candle' ? 'candle' : 'orb';
+            settings.gazeObject = parseGaze(gazeSel.value);
             persist();
         });
 
@@ -2086,11 +2087,8 @@ function renderAppearanceSection(s: AppSettings): string {
             parseChoice(chosen, fam)
         );
     const gazeOpts = optionsHTML(
-        [
-            ['orb', t('Orb')],
-            ['candle', t('Candle')],
-        ],
-        s.gazeObject === 'candle' ? 'candle' : 'orb'
+        gazeChoices().map((g) => [g.id, t(g.name)] as const),
+        parseGaze(s.gazeObject)
     );
     return `
     <section class="settings-section">

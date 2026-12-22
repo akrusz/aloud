@@ -4428,13 +4428,23 @@ body.ember-fire-lit .session-timer::before {
     background: none;
     border: none;
     color: var(--text-muted);
-    font-size: 1.15rem;
+    font-size: 1.35rem;
     cursor: pointer;
-    padding: 0 0.15rem;
+    padding: 0 0.3rem;
     line-height: 1;
     user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
     font-family: var(--font);
+    position: relative;
     transition: color var(--transition);
+}
+
+/* A taller target than the row the button stands in. */
+.ember-btn::after {
+    content: '';
+    position: absolute;
+    inset: -0.5rem 0;
 }
 
 .ember-btn:hover {
@@ -4507,9 +4517,8 @@ body.ember-fire-lit .session-timer::before {
     width: 1.5rem;
     height: 1.5rem;
     padding: 0.2rem;
-    margin-left: 0.1rem;
-    padding-left: 0.45rem;
-    position: relative;
+    margin-left: 0.25rem;
+    padding-left: 0.55rem;
     box-sizing: content-box;
 }
 
@@ -5869,34 +5878,6 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     background: radial-gradient(ellipse 50% 100% at 50% 100%, rgba(255, 130, 50, 0.3), rgba(255, 100, 36, 0.13) 38%, rgba(255, 90, 30, 0.04) 70%, transparent);
 }
 
-/* particle-fire.ts scales them to the hearth (LOGS_PX). */
-.ember-fire-logs {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 200px;
-    transform-origin: 50% 100%;
-}
-
-.ember-fire-logs svg {
-    display: block;
-}
-
-.fire-seam {
-    fill: none;
-    stroke: #ff8a2c;
-    stroke-width: 1.1;
-    stroke-linecap: round;
-    opacity: 0.8;
-}
-
-.fire-crack {
-    fill: none;
-    stroke: #0d0603;
-    stroke-width: 1;
-    stroke-linecap: round;
-}
-
 /* Drawn at a fraction of the screen's resolution and scaled up
    (particle-aurora.ts). */
 .ember-aurora {
@@ -6140,11 +6121,12 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     color: var(--text-muted);
 }
 
-/* The candle in the gazed orb's place (candle.ts): the orb's own look goes,
-   and the candle stands with its flame over the orb's middle. Only the flame
+/* The candle or campfire in the gazed orb's place (candle.ts, campfire.ts):
+   the orb's own look goes, and the candle stands with its flame over the orb's middle. Only the flame
    gives light; where it doesn't reach, the stick is a dark shape a little
    lighter than the night, or its base reads as see-through. */
-.orb-kasina.orb-candle {
+.orb-kasina.orb-candle,
+.orb-kasina.orb-fire {
     background: none !important;
     box-shadow: none !important;
     filter: none !important;
@@ -6158,6 +6140,39 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 
 body:has(.ember-night-sky.shown) .orb-candle {
     --candle-dark: #080e20;
+}
+
+/* The campfire in its place (campfire.ts), its foot under the host's middle. */
+.campfire {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+}
+
+.campfire > * {
+    position: absolute;
+    pointer-events: none;
+}
+
+.campfire > .campfire-hearth {
+    left: calc(var(--unit, 100px) * -1.5);
+    top: calc(var(--unit, 100px) * -1);
+    width: calc(var(--unit, 100px) * 3);
+    height: calc(var(--unit, 100px) * 2.4);
+    pointer-events: auto;
+}
+
+.campfire-glow {
+    --r: calc(var(--unit, 100px) * 3.6);
+    left: calc(-1 * var(--r));
+    top: calc(-1 * var(--r));
+    width: calc(2 * var(--r));
+    height: calc(2 * var(--r));
+    border-radius: 50%;
+    will-change: opacity;
+    background: radial-gradient(circle closest-side, rgba(255, 150, 60, 0.26), rgba(255, 120, 40, 0.1) 40%, rgba(255, 100, 30, 0.03) 70%, transparent);
 }
 
 .candle {
@@ -9162,12 +9177,26 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     .ember-block {
         --ember-size: 20px;
     }
+    /* A thumb's width each, and the caret stands clear of +. */
     .ember-btn {
-        font-size: 1.3rem;
-        padding: 0.1rem 0.35rem;
+        font-size: 1.75rem;
+        width: 2.4rem;
+        padding: 0;
+    }
+    .ember-btn::after {
+        inset: -0.6rem 0;
+    }
+    #ember-minus::after {
+        left: -0.5rem;
     }
     .ember-level {
-        gap: 0.3rem;
+        gap: 0.15rem;
+    }
+    .ember-kind-btn {
+        width: 1.35rem;
+        height: 1.35rem;
+        padding: 0.3rem 0.4rem 0.3rem 0.65rem;
+        margin-left: 0.55rem;
     }
 
     /* Bigger range thumb so the directiveness slider (and any other

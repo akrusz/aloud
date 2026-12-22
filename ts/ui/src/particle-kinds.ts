@@ -15,7 +15,6 @@ export const PARTICLE_KIND_IDS = [
     'dandelion',
     'bubbles',
     'embers',
-    'fire',
     'fire-bands',
     'fireflies',
     'meteors',
@@ -138,15 +137,6 @@ export const PARTICLE_KINDS: readonly ParticleKind[] = [
         burstMs: 3500,
     },
     {
-        id: 'fire',
-        name: 'Fire',
-        families: ['night'],
-        icon: FLAME,
-        lit: ['#e08a00', '#e0a038'],
-        density: 0,
-        burstMs: 4000,
-    },
-    {
         id: 'fire-bands',
         name: 'Fire in bands',
         spoken: 'Fire',
@@ -258,7 +248,6 @@ export function seasonalKind(family: ParticleFamily, date: Date, timeZone = ''):
     // and south alike.
     if (m === 2 || m === 8) return 'aurora';
     if (m === 11) return 'lights';
-    if (sm <= 1) return 'fire';
     if (sm >= 5 && sm <= 7) return 'fireflies';
     return 'embers';
 }

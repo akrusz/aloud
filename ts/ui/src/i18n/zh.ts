@@ -945,6 +945,7 @@ export const ZH: Record<string, string> = {
     "Gaze at": "凝视",
     "Orb": "光球",
     "Candle": "蜡烛",
+    "Campfire": "篝火",
     "Particles in light mode": "浅色模式的微粒",
     "Particles in dark mode": "深色模式的微粒",
     "Petals": "花瓣",

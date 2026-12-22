@@ -3,9 +3,11 @@
  * (/particles-dev.html in a dev server). Query: theme=dark|light, kind=<a
  * ParticleKindId or season>, level=0..4 (4 is the egg's), burst=<how many>,
  * candle=1 for the gaze candle in the middle, left=0..1 for how much of it is
- * left to burn (at 0 it goes out).
+ * left to burn (at 0 it goes out), or campfire=0..4 for the gaze campfire at
+ * a level, with the same left.
  */
 
+import { mountCampfire } from '../campfire.js';
 import { mountCandle } from '../candle.js';
 import {
     emberBlocksHTML,
@@ -57,12 +59,15 @@ if (level >= 4 || bursts > 0) {
     }, 600);
 }
 
-if (q.get('candle')) {
+const campfire = q.get('campfire');
+if (q.get('candle') || campfire !== null) {
     const host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2';
-    host.className = 'orb-candle';
+    host.className = campfire === null ? 'orb-candle' : 'orb-fire';
     document.body.appendChild(host);
     const left = Number(q.get('left') ?? 1);
     const goesOut = performance.now() + 1500;
-    mountCandle(host, () => ({ left, lit: left > 0 || performance.now() < goesOut }));
+    const burn = () => ({ left, lit: left > 0 || performance.now() < goesOut });
+    if (campfire === null) mountCandle(host, burn);
+    else (window as unknown as { campfire: unknown }).campfire = mountCampfire(host, Number(campfire), burn);
 }

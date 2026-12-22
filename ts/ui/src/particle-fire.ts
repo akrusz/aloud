@@ -1,8 +1,7 @@
 /**
- * A campfire at the bottom of the screen, in the middle: a hearth wider with
- * each level, tallest at its heart. (It ran edge to edge at first, which gave
- * "'hell' more than 'cozy campfire'", Alex; only the egg's level may be a
- * little extra.) A small heat grid (3px cells): each
+ * A fire in the brand's colours, in bands, at the bottom of the screen in the
+ * middle: a hearth wider with each level, tallest at its heart. (The realistic
+ * one is gazed at: campfire.ts.) A small heat grid (3px cells): each
  * step every cell takes the average of the ones under it, less a cooling map
  * that scrolls upward, which makes the tongues. The heat comes from a bed of
  * coals across the hearth, which breathes but barely flames, and
@@ -101,7 +100,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D heat;uniform vec2 size;uniform float banded;uniform float t;varying vec2 uv;
+uniform sampler2D heat;uniform vec2 size;uniform float t;varying vec2 uv;
 vec4 cubic(float v){vec4 n=vec4(1.,2.,3.,4.)-v;vec4 s=n*n*n;float x=s.x;float y=s.y-4.*s.x;float z=s.z-4.*s.y+6.*s.x;return vec4(x,y,z,6.-x-y-z)/6.;}
 float sampleHeat(vec2 p){
   vec2 inv=1./size;p=p*size-.5;vec2 f=fract(p);p-=f;
@@ -111,14 +110,6 @@ float sampleHeat(vec2 p){
   float sx=s.x/(s.x+s.y),sy=s.z/(s.z+s.w);
   vec2 v=mix(mix(s3,s2,sx),mix(s1,s0,sx),sy);
   return mix(v.x,v.y,t);}
-vec4 real(float h){
-  vec3 c=mix(vec3(.43,.03,.06),vec3(.8,.2,.11),smoothstep(.12,.36,h));
-  c=mix(c,vec3(.93,.41,.13),smoothstep(.3,.5,h));
-  c=mix(c,vec3(.98,.63,.18),smoothstep(.45,.66,h));
-  c=mix(c,vec3(1.,.83,.4),smoothstep(.6,.82,h));
-  c=mix(c,vec3(1.,.97,.83),smoothstep(.78,1.,h));
-  float a=smoothstep(.08,.34,h);
-  return vec4(c*a,a);}
 vec4 bands(float h){
   float w=.012;
   vec4 c=vec4(0.);
@@ -128,10 +119,10 @@ vec4 bands(float h){
   c=mix(c,vec4(.961,.859,.216,1.),smoothstep(.68-w,.68+w,h));
   c=mix(c,vec4(1.,.957,.753,1.),smoothstep(.84-w,.84+w,h));
   return vec4(c.rgb*c.a,c.a);}
-void main(){float h=sampleHeat(uv);vec4 c=banded>.5?bands(h):real(h);gl_FragColor=c*smoothstep(0.,.18,uv.y);}`;
+void main(){float h=sampleHeat(uv);vec4 c=bands(h);gl_FragColor=c*smoothstep(0.,.18,uv.y);}`;
 
 /** The 2D fallback's colours, 256 steps of heat as RGBA in a Uint32. */
-function colourTable(banded: boolean): Uint32Array {
+function colourTable(): Uint32Array {
     const out = new Uint32Array(256);
     const bandStops: [number, string][] = [
         [0.17, '#e71f75'],
@@ -140,30 +131,11 @@ function colourTable(banded: boolean): Uint32Array {
         [0.68, '#f5db37'],
         [0.84, '#fff4c0'],
     ];
-    const realStops: [number, number, number, number, number][] = [
-        [0, 0, 0, 0, 0],
-        [0.1, 110, 8, 16, 0],
-        [0.22, 150, 18, 28, 0.5],
-        [0.36, 205, 52, 28, 0.88],
-        [0.5, 238, 104, 32, 1],
-        [0.66, 250, 160, 46, 1],
-        [0.82, 255, 212, 100, 1],
-        [1, 255, 246, 210, 1],
-    ];
     for (let i = 0; i < 256; i++) {
         const t = i / 255;
         let c = [0, 0, 0, 0];
-        if (banded) {
-            for (const [s, hex] of bandStops) {
-                if (t >= s) c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), 1];
-            }
-        } else {
-            let k = 0;
-            while (k < realStops.length - 2 && t > realStops[k + 1]![0]) k++;
-            const a = realStops[k]!;
-            const b = realStops[k + 1]!;
-            const u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
-            c = [1, 2, 3, 4].map((j) => a[j]! + (b[j]! - a[j]!) * u);
+        for (const [stop, hex] of bandStops) {
+            if (t >= stop) c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), 1];
         }
         out[i] =
             (Math.round(c[0]!) | (Math.round(c[1]!) << 8) | (Math.round(c[2]!) << 16) | (Math.round(c[3]! * 255) << 24)) >>> 0;
@@ -199,33 +171,6 @@ function coolingMap(cols: number, rows: number): Float32Array {
     }
     return m.map((v) => 0.06 + 0.94 * clamp(((v - lo) / (hi - lo) - 0.5) * 1.6 + 0.5, 0, 1));
 }
-
-/** A log from (x1, y1) to (x2, y2), `r` thick: bark lit along its top by the
- *  flames, a seam of coal, and a sawn end at the second point. */
-function logSVG(x1: number, y1: number, x2: number, y2: number, r: number): string {
-    const len = Math.hypot(x2 - x1, y2 - y1);
-    const deg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
-    // The lit side is the one that is up, whichever way the log points.
-    const flip = Math.abs(deg) > 90 ? ' scale(1 -1)' : '';
-    return (
-        `<g transform="translate(${x1} ${y1}) rotate(${deg.toFixed(1)})${flip}">` +
-        `<rect x="${-r}" y="${-r}" width="${len + r}" height="${2 * r}" rx="${r * 0.7}" fill="url(#fire-bark)"/>` +
-        `<path d="M${len * 0.12} ${-r * 0.1}q${len * 0.12} ${r * 0.5} ${len * 0.26} ${r * 0.1}t${len * 0.24} ${r * 0.1}" class="fire-seam"/>` +
-        `<path d="M${len * 0.5} ${r * 0.5}q${len * 0.1} ${-r * 0.3} ${len * 0.3} 0" class="fire-crack"/>` +
-        `<ellipse cx="${len}" cy="0" rx="${r * 0.45}" ry="${r}" fill="#6b3d1c"/>` +
-        `<ellipse cx="${len}" cy="0" rx="${r * 0.27}" ry="${r * 0.62}" fill="none" stroke="#2e180a" stroke-width=".8"/>` +
-        `</g>`
-    );
-}
-
-/** The logs it burns on: two crossed and one lying in front. */
-const LOGS =
-    `<svg viewBox="0 0 200 40" aria-hidden="true"><defs><linearGradient id="fire-bark" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="#c4622a"/><stop offset=".16" stop-color="#6e3516"/><stop offset=".5" stop-color="#34190b"/><stop offset="1" stop-color="#170b05"/>` +
-    `</linearGradient></defs>${logSVG(38, 14, 166, 31, 7.5)}${logSVG(160, 13, 30, 30, 7.5)}${logSVG(58, 34, 146, 35, 6.5)}</svg>`;
-
-/** How wide the logs are drawn, px at scale 1: the hearth's width. */
-const LOGS_PX = 142;
 
 interface Spot {
     /** Column, spread in columns and its own share of the level's, how lit
@@ -286,7 +231,7 @@ export interface Fire {
 
 /** Light a fire in `host` (a full-screen layer). `up` is the screen's lean
  *  from the world's up, degrees, which the flames and sparks keep to. */
-export function startFire(host: HTMLElement, banded: boolean, up: () => number): Fire {
+export function startFire(host: HTMLElement, up: () => number): Fire {
     let w = 0;
     let h = 0;
     let cols = 0;
@@ -335,11 +280,7 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
     canvas.className = 'ember-fire';
     const sparkCanvas = document.createElement('canvas');
     sparkCanvas.className = 'ember-fire-sparks';
-    // In front of the flames' foot, behind the sparks.
-    const logs = document.createElement('div');
-    logs.className = 'ember-fire-logs';
-    logs.innerHTML = LOGS;
-    host.append(glow, canvas, logs, sparkCanvas);
+    host.append(glow, canvas, sparkCanvas);
     const sctx = sparkCanvas.getContext('2d')!;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const halo = document.createElement('canvas');
@@ -382,7 +323,6 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.uniform1f(gl.getUniformLocation(prog, 'banded'), banded ? 1 : 0);
         const sizeAt = gl.getUniformLocation(prog, 'size');
         const tAt = gl.getUniformLocation(prog, 't');
         resizePaint = () => {
@@ -398,7 +338,7 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
         };
     } else {
         const ctx = canvas.getContext('2d')!;
-        const table = colourTable(banded);
+        const table = colourTable();
         let img = ctx.createImageData(1, 1);
         let px = new Uint32Array(0);
         resizePaint = () => {
@@ -653,14 +593,12 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
         let sum = 0;
         for (let x = 0; x < cols; x += 4) sum += heat[(rows - 2) * cols + x]!;
         const lum = clamp((sum / Math.max(1, half / 2)) * 1.3, 0, 1);
-        // Both go by the hearth, and only while it is changing.
+        // As wide as the hearth, and only while that is changing.
         const across = Math.round(2 * half * CELL);
         if (across !== hearthAt) {
             hearthAt = across;
-            logs.style.transform = `translateX(-50%) scale(${(across / LOGS_PX).toFixed(3)})`;
             glow.style.transform = `translateX(-50%) scale(${(across / 320).toFixed(3)})`;
         }
-        logs.style.opacity = Math.min(1, burn * 1.2).toFixed(2);
         if (Math.abs(lum - glowAt) >= 0.02) {
             glowAt = lum;
             glow.style.opacity = lum.toFixed(2);
@@ -870,7 +808,6 @@ export function startFire(host: HTMLElement, banded: boolean, up: () => number):
             cancelAnimationFrame(raf);
             gl?.getExtension('WEBGL_lose_context')?.loseContext();
             canvas.remove();
-            logs.remove();
             sparkCanvas.remove();
             glow.remove();
         },

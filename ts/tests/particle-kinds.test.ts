@@ -39,10 +39,10 @@ describe('seasonalKind by night', () => {
     });
 
     it('has lanterns from Lunar New Year to the Lantern Festival', () => {
-        expect(seasonalKind('night', on(2027, 2, 5))).toBe('fire');
+        expect(seasonalKind('night', on(2027, 2, 5))).toBe('embers');
         expect(seasonalKind('night', on(2027, 2, 6))).toBe('lanterns');
         expect(seasonalKind('night', on(2027, 2, 21))).toBe('lanterns');
-        expect(seasonalKind('night', on(2027, 2, 22))).toBe('fire');
+        expect(seasonalKind('night', on(2027, 2, 22))).toBe('embers');
     });
 
     it('has string lights in December, south too', () => {
@@ -58,11 +58,11 @@ describe('seasonalKind by night', () => {
         expect(seasonalKind('night', on(2026, 3, 5))).toBe('aurora');
     });
 
-    it('has fire in winter, fireflies in summer, embers otherwise', () => {
-        expect(seasonalKind('night', on(2031, 1, 20))).toBe('fire');
+    it('has fireflies in summer, embers otherwise', () => {
+        expect(seasonalKind('night', on(2031, 1, 20))).toBe('embers');
         expect(seasonalKind('night', on(2027, 7, 1))).toBe('fireflies');
         expect(seasonalKind('night', on(2027, 4, 1))).toBe('embers');
-        expect(seasonalKind('night', on(2027, 7, 1), 'Australia/Perth')).toBe('fire');
+        expect(seasonalKind('night', on(2027, 7, 1), 'Australia/Perth')).toBe('embers');
     });
 });
 
@@ -71,7 +71,7 @@ describe('the kinds each theme offers', () => {
         const night = kindsFor('night').map((k) => k.id);
         expect(night.at(-1)).toBe('snow');
         expect(night).not.toContain('petals');
-        expect(kindsFor('day').map((k) => k.id)).not.toContain('fire');
+        expect(kindsFor('day').map((k) => k.id)).not.toContain('fire-bands');
     });
 
     it('offers bubbles by day, and the calendar never picks them', () => {

@@ -2,8 +2,8 @@
  * Kasina gazing mode, shared by the exploration and noting session views. The
  * orb leaves the nav to become a 140px center gaze object, 154px on a wide screen (.orb-kasina),
  * draggable anywhere, with a shake or 4 quick clicks toggling the rainbow easter
- * egg, and 2 the orb's bands (orb-look.ts). The orb can be a candle instead
- * (gaze-object.ts, candle.ts), which a tap breathes on and which has no egg.
+ * egg, and 2 the orb's bands (orb-look.ts). The orb can be a candle or a
+ * campfire instead (gaze-object.ts), which a tap breathes on.
  * Otherwise it is a bare disc, which
  * the app's voice doesn't move; a click, or the end of a drag, sends one ring
  * out of it, and a phone tilted carries it a few px (orb-drift.ts). Clicking outside (or re-toggling) exits. Forces dark theme while
@@ -14,11 +14,12 @@
  * The caller's AbortSignal (one per view, aborted in endSession) covers them all.
  */
 
-import type { Candle } from './candle.js';
+import { mountCampfire } from './campfire.js';
 import { mountCandle } from './candle.js';
 import { markEggFound } from './eggs.js';
-import { candleNow, setRainbow } from './embers.js';
-import { gazeObject, onGazeObject } from './gaze-object.js';
+import { campfireLevel, candleNow, refreshLevelControl, setRainbow } from './embers.js';
+import type { GazeObject } from './gaze-object.js';
+import { gazeObject, onGazeObject, setLitCampfire } from './gaze-object.js';
 import { floatOrb } from './orb-drift.js';
 import { createOrbTaps, toggleOrbLook } from './orb-look.js';
 
@@ -182,7 +183,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
     }
 
     function toggleRainbow(now: number): void {
-        if (candle) return;
+        if (standin) return;
         if (rainbowCooldownUntil && now < rainbowCooldownUntil) return;
         orbRainbow = !orbRainbow;
         shiftLook();
@@ -200,34 +201,51 @@ export function initKasinaMode(opts: KasinaOptions): void {
     }
 
     function tapped(): void {
-        if (candle) {
-            candle.puff();
+        if (standin) {
+            standin.puff();
             return;
         }
         sendRing();
         taps.tap();
     }
 
-    let candle: Candle | null = null;
-    /** The candle in the orb's place, or the orb back. */
-    function showCandle(on: boolean): void {
-        if (on === !!candle) return;
-        if (on) {
-            if (orbRainbow) {
-                rainbowCooldownUntil = 0;
-                toggleRainbow(Date.now());
-            }
-            orb.classList.add('orb-candle');
-            candle = mountCandle(orb, candleNow);
-        } else {
-            candle?.stop();
-            candle = null;
-            orb.classList.remove('orb-candle');
+    /** What stands in the orb's place, if not the orb itself. */
+    let standin: { puff(): void; stop(): void } | null = null;
+    let shown: GazeObject = 'orb';
+    function show(o: GazeObject): void {
+        if (o === shown) return;
+        standin?.stop();
+        standin = null;
+        setLitCampfire(null);
+        orb.classList.remove('orb-candle', 'orb-fire');
+        shown = o;
+        if (o !== 'orb' && orbRainbow) {
+            rainbowCooldownUntil = 0;
+            toggleRainbow(Date.now());
         }
+        if (o === 'candle') {
+            orb.classList.add('orb-candle');
+            standin = mountCandle(orb, candleNow);
+        } else if (o === 'fire') {
+            const fire = mountCampfire(orb, campfireLevel(), candleNow, relight);
+            if (fire) orb.classList.add('orb-fire');
+            else shown = 'orb';
+            standin = fire;
+            setLitCampfire(fire);
+        }
+        refreshLevelControl();
+    }
+    /** The device took the fire's drawing away: light another. */
+    function relight(): void {
+        setTimeout(() => {
+            if (shown !== 'fire') return;
+            show('orb');
+            show('fire');
+        }, 300);
     }
     const stopFollowing = onGazeObject((o) => {
         if (!toggle.checked) return;
-        showCandle(o === 'candle');
+        show(o);
         orb.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' });
     });
 
@@ -235,7 +253,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
      *  new one. The rainbow is in the same look as the orb, so going to it and
      *  back never changes that. */
     function toggleBands(): void {
-        if (!toggle.checked || shiftTimer || candle) return;
+        if (!toggle.checked || shiftTimer || standin) return;
         const { backgroundImage, boxShadow } = getComputedStyle(orb);
         toggleOrbLook();
         fadeOut(backgroundImage, boxShadow, 450);
@@ -258,7 +276,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
         taps.reset();
         stopFloating?.();
         stopFollowing();
-        showCandle(false);
+        show('orb');
     });
 
     // Grow-on-hover/press affordance for the nav orb (.orb-grown,
@@ -334,7 +352,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             growDesired = false;
             orb.classList.remove('orb-grown', 'orb-breathing', 'orb-nav');
             orb.classList.add('orb-kasina');
-            showCandle(gazeObject() === 'candle');
+            show(gazeObject());
             document.body.appendChild(orb);
             stopFloating = floatOrb(orb, () => orbDragging);
             sessionContainer?.classList.add('kasina-active');
@@ -346,7 +364,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
         } else {
             stopFloating?.();
             stopFloating = null;
-            showCandle(false);
+            show('orb');
             orb.classList.remove('orb-kasina', 'orb-rainbow');
             orb.querySelectorAll('.orb-look-fade, .orb-gaze-ring').forEach((old) => old.remove());
             const wasRainbow = orbRainbow;
@@ -451,7 +469,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
     function endOrbDrag(): void {
         if (!orbDragging) return;
         orbDragging = false;
-        if (orbMoved && !candle) sendRing();
+        if (orbMoved && !standin) sendRing();
         orb.style.cursor = '';
         // A press alone puts it in px too (startOrbDrag).
         const rect = orb.getBoundingClientRect();
@@ -521,7 +539,7 @@ export function initKasinaMode(opts: KasinaOptions): void {
             }
             const target = e.target as HTMLElement;
             if (target.closest('.input-area, .input-controls, .nav, .session-ended-overlay, .particle-picker')) return;
-            // The candle's stick reaches past the orb's box.
+            // The candle's stick and the campfire reach past the orb's box.
             if (orb.contains(target)) return;
             const rect = orb.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;

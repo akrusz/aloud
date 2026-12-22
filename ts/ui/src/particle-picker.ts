@@ -5,6 +5,7 @@
  */
 
 import type { GazeObject } from './gaze-object.js';
+import { gazeChoices } from './gaze-object.js';
 import { t } from './i18n.js';
 import type { ParticleChoice, ParticleFamily, ParticleKind } from './particle-kinds.js';
 import { SEASON_ICON, kindsFor } from './particle-kinds.js';
@@ -19,11 +20,6 @@ export interface PickerOptions {
     pick(choice: ParticleChoice): void;
     pickGaze(o: GazeObject): void;
 }
-
-const GAZE_ICONS: Record<GazeObject, string> = {
-    orb: '<circle cx="12" cy="12" r="9"/><circle class="f" cx="12" cy="12" r="4.5"/>',
-    candle: '<path class="f" d="M12 2.5c1.7 2.1 2.5 3.5 2.5 4.7a2.5 2.5 0 0 1-5 0c0-1.2.8-2.6 2.5-4.7z"/><path d="M9.5 12h5v9h-5zM5 21h14"/>',
-};
 
 let open: { pop: HTMLElement; anchor: HTMLElement; close: () => void } | null = null;
 
@@ -57,8 +53,9 @@ export function toggleParticlePicker(anchor: HTMLElement, o: PickerOptions): voi
             .join('') +
         (o.gaze
             ? `<div class="particle-picker-head">${t('Gaze at')}</div>` +
-              option('gaze:orb', t('Orb'), GAZE_ICONS.orb, o.gaze === 'orb') +
-              option('gaze:candle', t('Candle'), GAZE_ICONS.candle, o.gaze === 'candle')
+              gazeChoices()
+                  .map((g) => option(`gaze:${g.id}`, t(g.name), g.icon, o.gaze === g.id))
+                  .join('')
             : '');
 
     const place = (): void => {

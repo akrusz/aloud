@@ -143,21 +143,22 @@ export function createSky(host: HTMLElement): Sky {
         host.appendChild(el);
         const timing = { duration: rr(650, 1100) * (fast ? 0.75 : 1) * (bright ? 1.25 : 1) };
         const at = (x: number): string => `rotate(${fmt(ang)}deg) translateX(${fmt(x)}px)`;
+        // One speed the whole way: eased stretch by stretch, it lurched where
+        // they met. The tail grows from where it began, then keeps its length.
         streak.animate(
             [
-                { offset: 0, transform: 'scaleX(0.04)', easing: 'ease-out' },
-                { offset: 0.3, transform: 'scaleX(0.55)' },
-                { offset: 0.6, transform: 'scaleX(0.9)', easing: 'ease-in' },
+                { offset: 0, transform: 'scaleX(0.02)' },
+                { offset: tail / len, transform: 'scaleX(1)' },
                 { offset: 1, transform: 'scaleX(1)' },
             ],
             timing
         );
+        el.animate({ transform: [at(0), at(len)] }, timing);
         el.animate(
             [
-                { offset: 0, opacity: 0, transform: at(0), easing: 'ease-out' },
-                { offset: 0.3, opacity: peak, transform: at(len * 0.3) },
-                { offset: 0.6, opacity: peak * 0.9, transform: at(len * 0.6), easing: 'ease-in' },
-                { offset: 1, opacity: 0, transform: at(len) },
+                { offset: 0, opacity: 0, easing: 'ease-out' },
+                { offset: 0.35, opacity: peak, easing: 'ease-in-out' },
+                { offset: 1, opacity: 0 },
             ],
             timing
         ).onfinish = () => el.remove();
