@@ -32,6 +32,7 @@ const CLOUD_MODEL_NAMES: Record<string, string> = {
     'claude-fable-5-2': 'Claude Fable 5.2',
     'claude-fable-5-1': 'Claude Fable 5.1',
     'claude-fable-5': 'Claude Fable 5',
+    'claude-opus-5-6': 'Claude Opus 5.6',
     'claude-opus-5-5': 'Claude Opus 5.5',
     'claude-opus-5': 'Claude Opus 5',
     'claude-opus-4-8': 'Claude Opus 4.8',
@@ -79,6 +80,11 @@ export function prettyModelName(model: string): string {
  * bare claude_proxy aliases alike.
  */
 export const SLOW_MODEL_MARKERS: readonly string[] = ['mythos', 'astra'];
+
+/** Providers whose list is a shortlist with the rest behind "Show all". */
+function hasTiers(provider: string): boolean {
+    return provider === 'aloud' || provider === 'claude_proxy';
+}
 
 /** Off the hosted dropdown's shortlist in this language. In Chinese the
  *  shortlist is rebuilt from the zh flags (the GPT family reads native there;
@@ -168,12 +174,14 @@ export const SLOW_MODEL_NOTE =
 /**
  * The nearest still-standard Claude subscription model, for when the selected
  * one can't be served (e.g. Anthropic pulls Fable from the subscription). Fable
- * → Opus, Opus → Sonnet, everything else → Sonnet, the dependable default. Null
- * when the model IS the safe default.
+ * → Opus, an exact version → the latest of its family, Opus → Sonnet, everything
+ * else → Sonnet, the dependable default. Null when the model IS the safe default.
  */
 export function nearestSubscriptionModel(model: string): string | null {
     const m = model.toLowerCase();
     if (m.includes('fable')) return 'opus';
+    const family = /^claude-(opus|sonnet|haiku)-\d/.exec(m)?.[1];
+    if (family) return family;
     if (m === 'opus' || m.includes('claude-3-opus') || m.includes('opus-')) return 'sonnet';
     if (m === 'sonnet' || m === 'haiku') return null;
     return 'sonnet';
@@ -236,8 +244,9 @@ export interface ModelOption {
     /** Pre-select when the user hasn't chosen (aloud cloud only, from
      *  /me/models). At most one option carries it. */
     isDefault?: boolean;
-    /** Expanded-tier (aloud cloud only): hidden until the user opts into "Show
-     *  all available models". Older and niche models with distinct voices. */
+    /** Expanded-tier (aloud cloud and the Claude subscription): hidden until the
+     *  user opts into "Show all available models". Older and niche models with
+     *  distinct voices; on the subscription, exact versions. */
     expanded?: boolean;
     /** Flagged server-side as the background-utility model (recap refreshes).
      *  Not a picker concern - it is carried in this payload so the choice stays in the
@@ -600,11 +609,11 @@ function settlePick(
         });
         if (pruned || deliberatePicks.size !== kept) saveDeliberatePicks();
     }
-    // Curated vs expanded tier (aloud cloud only): expanded models hide
-    // until the user opts in, EXCEPT the currently-selected one - toggling
-    // off must never silently switch an existing choice.
+    // Curated vs expanded tier: expanded models hide until the user opts in,
+    // EXCEPT the currently-selected one - toggling off must never silently
+    // switch an existing choice.
     const visible =
-        provider === 'aloud' && showAllModels !== true ? models.filter((m) => !expandedHere(m) || m.value === value) : [...models];
+        hasTiers(provider) && showAllModels !== true ? models.filter((m) => !expandedHere(m) || m.value === value) : [...models];
     const promoted =
         visible.find((m) => m.value === value) ??
         (zh ? visible.find((m) => m.zhDefault) : undefined) ??
@@ -631,6 +640,7 @@ async function pickerModels(
         await Promise.all([loadShowAllModels(), loadShortlistState()]);
         return { models, catalog: null };
     }
+    if (hasTiers(provider)) await loadShowAllModels();
     if (!providerNeedsKey(provider as Provider) || models.some((m) => m.value === saved)) return { models, catalog: null };
     // Nothing saved on an own key: its default follows the hosted
     // dropdown's order. The catalog is public and asked for without the
@@ -649,6 +659,10 @@ export interface ResolvedModel {
     creditsPerHour: number;
     /** What the picker would list, for a model named aloud. */
     options: ModelOption[];
+    /** What a mode that runs only on some models picks its own from
+     *  (mode-model-gate.ts): on aloud cloud the whole catalog, shortlisted or
+     *  not, since passing there is that mode's shortlist; elsewhere `options`. */
+    forModes: ModelOption[];
 }
 
 /**
@@ -667,11 +681,13 @@ export async function resolveModel(provider: string, saved: string, zh: boolean)
         const fallback = nearestSubscriptionModel(value) ?? 'sonnet';
         value = (loaded.models.find((m) => m.value === fallback) ?? loaded.models[0])?.value ?? value;
     }
+    // Less the one the account can't use, if that is what moved it.
+    const options = value === settled ? visible : visible.filter((m) => m.value !== settled);
     return {
         value,
         creditsPerHour: loaded.models.find((m) => m.value === value)?.creditsPerHour ?? 0,
-        // Less the one the account can't use, if that is what moved it.
-        options: value === settled ? visible : visible.filter((m) => m.value !== settled),
+        options,
+        forModes: provider === 'aloud' ? [...loaded.models] : options,
     };
 }
 
@@ -725,7 +741,7 @@ export function mountModelPicker(
         // The tier toggle sits under the hosted selector in the rate legend's
         // slot, hence the class.
         const toggle =
-            provider === 'aloud'
+            hasTiers(provider)
                 ? `<p class="credit-rate-legend"><button type="button" class="btn-link" id="model-show-all">${escapeHtml(
                       showAll ? t('Show fewer models ▲') : t('Show all available models ▼')
                   )}</button></p>`
@@ -779,7 +795,8 @@ export function mountModelPicker(
         sel: HTMLSelectElement,
         updateSlowNote: () => void
     ): Promise<void> {
-        const removable = currentModels.filter((m) => /fable/i.test(m.value));
+        const listed = new Set(Array.from(sel.options, (o) => o.value));
+        const removable = currentModels.filter((m) => /fable/i.test(m.value) && listed.has(m.value));
         for (const m of removable) {
             const status = await probeClaudeProxyModel(m.value);
             if (status !== 'unavailable') continue;

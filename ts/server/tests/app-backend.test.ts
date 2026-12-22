@@ -2,6 +2,7 @@
  * The web build's app-backend surface (`/app/v1/*`) — the non-inference
  * endpoints the desktop shell serves natively. See routes/app.ts.
  */
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { loadConfig } from '../src/config.js';
 import { buildDeps } from '../src/deps.js';
@@ -45,8 +46,17 @@ describe('GET /app/v1/models/:provider', () => {
     it('returns the static alias list for claude_proxy (no network)', async () => {
         const res = await app().request('/app/v1/models/claude_proxy');
         expect(res.status).toBe(200);
-        const body = (await res.json()) as Array<{ value: string }>;
+        const body = (await res.json()) as Array<{ value: string; label: string; expanded?: boolean }>;
         expect(body.map((m) => m.value)).toContain('opus');
+        // The desktop's own list (providers.rs) is the one people see.
+        const rust = readFileSync(new URL('../../src-tauri/src/providers.rs', import.meta.url), 'utf8');
+        const fn = rust.slice(rust.indexOf('fn claude_proxy_models()'), rust.indexOf('const DROP_VARIANTS'));
+        const listed = [...fn.matchAll(/(opt)?\("([^"]+)", "([^"]+)"\)/g)].map(([, latest, value, label]) => ({
+            value,
+            label,
+            ...(latest ? {} : { expanded: true }),
+        }));
+        expect(body).toEqual(listed);
     });
 
     it('returns [] for a key-requiring provider when no key is forwarded', async () => {

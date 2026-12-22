@@ -123,7 +123,7 @@ sweeps named under the title. -->
 | Model                 | id                    | Flags                     | helps |
 |-----------------------|-----------------------|---------------------------|-------|
 | Claude Opus 5.5       | opus-5.5              | cloud, shortlist, default | ++    |
-| Claude Opus 5.6       | opus-5.6              | trial                     | ++    |
+| Claude Opus 5.6       | opus-5.6              | cloud, new                | ++    |
 | Claude Fable 5.2      | fable-5.2             | cloud, shortlist          | ++    |
 | Claude Sonnet 5.5     | sonnet-5.5            | cloud, shortlist          | -     |
 | GPT-6.1 Terra         | gpt-6.1-terra         | cloud, shortlist          | -     |
@@ -142,7 +142,7 @@ sweeps named under the title. -->
 <!-- A row tagged dropped is greyed. -->
 
 - default: Default
-- trial: On trial
+- new: New
 - dropped: Dropped
 - device: On your device
 

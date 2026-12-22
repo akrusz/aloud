@@ -885,6 +885,8 @@ export async function mountSetupView(
     // free provider, and the list a model named aloud is picked from.
     let modelRate = 0;
     let modelOptions: ModelOption[] = [];
+    // What the mode gate's list draws on (ResolvedModel.forModes).
+    let gateOptions: ModelOption[] = [];
     // A read has landed, listed or not: until then the model is not judged
     // (currentModelGate).
     let modelKnown = false;
@@ -1369,6 +1371,7 @@ export async function mountSetupView(
         void resolveModel(setup.provider, setup.model, setup.language === 'zh').then((resolved) => {
             if (reading !== modelReads || !isLiveMount()) return;
             modelOptions = resolved?.options ?? [];
+            gateOptions = resolved?.forModes ?? [];
             modelRate = resolved?.creditsPerHour ?? 0;
             if (resolved) setup.model = resolved.value;
             modelKnown = true;
@@ -1386,7 +1389,7 @@ export async function mountSetupView(
             model: modelKnown ? setup.model : null,
             // A provider that can't run offers nothing: the provider notice
             // says why.
-            options: providerAvailable() ? modelOptions : [],
+            options: providerAvailable() ? gateOptions : [],
             label: providerMenuLabel(setup.provider),
             others: otherModels,
         });
@@ -1419,7 +1422,7 @@ export async function mountSetupView(
         const read = (p: ProviderMeta): Promise<ProviderModels> =>
             withTimeout(resolveModel(p.value, '', zh), 8000, 'model list')
                 .catch(() => null)
-                .then((resolved) => ({ provider: p.value, label: providerMenuLabel(p.value), options: resolved?.options ?? [] }));
+                .then((resolved) => ({ provider: p.value, label: providerMenuLabel(p.value), options: resolved?.forModes ?? [] }));
         void Promise.all(others.map(read)).then((list) => {
             if (of !== otherModelsOf || !isLiveMount()) return;
             otherModels = list;
@@ -1442,9 +1445,12 @@ export async function mountSetupView(
         const select = el.querySelector<HTMLSelectElement>('.model-gate-select');
         select?.addEventListener('change', () => {
             const provider = (select.selectedOptions[0]?.dataset['provider'] ?? setup.provider) as Provider;
-            const listed = provider === setup.provider ? modelOptions : otherModels?.find((o) => o.provider === provider)?.options;
-            const option = listed?.find((o) => o.value === select.value);
-            if (option) pickModel(option, provider, listed);
+            const own = provider === setup.provider;
+            const offered = own ? gateOptions : otherModels?.find((o) => o.provider === provider)?.options;
+            const option = offered?.find((o) => o.value === select.value);
+            // One from off the shortlist joins the list, as a pick in the
+            // picker does.
+            if (option) pickModel(option, provider, !own ? offered : modelOptions.includes(option) ? modelOptions : [...modelOptions, option]);
         });
     }
 

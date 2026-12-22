@@ -257,12 +257,27 @@ fn claude_proxy_models() -> Vec<Value> {
     // the picker auto-selects the first option for a fresh pick, and Opus is
     // the right default for most sessions. Heavier tracks better in general,
     // but not far enough to lead with Fable.
-    vec![
+    let latest = [
         opt("opus", "Opus (latest)"),
         opt("fable", "Fable (latest)"),
         opt("sonnet", "Sonnet (latest)"),
         opt("haiku", "Haiku (latest)"),
+    ];
+    // Exact versions, for staying on one when an alias moves to a new model.
+    // Each answered on a subscription through CLI 2.1.354 (2026-12-21).
+    // `expanded` puts them behind the picker's "Show all" toggle.
+    let exact = [
+        ("claude-opus-5-6", "Opus 5.6"),
+        ("claude-opus-5-5", "Opus 5.5"),
+        ("claude-opus-4-5", "Opus 4.5"),
+        ("claude-fable-5-2", "Fable 5.2"),
+        ("claude-sonnet-5-6", "Sonnet 5.6"),
+        ("claude-sonnet-5-5", "Sonnet 5.5"),
+        ("claude-sonnet-4-6", "Sonnet 4.6"),
+        ("claude-haiku-5-5", "Haiku 5.5"),
     ]
+    .map(|(id, label)| json!({ "value": id, "label": label, "expanded": true }));
+    latest.into_iter().chain(exact).collect()
 }
 
 /// Variant suffixes no live voice session can use: `:batch` is the async

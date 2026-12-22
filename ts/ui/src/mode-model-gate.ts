@@ -12,8 +12,8 @@ import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { sessionModelLabel, type ModelOption } from './model-picker.js';
 
-/** A provider and what its picker lists (model-picker.ts resolveModel's
- *  options). */
+/** A provider and the models the mode's own list draws on (model-picker.ts
+ *  ResolvedModel.forModes). */
 export interface ProviderModels {
     provider: string;
     /** Its name as Settings' provider menu shows it. */
@@ -24,7 +24,7 @@ export interface ProviderModels {
 export interface GateGroup {
     provider: string;
     label: string;
-    /** The models it lists that run the mode. */
+    /** Those of its models that run the mode. */
     choices: ModelOption[];
 }
 
@@ -46,7 +46,7 @@ export interface ModelGateInput {
     /** The model the session would run, or null while that is still being
      *  read: the notice waits for the read rather than flash. */
     model: string | null;
-    /** What this setup's provider's picker lists. */
+    /** This setup's provider's models (ResolvedModel.forModes). */
     options: readonly ModelOption[];
     /** This setup's provider's name in Settings' menu. */
     label?: string;

@@ -143,11 +143,12 @@ export const OUTCOME_CHAIN_MODE: ModeSpec = {
     checkinPaceSlider: true,
     // Simulated sessions on this prompt, 2026-12-18: no wrong or missed stage
     // move in 3 each on Opus 5.5, Sonnet 5.5 and Fable 5.2, or in 6 each on
-    // GPT-6.1 Terra and GPT-6 Sol. Left out on earlier drafts and not rerun:
-    // Haiku 5.5 (a wrong move in 6 of 10) and GPT-6.3 Astra (2 of 6).
+    // GPT-6.1 Terra and GPT-6 Sol. Opus 5.6, 2026-12-21: one early move to the
+    // rest in 14. Left out on earlier drafts and not rerun: Haiku 5.5 (a wrong
+    // move in 6 of 10) and GPT-6.3 Astra (2 of 6).
     // Untested models are left out too. Add a model's id once it passes.
     passingModels: [
-        'claude-opus-5-5',
+        'claude-opus-5-5', // and so 5.6
         'claude-sonnet-5-5',
         'claude-fable-5-2',
         'gpt-6.1-terra',

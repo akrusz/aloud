@@ -145,7 +145,9 @@ export function viaOpenRouter(listRate: number): number {
  *    it. And run the stepping-out fixtures (ts/evals/README.md, "Adding a
  *    model"): a model that keeps facilitating a frightened meditator needs the
  *    trouble check (CHECKED_MODELS in ts/src/facilitation/stepping-out.ts) or
- *    has no business in the picker.
+ *    has no business in the picker. Where an older version of its line is in
+ *    What's Underneath's passingModels (ts/src/facilitation/outcome-chain.ts)
+ *    the new one runs that mode at once: run its soak scenarios first.
  * 6. Housekeeping: pretty name in ui/src/model-picker.ts CLOUD_MODEL_NAMES;
  *    decide curated vs expanded-tier (`expanded: true` hides it behind the
  *    picker's "Show all available models" toggle). A curated model that
@@ -172,6 +174,19 @@ const MODELS: Record<string, ModelPricing> = {
         provider: 'anthropic',
         model: 'claude-opus-5-5',
         default: true, // pre-selected default: capable, and cheaper than Fable
+        input: 4 / M,
+        output: 20 / M,
+        cacheRead: 0.2 / M,
+        cacheCreation: 5 / M, // 5m write, 1.25x input
+        cacheCreation1h: 8 / M, // 1h write, 2x input
+    },
+    // Opus 5.6, expanded-tier while it is new: 5.5's rates and rules. Its first
+    // text came about 0.3s later than 5.5's on two sessions replayed on the key
+    // (evals/models.ts, 2026-12-21).
+    'anthropic:claude-opus-5-6': {
+        provider: 'anthropic',
+        model: 'claude-opus-5-6',
+        expanded: true,
         input: 4 / M,
         output: 20 / M,
         cacheRead: 0.2 / M,
@@ -219,10 +234,10 @@ const MODELS: Record<string, ModelPricing> = {
         cacheCreation: 6.25 / M, // 5m write, 1.25x input
         cacheCreation1h: 10 / M, // 1h write, 2x input
     },
-    // Opus 4.8, off the picker (2026-11) but still priced: it is one of the two
-    // models Anthropic's refusal fallback re-runs a declined Fable or Opus
-    // 5.5 turn on (the other is Opus 5), and a served model missing from this
-    // table bills as zero (meter.ts llmCostUsd).
+    // Opus 4.8, off the picker (2026-11) but still priced: it is one of the
+    // models Anthropic's refusal fallback re-runs a declined Fable or Opus turn
+    // on (the others: Opus 5, Fable 5.1 for 5.2, Opus 5.5 for 5.6), and a served
+    // model missing from this table bills as zero (meter.ts llmCostUsd).
     'anthropic:claude-opus-4-8': {
         provider: 'anthropic',
         model: 'claude-opus-4-8',
