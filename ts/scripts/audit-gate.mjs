@@ -9,7 +9,14 @@ import { fileURLToPath } from 'node:url';
 
 // `via` pins the acceptance to the direct dependencies it was reasoned about:
 // the same advisory arriving through anything else blocks again.
-const ACCEPTED = {};
+const ACCEPTED = {
+    // plist < 5.0.1: a crafted binary plist exhausts memory in parseBinary, which
+    // the 3.1.1 we get from the Capacitor CLI doesn't have (XML only). Don't
+    // override it to 5.x: <data> then parses to a Uint8Array, and native-run
+    // needs a Buffer to read an iPhone's pair record (`cap run ios`). Drop when
+    // Capacitor and native-run take plist 5.
+    'GHSA-rwwr-mcmf-whxp': { via: ['@capacitor/cli'], why: 'plist 3 has no binary parser' },
+};
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // npm exits non-zero whenever it reports anything, so the status says nothing.
