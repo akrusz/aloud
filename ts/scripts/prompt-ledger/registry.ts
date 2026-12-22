@@ -47,7 +47,7 @@ import { buildResumeContext, RESUME_COMPRESS_CHARS } from '../../src/facilitatio
 import type { SessionState } from '../../src/facilitation/session.js';
 import * as noting from '../../src/facilitation/noting.js';
 import { generateNotingLabel } from '../../src/facilitation/noting.js';
-import { CRISIS_CARD_SPEC, JUDGE_SPECS, judgeState, type JudgeSpec } from '../../src/facilitation/utterance-judge.js';
+import { CRISIS_CARD_SPEC, JUDGE_SPECS, judgeState, TROUBLE_SECOND_LOOK_SPEC, type JudgeSpec } from '../../src/facilitation/utterance-judge.js';
 import { COMMAND_SPECS } from '../../src/facilitation/voice-command-specs.js';
 import { SETUP_SPECS } from '../../src/facilitation/setup-command-specs.js';
 import { LOCAL_SETUP_SYSTEM_PROMPT } from '../../src/facilitation/setup-local.js';
@@ -327,6 +327,9 @@ export async function promptPieces(): Promise<PromptPiece[]> {
     add('support', 'ts/src/facilitation/setup-local.ts', 'setup-local/LOCAL_SETUP_SYSTEM_PROMPT', LOCAL_SETUP_SYSTEM_PROMPT);
 
     // --- dev: evals, soak, scripts --------------------------------------------
+    // Support, once the app asks it.
+    add('dev', 'ts/src/facilitation/utterance-judge.ts', 'jev/trouble-second-look', jevText(TROUBLE_SECOND_LOOK_SPEC));
+
     // Read the way each judge reads it, so the text is what the judge is sent.
     const rubric = loadRubric();
     const slug = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');

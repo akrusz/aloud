@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-aloud is a voice meditation facilitator: the user speaks, speech is transcribed, an LLM answers, TTS speaks the answer. It ships as a hosted web app (`aloud.rest/app`, running on **aloud cloud**), a Tauri desktop app, and Capacitor phone apps in beta (`ts/ios/`, `ts/android/`; where they stand is in `dev-docs/store-submission-checklist.md`).
+aloud is a voice meditation facilitator: the user speaks, speech is transcribed, an LLM answers, TTS speaks the answer. It ships as a hosted web app (`aloud.rest/app`, running on **aloud cloud**), a Tauri desktop app, and Capacitor phone apps, Android on Google Play and iOS in beta (`ts/ios/`, `ts/android/`; where they stand is in `dev-docs/store-submission-checklist.md`).
 
 All code is under `ts/` (TypeScript + Rust). The Python/Flask original is gone.
 
@@ -41,7 +41,7 @@ CI is typecheck + vitest + ui:build + server tests.
 
 - **Providers**: LLM and TTS providers implement a shared interface and register in a factory.
 - **Prompts** are composed from dimensions (focus, qualities, directiveness, verbosity), then `STEPPING_OUT_FRAGMENT` in every mode. A hosted voice may append `voiceNote` after every composed section (only the meditator's custom instructions follow it); it is empty for every other voice, so the prompt-cache prefix holds.
-- **Modes are data** (`modes.ts`). A staged mode (felt sense) keeps its whole arc in the system prompt; the active phase travels as a note in the log and moves on `[NEXT]`/`[BACK]`.
+- **Modes are data** (`modes.ts`). A staged mode (felt sense, What's Underneath) keeps its whole arc in the system prompt; the active phase travels as a note in the log and moves on `[NEXT]`/`[BACK]`. What's Underneath (`outcome_chain`, beta) also asks the model again on a move and runs only on its `passingModels`.
 - **The session log is append-only** (`SessionState.exchanges`): exactly what the model was sent, so each request extends the last and reads it from prompt cache. The system prompt is frozen for the session; anything later is appended as a control entry or a system note, never edited. The one exception is `cutUnspokenReply`. `tests/cache-prefix.test.ts` pins this.
 - **Turn signals** `[HOLD]`, `[NEXT]`/`[BACK]`, `[WAIT:Nm]`, `[PASS]` are emitted by the LLM and stripped by `parseTurnSignals`.
 - **Silence mode**: `[HOLD]` is a bid, not the entry. `dev-docs/silence-mode.md`.

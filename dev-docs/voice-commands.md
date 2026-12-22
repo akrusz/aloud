@@ -195,7 +195,10 @@ looser ever reaches it: a wrong Begin is the one costly thing to mishear.
 **Changes to the setup** are read by `parseSetupCommand` (`setup-command.ts`)
 into a list of `SetupAction`s:
 
-- a mode by the name on its tab ("noting", "switch to felt sense");
+- a mode by the name on its tab ("noting", "switch to felt sense"), but for
+  What's Underneath, which has no spoken name yet (meditation-pal-n8pp): with
+  it picked by hand, `setupForm.mode` in `views/setup.ts` answers `felt_sense`,
+  whose check-in settings it shares;
 - a length ("twenty minutes", "half an hour", "no timer");
 - the clock readout: "hide the clock" (or "hide the timer") hides it and
   leaves a countdown running, "show the clock" brings it back, "turn off the

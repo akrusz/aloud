@@ -205,7 +205,17 @@ check each of these still reflects reality:
   architecture, and privacy policy *if it changes a data flow*. A new mode also
   joins an STT pick (`ModeSpec.sparseSpeech`), which sets its mobile default
   recognizer and so whether it needs an account (`docs/mobile-beta/`, the store
-  review notes).
+  review notes); gets its introduction in `session-intros.ts`, en and zh, its
+  prompt text in the ledger's registry, and a spoken name on the setup screen
+  (or a line in `voice-commands.md` saying it has none). A mode in beta has its
+  notice in `ui/src/beta-notice.ts`, and one that runs only on some models its
+  `ModeSpec.passingModels`.
+- **Added/removed an effect or a thing to gaze at** (`PARTICLE_KINDS` in
+  `ui/src/particle-kinds.ts`, `GAZE_CHOICES` in `ui/src/gaze-object.ts`) → its
+  name in `EFFECTS`, or in the gazing asks, in `voice-command-specs.ts` and a
+  rerun of `scripts/evals/score-command-judge.sh`, `VOICE_COMMANDS_SCREEN_NOTE`
+  in `voice-command-hints.ts` when what it names changes, the name's zh entry,
+  `style.md`, and README's tips.
 - **Changed a setup step** (`ui/src/setup-steps.ts`, the `data-on` tags in
   `renderSetupHTML`) → its strings in `zh.ts`, `ts/smoke/smoke.mjs` (it walks
   Next twice to Begin), the store screenshot caption (`SHOTS` in

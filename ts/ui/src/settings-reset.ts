@@ -9,8 +9,9 @@
  * saved sessions, the age tier, credits, language, theme and display, the
  * consents (aloud cloud itself, voice commands through it, the setup screen's
  * mic), the microphone device, the Settings page's own preferences (pacing,
- * check-ins, sounds, session logs), developer switches, or the notice that the
- * setup screen changed (setup-steps-notice.ts), shown once ever.
+ * check-ins, sounds, session logs), developer switches, the review prompt's
+ * tally and date (store-review.ts), or the notice that the setup screen
+ * changed (setup-steps-notice.ts), shown once ever.
  */
 
 import { unsetAppSettings, type AppSettings } from './app-settings.js';

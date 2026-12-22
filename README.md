@@ -19,7 +19,7 @@ no install needed: open [aloud.rest/app](https://aloud.rest/app) and start. the 
 
 ## what it does
 
-aloud comes with presets so you can start right away. or you can make your own session using the three modes: exploration, felt sense, and noting.
+aloud comes with presets so you can start right away. or you can make your own session using one of the modes: exploration, felt sense, noting, and what's underneath (in beta).
 
 **exploration**: this is a dyadic meditation format where the meditator speaks about what they are experiencing in the moment and the facilitator asks brief questions to help the meditator explore. 
 
@@ -34,6 +34,10 @@ inspired by [Gendlin's Focusing](https://focusing.org/) and Ann Weiser Cornell's
 **noting**: you specify what participants you'd like, if any - AIs, fixed phrases, or sound effects. then starting with you, each participant notes a sensation in their "awareness" (ideally 1–2 words) or plays their fixed phrase or sound. yes, AIs noting their experience seems kind of silly, but I've actually found it helpful to observe the mental and somatic processes that happen in the cycle of resting -> hearing my cue -> observing -> speaking. if there are no other participants, it'll just briefly introduce the method and then record what you note.
 
 thanks to [Vince Horn](https://www.buddhistgeeks.org/) and again to [Jhourney](https://www.jhourney.io/) for inspiration.
+
+**what's underneath** (beta): pick a habit or reaction you'd like to change. you ask the part of you that does it what it wants, then what it wants through having that, until you reach what it wants most. you rest there, then bring it back to where you started. this mode is still new and experimental, so please proceed with care, and set aside at least 30 minutes. it only runs on some models; the setup screen shows which.
+
+adapted from [Core Transformation](https://www.coretransformation.org/), by Connirae Andreas and Tamara Andreas.
 
 ## getting started
 
@@ -66,10 +70,10 @@ to use the **Anthropic (Subscription)** provider, install the Claude Code CLI fi
 - say something like "hold on a bit" during a session and the facilitator will offer to go quiet. say "come back" or similar to resume. most other session controls can be used with voice commands, too.
 - on the setup screen, the mic beside Begin is listening too: say "twenty minutes", "add playful" or "felt sense" to set things up, then "begin". no account needed.
 - signed in to aloud cloud or with your own TypeSafe key, you can just ask for things: "set a timer for ten minutes", "talk slower", "hide the clock", "show me the orb", "end the session". two at once works too, and "what can I say?" gets you the list. with your own provider or a local model, turn them on in settings → advanced → voice commands in sessions (needs a free account). "mute" and "end the session" work everywhere without it: they're recognized on your device and nothing is sent.
-- click the orb in the nav bar to enter kasina gazing mode during a session. click away from it to exit.
-- the ember controls add floating particles. just for cozy.
+- click the orb in the nav bar to enter gazing mode during a session, with the orb, a candle or a campfire to look at. click away from it to exit.
+- the effects control floats embers, petals, snow and more across the screen, and the arrow beside it picks which. just for cozy.
 - click the voice name in the controls bar to open a voice/speed picker.
-- you can continue saved exploration or felt sense sessions, or access the saved sessions folder, from the history page.
+- you can continue a saved session in any mode but noting, or access the saved sessions folder, from the history page.
 - the AI checks in if you're quiet for a while. adjust timing or disable in settings.
 - you can change the clock style (session time, clock time, timer with spoken notification) in session setup, or by tapping it in session.
 - found a bug? "Report a bug" in Settings → About, or in the menu on a phone, or Help → Report a Bug… on macOS. the report comes pre-filled with diagnostics.

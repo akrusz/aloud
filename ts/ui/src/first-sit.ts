@@ -1,6 +1,6 @@
 /**
  * A first session: the first one begun from the setup screen's steps
- * (setup-steps.ts), in exploration or felt sense. It runs on the setup as the
+ * (setup-steps.ts), in any mode but noting. It runs on the setup as the
  * person left it, and is tuned for someone who has never done this:
  *
  * - the session opens with a fixed word on talking and silence

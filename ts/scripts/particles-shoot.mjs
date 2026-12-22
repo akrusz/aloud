@@ -3,8 +3,8 @@
  * off the dev page (ui/particles-dev.html), with no session behind them.
  *
  *   a Vite dev server must be up (npm run tauri:dev or web:dev, :4649)
- *   node ts/scripts/particles-shoot.mjs dark,fire,3 light,rain,2,8000
- *   BROWSER=webkit node ts/scripts/particles-shoot.mjs dark,fire,3     # the desktop app's engine
+ *   node ts/scripts/particles-shoot.mjs dark,fireflies,3 light,rain,2,8000
+ *   BROWSER=webkit node ts/scripts/particles-shoot.mjs dark,fireflies,3   # the desktop app's engine
  *                                           (once: npx playwright-core install webkit, from ts/)
  *
  * A shot is theme,kind,level[,waitMs[,bursts[,sweep[,query]]]]: the level's 4

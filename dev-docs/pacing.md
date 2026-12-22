@@ -119,8 +119,9 @@ times in 5, reading it as a wish for space, and Luna spoke every time
 
 ### Modes that own their check-ins
 
-A `checkinPaceSlider` mode (felt sense) has its own toggle and pace slider in
-the setup panel (`SessionSetup.feltSenseCheckins`, default on). `views/session.ts`
+A `checkinPaceSlider` mode (felt sense, What's Underneath) has its own toggle
+and pace slider in the setup panel (`SessionSetup.feltSenseCheckins`, default
+on; the two modes share both settings). `views/session.ts`
 derives timing from those (`smart` / `none`), ignoring the app-level
 `checkinTiming`. The pace
 (`SessionSetup.feltSensePace`, 1 to 5 like the guidance level) also stands in
@@ -192,9 +193,8 @@ The embers follow the countdown too, going out over its last two minutes:
 
 The setup screen is one form, shown in steps (`ui/src/setup-steps.ts`) unless
 Settings asks for the one-page setup screen (`AppSettings.fullSetup`). The first
-step (`start`), "Exploration", is three orbs: a tap opens one to its line
-(`openOrb`), a tap on it open goes, and a tap elsewhere closes it. Said aloud, a
-name goes at once. "Presets" opens the presets
+step (`start`), "Exploration", is three hills (`ui/src/setup-hills.ts`), each a
+name over its line; a tap or the name said aloud goes. "Presets" opens the presets
 (`presets`, from `SETUP_PRESETS` in `src/facilitation/setup-presets.ts`), one
 to pick, over the timer, the voice and Begin, which shows once one is picked.
 The pick is kept (`SessionSetup.selectedPreset`) and selected again the next
@@ -203,7 +203,7 @@ time. It never changes the person's own choices: while `presetInUse` is on,
 guidance, and no intention, on the copy the session begins on, and any step of
 Custom Exploration turns it off. "Custom" takes Exploration's three
 steps: what to pay attention to (its focus cards), a vibe, then the rest
-(intention, guidance, the timer rocker and the voice chip). "Other" opens a step with a card each for felt sense and noting (`types`),
+(intention, guidance, the timer rocker and the voice chip). "Other Types" opens a step with a card each for felt sense, noting and What's Underneath (`types`),
 which are a step each. A step of cards belongs to no mode, so going to it
 changes nothing, but for a kept preset, which is in use again; going to any other selects its mode (`stepMode`), and each
 mode keeps its own fields. The steps open on the first, except after a History "Continue", which holds its mode and opens
@@ -239,8 +239,8 @@ another provider changes the default provider with it (`pickModel`). A resume on
 model is held on the setup screen like History's Continue, and a Begin that beat
 the screen's read of the model is turned back in `goSession` (`ui/src/app.ts`).
 
-A first session is the first one begun from the steps, in exploration or
-felt sense (`firstSitFromSteps` in `ui/src/first-sit.ts`; a noting circle has
+A first session is the first one begun from the steps, in any mode but noting
+(`firstSitFromSteps` in `ui/src/first-sit.ts`; a noting circle has
 no facilitator to talk to and never is one). It runs on the setup as shown,
 guidance and timer included, and bends two of the rules above for that session
 only:
@@ -262,16 +262,16 @@ only:
   `PromptBuilder.checkinWaitSeconds` feeds both the bias fragment and the
   pacing seed).
 
-Apart from that, the first session of felt sense and of each
-preset but Freeform, from either setup screen, opens with what that kind of
+Apart from that, the first session of felt sense, of What's Underneath and of
+each preset but Freeform, from either setup screen, opens with what that kind of
 session is about (`SESSION_INTROS` in `src/facilitation/session-intros.ts`).
 Which kind is `sessionIntroFor` on the setup as the session begins: the mode,
 else the preset it matches (`matchSetupPreset`). It rides the same way as the
 first-session introduction, before it when both are due (`openingIntro`), and
 is recorded on this device once it starts to be heard, or shown with the voice
 off (`introToPlay` and `markIntroHeard` in `ui/src/first-sit.ts`). Saved
-sessions of felt sense count as having heard its own, read once per
-device. Noting has none: its static
+sessions of either mode count as having heard its own (`MODES_FROM_HISTORY`),
+read once per device. Noting has none: its static
 opener says what noting is every time. Never on a resume;
 the tips reset plays them all again.
 
