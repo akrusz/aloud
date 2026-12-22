@@ -144,10 +144,14 @@ describe('AnthropicProvider', () => {
         expect((await bodyFor('claude-sonnet-5-1'))['thinking']).toEqual({ type: 'disabled' });
         // Sonnet 5.5 400s on the disable and takes between_tools instead, with
         // no effort override (it 400s above `high`).
-        for (const model of ['claude-sonnet-5-5', 'claude-sonnet-6']) {
+        const sonnet55 = await bodyFor('claude-sonnet-5-5');
+        expect(sonnet55['thinking']).toEqual({ type: 'between_tools' });
+        expect(sonnet55['output_config']).toBeUndefined();
+        // Sonnet 5.6 400s on that too.
+        for (const model of ['claude-sonnet-5-6', 'claude-sonnet-6']) {
             const body = await bodyFor(model);
-            expect(body['thinking']).toEqual({ type: 'between_tools' });
-            expect(body['output_config']).toBeUndefined();
+            expect(body['thinking']).toBeUndefined();
+            expect(body['output_config']).toEqual({ effort: 'low' });
         }
         // A date stamp is not a point release.
         expect((await bodyFor('claude-opus-4-20250514'))['thinking']).toBeUndefined();
@@ -1586,6 +1590,7 @@ describe('AnthropicProvider.keepAlive', () => {
         ['claude-opus-5-5', 'always-on'],
         ['claude-fable-5-2', 'always-on'],
         ['claude-sonnet-5-5', 'between-tools'],
+        ['claude-sonnet-5-6', 'always-on'],
         ['claude-haiku-5-5', 'opt-out'],
         ['claude-opus-5', 'opt-out'],
         ['claude-haiku-4-5', 'none'],

@@ -42,15 +42,15 @@ const DEFAULT_MAX_TOKENS = 300;
  * allowlist, so a new release (fable-5-1, opus-5-1, ...) is served correctly
  * the day it shows up on /v1/models instead of after a code edit:
  *
- *  - always-on (Fable, Mythos, Opus 5.5+): thinking can't be disabled
- *    (`{type:"disabled"}` 400s at every effort on Opus 5.5), so pin
+ *  - always-on (Fable, Mythos, Opus 5.5+, Sonnet 5.6+): thinking can't be
+ *    disabled (`{type:"disabled"}` 400s at every effort on Opus 5.5), so pin
  *    `output_config.effort` to `low` - the shortest think-before-speak, capping
  *    both the preamble latency and thinking tokens (billed as output).
- *  - between-tools (Sonnet 5.5+): the disable 400s here too, but this family
+ *  - between-tools (Sonnet 5.5): the disable 400s here too, but this one
  *    has its own off switch, `{type:"between_tools"}`: no extended thinking,
  *    so no preamble and no thinking tokens. NO effort override alongside (it
  *    is accepted only at effort `high` or lower, the default) and no other
- *    field inside `thinking`. Only Sonnet 5.5+ takes it. Adaptive thinking
+ *    field inside `thinking`. No other model takes it. Adaptive thinking
  *    at effort `low` was no faster on the real prompts (evals, 2026-10-02).
  *  - opt-out (Opus and Sonnet 5.0-5.4, Haiku 5+): omitting `thinking` runs
  *    adaptive thinking, costing a silent delay plus output-billed thinking
@@ -73,8 +73,8 @@ export function thinkingPolicy(model: string): ThinkingPolicy {
     const gen = /^claude-(opus|sonnet|haiku)-(\d+)(?:-(\d)(?!\d))?/.exec(m);
     if (!gen) return 'none';
     const version = Number(gen[2]) + Number(gen[3] ?? 0) / 10;
-    if (gen[1] === 'opus' && version >= 5.5) return 'always-on';
-    if (gen[1] === 'sonnet' && version >= 5.5) return 'between-tools';
+    if (gen[1] === 'sonnet' && version === 5.5) return 'between-tools';
+    if (gen[1] !== 'haiku' && version >= 5.5) return 'always-on';
     if (version >= 5) return 'opt-out';
     return 'none';
 }
