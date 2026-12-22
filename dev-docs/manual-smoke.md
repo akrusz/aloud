@@ -471,9 +471,9 @@ Android build is enough for most of it - see [mobile.md](mobile.md).
       over the app until Back; the fix (`openExternal` in `external-links.ts`)
       was read from the plugin source, never run on a device.
 - [ ] **The rating sheet comes in a lull.** Android, a build from the internal
-      test track. End a second session of 5 minutes or more, 15 in all, and
-      leave the screen alone: Play's sheet comes up about 5 seconds after the
-      closing sound. Settings → "Rate aloud" opens the Play listing
+      test track. End a second session of 9 minutes or more and leave the
+      screen alone: Play's sheet comes up about 5 seconds after the closing
+      sound. Settings → "Rate aloud" opens the Play listing
       (`store-review.ts`). Never run on a device.
 
 ## 4. If you changed billing or the cloud

@@ -34,9 +34,9 @@ function session(minutes: number, exchanges: Exchange[] = [said('warmth in the c
 }
 
 describe('wentWell', () => {
-    it('takes a session of five minutes or more with something said', () => {
-        expect(wentWell({ state: session(5) })).toBe(true);
-        expect(wentWell({ state: session(4.9) })).toBe(false);
+    it('takes a session of nine minutes or more with something said', () => {
+        expect(wentWell({ state: session(9) })).toBe(true);
+        expect(wentWell({ state: session(8.9) })).toBe(false);
     });
 
     it('passes over a silent, unfinished or missing session', () => {
@@ -80,27 +80,19 @@ describe('offerStoreReview', () => {
     }
     const asks = () => H.request.mock.calls.length;
 
-    it('asks after the second session once they add up to fifteen minutes', async () => {
+    it('asks after the second good session, however long the first', async () => {
         await finish(40);
         expect(asks()).toBe(0);
-        await finish(5);
-        expect(asks()).toBe(1);
-    });
-
-    it('waits for a third when two are short', async () => {
-        await finish(5);
-        await finish(5);
-        expect(asks()).toBe(0);
-        await finish(5);
+        await finish(9);
         expect(asks()).toBe(1);
     });
 
     it('neither counts nor asks after a session cut short or a hard one', async () => {
         await finish(20);
-        await finish(2);
+        await finish(8);
         await finish(20, undefined, { crisisCard: true });
         expect(asks()).toBe(0);
-        await finish(5);
+        await finish(9);
         expect(asks()).toBe(1);
     });
 

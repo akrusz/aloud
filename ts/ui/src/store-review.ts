@@ -8,28 +8,22 @@
 
 import { hasSpokenUserTurn, type SessionState } from '../../src/facilitation/session.js';
 import { capacitorPlatform } from './is-desktop.js';
-import { getJson, setJson } from '../../src/platform/index.js';
 import { sharedKv } from './state.js';
 import { diag } from './diag.js';
 
 /** A session shorter than this neither counts nor is asked after. */
-export const REVIEW_MIN_SESSION_SEC = 5 * 60;
-/** Good sessions since the last ask, and their length together. */
+export const REVIEW_MIN_SESSION_SEC = 9 * 60;
+/** Good sessions since the last ask. */
 export const REVIEW_MIN_SESSIONS = 2;
-export const REVIEW_MIN_TOTAL_SEC = 15 * 60;
 /** How long the screen after the session stays untouched before the ask. */
 export const REVIEW_LULL_MS = 5000;
 // Apple shows it at most 3 times in 365 days; 3 × 123 clears that with margin.
 export const REVIEW_REASK_MS = 123 * 24 * 60 * 60 * 1000;
 // Epoch ms of the last ask that reached the store.
 const ASKED_AT_KEY = 'storeReviewAskedAt';
-// Kept apart from history, which can be switched off or deleted.
-const TALLY_KEY = 'storeReviewTally';
-
-interface Tally {
-    sessions: number;
-    sec: number;
-}
+// Good sessions since then. Kept apart from history, which can be switched off
+// or deleted.
+const COUNT_KEY = 'storeReviewGoodSessions';
 
 export interface FinishedSession {
     state: SessionState | null;
@@ -53,16 +47,6 @@ interface StoreReviewPlugin {
 // Never `await` or resolve a promise with this: a Capacitor plugin proxy
 // answers every property read, `then` included (screen-dim.ts).
 let plugin: StoreReviewPlugin | null = null;
-
-async function addToTally(state: SessionState): Promise<Tally> {
-    const before = await getJson<Tally>(sharedKv, TALLY_KEY);
-    const tally = {
-        sessions: (before?.sessions ?? 0) + 1,
-        sec: (before?.sec ?? 0) + ((state.endTime ?? state.startTime) - state.startTime),
-    };
-    await setJson(sharedKv, TALLY_KEY, tally);
-    return tally;
-}
 
 /** Another session begun meanwhile, or the phone put away. */
 const gone = (): boolean =>
@@ -90,9 +74,10 @@ function lull(): Promise<boolean> {
  *  Never throws. */
 export async function offerStoreReview(finished: FinishedSession, closed: Promise<unknown>): Promise<void> {
     try {
-        if (capacitorPlatform() === 'web' || !finished.state || !wentWell(finished)) return;
-        const tally = await addToTally(finished.state);
-        if (tally.sessions < REVIEW_MIN_SESSIONS || tally.sec < REVIEW_MIN_TOTAL_SEC) return;
+        if (capacitorPlatform() === 'web' || !wentWell(finished)) return;
+        const count = Number(await sharedKv.get(COUNT_KEY)) + 1;
+        await sharedKv.set(COUNT_KEY, String(count));
+        if (count < REVIEW_MIN_SESSIONS) return;
         const last = Number(await sharedKv.get(ASKED_AT_KEY));
         if (last > 0 && Date.now() - last < REVIEW_REASK_MS) return;
         await closed;
@@ -102,7 +87,7 @@ export async function offerStoreReview(finished: FinishedSession, closed: Promis
         diag(`[store-review] ${launched ? 'launched' : `not launched: ${detail ?? '?'}`}`);
         if (launched) {
             await sharedKv.set(ASKED_AT_KEY, String(Date.now()));
-            await sharedKv.delete(TALLY_KEY);
+            await sharedKv.delete(COUNT_KEY);
         }
     } catch {
         /* never in the way */
