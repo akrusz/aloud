@@ -445,7 +445,9 @@ in `outcome-chain.ts`): a part that wants death, harm to anyone, or no food or
 medication gets a check-in with the meditator before the next question, and is
 never imagined as having it. Until 2026-12-21 the rule named only dying,
 disappearing and being hurt, and Sonnet 5.5 and GPT-6 Sol imagined cutting,
-hurting a partner, stopping medication or not eating as done. Before adding a
+hurting a partner, stopping medication or not eating as done. Its short list of
+what counts is needed: with "death or harm" alone, 17 of 112 replies missed the
+check-in and the same two models went back to imagining it. Before adding a
 model, run it on those lines too (`.probe-data/underneath-harsh-wants-2026-12-21`,
 outside the repo).
 
