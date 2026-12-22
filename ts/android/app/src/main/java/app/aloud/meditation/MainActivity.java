@@ -43,6 +43,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OutputVolumePlugin.class);
         registerPlugin(AppSettingsPlugin.class);
         registerPlugin(AgeSignalsPlugin.class);
+        registerPlugin(StoreReviewPlugin.class);
         super.onCreate(savedInstanceState);
         // Android 15+ draws under the system bars whether asked or not; older
         // versions need the ask, or they keep opaque bars around the webview

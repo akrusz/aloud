@@ -80,6 +80,7 @@ import { t } from '../i18n.js';
 import { escapeHtml } from '../escape-html.js';
 import { playChime, playCue } from '../sound-player.js';
 import { mountVolumeNotice } from '../output-volume.js';
+import { offerStoreReview } from '../store-review.js';
 
 export interface NotingSessionViewHandle {
     teardown(): void;
@@ -912,7 +913,7 @@ export async function mountNotingSessionView(
         clearWait();
         sessionClock.destroy();
         // The mic is let go once the closing sound is over.
-        void playClosing(signatureSound, stt);
+        const closed = playClosing(signatureSound, stt);
         if (provider instanceof OllamaProvider) void provider.relaxKeepAlive();
         // Embers are session-only.
         unmountEmberContainer();
@@ -969,6 +970,7 @@ export async function mountNotingSessionView(
             if (btn) initThemeToggle(btn);
         }
         onEnd(destination);
+        void offerStoreReview({ state: finalState }, closed);
     }
 
     // ---- kick off ----

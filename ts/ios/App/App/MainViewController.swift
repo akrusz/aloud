@@ -15,6 +15,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(AppSettingsPlugin())
         bridge?.registerPluginInstance(AgeSignalsPlugin())
         bridge?.registerPluginInstance(StoreBillingPlugin())
+        bridge?.registerPluginInstance(StoreReviewPlugin())
         // Otherwise white or black, for a moment, between the two.
         let ground = UIColor(named: "LaunchBackground")
         webView?.backgroundColor = ground
