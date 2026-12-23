@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="google-client-id" content="__GOOGLE_CLIENT_ID__">
+<title>aloud admin</title>
+<link rel="stylesheet" href="/cloud/v1/admin/ui/panel.css">
+</head>
+<body>
+  <main id="signIn" class="sign-in" hidden>
+    <div class="orb" aria-hidden="true"></div>
+    <h1>aloud admin</h1>
+    <div id="googleButton"></div>
+    <form id="tokenForm">
+      <label for="token">Admin token</label>
+      <div class="field-row">
+        <input id="token" type="password" autocomplete="off" placeholder="ALOUD_ADMIN_TOKEN">
+        <button type="submit">Connect</button>
+      </div>
+    </form>
+    <p id="signInMessage" class="message" role="status"></p>
+  </main>
+
+  <div id="app" hidden>
+    <header class="top">
+      <a class="brand" href="#today">aloud <span>admin</span></a>
+      <nav id="tabs" class="tabs" aria-label="Sections"></nav>
+      <div class="top-right">
+        <div id="range" class="range" role="group" aria-label="Time range"></div>
+        <button id="refresh" class="quiet" type="button"></button>
+      </div>
+    </header>
+    <p id="notice" class="notice" role="alert" hidden></p>
+    <main id="view" tabindex="-1"></main>
+  </div>
+
+  <dialog id="sheet"></dialog>
+  <noscript>The panel needs JavaScript.</noscript>
+  <script type="module" src="/cloud/v1/admin/ui/main.js"></script>
+</body>
+</html>

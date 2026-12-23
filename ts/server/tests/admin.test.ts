@@ -119,11 +119,10 @@ describe('admin routes — session (ALOUD_ADMIN_EMAILS) auth', () => {
     });
 
     it('injects the Google client id into the panel; blank when unconfigured', () => {
-        const html = renderAdminPanel('web-id.apps.googleusercontent.com');
-        expect(html).toContain('"web-id.apps.googleusercontent.com"');
-        expect(renderAdminPanel(undefined)).toContain('var GOOGLE_CLIENT_ID = ""');
-        // The badge rates ride in from the same estimate code the picker uses.
-        expect(html).toMatch(/var BADGES = \{"llm":\{"anthropic:claude-[^"]+":\d/);
+        const meta = (id?: string) => renderAdminPanel(id).match(/<meta name="google-client-id" content="([^"]*)">/)?.[1];
+        expect(meta('web-id.apps.googleusercontent.com')).toBe('web-id.apps.googleusercontent.com');
+        expect(meta(undefined)).toBe('');
+        expect(meta('"><script>')).toBe('&#34;&#62;&#60;script&#62;');
     });
 
     it('still rejects garbage bearers, and the static token keeps working alongside', async () => {

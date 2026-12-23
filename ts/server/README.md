@@ -59,7 +59,7 @@ src/
   providers/          forwarder (reuses @aloud/core provider classes at runtime), STT, TTS, voice catalog
   billing/            Stripe checkout + webhook verify (fetch + node:crypto, no SDK); x402
   quota/              free-tier grant gating, rate guard, global free-grant breaker
-  admin/              ledger aggregation for spend monitoring, the operator panel
+  admin/              the operator panel (its page is admin/ui/) and the reports behind it
 ```
 
 ### Reuse of `@aloud/core`

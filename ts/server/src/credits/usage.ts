@@ -498,13 +498,13 @@ function distribution(values: number[]): Distribution {
 }
 
 /** Wall-clock minutes of a session, first to last event. */
-function durationMin(s: UsageEvent[]): number {
+export function durationMin(s: UsageEvent[]): number {
     return s.length < 2 ? 0 : (s[s.length - 1]!.ts - s[0]!.ts) / 60;
 }
 
 /** Group an account's events into sessions by time-gap, honoring an explicit
  *  sessionId when present. Returns one bucket of events per session. */
-function clusterSessions(events: UsageEvent[]): UsageEvent[][] {
+export function clusterSessions(events: UsageEvent[]): UsageEvent[][] {
     const byAccount = new Map<string, UsageEvent[]>();
     for (const e of events) {
         const list = byAccount.get(e.accountId) ?? [];
@@ -532,6 +532,17 @@ function clusterSessions(events: UsageEvent[]): UsageEvent[][] {
         if (current.length > 0) sessions.push(current);
     }
     return sessions;
+}
+
+function turnsIn(s: UsageEvent[]): number {
+    return s.filter(facilitationFilter(s)).length;
+}
+
+/** Does a session clear the bar? */
+export function isRealSit(s: UsageEvent[], bar: RealSit = DEFAULT_REAL_SIT): boolean {
+    return (
+        (bar.minMinutes <= 0 || durationMin(s) >= bar.minMinutes) && (bar.minTurns <= 0 || turnsIn(s) >= bar.minTurns)
+    );
 }
 
 /** Aggregate raw usage events into the admin cost report. Pure: pass the
@@ -666,11 +677,7 @@ export function buildUsageReport(
     const allSessions = clusterSessions(inWindow.filter((e) => !isSetupScreen(e)));
     // One bar (RealSit) for everything session-level below.
     const realSit: RealSit = { ...DEFAULT_REAL_SIT, ...opts.realSit };
-    const turnsIn = (s: UsageEvent[]): number => s.filter(facilitationFilter(s)).length;
-    const isRealSit = (s: UsageEvent[]): boolean =>
-        (realSit.minMinutes <= 0 || durationMin(s) >= realSit.minMinutes) &&
-        (realSit.minTurns <= 0 || turnsIn(s) >= realSit.minTurns);
-    const sessions = opts.allSessions ? allSessions : allSessions.filter(isRealSit);
+    const sessions = opts.allSessions ? allSessions : allSessions.filter((s) => isRealSit(s, realSit));
     const excludedShort = allSessions.length - sessions.length;
     const sessionCosts = sessions.map((s) => s.reduce((sum, e) => sum + e.providerCostUsd, 0));
     const sessionCredits = sessions.map((s) => s.reduce((sum, e) => sum + e.credits, 0));

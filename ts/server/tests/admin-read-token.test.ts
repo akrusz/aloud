@@ -28,8 +28,11 @@ const ROUTES: Record<string, Decision> = {
     // HTML shells, no data, no auth; unchanged by the read token.
     [`GET ${ADMIN}`]: 'page',
     [`GET ${ADMIN}/calls`]: 'page',
+    [`GET ${ADMIN}/ui/:file`]: 'page',
     // Reports: no side effect; real users aggregate or redacted.
     [`GET ${ADMIN}/metrics`]: 'readable',
+    // Counts and lengths, no account (tests/admin-overview.test.ts).
+    [`GET ${ADMIN}/overview`]: 'readable',
     [`GET ${ADMIN}/usage`]: 'readable',
     [`GET ${ADMIN}/usage/history`]: 'readable',
     [`GET ${ADMIN}/usage/provider-daily`]: 'readable',
@@ -117,7 +120,8 @@ function requestFor(key: string): { method: string; path: string; body?: unknown
     const path = pattern
         .replace('/sessions/:id', '/sessions/mine')
         .replace('/accounts/:id', '/accounts/usr')
-        .replace('/retreats/:id', '/retreats/pass1');
+        .replace('/retreats/:id', '/retreats/pass1')
+        .replace('/ui/:file', '/ui/main.js');
     const bodies: Record<string, unknown> = {
         [`PUT ${ADMIN}/config`]: { freeSignupCredits: 0, meteredPaused: true },
         [`POST ${ADMIN}/grant`]: { email: 'jane.doe@example.com', credits: 1000 },

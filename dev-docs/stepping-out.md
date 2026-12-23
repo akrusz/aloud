@@ -485,7 +485,7 @@ everywhere, with no age or region gate.
 **Counted.** Each card shown posts `client_crisis_card` to `/cloud/v1/incidents`
 (`countCrisisCard` in `cloud-incidents.ts`), which keeps the kind and the time
 and nothing else (`ANONYMOUS_CLIENT_KINDS`, server `credits/incidents.ts`), so
-the admin panel's Incidents section has the yearly number p6ml.13 asks for. A
+the admin panel's Incidents, set to Year, have the number p6ml.13 asks for. A
 server that predates the kind answers 400, which is dropped. The operator's own
 test cards count too.
 

@@ -1,9 +1,9 @@
 /**
- * Judge score counts (the admin Classifiers section): the recorder buckets
+ * Judge score counts (the admin panel's Health view): the recorder buckets
  * each answer by day, classifier, ask and hundredth in memory and writes them
  * later; both stores add counts under the same key; the report reads each
  * ask's bar and extra marks off the hundredths; the admin route serves it to
- * either credential; the panel renders a section that parses.
+ * either credential; the panel puts the busiest asks first.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { loadConfig } from '../src/config.js';
@@ -12,7 +12,6 @@ import { createApp } from '../src/app.js';
 import { MemoryCreditsStore } from '../src/credits/memory-store.js';
 import { SqliteCreditsStore } from '../src/credits/sqlite-store.js';
 import type { CreditsStore } from '../src/credits/store.js';
-import { renderAdminPanel } from '../src/admin/panel.js';
 import {
     JUDGE_FLUSH_MS,
     JudgeCounts,
@@ -33,6 +32,7 @@ const DAY = 86_400;
 afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
 });
 
 describe('JudgeCounts, the recorder', () => {
@@ -253,28 +253,12 @@ describe('GET /cloud/v1/admin/classifiers', () => {
     });
 });
 
-describe('admin panel: the Classifiers section', () => {
-    it('renders the section and nav link, and its inline script parses', () => {
-        const html = renderAdminPanel(undefined);
-        for (const id of ['sec-classifiers', 'classifierWindow', 'refreshClassifiers', 'classifierStats', 'classifierRows']) {
-            expect(html, id).toContain(`id="${id}"`);
-        }
-        expect(html).toContain('href="#sec-classifiers"');
-        const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
-        expect(scripts).toHaveLength(1);
-        expect(() => new Function(scripts[0]!)).not.toThrow();
-        expect(scripts[0]).toContain("api('/classifiers?days='");
-    });
-
-    it('caps an opened classifier at its six busiest asks, with Show all / Show fewer', () => {
-        const script = [...renderAdminPanel(undefined).matchAll(/<script>([\s\S]*?)<\/script>/g)][0]![1]!;
-        expect(script).toContain('var ASKS_SHOWN = 6;');
-        expect(script).toContain("'Show all ' + c.asks.length");
-        expect(script).toContain("'Show fewer'");
-        expect(script).toContain('shownAllClassifiers');
-        const m = script.match(/function busiestAsks[\s\S]*?\n  }\n/);
-        expect(m).not.toBeNull();
-        const busiestAsks = new Function(`${m![0]}; return busiestAsks;`)() as (a: { ask: string; atOrAbove: number | null }[]) => { ask: string }[];
+describe('admin panel: the classifiers', () => {
+    it('lists the asks with the most answers at or above the bar first, ties as they came', async () => {
+        vi.stubGlobal('localStorage', { getItem: () => null });
+        const { busiestAsks } = (await import(new URL('../src/admin/ui/health.js', import.meta.url).href)) as {
+            busiestAsks: (asks: { ask: string; atOrAbove: number | null }[]) => { ask: string }[];
+        };
         const asks = [['a', 1], ['b', 5], ['c', null], ['d', 5], ['e', 9], ['f', 0], ['g', 2]].map(([ask, atOrAbove]) => ({ ask: ask as string, atOrAbove: atOrAbove as number | null }));
         expect(busiestAsks(asks).map((a) => a.ask)).toEqual(['e', 'b', 'd', 'g', 'a', 'c', 'f']);
         expect(asks.map((a) => a.ask).join('')).toBe('abcdefg');

@@ -10,7 +10,9 @@ node_modules/
 src-tauri/
 
 # The web UI is hosted separately (static host); not part of the API image.
+# The admin panel's page is part of it: the server reads those files at boot.
 ui/
+!server/src/admin/ui/
 
 # Build/test artifacts.
 dist/

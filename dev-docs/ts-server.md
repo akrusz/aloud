@@ -182,20 +182,22 @@ backend is the separate `/app/v1` group, also served here in browser dev).
 | `POST /cloud/v1/billing/apple/notifications` | Apple's signature | App Store Server Notifications V2 (`{signedPayload}`). `ONE_TIME_CHARGE` credits like the relay, so a purchase lands if the app dies first; `REFUND` and `REVOKE` claw back what was credited (the refunded share of a prorated refund, past zero if spent, reason `refund:apple:<transactionId>`), and a refund before any credit leaves a 0 entry that refuses the credit later; `REFUND_REVERSED` gives it back. A second refund after a reversal is not clawed again (its reason is taken). Everything else is acknowledged and ignored. 401 for a payload that does not verify; 503 when Apple could not be reached, or for the same app id or environment refusal as the relay (an error log and an incident each time; Apple re-sends a notification at most five times, over days). Config-gated |
 | `/cloud/v1/gifts/*` | mixed | gift-credit purchase + redemption (`routes/gifts.ts`). A gift is addressed to an email, so only an account whose email is verified lists, accepts or declines it; an email/password signup gets `awaitingVerification: n` instead, until it connects Google/Apple for the same address (`auth/identity.ts` `adoptVerifiedEmail`) |
 | `GET /cloud/v1/voices` | public | curated hosted voices (empty when TTS unconfigured); `?lang=zh` adds the zh-only ones, `?novelty=1` the Easter-egg voice (Hosted voices below) |
-| `POST /cloud/v1/incidents` | session | the app reports a cloud failure it handled quietly (kind from `CLIENT_INCIDENT_KINDS`, optional one-line detail, provider/model/session ids); feeds the admin Incidents section |
+| `POST /cloud/v1/incidents` | session | the app reports a cloud failure it handled quietly (kind from `CLIENT_INCIDENT_KINDS`, optional one-line detail, provider/model/session ids); feeds the admin panel's Incidents |
 | `POST /cloud/v1/ai-reports` | public | "Report AI content" from a session's info panel: a facilitator line the meditator tapped (`AiReportRequest`: `{text, provider?, model?, mode?, language?, version?, platform?}`) → 204. Public because own-key and local sessions report too; 10 an hour per IP and 300 a day across everyone (`routes/ai-reports.ts`), a 429 past either. Keeps the line (`MAX_AI_REPORT_CHARS`, 2000, cut past it), the provider, model, mode, language and build (dropped unless both parse, `parseClientReport`), never an account, session id or IP, and ignores a bearer token (`credits/ai-reports.ts`): the one place aloud cloud stores session content, kept unlinked so Apple's "User Content: not linked" stays true. Deleted after `AI_REPORT_RETENTION_DAYS` (90) by the hourly sweep in `index.ts`. The app falls back to its mail offer on any failure (`ui/src/bug-report.ts` `openAiContentReport`) |
 | `GET /cloud/v1/admin` | none* | operator control panel HTML (`*` served only when admin access is configured) |
+| `GET /cloud/v1/admin/ui/:file` | none* | the panel's own scripts and stylesheet, from `src/admin/ui/`; no data |
+| `GET /cloud/v1/admin/overview` | admin, read | the panel's Today view (`admin/overview.ts`): `?days=` in the operator's calendar days (`tz=`), against as many before, by day or `by=week`, plus what came after `since=`. People and sessions leave the `ALOUD_ADMIN_EMAILS` accounts out, with their share beside them; money counts everyone. A real user's session appears only as a length in whole minutes on its day. Also `checks` (`admin/checks.ts`) and `estimates` over 30 days |
 | `GET /cloud/v1/admin/metrics` | admin, read | ledger aggregates for spend monitoring; the read token gets the top signup IPs as `redacted` (counts kept) |
-| `GET /cloud/v1/admin/usage` | admin, read | cost-attribution report from usage telemetry (`?sinceHours=&excludeAdmin=1`, plus the real-sit bar: `all=1` for every session, or `sitMinutes=`/`sitTurns=` to override `DEFAULT_REAL_SIT` - 5 turns AND 5 min - which filters distributions and per-hour rates together). Response also carries `perHour.raw` (unweighted total/total beside the account-weighted headline rates), `perHour.tokensPerTurn`, and `sessionRows`: itemized sessions for `ALOUD_ADMIN_EMAILS` accounts only - real users stay aggregate |
+| `GET /cloud/v1/admin/usage` | admin, read | cost-attribution report from usage telemetry (`?sinceHours=&excludeAdmin=1`, plus the real-sit bar: `all=1` for every session, or `sitMinutes=`/`sitTurns=` to override `DEFAULT_REAL_SIT` - 5 turns AND 5 min - which filters distributions and per-hour rates together). Response also carries `perHour.raw` (unweighted total/total beside the account-weighted headline rates), `perHour.tokensPerTurn`, and `sessionRows`: itemized sessions for `ALOUD_ADMIN_EMAILS` accounts only - real users stay aggregate; and `estimates`, each model and voice's measured credits an hour beside what the app shows (`admin/estimate-check.ts`) |
 | `GET /cloud/v1/admin/usage/history` | admin, read | daily trend buckets (usage + gross revenue per UTC day), computed live (`?days=&excludeAdmin=1`) |
 | `GET /cloud/v1/admin/usage/provider-daily` | admin, read | per-provider per-UTC-day spend for invoice reconciliation (never filtered) |
-| `GET /cloud/v1/admin/incidents` | admin, read | incident log (`?sinceHours=&excludeAdmin=1`): what the app handled quietly on the cloud path - blank completions with finish reason + tokens, replies cut off at max_tokens (`llm_max_tokens`), safety-classifier refusals (`refusal=<category>` on the row) and turns Anthropic's server-side fallback answered instead (`llm_fallback`), upstream LLM/STT/TTS failures (voice previews and canned clips included, throttled to a row a minute), a Parakeet request retried on gpt-transcribe after a failure (`stt_fallback`) or sent there too past its deadline (`stt_hedge`), billing that needs a look (`billing_error`: a Stripe checkout that couldn't start, a gift refunded in part or not fully recovered, a refund or dispute matching no purchase, a refused App Store transaction), retired models the liveness sweep dropped (`model_retired`), refused 402s, and `client_*` rows the app reports itself (`POST /cloud/v1/incidents`). Grouped by kind plus the newest rows; content-free by construction (`credits/incidents.ts`). For the read token a real user's rows carry no account id or label (`account: "user"`); the `ALOUD_ADMIN_EMAILS` accounts keep theirs |
-| `GET /cloud/v1/admin/ai-reports` | admin, read | AI content reports (`?sinceHours=`, default 30 days), newest first, at most 500 rows with `total` counting the window; the panel's AI reports section. The read token gets every row with `text: ""` and `redacted: true`: that reports came in, from which model and build, never the line |
-| `GET /cloud/v1/admin/classifiers` | admin, read | judge score counts over the last `?days=` UTC days (default 30, today included): per classifier its calls, failures and latency buckets (p50, p90), and per ask its answers by tenth and by hundredth, its bar from core's judge specs and the count at or above it, plus the extra marks in `credits/judge-counts.ts` `JUDGE_MARKS`. Includes the counts still in memory. The panel's Classifiers section opens a classifier to its six asks with the most answers at or above their bar (`busiestAsks` in `admin/panel.ts`, ties in arrival order), with a Show all control for the rest. The read token gets it whole: nothing in it names anyone ([Judge score counts](#judge-score-counts)) |
+| `GET /cloud/v1/admin/incidents` | admin, read | incident log (`?sinceHours=&excludeAdmin=1`): what the app handled quietly on the cloud path - blank completions with finish reason + tokens, replies cut off at max_tokens (`llm_max_tokens`), safety-classifier refusals (`refusal=<category>` on the row) and turns Anthropic's server-side fallback answered instead (`llm_fallback`), upstream LLM/STT/TTS failures (voice previews and canned clips included, throttled to a row a minute), a Parakeet request retried on gpt-transcribe after a failure (`stt_fallback`) or sent there too past its deadline (`stt_hedge`), billing that needs a look (`billing_error`: a Stripe checkout that couldn't start, a gift refunded in part or not fully recovered, a refund or dispute matching no purchase, a refused App Store transaction), retired models the liveness sweep dropped (`model_retired`), refused 402s, and `client_*` rows the app reports itself (`POST /cloud/v1/incidents`). Grouped by kind, each with its plain title and whether anyone noticed (`admin/incident-kinds.ts`), plus the newest 500 rows; content-free by construction (`credits/incidents.ts`). For the read token a real user's rows carry no account id or label (`account: "user"`); the `ALOUD_ADMIN_EMAILS` accounts keep theirs |
+| `GET /cloud/v1/admin/ai-reports` | admin, read | AI content reports (`?sinceHours=`, default 30 days), newest first, at most 500 rows with `total` counting the window; listed under the panel's Health. The read token gets every row with `text: ""` and `redacted: true`: that reports came in, from which model and build, never the line |
+| `GET /cloud/v1/admin/classifiers` | admin, read | judge score counts over the last `?days=` UTC days (default 30, today included): per classifier its calls, failures and latency buckets (p50, p90), and per ask its answers by tenth and by hundredth, its bar from core's judge specs and the count at or above it, plus the extra marks in `credits/judge-counts.ts` `JUDGE_MARKS`. Includes the counts still in memory. The panel's Health opens a classifier to its six asks with the most answers at or above their bar (`busiestAsks` in `admin/ui/health.js`, ties in arrival order), with a Show all control for the rest. The read token gets it whole: nothing in it names anyone ([Judge score counts](#judge-score-counts)) |
 | `GET /cloud/v1/admin/calls` | none* | per-call page HTML: one session's every metered call (`admin/calls-page.ts`); reuses the panel's stored credential |
 | `GET /cloud/v1/admin/sessions` | admin, read | sessions by client session id (`?sinceHours=`, default 7d) with cost per leg and cold-cache call count; `ALOUD_ADMIN_EMAILS` accounts only |
 | `GET /cloud/v1/admin/sessions/:id` | admin, read | one session's calls in order (gap since the previous facilitation call or keep-alive, cache read/write, cost; keep-alives listed as their own kind, never turns or cold calls), facilitation spend by token type, and its incidents; 404 for a non-admin session |
-| `GET /cloud/v1/admin/accounts` | admin | every account + derived balance / granted / spent / paid flag / last metered call / the app build last seen (`lastClient`) |
+| `GET /cloud/v1/admin/accounts` | admin | every account + derived balance / granted / spent / paid flag / last metered call / the app build last seen (`lastClient`) / whether it is one of the operator's (`own`). `?newest=N`: the last N to join, without deleted and own accounts |
 | `GET /cloud/v1/admin/accounts/:id` | admin | one account + its full ledger (audit trail) |
 | `POST /cloud/v1/admin/grant` | admin | `{email, credits}` → grant credits (ledger `signup_grant`, reason `admin_grant`) |
 | `POST /cloud/v1/admin/accounts/:id/delete` | admin | soft-delete an account (the panel's typed-email confirm flow) |
@@ -239,8 +241,8 @@ mechanism never checks: it can only be reached by what the server does.
 The same load names its build once, on the first signed-in `GET /me`
 (`?v=&platform=`, validated by `parseClientReport`), kept on the account as
 `lastClient` (version, platform, when; cleared on deletion) and shown in the
-admin accounts list's App column, which the search also matches. The panel
-prints the minimums above that list.
+panel's People list, whose search also matches it. The panel prints the
+minimums under Controls.
 
 ### Parakeet requests
 
@@ -292,13 +294,33 @@ refused, since a refused leg leaves no usage row.
 ### Admin control panel
 
 Browse to `/cloud/v1/admin` on the server (e.g.
-`https://aloud-cloud.fly.dev/cloud/v1/admin`) - a single self-contained page
-(`src/admin/panel.ts`) for spend monitoring, incidents, AI content reports
-(the lines people flagged, in full), how the judge's classifiers score
-(below), account lookup, credit grants, account
-deletion (typed-email confirm), and retreat passes. Nothing mails the operator
-when a report arrives: the server has no mailer, so the panel's AI reports
-section (and its count) is where they show.
+`https://aloud-cloud.fly.dev/cloud/v1/admin`). `src/admin/panel.ts` serves the
+plain files in `src/admin/ui/`: `panel.html`, `panel.css` and one browser
+module per view, JavaScript with no build step, type-checked against the
+server's report types by `tsconfig.admin-ui.json`. The views:
+
+- **Today** (`today.js`, `timeline.js`): whether anything wants a look, the
+  incidents by kind, a strip of days (new people, each session as a block as
+  tall as it was long, spend, trouble), the newest people, and the bill. "Since
+  you last looked" is kept per device; a visit ends after half an hour away.
+- **People**: everyone with an account, with search and filters. Opening one
+  shows their ledger and grants credits or deletes (typed-email confirm).
+- **Costs**: where the money goes, whether the rates the app shows hold up
+  against what people were charged (under an hour of use it says so rather than
+  scaling up), and each provider's months to hold beside its invoices.
+- **Health**: every check, the lines people reported in full, addresses that
+  signed up more than once, and how the judge's classifiers score (below).
+- **Controls**: grants by email, the free-credit knobs, the pause, retreats.
+
+A number that matters only when it is out of range is a check in
+`admin/checks.ts`: its limit, what is normal, and the sentence Today shows when
+it is off. The limits are judgement calls; change them there. Nothing mails the
+operator: the server has no mailer, so a reported line shows as a check that is
+off.
+
+To work on the panel, `scripts/dev/admin-demo.sh` serves it over made-up people
+with no keys and no database.
+
 Two ways in, both kept in this origin's localStorage and sent as a Bearer
 header (never baked into the page):
 
@@ -315,7 +337,7 @@ header (never baked into the page):
 
 With neither configured the panel and every `/admin/*` endpoint 404 - disabled, not open.
 
-**Tunable free-credit knobs.** The panel's *Free credits* section sets
+**Tunable free-credit knobs.** *Free credits* under Controls sets
 `freeSignupCredits` and the global hourly `freeGrantBudgetPerHour` live (no
 redeploy) via `PUT /cloud/v1/admin/config`. Set either to **0** to stop handing out
 free credits while testing. Overrides persist in the store's `settings` KV
@@ -331,7 +353,7 @@ store without touching the free tier. A store whose own key was never saved
 falls back to `beta_bonus_credits`, the one amount both stores shared before
 the split, and then to the env default.
 
-**Soft-launch spend pause.** The panel's *Soft launch* section sets
+**Soft-launch spend pause.** *Pause* under Controls sets
 `meteredPaused` + a `testerEmails` allowlist (also persisted; env seeds
 `ALOUD_METERED_PAUSED=1` / `ALOUD_TESTER_EMAILS`). While paused, a conversation
 call (`POST /cloud/v1/llm/complete`) from a non-tester returns a graceful 200
@@ -375,13 +397,11 @@ So "how many lines come back at 0.4 or more on `trouble.danger`" has an answer,
   Being unlinked, the counts include the operator's own sessions, and omit
   admin cannot apply.
 
-The panel's **Classifiers** section reads them through `GET
-/cloud/v1/admin/classifiers` over 7, 30 (the default), 90 or 365 days: a row
-per classifier with its calls, failures, p50 and p90 latency bucket, and each
-ask's count at or above its bar (a classifier with more than three asks shows
-the two that reach it most often). Clicking a row opens one row per ask with
-its spread in tenths (log-scaled bars, the bar a solid line), its bar, and its
-extra marks as dashed lines. The extra marks are `JUDGE_MARKS`, a small map of
+The panel's Health reads them through `GET /cloud/v1/admin/classifiers` over
+the range picked at the top: a row per classifier with its calls, failures and
+p90 latency bucket. Clicking a row opens one row per ask with its bar, its
+count at or above it, its spread in tenths (log-scaled bars, the bar a solid
+line), and its extra marks as dashed lines. The extra marks are `JUDGE_MARKS`, a small map of
 classifier and ask to lines worth counting beside the ask's own bar: today
 `trouble.danger` at core's `CRISIS_DANGER_LOOKS_AGAIN`, from which the crisis
 card's second look is asked, and at `CRISIS_DANGER_SHOWS_ALONE`, where the

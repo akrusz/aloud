@@ -65,7 +65,7 @@ export interface MetricsReport {
     };
 }
 
-const CLUSTER_THRESHOLD = 3;
+export const CLUSTER_THRESHOLD = 3;
 
 /** Gift accepts/claims are recorded as `purchase` entries (`gift_accepted:` /
  *  `gift_claimed:` reasons, credits/gifts.ts) so the recipient's balance and
@@ -80,14 +80,14 @@ function isGiftGrant(e: LedgerEntry): boolean {
 /** A purchase entry backed by real money: not a store sandbox buy, which is
  *  free to its buyer (store-packs.ts). Those count as neither purchases nor
  *  paying accounts, so their spend lands in free burn. */
-function isPaidPurchase(e: LedgerEntry): boolean {
+export function isPaidPurchase(e: LedgerEntry): boolean {
     return e.kind === 'purchase' && !isSandboxPurchaseReason(e.reason);
 }
 
 /** Gross cents behind a paid purchase entry: a store pack's store price, else
  *  the web curve's price for its credits. Gift grants and a store refund's
  *  reversal (its original purchase was counted) book nothing. */
-function purchaseGrossCents(e: LedgerEntry): number {
+export function purchaseGrossCents(e: LedgerEntry): number {
     if (isGiftGrant(e) || e.reason.startsWith('refund_reversed:')) return 0;
     return storePackForReason(e.reason)?.priceUsdCents ?? centsForCredits(e.amount);
 }

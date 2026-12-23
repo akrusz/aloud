@@ -149,6 +149,6 @@ describe('per-call routes', () => {
         expect((await app.request('/cloud/v1/admin/sessions')).status).toBe(401);
         const page = await app.request('/cloud/v1/admin/calls');
         expect(page.status).toBe(200);
-        expect(await page.text()).toContain('aloud - calls');
+        expect(await page.text()).toContain('aloud calls');
     });
 });

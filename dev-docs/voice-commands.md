@@ -857,7 +857,7 @@ it (`ui/src/voice-start.ts`, `voiceStartBlocker`, `listenOnSetup`):
   it is metered like any session audio, so the flag can't make a session's
   recognition free; the bound is the server's, not the client's. An account at
   zero can still say "begin". Usage is recorded with `purpose: 'setup'` and
-  has its own row in the admin panel's cost split ("STT setup listening"),
+  has its own row in the admin panel's Costs ("setup screen"),
   kept out of the session numbers. A server that predates this ignores the
   flag and bills as before.
 - **A touch only where sound needs one.** A browser tab nobody has interacted

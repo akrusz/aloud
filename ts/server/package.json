@@ -11,10 +11,11 @@
     "scripts": {
         "dev": "tsx watch src/index.ts",
         "start": "tsx src/index.ts",
-        "typecheck": "tsc --noEmit -p tsconfig.json",
+        "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.admin-ui.json",
         "test": "vitest run",
         "test:watch": "vitest",
-        "voices": "tsx scripts/preview-voices.ts"
+        "voices": "tsx scripts/preview-voices.ts",
+        "admin:demo": "tsx scripts/admin-demo.ts"
     },
     "dependencies": {
         "@apple/app-store-server-library": "^3.1.0",

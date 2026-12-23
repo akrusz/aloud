@@ -15,6 +15,7 @@ Every script lives in a folder named for what it does; the top level holds short
 
 ## dev/
 
+- `admin-demo.sh`: the admin panel over made-up people, for working on it; no keys, no database, spends nothing.
 - `android-run.sh`: build the web UI and run the app on an Android device.
 - `desktop-dev.sh`: run the desktop app beside a local aloud cloud.
 - `dev-bundle.sh`: build and open a debug desktop bundle.

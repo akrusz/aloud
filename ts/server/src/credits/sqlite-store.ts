@@ -189,7 +189,7 @@ CREATE TABLE IF NOT EXISTS ai_reports (
     platform TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ai_reports_ts ON ai_reports(ts);
--- Judge score counts (the admin Classifiers section): per UTC day (day = its
+-- Judge score counts (the admin panel's Health view): per UTC day (day = its
 -- midnight, epoch seconds), the answers each classifier's asks got at each
 -- score in hundredths, and each classifier's calls by outcome and latency
 -- bucket. Counts only: no utterance, account or session column on purpose

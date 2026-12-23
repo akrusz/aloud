@@ -192,6 +192,8 @@ export interface IncidentKindSummary {
     accounts: number;
     /** Distinct sessions affected (rows without a session id count as none). */
     sessions: number;
+    firstTs: number;
+    lastTs: number;
 }
 
 export interface IncidentReport {
@@ -223,6 +225,8 @@ export function buildIncidentReport(rows: Incident[], sinceTs: number, recentLim
             count: g.rows.length,
             accounts: g.accounts.size,
             sessions: g.sessions.size,
+            firstTs: Math.min(...g.rows.map((r) => r.ts)),
+            lastTs: Math.max(...g.rows.map((r) => r.ts)),
         }))
         .sort((a, b) => b.count - a.count);
     const recent = [...inWindow].sort((a, b) => b.ts - a.ts).slice(0, recentLimit);

@@ -1,5 +1,5 @@
 /**
- * Judge score counts (the admin panel's Classifiers section): how the fast
+ * Judge score counts (the admin panel's Health view): how the fast
  * judge (Jev, routes/judge.ts) scored what it was asked, per UTC day,
  * classifier and ask, so a question like "how many lines come back at 0.4 or
  * more on trouble.danger" has an answer.

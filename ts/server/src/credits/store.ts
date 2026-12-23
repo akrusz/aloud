@@ -310,7 +310,7 @@ export interface CreditsStore {
     /** Delete every report taken before `cutoff`. Returns rows removed. */
     deleteAiReportsBefore(cutoff: number): Promise<number>;
 
-    // ---- Judge score counts (the admin Classifiers section) -----------------
+    // ---- Judge score counts (the admin panel's Health view) -----------------
     // Daily counts per classifier, ask and score, and per classifier, outcome
     // and latency bucket: no utterance, account or session (judge-counts.ts).
     // Kept like usage and incident rows.

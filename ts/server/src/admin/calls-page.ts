@@ -4,13 +4,13 @@
  * because the panel is already long, and this is a drill-down you open with a
  * question, not a dashboard you watch.
  *
- * Same contract as panel.ts: served unauthenticated, carries no data, and
- * reads through gated endpoints. It borrows the panel's stored credential
- * (same origin, same localStorage key), so sign in there first.
+ * Same contract as panel.ts, whose stylesheet it links: served
+ * unauthenticated, carries no data, and reads through gated endpoints. It
+ * borrows the panel's stored credential (same origin, same localStorage key),
+ * so sign in there first.
  */
 
 import { CACHE_TTL_SEC } from './calls.js';
-import { ADMIN_STYLE } from './style.js';
 
 export function renderCallsPage(): string {
     return CALLS_PAGE_TEMPLATE.replace('"__CACHE_TTL_SEC__"', String(CACHE_TTL_SEC));
@@ -22,16 +22,30 @@ const CALLS_PAGE_TEMPLATE = String.raw`<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>aloud - calls</title>
+<title>aloud admin, calls</title>
+<link rel="stylesheet" href="/cloud/v1/admin/ui/panel.css">
 <style>
-${ADMIN_STYLE}
-  tr.cold td { background: rgba(217,138,122,.08); }
+  body { max-width: 1120px; margin-inline: auto; padding: 20px; }
+  h1 .controls, h2 .controls { margin-left: auto; font-size: 14px; font-weight: 400; }
+  h1, h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  h2 { margin: 22px 0 10px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 6px 0 12px; }
+  .hidden, .hide-help .help-text { display: none; }
+  .muted { color: var(--muted); }
+  .msg.err { color: var(--bad); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 20px; margin-bottom: 12px; }
+  .stat .k { font-size: 13px; color: var(--muted); }
+  .stat .v { font-size: 18px; font-weight: 650; }
+  .stat .v.warn { color: var(--bad); }
+  .pill.warn { color: var(--look); font-weight: 600; }
+  tbody tr[data-id] { cursor: pointer; }
+  tbody tr:hover td, tr.selected td { background: var(--line); }
+  tr.cold td { background: #33261a; }
   tr.incident td { color: var(--bad); }
-  tr.selected td { background: #2a241f; }
 </style>
 </head>
 <body class="hide-help">
-  <h1><span>aloud<span class="dot">.</span> calls</span><span class="controls"><a href="/cloud/v1/admin" class="muted" style="font-size:14px">← panel</a><button id="toggleHelp" class="ghost xs" type="button">Show explanations</button></span></h1>
+  <h1><span>aloud calls</span><span class="controls"><a href="/cloud/v1/admin#costs">Back to the panel</a><button id="toggleHelp" class="quiet" type="button">Show explanations</button></span></h1>
   <p class="sub help-text">Every metered call one of your sessions made. Only sessions from admin accounts (<code>ALOUD_ADMIN_EMAILS</code>) are listed; real users stay aggregate-only.</p>
   <div class="msg" id="msg"></div>
 

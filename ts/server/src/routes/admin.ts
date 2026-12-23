@@ -29,7 +29,11 @@ import { buildJudgeReport, judgeDay } from '../credits/judge-counts.js';
 import { deleteAccount } from '../auth/identity.js';
 import { PACK_MARKUP } from '../pricing/meter.js';
 import { accountBillUsd } from '../pricing/floor-tally.js';
-import { renderAdminPanel } from '../admin/panel.js';
+import { renderAdminPanel, adminAsset } from '../admin/panel.js';
+import { buildOverview, knownTimeZone } from '../admin/overview.js';
+import { buildEstimateCheck } from '../admin/estimate-check.js';
+import { buildChecks } from '../admin/checks.js';
+import { INCIDENT_MEANINGS } from '../admin/incident-kinds.js';
 import { renderCallsPage } from '../admin/calls-page.js';
 import { buildSessionDetail, buildSessionList } from '../admin/calls.js';
 import { ADMIN_MAX_TOKEN_AGE_SECONDS } from '../auth/session.js';
@@ -174,6 +178,57 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
         return c.html(renderAdminPanel(googleClientId));
     });
 
+    // The panel's own script modules and stylesheet: no data, so no auth.
+    app.get('/ui/:file', (c) => {
+        const asset = adminEnabled(deps) ? adminAsset(c.req.param('file')) : undefined;
+        if (!asset) return c.notFound();
+        return c.body(asset.body, 200, { 'content-type': asset.type, 'cache-control': 'no-cache' });
+    });
+
+    // The Today view: totals, the day strip, and which checks are out of range
+    // (admin/overview.ts, admin/checks.ts). ?tz is the browser's zone, ?since
+    // when the operator last looked.
+    app.get('/overview', readable, async (c) => {
+        const now = Date.now() / 1000;
+        const day = judgeDay(now * 1000);
+        const days = dayCount(c);
+        const since = Number(c.req.query('since')) || undefined;
+        const [accounts, entries, usage, incidents, reports, stored, own] = await Promise.all([
+            deps.store.allAccounts(),
+            deps.store.allEntries(),
+            deps.store.allUsage(),
+            deps.store.incidentsSince(Math.min(since ?? now, now - (2 * days + 2) * 86_400)),
+            deps.store.aiReportsSince(now - 30 * 86_400),
+            deps.store.judgeCountsSince(day - 6 * 86_400),
+            adminAccountIds(deps),
+        ]);
+        const overview = buildOverview(accounts, entries, usage, incidents, now, {
+            days,
+            bucketDays: c.req.query('by') === 'week' ? 7 : 1,
+            timeZone: knownTimeZone(c.req.query('tz')),
+            own,
+            sinceTs: since,
+        });
+        const month = buildUsageReport(usage.filter((e) => !own.has(e.accountId)), now, now - 30 * 86_400);
+        const estimates = buildEstimateCheck(month);
+        const pending = deps.judgeCounts.pending();
+        const checks = buildChecks({
+            now,
+            accounts,
+            usage,
+            month,
+            estimates,
+            judge: buildJudgeReport([...stored.scores, ...pending.scores], [...stored.calls, ...pending.calls], {
+                sinceDay: day - 6 * 86_400,
+                days: 7,
+            }),
+            aiReports: reports.length,
+            config: effectiveConfig(deps),
+            hideIps: byReadToken(c),
+        });
+        return c.json({ ...overview, checks, estimates });
+    });
+
     // The per-call drill-down (admin/calls.ts): one session's every metered
     // call. Itemizes admin accounts ONLY, like the report's session rows -
     // real users stay aggregate-only (privacy policy) - so the rows are cut to
@@ -239,15 +294,19 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
         // The read token sees what happened to a real user, never who: only the
         // operator's own accounts keep their id and label, as in the session
         // reports.
-        const named = byReadToken(c) ? await adminAccountIds(deps) : undefined;
-        const report = buildIncidentReport(rows, sinceTs);
+        const own = await adminAccountIds(deps);
+        const redact = byReadToken(c);
+        const report = buildIncidentReport(rows, sinceTs, 500);
         return c.json({
             ...report,
-            recent: report.recent.map((r) =>
-                named && r.accountId && !named.has(r.accountId)
-                    ? { ...r, accountId: '', account: 'user' }
-                    : { ...r, account: label.get(r.accountId) ?? r.accountId.slice(0, 8) }
-            ),
+            byKind: report.byKind.map((k) => ({ ...k, ...INCIDENT_MEANINGS[k.kind] })),
+            recent: report.recent.map((r) => ({
+                ...r,
+                own: own.has(r.accountId),
+                ...(redact && r.accountId && !own.has(r.accountId)
+                    ? { accountId: '', account: 'user' }
+                    : { account: label.get(r.accountId) ?? r.accountId.slice(0, 8) }),
+            })),
         });
     });
 
@@ -304,9 +363,8 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
             adminFilter(c, deps),
             adminAccountIds(deps),
         ]);
-        return c.json(
-            buildUsageReport(events.filter(keep), now, windowSinceTs, { allSessions, realSit, sessionRowsFor })
-        );
+        const report = buildUsageReport(events.filter(keep), now, windowSinceTs, { allSessions, realSit, sessionRowsFor });
+        return c.json({ ...report, estimates: buildEstimateCheck(report) });
     });
 
     // Daily usage history for the trend charts: sessions, turns, spend, duration
@@ -347,13 +405,21 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
 
     // Every account with derived balance, lifetime granted/spent, and whether it
     // has ever purchased, so the operator can find an email to grant to and
-    // eyeball free-vs-paid at a glance.
+    // eyeball free-vs-paid at a glance. ?newest=N is the last N to join, without
+    // deleted and own accounts: what the Today view asks for every minute.
     app.get('/accounts', adminOnly, async (c) => {
-        const [accounts, entries, usage] = await Promise.all([
+        const [everyone, entries, usage, own] = await Promise.all([
             deps.store.allAccounts(),
             deps.store.allEntries(),
             deps.store.allUsage(),
+            adminAccountIds(deps),
         ]);
+        const newest = Number(c.req.query('newest')) || 0;
+        const accounts = [...everyone].sort((x, y) => y.createdAt - x.createdAt);
+        if (newest > 0) {
+            const others = accounts.filter((a) => a.deletedAt == null && !own.has(a.id));
+            accounts.splice(0, accounts.length, ...others.slice(0, newest));
+        }
         const balances = balancesByAccount(entries);
         // Last metered call per account: "is this person actually using it" at
         // a glance, without opening the ledger.
@@ -390,10 +456,10 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
                 purchased: purchased.has(a.id),
                 providers: providersByAccount.get(a.id) ?? [],
                 deleted: a.deletedAt != null,
+                own: own.has(a.id),
                 // The app build last signed in on: { version, platform, seenAt }.
                 lastClient: a.lastClient ?? null,
-            }))
-            .sort((x, y) => y.createdAt - x.createdAt);
+            }));
         return c.json(rows);
     });
 

@@ -35,7 +35,7 @@ When a cloud item comes back, merge its branch into main on the Mac.
 | 4 | Pricing and catalog audit | Cloud, probes on the Mac | Ready |
 | 5 | Small bugs with a known fix | Cloud | Ready |
 | 6 | Email plumbing | Cloud | Waiting on your answer (D) |
-| 7 | Admin panel pass | Cloud | Ready |
+| 7 | Admin panel pass | Cloud | Done on 2026-12-23, on main; live with the next server deploy |
 | 8 | A `[CLOSE]` bid the meditator answers | Mac | Waiting on item 2 |
 | 9 | A staged mode inspired by Core Transformation | Mac, with you there | On main as a beta, out with the next release; still to come: your own session, picking it by voice (meditation-pal-n8pp) |
 
@@ -49,7 +49,7 @@ What can run at once:
 - Items 3, 2 and 8 run one at a time, in that order: they share the
   subscription's 5-hour limit, and 2 and 3 both work on the fixtures and
   sweeps. Doing 3 first gives 2 a question-rate measure.
-- Items 4, 5 and 7 run alongside anything.
+- Items 4 and 5 run alongside anything.
 - Item 1a moves code out of `views/session.ts` and `views/setup.ts`, which items
   5, 8 and 9 edit: merge 5 before 1a starts, and do not run 8 or 9 while 1a is
   open.
@@ -786,60 +786,8 @@ Size, a guess: 6 to 10 hours. No evals.
 
 ## 7. Admin panel pass
 
-- Where: a cloud session.
-- Status: ready.
-- Issues: meditation-pal-v4x1, meditation-pal-9c73, meditation-pal-rv3j.
-
-**Goal.** The admin panel (`ts/server/src/admin/panel.ts`, about 1,600 lines,
-one `String.raw` string of HTML and JS) gives each section room out of line
-with how much it matters. Rearrange it so what is read every visit is small and
-at the top, fix rows that mislead, and show the signup IP list.
-
-**What the issues say.**
-
-- v4x1, Alex on 2026-12-02: "the admin isn't terrible but there's a lot of data
-  and it's not necessarily commensurate in terms of screen real estate and
-  importance." Candidates from a read that day (proposals, not his decisions):
-  a one-line status strip at the top (cost today and over 7 days, signups,
-  incidents, AI reports, judge failures) in place of the eight Spend & abuse
-  cards; Incidents and AI reports as one line while quiet; Cost attribution
-  (the biggest, used when re-pricing) lower and collapsed, Usage over time's
-  daily table behind a click; Free credits, the Soft launch pause and Grant
-  credits in one collapsed Controls card, Retreats collapsed unless a pass is
-  active; Accounts search-first and out of the 60 s refresh, since it loads
-  every account with one identity lookup each; one window selector in place of
-  six; Incidents in the quick nav and its window remembered. Hard to work in:
-  adding a section touches about six places, which a small section registry
-  would fix.
-- 9c73: per-hour rows mislead at tiny denominators (`perHourRows`, from
-  `perHour.byModel` in `credits/usage.ts`): every column but the last is a
-  rate, so a 0.1 h row extrapolates (seen: "25,803 chars" and "$0.7741" off
-  0.1 h, really about 2,600 chars and $0.077). Suppress or flag rows under a
-  minimum of measured hours, label rate columns "/hr", or show totals beside
-  them.
-- rv3j: `buildMetrics` (`admin/metrics.ts`) already returns
-  `abuse.topSignupIps`, but the panel shows only the count over threshold.
-  Show the list when it is not empty. The read-only token gets the IPs
-  redacted (`routes/admin.ts`); keep that.
-
-**The work.** rv3j and 9c73 first (small, clear), then the v4x1 layout. Decide
-whether to split the panel's script out of the string first, and say which in
-the note; the parse test in `ts/server/tests/admin.test.ts` is its only check
-today.
-
-**Checks.** `npm run test:server`, `npm run typecheck`. A local Hono
-(`scripts/server-dev.sh`) with `ALOUD_ADMIN_TOKEN` and a scratch
-`ALOUD_DB_PATH` in `ts/server/.env`, seeded with made-up accounts, usage,
-incidents and signups (no seed script exists; write one beside the server's
-other scripts, with documentation IP ranges such as 203.0.113.x). Screenshots
-of the panel before and after, at desktop and phone widths, through
-`launchChrome` and `capture` in `scripts/lib/app-shots.mjs`.
-
-**Back to Alex.** A branch; the screenshots in their own last commit; the note
-says what moved where and what was left as a proposal. He looks, then deploys
-the server. Close later: rv3j, 9c73, v4x1.
-
-Size, a guess: 4 to 6 hours. No evals.
+- Status: done on 2026-12-23, on main; live with the next server deploy. What
+  it became is in "Admin control panel" in [ts-server.md](ts-server.md).
 
 ## 8. A `[CLOSE]` bid the meditator answers
 

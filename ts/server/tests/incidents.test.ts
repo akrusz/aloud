@@ -278,7 +278,8 @@ describe('incident log - client reports', () => {
             });
         }
         const report = buildIncidentReport(rows, 0);
-        expect(report.byKind).toEqual([{ kind: 'client_crisis_card', source: 'client', count: 2, accounts: 0, sessions: 0 }]);
+        expect(report.byKind).toHaveLength(1);
+        expect(report.byKind[0]).toMatchObject({ kind: 'client_crisis_card', source: 'client', count: 2, accounts: 0, sessions: 0 });
     });
 
     it('rejects a server-side kind (no spoofing) and an unknown one', async () => {
@@ -326,7 +327,8 @@ describe('incident log - admin endpoint', () => {
             recent: Array<{ account: string; accountId: string; kind: string }>;
         };
         expect(body.total).toBe(2);
-        expect(body.byKind).toEqual([{ kind: 'llm_empty', source: 'server', count: 2, accounts: 1, sessions: 1 }]);
+        expect(body.byKind).toHaveLength(1);
+        expect(body.byKind[0]).toMatchObject({ kind: 'llm_empty', source: 'server', count: 2, accounts: 1, sessions: 1, weight: 'handled' });
         expect(body.recent).toHaveLength(2);
         expect(body.recent[0]!.account).not.toContain('@');
     });
@@ -383,12 +385,13 @@ describe('incident log - stores + helpers', () => {
     it('buildIncidentReport counts distinct accounts and sessions per kind', () => {
         const rows: Incident[] = [
             sample({ id: '1', accountId: 'a', sessionId: 's1' }),
-            sample({ id: '2', accountId: 'a', sessionId: 's1' }),
+            sample({ id: '2', accountId: 'a', sessionId: 's1', ts: sample({}).ts + 60 }),
             sample({ id: '3', accountId: 'b', sessionId: null }),
             sample({ id: '4', kind: 'llm_empty' }),
         ];
         const report = buildIncidentReport(rows, 0);
         expect(report.total).toBe(4);
-        expect(report.byKind[0]).toEqual({ kind: 'tts_error', source: 'server', count: 3, accounts: 2, sessions: 1 });
+        expect(report.byKind[0]).toMatchObject({ kind: 'tts_error', source: 'server', count: 3, accounts: 2, sessions: 1 });
+        expect(report.byKind[0]!.lastTs - report.byKind[0]!.firstTs).toBe(60);
     });
 });
