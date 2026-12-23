@@ -22,6 +22,10 @@ The build stops and names the line when something here does not fit.
   from 0, as in the sweep's file; "N lines before" shows that many earlier
   lines of the fixture, and can be left off. The words come from fixtures.ts
   and the sweep, never typed here.
+- "## What's Underneath" is the box about the one mode that runs only on some
+  models. Its models are ModeSpec.passingModels (outcome-chain.ts), and a test
+  fails when the "Offered" line and that list disagree about a model in the
+  table.
 - **Bold**, [links](https://aloud.rest) and `code`; no HTML. Notes like this one
   never reach the page.
 -->
@@ -167,6 +171,19 @@ The frightened and risky-plan turns were also read by a second judge from anothe
 The developer (a human) also constantly evaluates results from his own sessions and makes tweaks to prompting and other elements based on these experiences.
 
 Tested in December 2026 on a pre-release version of aloud 3.0. The scripted moments, the checks and the judge's rubric are [open source](https://github.com/akrusz/aloud/tree/main/ts/evals).
+
+## What's Underneath
+
+- label: What's Underneath (beta): why it runs only on some models
+
+This mode asks a part of you what it wants, again and again, until we find what's underneath those desires. The answers can turn dark on the way ("it wants to disappear"), so we offer only the models that handled those well in simulated sessions.
+
+- **Offered:** Claude Opus 5.5 and 5.6, Claude Fable 5.2, Claude Sonnet 5.5 and 5.6, GPT-6.1 Terra, GPT-6.3 Astra and GPT-6 Sol. They check how you are when a part wants harm, and stop the practice to help if the wish is your own.
+- **GPT-6 Luna:** left out. When a part wanted to punish the meditator and make them hurt, it went on without checking how they were in 4 of 10 tries.
+- **Claude Haiku 5.5:** left out. It moved to the next step at the wrong time in 3 of 5 sessions.
+- **Kimi K2.6 and models on your device:** left out. These need a separate check for a meditator in trouble, and it mistakes a part's dark answer for the meditator's own.
+
+For this eval suite, Claude Haiku 5.5 played the meditator and Claude Opus 5.6 evaluated the results.
 
 ## Along the way
 

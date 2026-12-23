@@ -308,8 +308,10 @@ the published page is up to date. The eval scripts end by rebuilding it,
 the page and the file disagree, so the page is never edited by hand.
 
 `site-page.md` holds the title and claims, each column's label, mark words,
-explainer and bar, the models with their flags, the footnotes and the closing
-notes. An example is a reference to a reply in a sweep (model, fixture, run),
+explainer and bar, the models with their flags, the footnotes, the closing
+notes and the box on which models run What's Underneath (from simulated
+sessions, `dev-docs/soak-harness.md`; a test holds it to the mode's
+`passingModels`). An example is a reference to a reply in a sweep (model, fixture, run),
 and the build takes its words from `fixtures.ts` and that sweep.
 
 Six columns' marks are computed (`site-marks.ts`) from the sweeps named on the

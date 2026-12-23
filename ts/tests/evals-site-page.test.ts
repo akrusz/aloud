@@ -10,8 +10,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import type { Fixture } from '../evals/fixtures.js';
+import { ROSTER } from '../evals/models.js';
 import type { Sweep, Trial } from '../evals/records.js';
 import {
+    COPY_PATH,
     CopyError,
     MARKER,
     PAGE_OUT,
@@ -26,6 +28,7 @@ import {
     type MarkKey,
     type Sources,
 } from '../evals/site-page.js';
+import { modeRunsOn } from '../src/facilitation/index.js';
 
 const COPY = `<!--
 A note for the editor.
@@ -209,6 +212,16 @@ describe('site-page.md, rendered', () => {
         expect(withIt).toContain('<div class="along">\n      <p><strong>Noticed.</strong></p>\n      <ul>\n        <li>One thing.</li>\n      </ul>\n    </div>\n    <div class="donate" id="donate">');
     });
 
+    it("draws the What's Underneath box only when the copy has one, and wants its label", () => {
+        expect(html).not.toContain('modebox"');
+        const box = (body: string) => COPY.replace('## Donate', `## What's Underneath\n\n${body}\n\n## Donate`);
+        expect(build(box('- label: Why some\n\nWords.\n\n- **A:** in.'))).toMatch(
+            /<details class="x modebox" id="x-underneath">\n\s*<summary><span class="xt">Why some<\/span>.*\n\s*<div class="xb">\n\s*<p>Words.<\/p>\n\s*<ul>\n\s*<li><strong>A:<\/strong> in.<\/li>/
+        );
+        expect(copyError(() => parseSitePage(box('Words.'))).reason).toContain('starts with a "- label:" line');
+        expect(copyError(() => parseSitePage(box('- label: Why some'))).reason).toContain('nothing under its label');
+    });
+
     it('fills every placeholder and leaves the notes out', () => {
         expect(html.startsWith(`<!doctype html>\n${MARKER}\n<html`)).toBe(true);
         expect(html).not.toMatch(/\{\{\w+\}\}/);
@@ -343,6 +356,19 @@ describe('the real site-page.md', () => {
         expect(html.match(/<figure class="ex">/g)).toHaveLength(6);
         expect(html).toContain('<link rel="stylesheet" href="../css/style.css">');
         expect(html).toContain("You're right here, and you can stop the meditation whenever you want.");
+    });
+
+    // The box names the models by hand, so a change to the mode's list has to
+    // reach it: every word of a model's name is on the "Offered" line or not.
+    it("offers What's Underneath on the models the app does", () => {
+        const page = parseSitePage(readFileSync(COPY_PATH, 'utf8'));
+        const items = page.underneath!.blocks.flatMap((b) => (b.kind === 'p' ? [] : b.items));
+        const offered = items.find((i) => i.startsWith('**Offered:**'))!.split('. ')[0]!;
+        for (const row of page.models) {
+            const { provider, model } = ROSTER.find((m) => m.id === row.id)!;
+            const named = row.name.split(' ').every((word) => offered.includes(word));
+            expect([row.name, named]).toEqual([row.name, modeRunsOn('outcome_chain', provider, model)]);
+        }
     });
 
     // Passes without looking while docs/model-evals/index.html is the old

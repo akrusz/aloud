@@ -56,7 +56,7 @@
        page's width. */
     .evals { position: relative; max-width: 1080px; margin: 0 auto; padding: 0.5rem 1.5rem 2rem; }
     .evals .lead, .evals ul.claims, .evals .key, .evals .notes,
-    .evals .explain, .evals .along, .evals .donate { max-width: 760px; }
+    .evals .explain, .evals .modebox, .evals .along, .evals .donate { max-width: 760px; }
     /* The title starts where the prose under it does, so it would meet the
        sky's left cloud until the column has room on either side. */
     .page-sky { --col: calc(1080px - 3rem); }
@@ -160,6 +160,12 @@
     .bar { list-style: none; padding: 0; margin: 0.5rem 0 0; }
     .bar li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: baseline; margin: 0.3rem 0; }
     .bar .bm { display: flex; justify-content: center; align-self: start; padding-top: 0.22rem; }
+
+    /* The box on the one mode that runs only on some models. */
+    .modebox { margin: 2.25rem 0 0; padding: 0 1.1rem; background: var(--bg-surface); border: 1.5px solid var(--border); border-radius: 18px / 11px; box-shadow: 4px 4px 0 var(--border); }
+    .modebox p { margin: 0 0 0.6rem; }
+    .modebox ul { padding-left: 1.25rem; margin: 0.4rem 0 0.8rem; }
+    .modebox li { margin-bottom: 0.5rem; }
 
     .along { margin: 2.25rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 0.95rem; }
     .along p { margin: 0.5rem 0; }
@@ -291,7 +297,7 @@
       </div>
     </section>
 
-{{alongTheWay}}    <div class="donate" id="donate">
+{{underneath}}{{alongTheWay}}    <div class="donate" id="donate">
 {{donate}}
     </div>
       </div>
@@ -337,7 +343,7 @@
 
       /* One button opens every explainer, or closes them once all are open. */
       var all = document.querySelector('.xall');
-      var xs = Array.prototype.slice.call(document.querySelectorAll('details.x'));
+      var xs = Array.prototype.slice.call(document.querySelectorAll('.explain details.x'));
       function allOpen() { return xs.every(function (d) { return d.open; }); }
       function label() { all.textContent = all.getAttribute(allOpen() ? 'data-collapse' : 'data-expand'); }
       if (all && xs.length) {

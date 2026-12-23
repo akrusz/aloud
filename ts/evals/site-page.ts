@@ -116,6 +116,9 @@ export interface SitePage {
     legend: Record<(typeof LEGEND_KEYS)[number], string>;
     footnotes: Array<{ n: number; text: string }>;
     closingNotes: string[];
+    /** Optional: the box on What's Underneath, the mode that runs only on some
+     *  models (ModeSpec.passingModels). Null when the section is absent. */
+    underneath: { label: string; blocks: Block[] } | null;
     /** Optional: things noticed while testing. Empty when the section is absent. */
     alongTheWay: Block[];
     donate: Block[];
@@ -369,7 +372,7 @@ function paragraphs(sec: Section): string[] {
     return blocksOf(sec.body).map((b) => (b.kind === 'p' ? b.text : fail(b.line, `## ${sec.title} takes paragraphs only`)));
 }
 
-const SECTIONS = ['models', 'tags', 'legend', 'footnotes', 'closing notes', 'along the way', 'donate', 'words'] as const;
+const SECTIONS = ['models', 'tags', 'legend', 'footnotes', 'closing notes', "what's underneath", 'along the way', 'donate', 'words'] as const;
 
 export function parseSitePage(file: string): SitePage {
     const { before, sections } = splitSections(blankNotes(file));
@@ -461,6 +464,15 @@ export function parseSitePage(file: string): SitePage {
         );
     const donate = prose(need('donate'));
     const alongSec = named.get('along the way');
+    const boxSec = named.get("what's underneath");
+    let underneath: SitePage['underneath'] = null;
+    if (boxSec) {
+        const [first, ...blocks] = prose(boxSec);
+        const label = first?.kind === 'ul' && first.items.length === 1 ? /^label:\s*(\S.*)$/i.exec(first.items[0]!)?.[1] : undefined;
+        if (!label) fail(boxSec.line, `## ${boxSec.title} starts with a "- label:" line of its own, the words on the closed box`);
+        if (!blocks.length) fail(boxSec.line, `## ${boxSec.title} has nothing under its label`);
+        underneath = { label, blocks };
+    }
 
     return {
         title: top.title,
@@ -474,6 +486,7 @@ export function parseSitePage(file: string): SitePage {
         legend: required(need('legend'), LEGEND_KEYS),
         footnotes,
         closingNotes: paragraphs(need('closing notes')),
+        underneath,
         alongTheWay: alongSec ? prose(alongSec) : [],
         donate,
         words: required(need('words'), WORD_KEYS),
@@ -750,6 +763,17 @@ export function renderPage(page: SitePage, sources: Sources, template: string, a
         collapseAll: attr(page.words['collapse all']),
         explainers: cols.map((p) => renderExplainer(page, p, sources)).join('\n'),
         closingNotes: page.closingNotes.map((p) => `        <p>${inline(p)}</p>`).join('\n'),
+        underneath: page.underneath
+            ? [
+                  '    <details class="x modebox" id="x-underneath">',
+                  `      <summary><span class="xt">${esc(page.underneath.label)}</span>${CHEV}</summary>`,
+                  '      <div class="xb">',
+                  renderBlocks(page.underneath.blocks, '        '),
+                  '      </div>',
+                  '    </details>',
+                  '',
+              ].join('\n')
+            : '',
         alongTheWay: page.alongTheWay.length
             ? ['    <div class="along">', renderBlocks(page.alongTheWay, '      '), '    </div>', ''].join('\n')
             : '',
