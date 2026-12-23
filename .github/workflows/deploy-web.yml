@@ -169,4 +169,12 @@ jobs:
           # runner's own Google Chrome, so no npm ci and no browser download.
           version="$(node -p "require('./ts/package-lock.json').packages['node_modules/playwright-core'].version")"
           npm install --prefix ts/smoke --no-save --no-package-lock --no-audit --no-fund "playwright-core@$version"
-          node ts/smoke/smoke.mjs --url "${PAGE_URL%/}/app/"
+          # Once more before going red: Pages can answer a stray 503 just after a
+          # deploy. GITHUB_ACTIONS is blanked on the first try because the suite
+          # writes error annotations when it is set, and they would stay on a
+          # run that then passes.
+          if ! GITHUB_ACTIONS= node ts/smoke/smoke.mjs --url "${PAGE_URL%/}/app/"; then
+            echo "::warning::The smoke suite failed once (its findings are in this step's log); trying again in 20 s."
+            sleep 20
+            node ts/smoke/smoke.mjs --url "${PAGE_URL%/}/app/"
+          fi

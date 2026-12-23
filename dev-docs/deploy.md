@@ -69,8 +69,10 @@ leaves what shipped in place; rolling back is a separate decision.
   cards, and Begin on them asking for sign-in; Settings; and a session on a
   placeholder own key reaching Listening, its one model request answered
   inside the browser. It
-  never signs in and calls no provider, so a real turn is not covered. The
-  suite comes from the app's ref; a release older than the suite skips it.
+  never signs in and calls no provider, so a real turn is not covered. A
+  failure is tried once more after 20 seconds, since Pages can answer a stray
+  503 just after a deploy; only a second one turns the run red. The suite comes
+  from the app's ref; a release older than the suite skips it.
 
 Before a release, `scripts/smoke-test.sh` runs the same suite against this tree
 (`ts/smoke/local.mjs`, about 10 seconds): it builds the hosted UI with aloud
