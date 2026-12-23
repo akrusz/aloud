@@ -147,7 +147,7 @@ export const OUTCOME_CHAIN_MODE: ModeSpec = {
     // 5.6): three simulated sessions each on a longer wording of the harmful
     // wants, with one early stage move in the 21 (Sonnet 5.5, taken back), then
     // two each on this one, with none in the 14 (meditation-pal-n8pp). Fable
-    // 5.2: five clean sessions, on the wording before both. Left out: Haiku
+    // 5.2, 2026-12-22: five on this one, no wrong stage move. Left out: Haiku
     // 5.5, a wrong move in 3 of 5 (rested on a want that was not the end,
     // closed after taking the rest back to one want).
     // Untested models are left out too. The bar: five sessions over the four
