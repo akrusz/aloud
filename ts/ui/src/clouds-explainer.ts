@@ -26,7 +26,7 @@ const ART = `<img class="clouds-explainer-art" src="${cloudArtUrl}" alt="">`;
 const EXPLAINER =
     '<strong>☁ are aloud cloud credits.</strong>\n\n' +
     "aloud cloud uses selected providers for the facilitator's AI, high-quality voices, speech recognition, summaries, and in-session decisions. \n\n" +
-    'The ☁ badge on an option shows its rough hourly credit usage (assuming 25+ minute sessions). Actual usage will vary depending on talking speed, response length, and session length. The setup screen shows the all-in hourly estimate at the bottom-right.\n\n' +
+    'The ☁ badge on an option shows its rough hourly credit usage, assuming 25+ minute sessions. Actual usage will vary depending on talking speed, response length, and session length. The setup screen shows the all-in hourly estimate at the bottom-right.\n\n' +
     '☁ are deducted only as you use them. If you use device recognition or your own API keys these do not use any ☁, but quality will vary.\n\n';
 
 const FREE_CLOUDS_LINE =
