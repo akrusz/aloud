@@ -137,9 +137,6 @@ these are exposure rather than known blocks):
 - [ ] **Store description**: paste the current text, with its new "not a
       medical device" line, from
       [store-descriptions.md](store-descriptions.md) into both consoles.
-- [ ] **Data safety, with the first release that has the review prompt**
-      (after 3.1.1): add the "Other user-generated content" row from
-      "Privacy answers on file".
 - [ ] **Health apps declaration**, in Play Console: confirm it says "Stress
       Management, Relaxation, Mental Acuity", not "Mental and Behavioral
       Health", and note the answer under "Privacy answers on file".
@@ -484,7 +481,7 @@ later, not for approval.
 Nothing here is live until entered in a console: Play → App content → **Data
 safety**; App Store Connect → **App Privacy**.
 
-**Play Data safety.** Every row: collected, optional (no account, no rows),
+**Play Data safety** (last entered in the console 2026-12-22). Every row: collected, optional (no account, no rows),
 not shared (LLM / STT / TTS / classifier vendors are service providers).
 
 | Row | Ephemeral | Purposes | Notes |
