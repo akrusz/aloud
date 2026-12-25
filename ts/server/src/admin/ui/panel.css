@@ -73,14 +73,14 @@ input, select, textarea {
 /* Below 16px a phone zooms the page into the field. */
 @media (pointer: coarse) { input, select, textarea { font-size: 16px; } }
 input[type='checkbox'] { width: 18px; min-height: 18px; height: 18px; margin: 0; accent-color: var(--session); }
-select { width: auto; }
+select { width: auto; max-width: 100%; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; color: var(--soft); white-space: nowrap; }
 .field { display: grid; gap: 4px; font-size: 14px; color: var(--soft); margin-bottom: 12px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); column-gap: 12px; }
 .field-row { display: flex; gap: 8px; }
 .field-row > input { flex: 1; min-width: 0; }
 .field-row > button, .field-row > select { flex: none; }
-.controls { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.controls { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; min-width: 0; }
 .message { min-height: 20px; margin-top: 8px; font-size: 14px; color: var(--soft); }
 /* Nothing said, no room taken. */
 .message:empty { min-height: 0; margin: 0; }
@@ -334,8 +334,9 @@ dialog .figures b { font-size: 19px; }
 @media (max-width: 760px) {
     .top { padding: 8px 14px; gap: 8px; flex-wrap: wrap; }
     .brand { display: none; }
-    .range button { padding-inline: 10px; }
-    .top-right { margin: 0; width: 100%; justify-content: space-between; }
+    .range { flex: 1 1 auto; max-width: 340px; }
+    .range button { flex: 1 1 auto; padding-inline: 0; font-size: 14px; }
+    .top-right { margin: 0; width: 100%; flex-wrap: wrap; justify-content: space-between; }
     .top-right:has(.range:empty) { justify-content: flex-end; }
     .tabs {
         position: fixed;
