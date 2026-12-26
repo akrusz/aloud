@@ -121,7 +121,7 @@ It is **flat bands round a sphere**, to go with the flat lettering. The bands ar
 
 ### The gradient
 
-This is the site's and the product's official gradient, and color stays on it where it can. It runs cream, lemon, yellow, gold, orange, magenta, maroon, plum:
+This is the site's and the product's official gradient, and color stays on it where it can. It runs cream, lemon, yellow, gold, orange, magenta, maroon, plum, and ends on the app icon's ground, a blackish plum:
 
 | | | CSS stop, as it was tuned on the smooth orb | Distance, magenta = 1 |
 |---|---|---|---|
@@ -132,7 +132,8 @@ This is the site's and the product's official gradient, and color stays on it wh
 | orange | `#ed7326` | 65% | 0.92 |
 | magenta | `#e71f75` | 71% | 1 |
 | maroon | `#870a3e` | 83% | 1.17 |
-| plum | `#4d0c40` | 93% | 1.31 |
+| plum | `#5c0d33` | 91% | 1.28 |
+| ground | `#250e13` | past the orb's rim | 1.46 |
 
 Up to the magenta it is fixed: the colors, their order and their proportions. Scale it as a whole; don't push one stop into its neighbors. Changing its pace (a nonlinear walk along it) is fine where something needs it.
 
@@ -142,7 +143,9 @@ The cream is intentionally not pure white, so on dark backgrounds it doesn't rea
 
 **The orb probably stops at about the magenta**, its coolest color, at the lower right edge. That is an intention, not a rule: playing with the dark end on an orb is fine. An orb that wants more magenta can hold it flat past the end of the gradient.
 
-The app icon's plum (`#5c0d33`) is a separate color, close to the maroon.
+**The dark end** was redrawn on 2026-12-25 to run straight down to the icon's ground. The plum had been `#4d0c40`, bluer than both its neighbors, so the way to the ground bent through purple; it is now the plum in the middle of the app icon's "a". The site's solid plum (`--plum` in `docs/css/style.css`, the footer) is still the old one. From the yellow to the ground, the magenta is exactly halfway.
+
+**The icon toy** (`scripts/assets/icon-toy.mjs`) puts the icon's "a" and its three bands on this gradient as four handles, from the yellow to the ground, with a brightness for the bands (`bandColor` in `scripts/lib/icon-toy.template.html`), because a bright band beside the "a" makes the letter hard to read.
 
 The rainbow easter-egg orb (`.orb-rainbow`) is deliberately a multi-color cycle, so the rules above don't apply to it. It takes its shape from the everyday orb: the same off-center point, in nine flat bands, or, where the orb is smooth, unbroken with a soft highlight and a grey rim shade toward the edge. The fill holds still and the hue rotation carries the color.
 

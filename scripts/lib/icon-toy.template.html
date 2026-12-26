@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aloud icon toy</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 1240px; padding: 18px clamp(16px, 3vw, 40px) 48px; background: #26262b; color: #f5efe6; font: 16px/1.45 "Nunito", "Avenir Next", system-ui, sans-serif; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 17px; margin: 0; }
+p { margin: 0; color: #d3c6b3; }
+button { font: inherit; font-weight: 700; padding: 7px 14px; border-radius: 8px; border: 2px solid #ffd820; background: none; color: #f5efe6; cursor: pointer; touch-action: manipulation; }
+button:hover { background: #3a3a30; }
+button.on { background: #ffd820; color: #1a1410; }
+:focus-visible { outline: 3px solid #ff8fbf; outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label { display: inline-flex; gap: 10px; align-items: center; font-weight: 700; }
+input[type=range] { accent-color: #ffd820; width: 170px; height: 26px; margin: 0; }
+output { font-variant-numeric: tabular-nums; min-width: 3ch; }
+
+.panel { background: #313137; border-radius: 14px; padding: 14px 40px 16px; margin: 14px 0 16px; user-select: none; -webkit-user-select: none; }
+.names { position: relative; height: 22px; font-size: 14px; color: #d3c6b3; }
+.names span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+#track { position: relative; height: 172px; touch-action: none; cursor: pointer; }
+.strip { position: absolute; left: -10px; right: -10px; height: 27px; }
+#pure { top: 50px; border-radius: 10px 10px 0 0; }
+#dimmed { top: 77px; border-radius: 0 0 10px 10px; }
+.pin { position: absolute; top: 0; width: 0; height: 172px; cursor: grab; touch-action: none; outline: none; }
+.pin:active { cursor: grabbing; }
+.pin i { position: absolute; left: -2px; width: 4px; background: #f5efe6; box-shadow: 0 0 0 1px #0009; }
+.pin b { position: absolute; left: 50%; transform: translateX(-50%); min-width: 64px; height: 36px; padding: 0 10px; border-radius: 18px; border: 3px solid #f5efe6; display: grid; place-items: center; font-size: 15px; white-space: nowrap; box-shadow: 0 0 0 1px #0009; }
+.pin.up b { top: 2px; }
+.pin.up i { top: 36px; height: 70px; }
+.pin.down b { top: 118px; }
+.pin.down i { top: 48px; height: 72px; }
+.pin:focus-visible b { outline: 3px solid #ff8fbf; outline-offset: 2px; }
+#all { position: relative; height: 26px; margin-bottom: 14px; }
+#all button { position: absolute; top: 0; height: 26px; min-width: 120px; padding: 0 8px; border: 2px solid #d3c6b3; border-radius: 13px; font-size: 13px; line-height: 1; cursor: grab; touch-action: none; transform: translateX(-50%); }
+.knobs { display: flex; flex-wrap: wrap; gap: 14px 36px; align-items: center; margin: 0 -20px; }
+#bright { width: 300px; }
+
+.stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-top: 16px; }
+.ground { border-radius: 14px; padding: 22px; display: grid; gap: 20px; justify-items: center; }
+.ground.dark { background: #110d08; }
+.ground.light { background: #f7efd6; }
+.tile { display: block; border-radius: 22.4%; overflow: hidden; background: var(--ground); }
+.round { border-radius: 50%; }
+.hero { width: min(100%, 320px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 22.4%; overflow: hidden; }
+.hero, .hero:hover { background: var(--ground); }
+.hero svg { display: block; width: 100%; height: 100%; }
+.dock { display: flex; gap: 10px; padding: 9px; border-radius: 18px; background: #8884; }
+.dock i { width: 46px; height: 46px; border-radius: 22.4%; }
+.sizes { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; }
+.tab { display: inline-flex; gap: 7px; align-items: center; padding: 6px 12px 6px 9px; border-radius: 8px; font: 12px system-ui; background: #3c3c42; color: #eee; }
+.light .tab { background: #fff; color: #222; }
+.word { height: 54px; width: auto; }
+
+.under { margin-top: 16px; display: grid; gap: 12px; }
+#line { flex: 1 1 320px; min-width: 0; font: 13px ui-monospace, Menlo, monospace; background: #1d1d21; color: #f5efe6; border: 1px solid #66666f; border-radius: 8px; padding: 10px; }
+#shelf { display: flex; flex-wrap: wrap; gap: 16px; }
+.kept { display: grid; gap: 6px; justify-items: center; }
+.kept .pick { padding: 0; border: 0; border-radius: 22.4%; overflow: hidden; background: none; }
+.kept .drop { border: 0; padding: 2px 8px; font-size: 14px; color: #d3c6b3; }
+@media (max-width: 700px) { .names .minor { display: none; } #bright { width: 100%; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs><g id="figure"></g></defs></svg>
+
+<h1>Icon toy</h1>
+<div class="panel">
+    <div class="names" id="names"></div>
+    <div id="track"><div class="strip" id="pure"></div><div class="strip" id="dimmed"></div></div>
+    <div id="all"><button role="slider" aria-label="Slide all four" aria-valuemin="0" aria-valuemax="100">Slide all four</button></div>
+    <div class="knobs">
+        <label>Band brightness<input type="range" id="bright" min="0" max="100"><output id="bright-out"></output></label>
+    </div>
+</div>
+<div class="row" id="presets"></div>
+<div class="stage" id="stage"></div>
+<div class="under">
+    <div class="row"><button id="mic">Talk to it</button><button id="wave">Send a wave</button><label>How far it goes<input type="range" id="reach" min="0" max="100"><output id="reach-out"></output></label></div>
+    <p id="mic-note">Your voice slides the bands along the gradient, towards the a, and lights them up. Clicking the icon sends a wave.</p>
+    <div>The a stands out <b id="contrast"></b> from the band beside it. Today's icon: <b id="contrast-today"></b></div>
+    <div class="row"><input id="line" readonly aria-label="Settings to paste to Claude"><button id="copy">Copy settings</button><button id="save">Save SVG</button></div>
+    <div class="row"><h2>Kept</h2><button id="keep">Keep this one</button><p id="empty">Nothing kept yet. Kept ones stay here after a reload.</p></div>
+    <div id="shelf"></div>
+</div>
+
+<script>
+const ICON = "%ICON%";
+const $ = (id) => document.getElementById(id);
+
+// ---- Colour: OKLab and OKLCH.
+const linear = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+const luminance = (hex) => { const [r, g, b] = linear(hex); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+function toLab(hex) {
+    const [r, g, b] = linear(hex);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function toRgb([L, a, b]) {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+}
+const toHex = (lab) => '#' + toRgb(lab).map((v) => {
+    const c = Math.min(1, Math.max(0, v));
+    return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)).toString(16).padStart(2, '0');
+}).join('');
+const polar = (L, C, h) => [L, C * Math.cos((h * Math.PI) / 180), C * Math.sin((h * Math.PI) / 180)];
+function strongest(L, h) {
+    let lo = 0, hi = 0.4;
+    for (let i = 0; i < 20; i++) { const C = (lo + hi) / 2; if (toRgb(polar(L, C, h)).every((v) => v > -1e-5 && v < 1.00001)) lo = C; else hi = C; }
+    return lo;
+}
+
+// ---- The gradient: dev-docs/style.md, from its yellow on. Positions run from
+// 0, the yellow, to 100, the icon's own ground.
+const FIRST = 0.54, LAST = 1.46;
+const place = (distance) => (100 * (distance - FIRST)) / (LAST - FIRST);
+const PLUM = place(1.28);
+const stops = [
+    ['yellow', '#f5d820', FIRST], ['gold', '#ffb805', 0.69], ['orange', '#ed7326', 0.92], ['magenta', '#e71f75', 1],
+    ['maroon', '#870a3e', 1.17], ['plum', '#5c0d33', 1.28], ['background', ICON.ground, LAST],
+].map(([name, color, distance]) => ({ name, color, at: place(distance), lab: toLab(color) }));
+function labAt(at) {
+    const x = Math.min(100, Math.max(0, at));
+    let i = 1;
+    while (i < stops.length - 1 && x > stops[i].at) i++;
+    const [from, to] = [stops[i - 1], stops[i]], t = (x - from.at) / (to.at - from.at);
+    return from.lab.map((v, k) => v + (to.lab[k] - v) * t);
+}
+
+// Brightness takes a band towards the ground, the bright ones most: it is a
+// ceiling that eases in, so the deep bands keep their steps. Orange turns
+// redder on the way down, or it goes brown, and each keeps its share of the
+// strongest colour a screen has at its lightness.
+const GROUND_L = toLab(ICON.ground)[0], RANGE = toLab('#f5d820')[0] - GROUND_L, RED = 25;
+function bandColor(at, bright) {
+    const lab = labAt(at);
+    if (bright >= 100) return toHex(lab);
+    if (bright <= 0) return ICON.ground;
+    const [L, a, b] = lab, hue = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+    const above = Math.max(0, L - GROUND_L), dimL = GROUND_L + above / (1 + (above * (100 - bright)) / (RANGE * bright));
+    const dimHue = hue > RED && hue < 180 ? RED + (hue - RED) * (dimL / L) ** 2.5 : hue;
+    const share = Math.min(1, Math.hypot(a, b) / strongest(L, hue));
+    return toHex(polar(dimL, share * strongest(dimL, dimHue), dimHue));
+}
+const colorsOf = (s, lit = [0, 0, 0, 0]) => s.at.map((at, i) => {
+    if (!i) return toHex(labAt(at));
+    const go = (lit[i] * s.reach) / 100;
+    return bandColor(at + (s.at[0] - at) * go, s.bright + (100 - s.bright) * go);
+});
+function nearest(hex) {
+    const target = toLab(hex);
+    let best = 0, least = Infinity;
+    for (let at = 0; at <= 100; at += 0.5) { const off = Math.hypot(...labAt(at).map((v, k) => v - target[k])); if (off < least) { least = off; best = at; } }
+    return best;
+}
+
+// ---- The drawing.
+const NAMES = ['a', 'inner', 'middle', 'outer'];
+const SHAPES = [ICON.letter, ...ICON.bands];
+$('figure').innerHTML = [3, 2, 1, 0].map((i) => `<path d="${SHAPES[i].d}" style="fill: var(--c${i}); transform: var(--t${i})"/>`).join('') + `<path d="${ICON.hole.d}" fill="${ICON.hole.fill}"/>`;
+document.documentElement.style.setProperty('--ground', ICON.ground);
+const BOXES = SHAPES.map(({ d }) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d); svg.append(path); document.body.append(svg);
+    const { x, y, width, height } = path.getBBox(); svg.remove();
+    return [x, y, x + width, y + height];
+});
+/** Band i with its margin round the letter's own box scaled by `width`. */
+function swell(i, width) {
+    const [from, box] = [BOXES[0], BOXES[i]], to = from.map((v, k) => v + (box[k] - v) * width);
+    const sx = (to[2] - to[0]) / (box[2] - box[0]), sy = (to[3] - to[1]) / (box[3] - box[1]);
+    return `translate(${(to[0] - box[0] * sx).toFixed(2)}px, ${(to[1] - box[1] * sy).toFixed(2)}px) scale(${sx.toFixed(5)}, ${sy.toFixed(5)})`;
+}
+const paint = (el, colors) => colors.forEach((c, i) => el.style.setProperty(`--c${i}`, c));
+const tile = (size, extra = '') => `<svg class="tile ${extra}" width="${size}" height="${size}" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#figure"/></svg>`;
+const bare = (size) => `<svg width="${size}" height="${size}" viewBox="53 56 865 865" aria-hidden="true"><use href="#figure"/></svg>`;
+const dock = ['#2f7cf6', '#e9e9ee', '', '#35c05a', '#e5473c'].map((c) => (c ? `<i style="background: ${c}"></i>` : tile(46))).join('');
+$('stage').innerHTML = ['dark', 'light'].map((ground) => `<div class="ground ${ground}">
+    <button class="hero" aria-label="Send a wave through the bands"><svg viewBox="0 0 1024 1024" aria-hidden="true"><use href="#figure"/></svg></button>
+    <div class="dock">${dock}</div>
+    <div class="sizes">${tile(60)}${tile(60, 'round')}${tile(32)}${tile(16)}<span class="tab">${bare(16)}aloud</span></div>
+    %WORDMARK%</div>`).join('');
+const heroes = [...document.querySelectorAll('.hero')];
+
+// ---- What is set.
+const TODAY = [ICON.letter.fill, ...ICON.bands.map((b) => b.fill)];
+const PRESETS = {
+    "Closest to today's": { at: TODAY.map(nearest), bright: 100 },
+    'Even, down to plum': { at: [0, 1, 2, 3].map((i) => (i * PLUM) / 3) },
+    'Even, down to the background': { at: [0, 25, 50, 75] },
+    'Deep magenta': { at: [0, ...['#b90059', '#9b004a', '#710035'].map(nearest)] },
+};
+const store = {
+    get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
+    set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* the page works without it */ } },
+};
+const limit = (v, otherwise) => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 2) / 2)) : otherwise);
+const START = { at: PRESETS['Even, down to plum'].at, bright: 65, reach: 45 };
+const clean = (s) => ({ at: START.at.map((v, i) => limit(s?.at?.[i], limit(v))), bright: limit(s?.bright, START.bright), reach: limit(s?.reach, START.reach) });
+let state = clean(store.get('aloud-icon-toy')), kept = (store.get('aloud-icon-toy-kept') ?? []).map(clean), peeking = false;
+const look = (s) => JSON.stringify([s.at, s.bright]);
+const describe = (s) => `aloud icon: ${NAMES.map((n, i) => `${n} ${s.at[i]}`).join(', ')} (0 yellow, 100 background), band brightness ${s.bright}; colours ${colorsOf(s).join(' ')}`;
+const middle = () => (Math.min(...state.at) + Math.max(...state.at)) / 2;
+
+const track = $('track'), all = $('all').firstElementChild;
+track.insertAdjacentHTML('beforeend', NAMES.map((n, i) => `<div class="pin ${i % 2 ? 'down' : 'up'}" data-i="${i}" tabindex="0" role="slider" aria-label="${i ? `${n} band` : 'the a'}" aria-valuemin="0" aria-valuemax="100"><i></i><b>${n}</b></div>`).join(''));
+const pins = [...document.querySelectorAll('.pin')];
+$('presets').innerHTML = Object.keys(PRESETS).map((k) => `<button data-preset="${k}">${k}</button>`).join('') + '<button id="surprise">Surprise me</button><button id="today">Hold for today\'s icon</button>';
+$('contrast-today').textContent = `${contrast(TODAY[0], TODAY[1]).toFixed(1)}x`;
+
+const strip = (color) => `linear-gradient(90deg, ${Array.from({ length: 121 }, (_, i) => `${color(i / 1.2)} calc(10px + (100% - 20px) * ${i / 120})`).join(', ')})`;
+$('names').innerHTML = stops.map((s) => `<span class="${/gold|maroon|plum/.test(s.name) ? 'minor' : ''}" style="left: ${s.at}%">${s.name}</span>`).join('');
+$('pure').style.background = strip((at) => toHex(labAt(at)));
+function show() {
+    const colors = colorsOf(state);
+    paint(document.documentElement, peeking ? TODAY : colors);
+    if (!frame) heroes.forEach((h) => h.removeAttribute('style'));
+    $('dimmed').style.background = strip((at) => bandColor(at, state.bright));
+    pins.forEach((pin, i) => {
+        const label = pin.lastElementChild;
+        pin.style.left = `${state.at[i]}%`;
+        pin.setAttribute('aria-valuenow', state.at[i]);
+        pin.setAttribute('aria-valuetext', `${state.at[i]}, ${colors[i]}`);
+        label.style.background = colors[i];
+        label.style.color = contrast(colors[i], '#1a1410') > contrast(colors[i], '#ffffff') ? '#1a1410' : '#fff';
+    });
+    all.style.left = `${middle()}%`;
+    all.setAttribute('aria-valuenow', middle());
+    for (const id of ['bright', 'reach']) { $(id).value = state[id]; $(`${id}-out`).textContent = state[id]; }
+    $('contrast').textContent = `${contrast(colors[0], colors[1]).toFixed(1)}x`;
+    $('line').value = describe(state);
+    document.querySelectorAll('[data-preset]').forEach((b) => { const p = clean({ ...state, ...PRESETS[b.dataset.preset] }); b.classList.toggle('on', look(p) === look(state)); });
+    $('today').classList.toggle('on', peeking);
+}
+const set = (change) => { state = clean({ ...state, ...change }); store.set('aloud-icon-toy', state); show(); };
+const put = (i, at) => set({ at: state.at.map((v, k) => (k === i ? at : v)) });
+const shift = (from, by) => { const d = Math.min(100 - Math.max(...from), Math.max(-Math.min(...from), by)); set({ at: from.map((v) => v + d) }); };
+function showShelf() {
+    $('empty').hidden = kept.length > 0;
+    $('shelf').innerHTML = kept.map((_, i) => `<div class="kept" data-i="${i}"><button class="pick" aria-label="Go back to kept icon ${i + 1}">${tile(96)}</button><div class="row">${tile(32)}${tile(16)}<button class="drop" aria-label="Remove kept icon ${i + 1}">Remove</button></div></div>`).join('');
+    document.querySelectorAll('.kept').forEach((el, i) => paint(el, colorsOf(kept[i])));
+    store.set('aloud-icon-toy-kept', kept);
+}
+
+// ---- Moving the handles: by the label, or anywhere on the bar for the nearest.
+const along = (e) => { const box = track.getBoundingClientRect(); return (100 * (e.clientX - box.left)) / box.width; };
+let held = null, slid = null;
+track.onpointerdown = (e) => {
+    if (e.button) return;
+    const x = along(e), hit = e.target.closest('.pin');
+    const i = hit ? Number(hit.dataset.i) : state.at.reduce((best, v, k) => (Math.abs(v - x) < Math.abs(state.at[best] - x) ? k : best), 0);
+    held = { i, off: hit ? state.at[i] - x : 0 };
+    pins.forEach((p, k) => { p.style.zIndex = k === i ? 2 : 1; });
+    track.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    pins[i].focus({ focusVisible: false });
+    if (!hit) put(i, x);
+};
+track.onpointermove = (e) => { if (held) put(held.i, along(e) + held.off); };
+track.onpointerup = track.onpointercancel = () => { held = null; };
+all.onpointerdown = (e) => { if (e.button) return; slid = { x: along(e), from: state.at }; all.setPointerCapture(e.pointerId); };
+all.onpointermove = (e) => { if (slid) shift(slid.from, along(e) - slid.x); };
+all.onpointerup = all.onpointercancel = () => { slid = null; };
+const arrow = (e, move) => { const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (way) { e.preventDefault(); move(way * (e.shiftKey ? 5 : 0.5)); } };
+pins.forEach((pin, i) => { pin.onkeydown = (e) => arrow(e, (by) => put(i, state.at[i] + by)); });
+all.onkeydown = (e) => arrow(e, (by) => shift(state.at, by));
+
+// ---- The wave: a level that reaches the bands one after another, from a
+// click or from the microphone.
+const LAG_MS = 95, WAVE_MS = 520, still = matchMedia('(prefers-reduced-motion: reduce)');
+let frame = 0, mic = null, opening = false, waves = [], heard = [], level = 0;
+function loudness() {
+    if (!mic) return 0;
+    mic.analyser.getFloatTimeDomainData(mic.samples);
+    const power = mic.samples.reduce((sum, v) => sum + v * v, 0) / mic.samples.length;
+    return Math.min(1, Math.max(0, (10 * Math.log10(power + 1e-14) + 52) / 34));
+}
+function draw(now) {
+    const loud = loudness();
+    level += (loud - level) * (loud > level ? 0.5 : 0.12);
+    heard = [...heard, [now, level]].filter(([t]) => t > now - 600);
+    waves = waves.filter((t) => now - t < WAVE_MS + 3 * LAG_MS);
+    const lit = [0, 1, 2, 3].map((i) => {
+        if (!i) return 0;
+        const then = now - (i - 1) * LAG_MS, voice = heard.findLast(([t]) => t <= then)?.[1] ?? 0;
+        return Math.max(voice, ...waves.map((t) => { const u = (then - t) / WAVE_MS; return u > 0 && u < 1 ? Math.sin(Math.PI * u) ** 2 : 0; }));
+    });
+    heroes.forEach((h) => {
+        if (peeking) return h.removeAttribute('style');
+        paint(h, colorsOf(state, lit));
+        if (!still.matches) for (let i = 1; i < 4; i++) h.style.setProperty(`--t${i}`, swell(i, 1 + 0.16 * lit[i]));
+    });
+    if (mic || waves.length) frame = requestAnimationFrame(draw);
+    else { frame = 0; heard = []; level = 0; show(); }
+}
+const run = () => { if (!frame) frame = requestAnimationFrame(draw); };
+const wave = () => { waves.push(performance.now()); run(); };
+const NOTE = $('mic-note').textContent;
+function hush() {
+    mic?.stream.getTracks().forEach((t) => t.stop());
+    mic?.context.close();
+    mic = null;
+    $('mic').textContent = 'Talk to it';
+    $('mic').classList.remove('on');
+    $('mic-note').textContent = NOTE;
+}
+async function listen() {
+    if (mic) return hush();
+    if (opening) return;
+    opening = true;
+    let stream;
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } });
+        const context = new AudioContext(), analyser = context.createAnalyser();
+        await context.resume();
+        analyser.fftSize = 1024;
+        context.createMediaStreamSource(stream).connect(analyser);
+        mic = { stream, context, analyser, samples: new Float32Array(1024) };
+        stream.getTracks()[0].onended = hush;
+        $('mic').textContent = 'Stop listening';
+        $('mic').classList.add('on');
+        $('mic-note').textContent = 'Listening. Nothing is recorded or sent.';
+        run();
+    } catch (e) {
+        stream?.getTracks().forEach((t) => t.stop());
+        $('mic-note').textContent = `The microphone didn't open here (${e.name}). Try the page in Chrome, or send waves instead.`;
+    }
+    opening = false;
+}
+heroes.forEach((h) => { h.onclick = wave; });
+$('wave').onclick = wave;
+$('mic').onclick = listen;
+
+// ---- The rest of the buttons.
+const between = (a, b) => a + Math.random() * (b - a);
+$('presets').addEventListener('click', (e) => { const preset = PRESETS[e.target.dataset.preset]; if (preset) set(preset); });
+$('surprise').onclick = () => {
+    const a = between(0, 10), gaps = [between(12, 45), between(8, 28), between(8, 28)], fit = Math.min(1, (92 - a) / (gaps[0] + gaps[1] + gaps[2]));
+    let at = a;
+    set({ at: [a, ...gaps.map((g) => (at += g * fit))], bright: Math.round(between(40, 100)) });
+};
+$('bright').oninput = (e) => set({ bright: Number(e.target.value) });
+$('reach').oninput = (e) => set({ reach: Number(e.target.value) });
+$('keep').onclick = () => { if (!kept.some((k) => look(k) === look(state))) { kept.push(state); showShelf(); } };
+$('shelf').onclick = (e) => {
+    const i = e.target.closest('.kept')?.dataset.i;
+    if (e.target.closest('.drop')) { kept.splice(i, 1); showShelf(); } else if (e.target.closest('.pick')) set({ ...kept[i], reach: state.reach });
+};
+const peek = (on) => { if (peeking !== on) { peeking = on; show(); } };
+$('today').onpointerdown = () => peek(true);
+$('today').onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') peek(true); };
+$('today').onkeyup = () => peek(false);
+for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, () => peek(false));
+let copied;
+$('copy').onclick = async () => {
+    $('line').select();
+    let ok = true;
+    try { await navigator.clipboard.writeText($('line').value); } catch { ok = document.execCommand('copy'); }
+    $('copy').textContent = ok ? 'Copied' : 'Press Cmd+C';
+    clearTimeout(copied);
+    copied = setTimeout(() => { $('copy').textContent = 'Copy settings'; }, 1500);
+};
+$('save').onclick = () => {
+    const colors = colorsOf(state), figure = [3, 2, 1, 0].map((i) => `  <path fill="${colors[i]}" d="${SHAPES[i].d}"/>`);
+    const svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">', `  <!-- ${describe(state)} -->`, `  <rect width="1024" height="1024" fill="${ICON.ground}"/>`, ...figure, `  <path fill="${ICON.hole.fill}" d="${ICON.hole.d}"/>`, '</svg>', ''].join('\n');
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    Object.assign(document.createElement('a'), { href: url, download: 'aloud-icon.svg' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+showShelf();
+show();
+</script>
+</body>
+</html>

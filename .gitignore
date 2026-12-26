@@ -13,6 +13,9 @@ sessions/
 # and the consoles hold the uploaded copies.
 assets/store/screenshots/
 
+# The icon toy: built from the live icon by scripts/assets/icon-toy.mjs.
+assets/icon-toy.html
+
 # Hosted UI build output — published to Pages by deploy-web.yml as an
 # ephemeral artifact, no longer committed (avoids stale build drift).
 docs/app/

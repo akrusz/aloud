@@ -77,6 +77,7 @@ Every script lives in a folder named for what it does; the top level holds short
 - `generate-app-icons.sh`: re-render every icon and the phones' launch screens from the SVG sources.
 - `generate-icon.sh`: render the macOS `.icns` icon.
 - `generate-share-cards.sh`: render the share card and store graphics from SVG; `site` renders the share card alone, as the release does.
+- `icon-toy.mjs`: open a page for trying colours on the app icon: four handles on the official gradient and a brightness for the bands. It changes no icon.
 - `site-screenshots.mjs`: re-shoot the landing page's app screenshots.
 - `store-screenshots.mjs`: shoot the app-store screenshots for every device.
 
