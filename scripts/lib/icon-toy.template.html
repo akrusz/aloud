@@ -39,6 +39,9 @@ output { font-variant-numeric: tabular-nums; min-width: 3ch; }
 #all button { position: absolute; top: 0; height: 26px; min-width: 120px; padding: 0 8px; border: 2px solid #d3c6b3; border-radius: 13px; font-size: 13px; line-height: 1; cursor: grab; touch-action: none; transform: translateX(-50%); }
 .knobs { display: flex; flex-wrap: wrap; gap: 14px 36px; align-items: center; margin: 0 -20px; }
 #bright { width: 300px; }
+.second { margin-top: 12px; gap: 10px 26px; }
+.second input { width: 120px; }
+#space, #tail { color: #f5efe6; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-top: 16px; }
 .ground { border-radius: 14px; padding: 22px; display: grid; gap: 20px; justify-items: center; }
@@ -46,7 +49,8 @@ output { font-variant-numeric: tabular-nums; min-width: 3ch; }
 .ground.light { background: #f7efd6; }
 .tile { display: block; border-radius: 22.4%; overflow: hidden; background: var(--ground); }
 .round { border-radius: 50%; }
-.hero { width: min(100%, 320px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 22.4%; overflow: hidden; }
+.seat { transform: var(--seat); }
+.hero { width: min(100%, 320px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 22.4%; overflow: hidden; cursor: grab; touch-action: none; }
 .hero, .hero:hover { background: var(--ground); }
 .hero svg { display: block; width: 100%; height: 100%; }
 .dock { display: flex; gap: 10px; padding: 9px; border-radius: 18px; background: #8884; }
@@ -77,12 +81,19 @@ output { font-variant-numeric: tabular-nums; min-width: 3ch; }
         <label>Band brightness<input type="range" id="bright" min="0" max="100"><output id="bright-out"></output></label>
         <label>Redder as it dims<input type="range" id="redder" min="0" max="200"><output id="redder-out"></output></label>
     </div>
+    <div class="knobs second">
+        <label>Size<input type="range" id="size" min="80" max="160" step="0.5"><output id="size-out"></output></label>
+        <label>Left, right<input type="range" id="x" min="-20" max="20" step="0.5"><output id="x-out"></output></label>
+        <label>Up, down<input type="range" id="y" min="-20" max="20" step="0.5"><output id="y-out"></output></label>
+        <div class="row"><button id="center-bands">Center the bands</button><button id="center-a">Center the a</button></div>
+        <p>Space past the outer band, in band widths: <span id="space"></span>. In a round icon, the a <span id="tail"></span>.</p>
+    </div>
 </div>
-<div class="row" id="presets"></div>
 <div class="stage" id="stage"></div>
+<div class="row" id="presets" style="margin-top: 16px"></div>
 <div class="under">
     <div class="row"><button id="mic">Talk to it</button><button id="wave">Send a wave</button><label>How far it goes<input type="range" id="reach" min="0" max="100"><output id="reach-out"></output></label></div>
-    <p id="mic-note">Your voice slides the bands along the gradient, towards the a, and lights them up. Clicking the icon sends a wave.</p>
+    <p id="mic-note">Your voice slides the bands along the gradient, towards the a, and lights them up. Clicking the icon sends a wave, and dragging it moves it.</p>
     <div>The a stands out <b id="contrast"></b> from the band beside it. Today's icon: <b id="contrast-today"></b></div>
     <div class="row"><input id="line" readonly aria-label="Settings to paste to Claude"><button id="copy">Copy settings</button><button id="save">Save SVG</button></div>
     <div class="row"><h2>Kept</h2><button id="keep">Keep this one</button><p id="empty">Nothing kept yet. Kept ones stay here after a reload.</p></div>
@@ -169,10 +180,13 @@ const NAMES = ['a', 'inner', 'middle', 'outer'];
 const SHAPES = [ICON.letter, ...ICON.bands];
 $('figure').innerHTML = [3, 2, 1, 0].map((i) => `<path d="${SHAPES[i].d}" style="fill: var(--c${i}); transform: var(--t${i})"/>`).join('') + `<path d="${ICON.hole.d}" fill="${ICON.hole.fill}"/>`;
 document.documentElement.style.setProperty('--ground', ICON.ground);
-const BOXES = SHAPES.map(({ d }) => {
+let letterEdge = [];
+const BOXES = SHAPES.map(({ d }, i) => {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', d); svg.append(path); document.body.append(svg);
-    const { x, y, width, height } = path.getBBox(); svg.remove();
+    const { x, y, width, height } = path.getBBox();
+    if (!i) letterEdge = Array.from({ length: 400 }, (_, k) => path.getPointAtLength((k / 400) * path.getTotalLength())).map((p) => [p.x, p.y]);
+    svg.remove();
     return [x, y, x + width, y + height];
 });
 /** Band i with its margin round the letter's own box scaled by `width`. */
@@ -181,21 +195,26 @@ function swell(i, width) {
     const sx = (to[2] - to[0]) / (box[2] - box[0]), sy = (to[3] - to[1]) / (box[3] - box[1]);
     return `translate(${(to[0] - box[0] * sx).toFixed(2)}px, ${(to[1] - box[1] * sy).toFixed(2)}px) scale(${sx.toFixed(5)}, ${sy.toFixed(5)})`;
 }
+/** Where the figure sits on the tile: scaled about the tile's middle, then moved by hundredths of its width. */
+const seat = (s) => `translate(${512 + s.x * 10.24}px, ${512 + s.y * 10.24}px) scale(${s.size / 100}) translate(-512px, -512px)`;
+const seated = (s, box) => box.map((v, k) => 512 + (k % 2 ? s.y : s.x) * 10.24 + ((v - 512) * s.size) / 100);
+const centered = (s, box) => ({ x: ((512 - (box[0] + box[2]) / 2) * s.size) / 1024, y: ((512 - (box[1] + box[3]) / 2) * s.size) / 1024 });
 const paint = (el, colors) => colors.forEach((c, i) => el.style.setProperty(`--c${i}`, c));
-const tile = (size, extra = '') => `<svg class="tile ${extra}" width="${size}" height="${size}" viewBox="0 0 1024 1024" aria-hidden="true"><use href="#figure"/></svg>`;
-const bare = (size) => `<svg width="${size}" height="${size}" viewBox="53 56 865 865" aria-hidden="true"><use href="#figure"/></svg>`;
+const tile = (size, extra = '') => `<svg class="tile ${extra}" width="${size}" height="${size}" viewBox="0 0 1024 1024" aria-hidden="true"><g class="seat"><use href="#figure"/></g></svg>`;
+/** The favicon, which frames the figure its own way (generate-app-icons.sh). */
+const favicon = (size) => `<svg class="tile" width="${size}" height="${size}" viewBox="53 56 922.7 922.7" aria-hidden="true"><use href="#figure"/></svg>`;
 const dock = ['#2f7cf6', '#e9e9ee', '', '#35c05a', '#e5473c'].map((c) => (c ? `<i style="background: ${c}"></i>` : tile(46))).join('');
 $('stage').innerHTML = ['dark', 'light'].map((ground) => `<div class="ground ${ground}">
-    <button class="hero" aria-label="Send a wave through the bands"><svg viewBox="0 0 1024 1024" aria-hidden="true"><use href="#figure"/></svg></button>
+    <button class="hero" aria-label="Send a wave through the bands"><svg viewBox="0 0 1024 1024" aria-hidden="true"><g class="seat"><use href="#figure"/></g></svg></button>
     <div class="dock">${dock}</div>
-    <div class="sizes">${tile(60)}${tile(60, 'round')}${tile(32)}${tile(16)}<span class="tab">${bare(16)}aloud</span></div>
+    <div class="sizes">${tile(96, 'round')}${tile(60)}${tile(32)}${tile(16)}<span class="tab">${favicon(16)}aloud</span></div>
     %WORDMARK%</div>`).join('');
 const heroes = [...document.querySelectorAll('.hero')];
 
 // ---- What is set.
 const TODAY = [ICON.letter.fill, ...ICON.bands.map((b) => b.fill)];
 const PRESETS = {
-    "Closest to today's": { at: TODAY.map(nearest), bright: 100 },
+    "Closest to today's": { at: TODAY.map(nearest), bright: 100, ...ICON.seat },
     'Even, down to plum': { at: [0, 1, 2, 3].map((i) => (i * PLUM) / 3) },
     'Even, down to the background': { at: [0, 25, 50, 75] },
     'Deep magenta': { at: [0, ...['#b90059', '#9b004a', '#710035'].map(nearest)] },
@@ -204,12 +223,12 @@ const store = {
     get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* the page works without it */ } },
 };
-const limit = (v, otherwise, most = 100) => (Number.isFinite(v) ? Math.min(most, Math.max(0, Math.round(v * 2) / 2)) : otherwise);
-const START = { at: PRESETS['Even, down to plum'].at, bright: 65, redder: 150, reach: 45 };
-const clean = (s) => ({ at: START.at.map((v, i) => limit(s?.at?.[i], limit(v))), bright: limit(s?.bright, START.bright), redder: limit(s?.redder, 100, 200), reach: limit(s?.reach, START.reach) });
+const limit = (v, otherwise, most = 100, least = 0) => (Number.isFinite(v) ? Math.min(most, Math.max(least, Math.round(v * 2) / 2)) : otherwise);
+const START = { ...PRESETS["Closest to today's"], redder: 150, reach: 45 };
+const clean = (s) => ({ at: START.at.map((v, i) => limit(s?.at?.[i], limit(v))), bright: limit(s?.bright, START.bright), redder: limit(s?.redder, 100, 200), reach: limit(s?.reach, START.reach), size: limit(s?.size, START.size, 160, 80), x: limit(s?.x, START.x, 20, -20), y: limit(s?.y, START.y, 20, -20) });
 let state = clean(store.get('aloud-icon-toy') ?? START), kept = (store.get('aloud-icon-toy-kept') ?? []).map(clean), peeking = false;
-const look = (s) => JSON.stringify([s.at, s.bright, s.redder]);
-const describe = (s) => `aloud icon: ${NAMES.map((n, i) => `${n} ${s.at[i]}`).join(', ')} (0 yellow, 100 background), band brightness ${s.bright}, redder ${s.redder}; colours ${colorsOf(s).join(' ')}`;
+const look = (s) => JSON.stringify([s.at, s.bright, s.redder, s.size, s.x, s.y]);
+const describe = (s) => `aloud icon: ${NAMES.map((n, i) => `${n} ${s.at[i]}`).join(', ')} (0 yellow, 100 background), band brightness ${s.bright}, redder ${s.redder}, size ${s.size}, x ${s.x}, y ${s.y}; colours ${colorsOf(s).join(' ')}`;
 const middle = () => (Math.min(...state.at) + Math.max(...state.at)) / 2;
 
 const track = $('track'), all = $('all').firstElementChild;
@@ -224,6 +243,7 @@ $('pure').style.background = strip((at) => toHex(labAt(at)));
 function show() {
     const colors = colorsOf(state);
     paint(document.documentElement, peeking ? TODAY : colors);
+    document.documentElement.style.setProperty('--seat', seat(peeking ? ICON.seat : state));
     if (!frame) heroes.forEach((h) => h.removeAttribute('style'));
     $('dimmed').style.background = strip((at) => bandColor(at, state.bright, state.redder));
     pins.forEach((pin, i) => {
@@ -236,8 +256,15 @@ function show() {
     });
     all.style.left = `${middle()}%`;
     all.setAttribute('aria-valuenow', middle());
-    for (const id of ['bright', 'redder', 'reach']) { $(id).value = state[id]; $(`${id}-out`).textContent = state[id]; }
+    for (const id of ['bright', 'redder', 'reach', 'size', 'x', 'y']) { $(id).value = state[id]; $(`${id}-out`).textContent = state[id]; }
     $('contrast').textContent = `${contrast(colors[0], colors[1]).toFixed(1)}x`;
+    const outer = seated(state, BOXES[3]), next = seated(state, BOXES[2]);
+    $('space').textContent = ['left', 'top', 'right', 'bottom'].map((side, k) => {
+        const space = (k < 2 ? outer[k] : 1024 - outer[k]) / Math.abs(outer[k] - next[k]);
+        return `${side} ${space < -0.05 ? `runs off by ${(-space).toFixed(1)}` : Math.abs(space).toFixed(1)}`;
+    }).join(', ');
+    const clear = 512 - Math.max(...letterEdge.map((p) => { const [px, py] = seated(state, p); return Math.hypot(px - 512, py - 512); }));
+    $('tail').textContent = clear < 0 ? 'is cut off' : `clears the edge by ${(clear / 10.24).toFixed(1)}% of the width`;
     $('line').value = describe(state);
     document.querySelectorAll('[data-preset]').forEach((b) => { const p = clean({ ...state, ...PRESETS[b.dataset.preset] }); b.classList.toggle('on', look(p) === look(state)); });
     $('today').classList.toggle('on', peeking);
@@ -248,7 +275,7 @@ const shift = (from, by) => { const d = Math.min(100 - Math.max(...from), Math.m
 function showShelf() {
     $('empty').hidden = kept.length > 0;
     $('shelf').innerHTML = kept.map((_, i) => `<div class="kept" data-i="${i}"><button class="pick" aria-label="Go back to kept icon ${i + 1}">${tile(96)}</button><div class="row">${tile(32)}${tile(16)}<button class="drop" aria-label="Remove kept icon ${i + 1}">Remove</button></div></div>`).join('');
-    document.querySelectorAll('.kept').forEach((el, i) => paint(el, colorsOf(kept[i])));
+    document.querySelectorAll('.kept').forEach((el, i) => { paint(el, colorsOf(kept[i])); el.style.setProperty('--seat', seat(kept[i])); });
     store.set('aloud-icon-toy-kept', kept);
 }
 
@@ -337,7 +364,18 @@ async function listen() {
     }
     opening = false;
 }
-heroes.forEach((h) => { h.onclick = wave; });
+let dragged = null;
+heroes.forEach((h) => {
+    h.onpointerdown = (e) => { if (!e.button) { dragged = { x: e.clientX, y: e.clientY, from: state, moved: false }; h.setPointerCapture(e.pointerId); } };
+    h.onpointermove = (e) => {
+        if (!dragged) return;
+        const dx = e.clientX - dragged.x, dy = e.clientY - dragged.y, unit = h.clientWidth / 100;
+        dragged.moved ||= Math.hypot(dx, dy) > 4;
+        if (dragged.moved) set({ x: dragged.from.x + dx / unit, y: dragged.from.y + dy / unit });
+    };
+    h.onpointercancel = () => { dragged = null; };
+    h.onclick = () => { if (!dragged?.moved) wave(); dragged = null; };
+});
 $('wave').onclick = wave;
 $('mic').onclick = listen;
 
@@ -350,8 +388,9 @@ $('surprise').onclick = () => {
     set({ at: [a, ...gaps.map((g) => (at += g * fit))], bright: Math.round(between(40, 100)) });
 };
 $('bright').oninput = (e) => set({ bright: Number(e.target.value) });
-$('redder').oninput = (e) => set({ redder: Number(e.target.value) });
-$('reach').oninput = (e) => set({ reach: Number(e.target.value) });
+for (const id of ['redder', 'reach', 'size', 'x', 'y']) $(id).oninput = (e) => set({ [id]: Number(e.target.value) });
+$('center-bands').onclick = () => set(centered(state, BOXES[3]));
+$('center-a').onclick = () => set(centered(state, BOXES[0]));
 $('keep').onclick = () => { if (!kept.some((k) => look(k) === look(state))) { kept.push(state); showShelf(); } };
 $('shelf').onclick = (e) => {
     const i = e.target.closest('.kept')?.dataset.i;
@@ -373,7 +412,7 @@ $('copy').onclick = async () => {
 };
 $('save').onclick = () => {
     const colors = colorsOf(state), figure = [3, 2, 1, 0].map((i) => `  <path fill="${colors[i]}" d="${SHAPES[i].d}"/>`);
-    const svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">', `  <!-- ${describe(state)} -->`, `  <rect width="1024" height="1024" fill="${ICON.ground}"/>`, ...figure, `  <path fill="${ICON.hole.fill}" d="${ICON.hole.d}"/>`, '</svg>', ''].join('\n');
+    const svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">', `  <!-- ${describe(state)} -->`, `  <rect width="1024" height="1024" fill="${ICON.ground}"/>`, `  <g transform="translate(${(512 + state.x * 10.24 - 5.12 * state.size).toFixed(2)} ${(512 + state.y * 10.24 - 5.12 * state.size).toFixed(2)}) scale(${state.size / 100})">`, ...figure, `  <path fill="${ICON.hole.fill}" d="${ICON.hole.d}"/>`, '  </g>', '</svg>', ''].join('\n');
     const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
     Object.assign(document.createElement('a'), { href: url, download: 'aloud-icon.svg' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
