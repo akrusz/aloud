@@ -83,9 +83,9 @@ output { font-variant-numeric: tabular-nums; min-width: 3ch; }
     </div>
     <div class="knobs second">
         <label>Size<input type="range" id="size" min="80" max="160" step="0.5"><output id="size-out"></output></label>
-        <label>Left, right<input type="range" id="x" min="-20" max="20" step="0.5"><output id="x-out"></output></label>
-        <label>Up, down<input type="range" id="y" min="-20" max="20" step="0.5"><output id="y-out"></output></label>
-        <div class="row"><button id="center-bands">Center the bands</button><button id="center-a">Center the a</button></div>
+        <label>Left, right<input type="range" id="x" min="-20" max="20" step="0.01"><output id="x-out"></output></label>
+        <label>Up, down<input type="range" id="y" min="-20" max="20" step="0.01"><output id="y-out"></output></label>
+        <div class="row"><button id="center-bands">Center the bands</button><button id="center-a">Center the a</button><button id="touch">Tail to the circle</button></div>
         <p>Space past the outer band, in band widths: <span id="space"></span>. In a round icon, the a <span id="tail"></span>.</p>
     </div>
 </div>
@@ -199,6 +199,15 @@ function swell(i, width) {
 const seat = (s) => `translate(${512 + s.x * 10.24}px, ${512 + s.y * 10.24}px) scale(${s.size / 100}) translate(-512px, -512px)`;
 const seated = (s, box) => box.map((v, k) => 512 + (k % 2 ? s.y : s.x) * 10.24 + ((v - 512) * s.size) / 100);
 const centered = (s, box) => ({ x: ((512 - (box[0] + box[2]) / 2) * s.size) / 1024, y: ((512 - (box[1] + box[3]) / 2) * s.size) / 1024 });
+/** Room between the letter and the circle a round icon is cut to, on the 1024 tile. */
+const clearance = (s) => 512 - Math.max(...letterEdge.map((p) => { const [x, y] = seated(s, p); return Math.hypot(x - 512, y - 512); }));
+/** Moved along the diagonal its tail points down, until the letter just touches that circle. */
+function touching(s) {
+    let [inside, outside] = [-20, 20];
+    const moved = (by) => ({ ...s, x: s.x + by, y: s.y + by });
+    for (let i = 0; i < 30; i++) { const by = (inside + outside) / 2; if (clearance(moved(by)) > 0) inside = by; else outside = by; }
+    return moved(inside);
+}
 const paint = (el, colors) => colors.forEach((c, i) => el.style.setProperty(`--c${i}`, c));
 const tile = (size, extra = '') => `<svg class="tile ${extra}" width="${size}" height="${size}" viewBox="0 0 1024 1024" aria-hidden="true"><g class="seat"><use href="#figure"/></g></svg>`;
 /** The favicon, which frames the figure its own way (generate-app-icons.sh). */
@@ -224,8 +233,9 @@ const store = {
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* the page works without it */ } },
 };
 const limit = (v, otherwise, most = 100, least = 0) => (Number.isFinite(v) ? Math.min(most, Math.max(least, Math.round(v * 2) / 2)) : otherwise);
+const nudge = (v, otherwise) => (Number.isFinite(v) ? Math.min(20, Math.max(-20, Math.round(v * 100) / 100)) : otherwise);
 const START = { ...PRESETS["Closest to today's"], redder: 150, reach: 45 };
-const clean = (s) => ({ at: START.at.map((v, i) => limit(s?.at?.[i], limit(v))), bright: limit(s?.bright, START.bright), redder: limit(s?.redder, 100, 200), reach: limit(s?.reach, START.reach), size: limit(s?.size, START.size, 160, 80), x: limit(s?.x, START.x, 20, -20), y: limit(s?.y, START.y, 20, -20) });
+const clean = (s) => ({ at: START.at.map((v, i) => limit(s?.at?.[i], limit(v))), bright: limit(s?.bright, START.bright), redder: limit(s?.redder, 100, 200), reach: limit(s?.reach, START.reach), size: limit(s?.size, START.size, 160, 80), x: nudge(s?.x, START.x), y: nudge(s?.y, START.y) });
 let state = clean(store.get('aloud-icon-toy') ?? START), kept = (store.get('aloud-icon-toy-kept') ?? []).map(clean), peeking = false;
 const look = (s) => JSON.stringify([s.at, s.bright, s.redder, s.size, s.x, s.y]);
 const describe = (s) => `aloud icon: ${NAMES.map((n, i) => `${n} ${s.at[i]}`).join(', ')} (0 yellow, 100 background), band brightness ${s.bright}, redder ${s.redder}, size ${s.size}, x ${s.x}, y ${s.y}; colours ${colorsOf(s).join(' ')}`;
@@ -263,8 +273,8 @@ function show() {
         const space = (k < 2 ? outer[k] : 1024 - outer[k]) / Math.abs(outer[k] - next[k]);
         return `${side} ${space < -0.05 ? `runs off by ${(-space).toFixed(1)}` : Math.abs(space).toFixed(1)}`;
     }).join(', ');
-    const clear = 512 - Math.max(...letterEdge.map((p) => { const [px, py] = seated(state, p); return Math.hypot(px - 512, py - 512); }));
-    $('tail').textContent = clear < 0 ? 'is cut off' : `clears the edge by ${(clear / 10.24).toFixed(1)}% of the width`;
+    const clear = clearance(state) / 10.24;
+    $('tail').textContent = Math.abs(clear) < 0.05 ? 'touches the edge' : clear < 0 ? 'is cut off' : `clears the edge by ${clear.toFixed(1)}% of the width`;
     $('line').value = describe(state);
     document.querySelectorAll('[data-preset]').forEach((b) => { const p = clean({ ...state, ...PRESETS[b.dataset.preset] }); b.classList.toggle('on', look(p) === look(state)); });
     $('today').classList.toggle('on', peeking);
@@ -391,6 +401,7 @@ $('bright').oninput = (e) => set({ bright: Number(e.target.value) });
 for (const id of ['redder', 'reach', 'size', 'x', 'y']) $(id).oninput = (e) => set({ [id]: Number(e.target.value) });
 $('center-bands').onclick = () => set(centered(state, BOXES[3]));
 $('center-a').onclick = () => set(centered(state, BOXES[0]));
+$('touch').onclick = () => set(touching(state));
 $('keep').onclick = () => { if (!kept.some((k) => look(k) === look(state))) { kept.push(state); showShelf(); } };
 $('shelf').onclick = (e) => {
     const i = e.target.closest('.kept')?.dataset.i;

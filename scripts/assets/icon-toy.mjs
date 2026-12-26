@@ -33,7 +33,7 @@ const ground = full.match(/<rect[^>]*fill="(#\w{6})"/)?.[1];
 if (!ground) throw new Error('app-icon-ios.svg: no ground rect');
 // Where the figure sits on that 1024 tile, as the page's own size, x and y.
 const [, tx = 0, ty = 0, scale = 1] = (full.match(/<g transform="translate\((\S+) (\S+)\) scale\((\S+)\)"/) ?? []).map(Number);
-const seat = { size: scale * 100, x: (tx - 512 * (1 - scale)) / 10.24, y: (ty - 512 * (1 - scale)) / 10.24 };
+const seat = { size: Math.round(scale * 1000) / 10, x: (tx - 512 * (1 - scale)) / 10.24, y: (ty - 512 * (1 - scale)) / 10.24 };
 
 const wordmark = read('ts/ui/src/assets/wordmark.svg');
 const icon = { letter, bands: [inner, middle, outer], hole, ground, seat };
