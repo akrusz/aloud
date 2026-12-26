@@ -17,7 +17,7 @@ The app's wordmark is a drawing, `ts/ui/src/assets/wordmark.svg`: "aloud" in fiv
 - **In the markup** write `aloud`: the text is what a screen reader says.
 - **Inline in body copy** (welcome cards, hints), use `<span class="brand-mark">aloud</span>` rather than a heading.
 
-The app icon (`assets/app-icon*.svg`) is the wordmark's own "a", curve for curve, inside three bands: orange `#eb6f00`, deep pink `#bb004e` and dark maroon `#5d0026`. They are darker than the wordmark's own colours so the letter stays clear at tab size. The middle is plum `#5c0d33`, filled rather than see-through, and the ground `#250e13`.
+The app icon (`assets/app-icon*.svg`) is the wordmark's own "a", curve for curve, inside three bands that sink into the ground: deep magenta `#a5114f`, maroon `#6a0d37` and a dark plum `#401023`. They are this dark so the letter stays clear at tab size. The middle is plum `#5c0d33`, filled rather than see-through, and the ground `#250e13`. Every one of its colours is on the official gradient ("The gradient", below): counting from 0 at the yellow to 100 at the ground, the "a" is at 3.5 (`#f8d11c`, a touch warmer than the wordmark's), the bands at 62.5, 76.5 and 90, and the middle at the plum. Alex picked them with the icon toy (2026-12-25).
 
 The Play feature graphic (`assets/store/feature-graphic.svg`) and the share card (`assets/share-card.svg`) are one picture, kept in step: the wordmark over a sunrise in the orb's five colours, as flat bands. The shaded orb behind the flat wordmark was tried there and dropped. While the app loads, the icon's figure pulses (`#boot-mark`).
 
