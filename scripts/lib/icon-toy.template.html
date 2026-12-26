@@ -75,6 +75,7 @@ output { font-variant-numeric: tabular-nums; min-width: 3ch; }
     <div id="all"><button role="slider" aria-label="Slide all four" aria-valuemin="0" aria-valuemax="100">Slide all four</button></div>
     <div class="knobs">
         <label>Band brightness<input type="range" id="bright" min="0" max="100"><output id="bright-out"></output></label>
+        <label>Redder as it dims<input type="range" id="redder" min="0" max="200"><output id="redder-out"></output></label>
     </div>
 </div>
 <div class="row" id="presets"></div>
@@ -137,23 +138,24 @@ function labAt(at) {
 
 // Brightness takes a band towards the ground, the bright ones most: it is a
 // ceiling that eases in, so the deep bands keep their steps. Orange turns
-// redder on the way down, or it goes brown, and each keeps its share of the
-// strongest colour a screen has at its lightness.
+// redder on the way down by `redder` (at 0 it keeps its hue and goes brown),
+// and each keeps its share of the strongest colour a screen has at its
+// lightness.
 const GROUND_L = toLab(ICON.ground)[0], RANGE = toLab('#f5d820')[0] - GROUND_L, RED = 25;
-function bandColor(at, bright) {
+function bandColor(at, bright, redder) {
     const lab = labAt(at);
     if (bright >= 100) return toHex(lab);
     if (bright <= 0) return ICON.ground;
     const [L, a, b] = lab, hue = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
     const above = Math.max(0, L - GROUND_L), dimL = GROUND_L + above / (1 + (above * (100 - bright)) / (RANGE * bright));
-    const dimHue = hue > RED && hue < 180 ? RED + (hue - RED) * (dimL / L) ** 2.5 : hue;
+    const dimHue = hue > RED && hue < 180 ? RED + (hue - RED) * (dimL / L) ** (redder / 40) : hue;
     const share = Math.min(1, Math.hypot(a, b) / strongest(L, hue));
     return toHex(polar(dimL, share * strongest(dimL, dimHue), dimHue));
 }
 const colorsOf = (s, lit = [0, 0, 0, 0]) => s.at.map((at, i) => {
     if (!i) return toHex(labAt(at));
     const go = (lit[i] * s.reach) / 100;
-    return bandColor(at + (s.at[0] - at) * go, s.bright + (100 - s.bright) * go);
+    return bandColor(at + (s.at[0] - at) * go, s.bright + (100 - s.bright) * go, s.redder);
 });
 function nearest(hex) {
     const target = toLab(hex);
@@ -202,12 +204,12 @@ const store = {
     get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } },
     set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* the page works without it */ } },
 };
-const limit = (v, otherwise) => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 2) / 2)) : otherwise);
-const START = { at: PRESETS['Even, down to plum'].at, bright: 65, reach: 45 };
-const clean = (s) => ({ at: START.at.map((v, i) => limit(s?.at?.[i], limit(v))), bright: limit(s?.bright, START.bright), reach: limit(s?.reach, START.reach) });
-let state = clean(store.get('aloud-icon-toy')), kept = (store.get('aloud-icon-toy-kept') ?? []).map(clean), peeking = false;
-const look = (s) => JSON.stringify([s.at, s.bright]);
-const describe = (s) => `aloud icon: ${NAMES.map((n, i) => `${n} ${s.at[i]}`).join(', ')} (0 yellow, 100 background), band brightness ${s.bright}; colours ${colorsOf(s).join(' ')}`;
+const limit = (v, otherwise, most = 100) => (Number.isFinite(v) ? Math.min(most, Math.max(0, Math.round(v * 2) / 2)) : otherwise);
+const START = { at: PRESETS['Even, down to plum'].at, bright: 65, redder: 150, reach: 45 };
+const clean = (s) => ({ at: START.at.map((v, i) => limit(s?.at?.[i], limit(v))), bright: limit(s?.bright, START.bright), redder: limit(s?.redder, 100, 200), reach: limit(s?.reach, START.reach) });
+let state = clean(store.get('aloud-icon-toy') ?? START), kept = (store.get('aloud-icon-toy-kept') ?? []).map(clean), peeking = false;
+const look = (s) => JSON.stringify([s.at, s.bright, s.redder]);
+const describe = (s) => `aloud icon: ${NAMES.map((n, i) => `${n} ${s.at[i]}`).join(', ')} (0 yellow, 100 background), band brightness ${s.bright}, redder ${s.redder}; colours ${colorsOf(s).join(' ')}`;
 const middle = () => (Math.min(...state.at) + Math.max(...state.at)) / 2;
 
 const track = $('track'), all = $('all').firstElementChild;
@@ -223,7 +225,7 @@ function show() {
     const colors = colorsOf(state);
     paint(document.documentElement, peeking ? TODAY : colors);
     if (!frame) heroes.forEach((h) => h.removeAttribute('style'));
-    $('dimmed').style.background = strip((at) => bandColor(at, state.bright));
+    $('dimmed').style.background = strip((at) => bandColor(at, state.bright, state.redder));
     pins.forEach((pin, i) => {
         const label = pin.lastElementChild;
         pin.style.left = `${state.at[i]}%`;
@@ -234,7 +236,7 @@ function show() {
     });
     all.style.left = `${middle()}%`;
     all.setAttribute('aria-valuenow', middle());
-    for (const id of ['bright', 'reach']) { $(id).value = state[id]; $(`${id}-out`).textContent = state[id]; }
+    for (const id of ['bright', 'redder', 'reach']) { $(id).value = state[id]; $(`${id}-out`).textContent = state[id]; }
     $('contrast').textContent = `${contrast(colors[0], colors[1]).toFixed(1)}x`;
     $('line').value = describe(state);
     document.querySelectorAll('[data-preset]').forEach((b) => { const p = clean({ ...state, ...PRESETS[b.dataset.preset] }); b.classList.toggle('on', look(p) === look(state)); });
@@ -348,6 +350,7 @@ $('surprise').onclick = () => {
     set({ at: [a, ...gaps.map((g) => (at += g * fit))], bright: Math.round(between(40, 100)) });
 };
 $('bright').oninput = (e) => set({ bright: Number(e.target.value) });
+$('redder').oninput = (e) => set({ redder: Number(e.target.value) });
 $('reach').oninput = (e) => set({ reach: Number(e.target.value) });
 $('keep').onclick = () => { if (!kept.some((k) => look(k) === look(state))) { kept.push(state); showShelf(); } };
 $('shelf').onclick = (e) => {
