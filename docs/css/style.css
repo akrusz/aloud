@@ -75,10 +75,10 @@
   --hill-1:        light-dark(#b7155a, #951650);
   --hill-2:        light-dark(#f47a2a, #d4652b);
   --hill-3:        light-dark(#ffc21a, #e5a823);
-  /* The foot of the page in both themes: the gradient's last two colours,
-     a maroon hill behind a plum one. */
+  /* The foot of the page in both themes: the gradient's maroon and
+     plum, a maroon hill behind a plum one. */
   --maroon:        #870a3e;
-  --plum:          #4d0c40;
+  --plum:          #5c0d33;
   /* A crest's height (.ridge). */
   --ridge:         clamp(84px, 13vw, 190px);
 
