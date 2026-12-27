@@ -136,6 +136,17 @@ function byModel(u) {
 }
 
 /** @param {Usage} u */
+function byLength(u) {
+    const name = (/** @type {Usage['byLength'][number]} */ b) => (b.toMin === null ? `${b.fromMin}+` : b.fromMin ? `${b.fromMin} to ${b.toMin}` : `Under ${b.toMin}`);
+    // Under an hour of use, a rate is a few sessions scaled up.
+    const hourly = (/** @type {number} */ total, /** @type {number} */ hours) => (hours >= 1 ? num(total / hours) : '');
+    return table(
+        ['Minutes', 'Sessions', 'Turns/h', 'Credits/h', 'Cost each'],
+        u.byLength.map((b) => [name(b), b.sessions ? int(b.sessions) : '', hourly(b.turns, b.hours), hourly(b.credits, b.hours), b.sessions ? usd(b.costUsd / b.sessions) : ''])
+    );
+}
+
+/** @param {Usage} u */
 function details(u) {
     const p = u.perHour;
     const c = u.llmCache;
@@ -146,6 +157,8 @@ function details(u) {
             'A session',
             h('p', { class: 'note' }, `${plural(d.count, 'session')} counted, ${minutes(d.meanDurationMin)} on average. ${int(d.excludedShort)} shorter ones left out.`),
             table(['A session', 'Median', '90th', 'Most', 'Mean'], d.count ? [dist('Our cost', d.costUsd, usd), dist('Credits', d.credits, num), dist('Turns', d.turns, num)] : []),
+            h('p', { class: 'note' }, 'Every session by length. A rate needs an hour of use.'),
+            byLength(u),
             table(
                 ['An hour', 'Each person weighted', 'Plain total'],
                 p.hours > 0

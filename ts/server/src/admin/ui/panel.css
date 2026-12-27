@@ -174,7 +174,7 @@ em.tag.paid { background: var(--ok); color: #06230f; }
 
 /* ---- tables ---- */
 .table-wrap { overflow-x: auto; }
-.table-wrap + .table-wrap { margin-top: 16px; }
+.table-wrap + .table-wrap, .table-wrap + .note { margin-top: 16px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; vertical-align: top; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 500; font-size: 13px; white-space: nowrap; }

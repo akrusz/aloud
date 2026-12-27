@@ -382,6 +382,21 @@ export interface Distribution {
     max: number;
 }
 
+/** Where the session-length bands start, in minutes; the last is open. */
+export const LENGTH_BANDS = [0, 5, 10, 15, 25, 40] as const;
+
+/** Every session of one length band, as plain totals. */
+export interface LengthBand {
+    fromMin: number;
+    /** Null on the open band. */
+    toMin: number | null;
+    sessions: number;
+    hours: number;
+    turns: number;
+    credits: number;
+    costUsd: number;
+}
+
 export interface UsageReport {
     generatedAt: number;
     windowSinceTs: number;
@@ -418,6 +433,8 @@ export interface UsageReport {
          *  numbers (0 with allSessions). */
         excludedShort: number;
     };
+    /** Every session by its length, whatever the bar. */
+    byLength: LengthBand[];
     /** Observed credits/hr and $/hr over real sessions, overall + per leg. */
     perHour: PerHourReport;
     /** Itemized qualifying sessions for the accounts in sessionRowsFor, newest
@@ -688,6 +705,23 @@ export function buildUsageReport(
             ? sessionDurations.reduce((a, b) => a + b, 0) / sessionDurations.length
             : 0;
 
+    const byLength = LENGTH_BANDS.map((fromMin, i): LengthBand => {
+        const toMin = LENGTH_BANDS[i + 1] ?? null;
+        const band: LengthBand = { fromMin, toMin, sessions: 0, hours: 0, turns: 0, credits: 0, costUsd: 0 };
+        for (const s of allSessions) {
+            const minutes = durationMin(s);
+            if (minutes < fromMin || (toMin !== null && minutes >= toMin)) continue;
+            band.sessions += 1;
+            band.hours += minutes / 60;
+            band.turns += turnsIn(s);
+            for (const e of s) {
+                band.credits += e.credits;
+                band.costUsd += e.providerCostUsd;
+            }
+        }
+        return band;
+    });
+
     // ---- observed per-hour burn, over the same session population, averaged
     // across accounts --------------------------------------------------------
     const totalHours = sessions.reduce((sum, s) => sum + durationMin(s), 0) / 60;
@@ -934,6 +968,7 @@ export function buildUsageReport(
             meanDurationMin,
             excludedShort,
         },
+        byLength,
         perHour,
         sessionRows,
     };

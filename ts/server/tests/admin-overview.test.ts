@@ -165,6 +165,20 @@ describe('buildChecks', () => {
     });
 });
 
+describe('sessions by length', () => {
+    it('puts every session in one band, the brief ones too, as plain totals', () => {
+        const lengths = [2, 5, 24, 25, 40, 90];
+        const usage = lengths.flatMap((minutes, i) => session('ann', NOW - 2 * DAY + i * 3 * HOUR, minutes));
+        const report = buildUsageReport(usage, NOW, NOW - 30 * DAY);
+        expect(report.byLength.map((b) => [b.fromMin, b.toMin, b.sessions])).toEqual([[0, 5, 1], [5, 10, 1], [10, 15, 0], [15, 25, 1], [25, 40, 1], [40, null, 2]]);
+        const last = report.byLength.at(-1)!;
+        expect(last.hours).toBeCloseTo(130 / 60);
+        expect(last).toMatchObject({ turns: 132 });
+        expect(last.credits).toBeCloseTo(132 * 0.2);
+        expect(report.byLength.reduce((n, b) => n + b.sessions, 0)).toBe(report.sessions.count + report.sessions.excludedShort);
+    });
+});
+
 describe('buildEstimateCheck', () => {
     const shown = estimateModels().find((m) => m.model === 'claude-opus-5-5')!.creditsPerHour;
     const check = (usage: UsageEvent[]) => buildEstimateCheck(usage, NOW, NOW - 30 * DAY);
