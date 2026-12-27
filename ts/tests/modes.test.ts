@@ -443,7 +443,8 @@ describe('the stage frame, asking again on a move or not', () => {
     const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
 
     // Felt sense ships: its frame, notes and composed prompt are pinned to the
-    // bytes they had before reaskOnStageChange existed (2026-12-18). A change
+    // bytes they had before reaskOnStageChange existed (2026-12-18), but for the
+    // App controls line's names for the visuals (2026-12-27). A change
     // here is a change to what felt-sense sessions are sent.
     it("leaves felt sense's frame, notes and system prompt byte for byte as they were", () => {
         expect(FELT_SENSE_MODE.reaskOnStageChange).toBeUndefined();
@@ -454,7 +455,7 @@ describe('the stage frame, asking again on a move or not', () => {
         );
         expect(sha(c.promptSection())).toBe('713da1186b4d097bf94bbb3eb953b43549ad6dedc2318bc56af64a069b3f42d5');
         expect(sha(notes.join('\n---\n'))).toBe('62b8717b08ec99be00f97fda90ddd88a7c5f48656b13bea3ef349cae08025694');
-        expect(sha(system)).toBe('4b89e04df3a42499dc95ce32b8a4c29358948ceee6c303753452b9b9068939c4');
+        expect(sha(system)).toBe('ab9a4d73c8e7bfc35ae1b1a681244b7f44dac290a09ba44a31e97e8379c7ce4d');
     });
 
     it('is on for What\'s Underneath', () => {
