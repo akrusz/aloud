@@ -16,7 +16,7 @@ import type { JudgeQuestion, JudgeSpec } from './utterance-judge.js';
 
 /** The server answers by these names and a released app reads them, so they stay
  *  as they are: `*_orb` is gazing mode, whatever is gazed at, and `embers_*` the
- *  effects, whichever flies. */
+ *  visuals, whichever flies. */
 export type VoiceCommandId =
     | 'end_session'
     | 'end_discard'
@@ -95,7 +95,7 @@ const COMMAND_THRESHOLD = 0.6;
 const MUTE_THRESHOLD = 0.75;
 
 /**
- * The on-screen extras (clock readout, gazing mode, effects, theme). Jev has
+ * The on-screen extras (clock readout, gazing mode, visuals, theme). Jev has
  * never heard of the last three, so some real requests score 0.5-0.7 rather than
  * 0.9, while meditation talk about light, dark, sparks and orbs stays under 0.1. A misfire is a visual flicker
  * that a word undoes, so the bar sits lower than for the rest.
@@ -113,9 +113,9 @@ const VISUAL_COMMANDS: readonly VoiceCommandId[] = [
     'toggle_theme',
 ];
 
-/** The effects by name (ui/src/particle-kinds.ts): Jev only knows the ones it is
+/** The visuals by name (ui/src/particle-kinds.ts): Jev only knows the ones it is
  *  told. */
-const EFFECTS =
+const VISUALS =
     'embers, petals, snow, rain, leaves, dandelion seeds, bubbles, fireflies, meteors, string lights, sky lanterns or aurora';
 
 const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
@@ -214,31 +214,31 @@ const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
     show_orb: ask(
         'Is the meditator asking the app to turn on gazing mode, which puts something to look at in the middle of the screen: a glowing orb, a candle or a campfire?',
         ['Gazing mode.', 'Show the orb.', 'Can I have the candle to look at?', '打开凝视模式。'],
-        `A light, glow, flame or shape in their own experience. An imagined scene or a memory, even when they ask to go back to it. The effects that float across the screen: ${EFFECTS}.`,
-        ['Embers on.', 'String lights on.'],
+        `A light, glow, flame or shape in their own experience. An imagined scene or a memory, even when they ask to go back to it. The visuals that float across the screen: ${VISUALS}.`,
+        ['Embers on.', 'Turn on the visuals.'],
         'A request for gazing mode, or to show, light or enlarge the orb, candle or campfire.'
     ),
     hide_orb: ask(
         'Is the meditator asking the app to turn off gazing mode, the glowing orb, candle or campfire it shows in the middle of the screen to look at?',
         ['Turn off gazing mode.', 'Put the orb away.', 'Put out the fire.', '关闭凝视模式。'],
-        'The effects that float across the screen, which are not for gazing at: embers, petals, snow and the rest. A light, flame or image in their experience fading or going out.',
-        ['No more embers.', 'Get rid of the effects.', 'Stop the string lights.'],
+        'The visuals that float across the screen, which are not for gazing at: embers, petals, snow and the rest. A light, flame or image in their experience fading or going out.',
+        ['No more embers.', 'Turn off the visuals.', 'Hide the visuals.', 'Stop the string lights.'],
         'A request to leave gazing mode, or to hide, put away or put out the orb, candle or campfire.'
     ),
     embers_on: ask(
-        `Is the meditator asking the app to turn on its "effects", the decorative animation it draws across the screen: ${EFFECTS}?`,
-        ['Effects on.', 'Bring the effects back.', 'Can I have the snow again?', '打开特效。'],
+        `Is the meditator asking the app to turn on its "visuals" or "effects", the decorative animation it draws across the screen: ${VISUALS}?`,
+        ['Effects on.', 'Bring the visuals back.', 'Can I have the snow again?', '打开特效。'],
         'Warmth, weather, sparks or flowers in their own experience. An imagined scene or a memory, even when they ask to go back to it. A sound. The orb, candle or campfire they look at, which is gazing mode.',
         ["There's a warm glow in my belly.", 'Show the orb.', 'Can I have the fire to look at?'],
         // Jev has never heard of these; without this the asks score ~0.4.
-        'A request to turn on, show or bring back the effects, or one of them by name.'
+        'A request to turn on, show or bring back the visuals, or one of them by name.'
     ),
     embers_off: ask(
-        `Is the meditator asking the app to turn off its "effects", the decorative animation it draws across the screen: ${EFFECTS}?`,
-        ['Turn off the effects.', 'No more petals.', 'Get rid of the snow.', '关掉特效。'],
+        `Is the meditator asking the app to turn off its "visuals" or "effects", the decorative animation it draws across the screen: ${VISUALS}?`,
+        ['Turn off the visuals.', 'No more petals.', 'Get rid of the snow.', '关掉特效。'],
         'Warmth or weather in their experience dying down, or a flower closing. The orb, candle or campfire they look at, which is gazing mode.',
         ['The anger is burning itself out.', 'Hide the orb.', 'Put out the fire.'],
-        'A request to turn off, stop, hide or remove the effects, or one of them by name.'
+        'A request to turn off, stop, hide or remove the visuals, or one of them by name.'
     ),
     dark_mode: ask(
         "Is the meditator asking the app to switch its screen to the dark theme?",
@@ -293,8 +293,8 @@ export const COMMAND_SPECS: Readonly<Record<'command' | 'command-gate' | 'end-co
                         inspect: '`utterance`',
                         focus:
                             'App controls: the timer and clock, speaking speed, reply timing, repeating, the ' +
-                            'microphone and speaker, gazing mode with its orb, candle or campfire, the effects on screen ' +
-                            `(${EFFECTS}), the theme, ending the session, ` +
+                            'microphone and speaker, gazing mode with its orb, candle or campfire, the visuals on screen ' +
+                            `(${VISUALS}), the theme, ending the session, ` +
                             'and what commands exist.',
                     },
                     criteria: {

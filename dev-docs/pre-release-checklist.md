@@ -210,9 +210,9 @@ check each of these still reflects reality:
   (or a line in `voice-commands.md` saying it has none). A mode in beta has its
   notice in `ui/src/beta-notice.ts`, and one that runs only on some models its
   `ModeSpec.passingModels`.
-- **Added/removed an effect or a thing to gaze at** (`PARTICLE_KINDS` in
+- **Added/removed a visual or a thing to gaze at** (`PARTICLE_KINDS` in
   `ui/src/particle-kinds.ts`, `GAZE_CHOICES` in `ui/src/gaze-object.ts`) → its
-  name in `EFFECTS`, or in the gazing asks, in `voice-command-specs.ts` and a
+  name in `VISUALS`, or in the gazing asks, in `voice-command-specs.ts` and a
   rerun of `scripts/evals/score-command-judge.sh`, `VOICE_COMMANDS_SCREEN_NOTE`
   in `voice-command-hints.ts` when what it names changes, the name's zh entry,
   `style.md`, and README's tips.

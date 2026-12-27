@@ -456,7 +456,7 @@ export const COMMAND_LINES = {
     // kind (voice, timer, screen, sound, ending); the rest are in the session
     // info panel, which this points at.
     help: fixed(
-        'You can ask me to talk slower or faster, set a timer, hide the clock, turn effects or gazing mode on and off, mute the speaker or mic, end the session, and more. The full list is under the info button. You can ask for two things at once.',
+        'You can ask me to talk slower or faster, set a timer, hide the clock, turn visuals or gazing mode on and off, mute the speaker or mic, end the session, and more. The full list is under the info button. You can ask for two things at once.',
         '你可以让我说慢一点或快一点、设置计时、隐藏时钟、开关特效或凝视模式、关掉语音或麦克风、结束冥想,等等。完整的指令在信息按钮里。你还可以一次说两件事。'
     ),
     muted: fixed('Muted.', '已静音。'),
@@ -469,8 +469,8 @@ export const COMMAND_LINES = {
     clockHiddenTimerOn: fixed('Clock hidden. The timer is still running.', '时钟已隐藏。计时仍在继续。'),
     gazingOn: fixed('Gazing mode on.', '凝视模式已打开。'),
     gazingOff: fixed('Gazing mode off.', '凝视模式已关闭。'),
-    effectsOn: fixed('Effects on.', '特效已打开。'),
-    effectsOff: fixed('Effects off.', '特效已关闭。'),
+    visualsOn: fixed('Visuals on.', '特效已打开。'),
+    visualsOff: fixed('Visuals off.', '特效已关闭。'),
     darkMode: fixed('Dark mode.', '深色模式。'),
     lightMode: fixed('Light mode.', '浅色模式。'),
     endDiscardConfirm: fixed('End the session without saving it?', '不保存,直接结束这次冥想吗?'),

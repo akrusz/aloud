@@ -71,7 +71,7 @@ to use the **Anthropic (Subscription)** provider, install the Claude Code CLI fi
 - on the setup screen, the mic beside Begin is listening too: say "twenty minutes", "add playful" or "felt sense" to set things up, then "begin". no account needed.
 - signed in to aloud cloud or with your own TypeSafe key, you can just ask for things: "set a timer for ten minutes", "talk slower", "hide the clock", "show me the orb", "end the session". two at once works too, and "what can I say?" gets you the list. with your own provider or a local model, turn them on in settings → advanced → voice commands in sessions (needs a free account). "mute" and "end the session" work everywhere without it: they're recognized on your device and nothing is sent.
 - click the orb in the nav bar to enter gazing mode during a session, with the orb, a candle or a campfire to look at. click away from it to exit.
-- the effects control floats embers, petals, snow and more across the screen, and the arrow beside it picks which. just for cozy.
+- the visuals control floats embers, petals, snow and more across the screen, and the button beside it picks which. just for cozy.
 - click the voice name in the controls bar to open a voice/speed picker.
 - you can continue a saved session in any mode but noting, or access the saved sessions folder, from the history page.
 - the AI checks in if you're quiet for a while. adjust timing or disable in settings.

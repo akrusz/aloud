@@ -2432,10 +2432,10 @@ export async function mountSessionView(
                 return { line: COMMAND_LINES.gazingOff(lang) };
             case 'embers_on':
                 setEmbersOn(true);
-                return { line: COMMAND_LINES.effectsOn(lang) };
+                return { line: COMMAND_LINES.visualsOn(lang) };
             case 'embers_off':
                 setEmbersOn(false);
-                return { line: COMMAND_LINES.effectsOff(lang) };
+                return { line: COMMAND_LINES.visualsOff(lang) };
             case 'dark_mode':
             case 'light_mode':
             case 'toggle_theme': {
