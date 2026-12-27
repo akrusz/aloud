@@ -113,7 +113,7 @@ describe('buildChecks', () => {
         const usage = over.usage ?? [];
         const month = buildUsageReport(usage, NOW, NOW - 30 * DAY);
         return {
-            now: NOW, accounts: [], usage, month, estimates: buildEstimateCheck(month),
+            now: NOW, accounts: [], usage, month, estimates: buildEstimateCheck(usage, NOW, NOW - 30 * DAY),
             judge: buildJudgeReport([], [], { sinceDay: 0, days: 7 }), aiReports: 0,
             config: { meteredPaused: false, freeSignupCredits: 20, freeGrantBudgetPerHour: 2000 },
             ...over,
@@ -165,6 +165,38 @@ describe('buildChecks', () => {
     });
 });
 
+describe('buildEstimateCheck', () => {
+    const shown = estimateModels().find((m) => m.model === 'claude-opus-5-5')!.creditsPerHour;
+    const check = (usage: UsageEvent[]) => buildEstimateCheck(usage, NOW, NOW - 30 * DAY);
+    /** `n` sessions a few hours apart, at `rate` credits an hour. */
+    const sessions = (n: number, minutes: number, rate: number, over: Partial<UsageEvent> = {}) =>
+        Array.from({ length: n }, (_, i) => session('ann', NOW - 2 * DAY - i * 3 * HOUR, minutes, { credits: (rate * minutes) / 60 / (minutes + 1), ...over })).flat();
+
+    it('judges long sessions only, with the shorter ones beside', () => {
+        const [leg] = check([...sessions(3, 40, shown), ...sessions(9, 10, shown * 2, { accountId: 'bob' })]).legs;
+        expect(leg).toMatchObject({ model: 'claude-opus-5-5', verdict: 'holds' });
+        expect(leg!.hours).toBeCloseTo(2);
+        expect(leg!.measured).toBeCloseTo(shown);
+        expect(leg!.shorter).toBeCloseTo(shown * 2);
+        expect(leg!.used.hours).toBeCloseTo(3.5);
+        expect(leg!.used.credits).toBeCloseTo(shown * 5);
+    });
+
+    it('says too little on short sessions alone, and gives no rate for under an hour of them', () => {
+        expect(check(sessions(9, 10, shown * 2)).legs[0]).toMatchObject({ verdict: 'thin', hours: 0, measured: 0 });
+        const [leg] = check([...sessions(3, 40, shown), ...sessions(2, 10, shown * 2, { accountId: 'bob' })]).legs;
+        expect(leg).toMatchObject({ verdict: 'holds', shorter: null });
+    });
+
+    it('splits the background calls the same way', () => {
+        const background = (accountId: string, n: number, minutes: number, rate: number) => sessions(n, minutes, 0, { accountId }).flatMap((e) => [e, { ...e, id: `b${e.id}`, model: 'gpt-6-luna', provider: 'openai', purpose: 'utility' as const, credits: rate / 60 }]);
+        const leg = check([...background('ann', 3, 40, 0.1), ...background('bob', 9, 10, 0.3)]).legs.find((l) => l.kind === 'background')!;
+        expect(leg.verdict).toBe('under');
+        expect(leg.measured).toBeCloseTo(0.1025);
+        expect(leg.shorter).toBeCloseTo(0.33);
+    });
+});
+
 describe('estimateVerdict', () => {
     const one = { low: 4, high: 4 };
     it('allows the tolerance around a single figure and none above a range', () => {
@@ -197,7 +229,7 @@ describe('the panel over HTTP', () => {
         const res = await a.request(`${ADMIN}/overview?days=7&by=day&tz=Europe/Berlin&since=${now - 2 * HOUR}`, auth);
         expect(res.status).toBe(200);
         const text = await res.text();
-        expect(JSON.parse(text)).toMatchObject({ days: 7, now: { sessions: 1, ownSessions: 1, newPeople: 1 }, since: { sessions: 1 }, estimates: { people: 1 } });
+        expect(JSON.parse(text)).toMatchObject({ days: 7, now: { sessions: 1, ownSessions: 1, newPeople: 1 }, since: { sessions: 1 }, estimates: { minMinutes: 25, people: 0 } });
         expect(JSON.parse(text).checks.length).toBeGreaterThan(10);
         expect(text).not.toMatch(/ann|@example/);
     });

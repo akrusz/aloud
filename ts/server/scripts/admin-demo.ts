@@ -91,7 +91,8 @@ async function session(accountId: string, start: number, minutes: number, credit
     await use(accountId, { ...only(stt), kind: 'stt', purpose: 'setup', sessionId, ts: start - 40, seconds: 6, providerCostUsd: 6 * stt.perSecond });
     let context = 3000;
     let used = 0;
-    for (let ts = start; ts < end && used < credits; ts += between(35, 95)) {
+    const pace = minutes < 25 ? 0.6 : 1;
+    for (let ts = start; ts < end && used < credits; ts += between(35, 95) * pace) {
         const seconds = between(3, 22);
         const chars = Math.round(between(60, 240));
         used += await use(accountId, { ...only(stt), kind: 'stt', sessionId, ts, seconds, providerCostUsd: seconds * stt.perSecond });

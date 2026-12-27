@@ -267,12 +267,14 @@ i.stt { background: var(--stt); }
 .compare li { display: grid; grid-template-columns: minmax(0, 230px) minmax(80px, 1fr) 168px 106px; gap: 0 18px; align-items: center; padding: 7px 0; }
 .compare li + li { border-top: 1px solid var(--line); }
 .compare-figures b { display: block; font-weight: 600; }
+.compare-figures small { display: block; white-space: nowrap; }
 .track { position: relative; height: 24px; }
 .track::before { content: ''; position: absolute; inset: 11px 0 auto; height: 2px; border-radius: 1px; background: var(--line); }
 .track i { position: absolute; }
 .track .band { top: 7px; height: 10px; border-radius: 3px; background: #4d3f31; }
 .track .expected { top: 3px; width: 2px; height: 18px; margin-left: -1px; border-radius: 1px; background: var(--soft); }
 .track .dot { top: 6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--card); }
+.track .ring { top: 7px; width: 10px; height: 10px; margin-left: -5px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--muted); }
 .track.over .dot { background: var(--look); }
 .track.under .dot { background: var(--muted); }
 .verdict-word { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
@@ -367,7 +369,7 @@ dialog .figures b { font-size: 19px; }
     .lane-figure:empty { display: none; }
     .compare li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
     .compare .track { grid-column: 1 / -1; grid-row: 2; }
-    .compare .compare-figures { grid-column: 1; display: flex; gap: 8px; align-items: baseline; }
+    .compare .compare-figures { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 10px; align-items: baseline; }
     .compare .verdict-word { grid-column: 2; grid-row: 1; }
     .spend-list li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 3px; }
     .spend-list .bar { grid-column: 1 / -1; grid-row: 2; height: 8px; }

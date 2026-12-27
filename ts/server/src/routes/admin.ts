@@ -209,8 +209,9 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
             own,
             sinceTs: since,
         });
-        const month = buildUsageReport(usage.filter((e) => !own.has(e.accountId)), now, now - 30 * 86_400);
-        const estimates = buildEstimateCheck(month);
+        const others = usage.filter((e) => !own.has(e.accountId));
+        const month = buildUsageReport(others, now, now - 30 * 86_400);
+        const estimates = buildEstimateCheck(others, now, now - 30 * 86_400);
         const pending = deps.judgeCounts.pending();
         const checks = buildChecks({
             now,
@@ -363,8 +364,9 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
             adminFilter(c, deps),
             adminAccountIds(deps),
         ]);
-        const report = buildUsageReport(events.filter(keep), now, windowSinceTs, { allSessions, realSit, sessionRowsFor });
-        return c.json({ ...report, estimates: buildEstimateCheck(report) });
+        const kept = events.filter(keep);
+        const report = buildUsageReport(kept, now, windowSinceTs, { allSessions, realSit, sessionRowsFor });
+        return c.json({ ...report, estimates: buildEstimateCheck(kept, now, windowSinceTs) });
     });
 
     // Daily usage history for the trend charts: sessions, turns, spend, duration

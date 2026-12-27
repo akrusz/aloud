@@ -9,9 +9,8 @@
  * not output, drives cost. Order-of-magnitude (±~35%); the shape is the
  * durable part.
  *
- * Calibration against the admin per-hour report (Aug 2026, ~35 hours, still
- * dominated by one returning user, so "measured for that practice style", not
- * "typical"; re-estimate as the account mix widens, meditation-pal-bv9p):
+ * Calibration against the admin per-hour report (begun Aug 2026 on ~35 hours
+ * dominated by one returning user; the later dates below rest on more people):
  *   - turns match (40.9/hr measured vs 39.6 assumed): left at the seed.
  *   - sttSeconds 560 (~11.2 min/hr): builds since v2.11.0 billed 11.7 min/hr
  *     on gpt-transcribe (Nov 2026, 9.6 h, 15 accounts). The 23.4 min/hr this
@@ -25,10 +24,14 @@
  *     3,800. `engaged` 8,500 (Oct 2026): a fully metered 40-min sit spoke
  *     7,031 chars per 50 min (58 turns/hr, ~143 chars a reply), and faster
  *     talkers than that one exist.
- *   - LLM token fields left at the seed, a deliberate under-read: Opus 5.5
- *     measured 5.3 cr/hr over 14.6 h of mostly short sessions (Nov 2026, 54
- *     turns/hr), about 4.3 at an hour's length. The full reseed is
- *     meditation-pal-bv9p.
+ *   - LLM token fields left at the seed, checked Dec 2026 (90 days, 33 people):
+ *     Opus 5.5 measured 4.0 cr/hr over 9.7 h of sessions of 25+ minutes, what
+ *     the seed gives. Pricing the measured token shape instead moved Opus by
+ *     0.01 and Sonnet 5.5 from 1.57 to 1.35 (meditation-pal-bv9p). Shorter
+ *     sessions cost more an hour, 8.7 at 5 to 10 minutes: about half of that
+ *     is the uncached first message (0.42 cr on Opus, a later turn 0.07), the
+ *     rest a quicker exchange. The admin panel judges these figures on the
+ *     long sessions alone (admin/estimate-check.ts).
  *   - Thinking (THINKING_TOKENS_PER_CALL): a model that can't turn thinking
  *     off bills it as output on every reply. Opus 5.5 at effort low measured
  *     ~110 output tokens a turn where ~40 are spoken.

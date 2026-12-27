@@ -156,9 +156,9 @@ function money(o, span) {
                       ? over.map((l) =>
                             h('li', {}, mark('look'), h('span', {}, `${l.name}: ${l.measured.toFixed(1)} credits an hour, shown as ${l.shown?.high.toFixed(1)}`), h('b', {}, `+${pct(l.measured / (l.shown?.high || 1) - 1)}`))
                         )
-                      : h('li', {}, mark('ok'), `All ${judged.length} we can measure hold up.`)
+                      : h('li', {}, mark('ok'), `All ${judged.length} we can measure hold up, in sessions of ${o.estimates.minMinutes} minutes or more.`)
               )
-            : h('p', { class: 'note' }, 'Too few hours to compare yet.')
+            : h('p', { class: 'note' }, 'Too few hours of long sessions to compare yet.')
     );
 }
 

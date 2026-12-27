@@ -114,7 +114,7 @@ export function buildChecks(input: CheckInput): Check[] {
         ...(worst
             ? {
                   says:
-                      `${worst.name} costs people ${pct(worst.measured / worst.shown!.high - 1)} more an hour than the app shows` +
+                      `${worst.name} costs people ${pct(worst.measured / worst.shown!.high - 1)} more an hour than the app shows, even in long sessions` +
                       (over.length > 2 ? `, and ${over.length - 1} others run over too` : over.length === 2 ? ', and one other runs over too' : ''),
               }
             : {}),

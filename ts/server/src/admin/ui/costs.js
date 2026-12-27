@@ -31,10 +31,11 @@ const HIGH = 4;
 
 /**
  * Measured against expected on a log track: the line is what we expect, a band
- * where that is a range, the dot what was measured.
- * @param {number} measured @param {Span} expected @param {Verdict} verdict
+ * where that is a range, the dot what was measured, the ring the same in
+ * shorter sessions.
+ * @param {number} measured @param {Span} expected @param {Verdict} verdict @param {number | null} shorter
  */
-function track(measured, expected, verdict) {
+function track(measured, expected, verdict, shorter) {
     const at = (/** @type {number} */ ratio) => (Math.log(Math.min(HIGH, Math.max(LOW, ratio)) / LOW) / Math.log(HIGH / LOW)) * 100;
     const zero = at(1);
     const band = at(expected.high / expected.low);
@@ -43,6 +44,7 @@ function track(measured, expected, verdict) {
         { class: `track ${verdict}`, 'aria-hidden': 'true' },
         band > zero ? h('i', { class: 'band', style: `left:${zero}%;width:${band - zero}%` }) : null,
         h('i', { class: 'expected', style: `left:${zero}%` }),
+        shorter === null ? null : h('i', { class: 'ring', style: `left:${at(shorter / expected.low)}%` }),
         h('i', { class: 'dot', style: `left:${at(measured / expected.low)}%` })
     );
 }
@@ -57,14 +59,14 @@ function verdictWords(measured, expected, verdict) {
 /** @param {Span} x @param {(n: number) => string} say */
 const spanWords = (x, say) => (x.low === x.high ? say(x.low) : `${say(x.low)} to ${say(x.high)}`);
 
-/** @param {string} name @param {string} sub @param {number} measured @param {Span} expected @param {Verdict} verdict @param {(n: number) => string} say @param {string} word */
-function compareRow(name, sub, measured, expected, verdict, say, word) {
+/** @param {string} name @param {string} sub @param {number} measured @param {Span} expected @param {Verdict} verdict @param {(n: number) => string} say @param {string} word @param {number | null} [shorter] */
+function compareRow(name, sub, measured, expected, verdict, say, word, shorter = null) {
     return h(
         'li',
         {},
         h('span', { class: 'compare-name' }, name, h('small', {}, sub)),
-        track(measured, expected, verdict),
-        h('span', { class: 'compare-figures' }, h('b', {}, say(measured)), h('small', {}, `${word} ${spanWords(expected, say)}`)),
+        track(measured, expected, verdict, shorter),
+        h('span', { class: 'compare-figures' }, h('b', {}, say(measured)), h('small', {}, `${word} ${spanWords(expected, say)}`), shorter === null ? null : h('small', {}, `${say(shorter)} in shorter ones`)),
         verdictWords(measured, expected, verdict)
     );
 }
@@ -78,18 +80,18 @@ function estimates(u, controls) {
         'Do our estimates hold?',
         {
             aside: controls,
-            note: `Credits an hour, measured over ${num(e.hours)} hours from ${plural(e.people, 'person', 'people')}. The line is what the app shows; for a voice, the band is its range from typical to talkative.`,
+            note: `Credits an hour in sessions of ${e.minMinutes} minutes or more: ${num(e.hours)} hours from ${plural(e.people, 'person', 'people')}. The line is what the app shows, and for a voice the band runs from typical to talkative. The ring is shorter sessions, which cost more an hour: the first message is not cached yet, and people talk faster.`,
         },
         judged.length
-            ? h('ul', { class: 'compare' }, ...judged.map((l) => compareRow(l.name, `${KIND[l.kind]}, ${num(l.hours)} h`, l.measured, /** @type {Span} */ (l.shown), l.verdict, rate, 'shown')))
-            : h('p', { class: 'empty' }, 'Nothing has an hour of use in this range yet.'),
+            ? h('ul', { class: 'compare' }, ...judged.map((l) => compareRow(l.name, `${KIND[l.kind]}, ${num(l.hours)} h`, l.measured, /** @type {Span} */ (l.shown), l.verdict, rate, 'shown', l.shorter)))
+            : h('p', { class: 'empty' }, 'Nothing has an hour of use in long sessions in this range yet.'),
         rest.length
             ? innerFold(
                   `Too little to judge (${rest.length})`,
-                  h('p', { class: 'note' }, 'Under an hour of use, or no rate in the app. Credits are what was really used, not scaled to an hour.'),
+                  h('p', { class: 'note' }, 'Under an hour of use in long sessions, or no rate in the app. Minutes and credits are what was really used, in sessions of any length.'),
                   table(
                       ['Model or voice', 'text:For', 'Minutes', 'Credits used', 'Shown an hour'],
-                      rest.map((l) => [h('code', {}, l.name), KIND[l.kind], int(l.hours * 60), l.measured * l.hours < 0.005 ? '0' : (l.measured * l.hours).toFixed(2), l.shown ? spanWords(l.shown, rate) : 'none'])
+                      rest.map((l) => [h('code', {}, l.name), KIND[l.kind], int(l.used.hours * 60), l.used.credits < 0.005 ? '0' : l.used.credits.toFixed(2), l.shown ? spanWords(l.shown, rate) : 'none'])
                   )
               )
             : null,
@@ -230,34 +232,23 @@ function ownSessions(u) {
     );
 }
 
-const SITS = /** @type {Record<string, { label: string, query: string }>} */ ({
-    real: { label: 'Sessions of 5+ minutes and turns', query: '' },
-    15: { label: '15+ minutes', query: '&sitMinutes=15' },
-    25: { label: '25+ minutes', query: '&sitMinutes=25' },
-    45: { label: '45+ minutes', query: '&sitMinutes=45' },
-    all: { label: 'Every session', query: '&all=1' },
-});
-
 /** @param {{ refresh: () => void }} on @returns {Promise<{ node: Node }>} */
 export async function load(on) {
     const hours = rangeHours();
-    const sit = pref('sit', 'real') in SITS ? pref('sit', 'real') : 'real';
     const mine = pref('countMine', false);
     // Spend is the whole bill. The rates are read off other people unless he
     // asks: one heavy tester would otherwise be the average.
     const [bill, u, metrics, daily] = await Promise.all([
         /** @type {Promise<Usage>} */ (api(`/usage?sinceHours=${hours}`)),
-        /** @type {Promise<Usage>} */ (api(`/usage?sinceHours=${hours}${SITS[sit].query}${mine ? '' : '&excludeAdmin=1'}`)),
+        /** @type {Promise<Usage>} */ (api(`/usage?sinceHours=${hours}${mine ? '' : '&excludeAdmin=1'}`)),
         /** @type {Promise<import('../metrics.js').MetricsReport>} */ (api(`/metrics?sinceHours=${hours}`)),
         // Three calendar months at most, however far into this one we are.
         /** @type {Promise<{ rows: import('../../credits/usage.js').ProviderDailyCost[] }>} */ (api(`/usage/provider-daily?days=${62 + new Date().getUTCDate()}`)),
     ]);
 
-    const which = h('select', { 'aria-label': 'Sessions to measure' }, ...['real', '15', '25', '45', 'all'].map((id) => h('option', { value: id, selected: id === sit }, SITS[id].label)));
-    which.addEventListener('change', () => { savePref('sit', which.value); on.refresh(); });
     const withMine = h('input', { type: 'checkbox', checked: mine });
     withMine.addEventListener('change', () => { savePref('countMine', withMine.checked); on.refresh(); });
-    const controls = h('div', { class: 'controls' }, which, h('label', { class: 'check' }, withMine, 'Count mine'));
+    const controls = h('div', { class: 'controls' }, h('label', { class: 'check' }, withMine, 'Count mine'));
 
     const { days, words } = range();
     const t = metrics.totals;
