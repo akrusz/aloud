@@ -45,7 +45,7 @@ export const SAMPLE_TURNS = [
 
 /** Overlays the app parks in the DOM hidden; any laid-out one is noise in a
  *  screenshot. */
-const OVERLAYS = '.voice-modal-overlay, .app-dialog-overlay, .modal-overlay';
+const OVERLAYS = '.voice-modal-overlay, .app-dialog-backdrop, .modal-overlay';
 
 /** Minimal CDP client: one WebSocket, id-matched replies, awaited events, and
  *  standing listeners for events that recur (Fetch.requestPaused). */
@@ -273,6 +273,8 @@ export async function loadApp(cdp, url, { theme, firstRun = false, welcome = fal
         Object.assign(storage, {
             'aloud:aloud-index-guide-done': '1',
             'aloud:aloud-client-id': '1',
+            // Or the setup screen opens on it (ui/src/setup-steps-notice.ts).
+            'aloud:aloud-setup-steps-notice': '1',
             // The timer, so the clock in the input row reads as one rather
             // than a two-second elapsed count.
             'aloud:app:settings': JSON.stringify({
