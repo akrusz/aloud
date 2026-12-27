@@ -1098,8 +1098,11 @@ Defined in `voice-command.ts`, with the asks in `voice-command-specs.ts`:
   Their ids are still `embers_*` and `*_orb`: the server answers by id, and
   released apps read those. A new visual goes in `VISUALS`
   (`voice-command-specs.ts`), or its name isn't heard. These
-  use a lower threshold (`VISUAL_THRESHOLD`): Jev scores them softer, and a
-  misfire is only a flicker.
+  have a threshold of their own (`VISUAL_THRESHOLD`), and the judge is told what
+  visuals and gazing mode are once, in the set's `situation`. The server sends a
+  command's score under its own threshold as 0 (`atOurBar` in
+  `server/src/routes/judge.ts`), so new wording reaches released apps with the
+  threshold it was measured at.
 - **Help** ("what can I say?", or "voice commands" on its own).
 
 Each command speaks a canned acknowledgment (`COMMAND_LINES`).

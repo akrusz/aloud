@@ -6,7 +6,7 @@
  * newer than this server may name an id it does not know: that is a 400, and
  * the client falls back as it would on any judge failure. Returns P(yes) per
  * ask and leaves the thresholds to the client (core judgeVerdict), where the A/B
- * reads them.
+ * reads them; a command's is also applied here (`atOurBar`).
  *
  * Not charged: a silence-classifier call costs the server ~$0.00003 and a command
  * check ~$0.00018 (24 asks, ~4,200 tokens), both under anything the ledger can
@@ -19,7 +19,7 @@
  */
 
 import { Hono } from 'hono';
-import { isJudgeId, isSetupJudgeId, judgeQuestions, judgeState } from '@aloud/core/facilitation';
+import { isJudgeId, isSetupJudgeId, judgeQuestions, judgeSpec, judgeState, type JudgeId } from '@aloud/core/facilitation';
 import type { JudgeRequest, JudgeResponse } from '../contract.js';
 import type { Deps } from '../deps.js';
 import type { AuthVars } from '../auth/middleware.js';
@@ -46,6 +46,17 @@ function failureLabel(err: unknown): string {
     const status = /typesafe (\d{3})/.exec(String(err))?.[1];
     if (status) return `http_${status}`;
     return err instanceof Error ? err.name : 'error';
+}
+
+/**
+ * A spoken command's scores, with any under this server's bar sent as 0. The
+ * wording that was scored is ours and the bar is the app's own, so without this
+ * a released app would hold new wording to the bar of the old.
+ */
+function atOurBar(classifier: JudgeId, answers: Record<string, number>): Record<string, number> {
+    if (classifier !== 'command') return answers;
+    const { asks } = judgeSpec(classifier);
+    return Object.fromEntries(Object.entries(answers).map(([id, p]) => [id, p < (asks[id]?.threshold ?? 0) ? 0 : p]));
 }
 
 export function judgeRoutes(deps: Deps, now: () => number = Date.now): Hono<{ Variables: AuthVars }> {
@@ -139,7 +150,7 @@ export function judgeRoutes(deps: Deps, now: () => number = Date.now): Hono<{ Va
                 credits: 0,
             });
             deps.judgeCounts.answered(body.classifier, result.answers, latencyMs);
-            return c.json({ answers: result.answers, model: result.model, latencyMs } satisfies JudgeResponse);
+            return c.json({ answers: atOurBar(body.classifier, result.answers), model: result.model, latencyMs } satisfies JudgeResponse);
         } catch (err) {
             log.warn('judge failed', { err: failureLabel(err), classifier: body.classifier, latencyMs: Date.now() - t0 });
             noteFailure(account.id, body.classifier, sessionId, err);

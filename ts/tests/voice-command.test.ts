@@ -46,13 +46,14 @@ describe('resolveCommands', () => {
     });
 
     it('keeps the stronger of two opposites, and a named theme over "switch theme"', () => {
-        expect(resolveCommands({ ...none(), embers_on: 0.5, embers_off: 0.7 })).toEqual(['embers_off']);
+        expect(resolveCommands({ ...none(), embers_on: 0.7, embers_off: 0.9 })).toEqual(['embers_off']);
         expect(resolveCommands({ ...none(), dark_mode: 0.9, toggle_theme: 0.6 })).toEqual(['dark_mode']);
     });
 
-    it('holds the visual toggles to a lower bar than the rest', () => {
-        expect(resolveCommands({ ...none(), embers_on: 0.5 })).toEqual(['embers_on']);
-        expect(resolveCommands({ ...none(), slower: 0.5 })).toEqual([]);
+    it('holds the visual toggles to a bar of their own', () => {
+        expect(resolveCommands({ ...none(), embers_on: 0.7 })).toEqual(['embers_on']);
+        expect(resolveCommands({ ...none(), embers_on: 0.62 })).toEqual([]);
+        expect(resolveCommands({ ...none(), slower: 0.62 })).toEqual(['slower']);
     });
 
     it('lets "say that again" and "what can I say?" stand only alone', () => {
@@ -194,13 +195,13 @@ describe('detectVoiceCommand: a request that points back', () => {
 
     it('or beside what the meditator said before, and takes the higher score of the two', async () => {
         const { judge } = lookingBack({
-            facilitator: { ...none(), cancel_timer: 0.05, hide_clock: 0.5 },
+            facilitator: { ...none(), cancel_timer: 0.05, hide_clock: 0.7 },
             meditator: { ...none(), cancel_timer: 0.93, hide_clock: 0.1 },
         });
         const cmd = await detectVoiceCommand(judge, 'Can you get rid of it?', BEFORE);
         expect(cmd?.commands).toEqual(['cancel_timer', 'hide_clock']);
         expect(cmd?.answers['cancel_timer']).toBe(0.93);
-        expect(cmd?.answers['hide_clock']).toBe(0.5);
+        expect(cmd?.answers['hide_clock']).toBe(0.7);
     });
 
     it('one side failing does not lose the other', async () => {
@@ -354,9 +355,9 @@ describe('classifyEndConfirm', () => {
 
 describe('command specs', () => {
     it('knows every effect by its name, since the judge hears only the names it is told', () => {
-        const qs = judgeQuestions('command');
+        const { situation } = judgeSpec('command');
         for (const kind of PARTICLE_KINDS) {
-            expect(qs['embers_off']!.instructions.question.toLowerCase()).toContain(kind.name.toLowerCase());
+            expect(situation.toLowerCase()).toContain(kind.name.toLowerCase());
         }
     });
 

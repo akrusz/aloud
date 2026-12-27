@@ -118,7 +118,8 @@ export interface JudgeRequest {
 
 export interface JudgeResponse {
     /** P(yes), 0..1, per ask of the classifier (core JUDGE_SPECS[id].asks). The
-     *  client applies the thresholds. */
+     *  client applies the thresholds; a command's score under the server's own
+     *  comes as 0. */
     answers: Record<string, number>;
     model: string;
     /** Server-to-TypeSafe round trip, so the A/B can split it from the client's. */

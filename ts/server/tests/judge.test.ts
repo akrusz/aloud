@@ -149,6 +149,28 @@ describe('POST /cloud/v1/judge', () => {
         expect((await post(a, await devToken(a), { classifier: 'end-confirm', text: 'Yes.' })).status).toBe(200);
     });
 
+    it("sends a command's score under our own bar as 0, for an app that holds the old one", async () => {
+        const { a } = app();
+        const token = await devToken(a);
+        const scored = async (classifier: string, noul: number): Promise<Record<string, number>> => {
+            reply = (body) =>
+                new Response(
+                    JSON.stringify({
+                        model: 'jev-1.13.0',
+                        answers: Object.fromEntries(Object.keys(body.questions).map((k) => [k, { type: 'noul', noul }])),
+                        usage: { input_tokens: 400, output_tokens: 12 },
+                    }),
+                    { status: 200 }
+                );
+            const res = await post(a, token, { classifier, text: 'Just listen for a bit.' });
+            return ((await res.json()) as JudgeResponse).answers;
+        };
+        expect((await scored('command', 0.55))['embers_off']).toBe(0);
+        expect((await scored('command', 0.7))['embers_off']).toBe(0.7);
+        // Every other judge's score goes out as it came.
+        expect(await scored('command-gate', 0.1)).toEqual({ is_command: 0.1 });
+    });
+
     it('records usage at provider cost without charging credits', async () => {
         const { a, store } = app();
         await post(a, await devToken(a), { classifier: 'hold-confirm', text: 'Yes, please.', sessionId: 's1' });

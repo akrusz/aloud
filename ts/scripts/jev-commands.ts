@@ -80,6 +80,14 @@ const CORPUS: Case[] = [
     ['The visuals on the screen are a bit much, can you stop them?', ['embers_off']],
     ['Start the visuals up again.', ['embers_on']],
     ['Turn off gazing mode and the visuals.', ['hide_orb', 'embers_off']],
+    ['Kill the visuals and light the candle.', ['show_orb', 'embers_off']],
+    ['Can you help me turn off the visuals?', ['embers_off']],
+    ['Put the animations back.', ['embers_on']],
+    ['Lose the fireflies.', ['embers_off']],
+    ['Can we get some rain going on the screen?', ['embers_on']],
+    ['Snuff out the candle, please.', ['hide_orb']],
+    ['I want the candle back.', ['show_orb']],
+    ["It's too bright, make the screen dark.", ['dark_mode']],
     ['Can you stop the snow?', ['embers_off']],
     ['No more rain on the screen.', ['embers_off']],
     ['Bring back the fireflies.', ['embers_on']],
@@ -172,6 +180,11 @@ const CORPUS: Case[] = [
     ['The visuals are really intense today.', []],
     ['Can you help me stay with the visuals?', []],
     ['When I breathe out the visuals go dark.', []],
+    ['I want to stay with these visuals a little longer.', []],
+    ['How do I let these visuals pass?', []],
+    ['Let it all go dark.', []],
+    ["I'd like to put this fire out, the one in my stomach.", []],
+    ["I see a candle flame and it's getting smaller.", []],
     ["It's like snow falling inside, very quiet.", []],
     ['It feels like rain washing through me.', []],
     ["I'm by a campfire, and my dad is there.", []],
@@ -224,10 +237,14 @@ const CORPUS: Case[] = [
 /** `end_session` on "I want this to be over" (~0.64) is the known, accepted
  *  miss: ending is a question, never an act. Swapping one effect for another
  *  has no command and gets "Effects on."; a clause ruling it out cost real
- *  requests to turn them on. Reported, not counted. */
+ *  requests to turn them on. Asking for help with the visuals behind closed eyes
+ *  turns off the ones on screen, which "visuals on" undoes; naming those in the
+ *  ask did not help. Reported, not counted. */
 const KNOWN: Case[] = [
     ['I want this to be over.', []],
     ['Change the petals to snow.', []],
+    ['Can you help me let go of the visuals?', []],
+    ["I'd like the visuals to fade so I can rest.", []],
 ];
 
 /**

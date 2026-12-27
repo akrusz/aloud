@@ -95,12 +95,12 @@ const COMMAND_THRESHOLD = 0.6;
 const MUTE_THRESHOLD = 0.75;
 
 /**
- * The on-screen extras (clock readout, gazing mode, visuals, theme). Jev has
- * never heard of the last three, so some real requests score 0.5-0.7 rather than
- * 0.9, while meditation talk about light, dark, sparks and orbs stays under 0.1. A misfire is a visual flicker
- * that a word undoes, so the bar sits lower than for the rest.
+ * The on-screen extras (clock readout, gazing mode, visuals, theme). With the
+ * visuals and gazing mode described once in the set's `situation`, real requests
+ * score 0.7 and up. Told of them only inside each ask, they scored from 0.45,
+ * and a lower bar let one stand in for the other.
  */
-const VISUAL_THRESHOLD = 0.45;
+const VISUAL_THRESHOLD = 0.65;
 const VISUAL_COMMANDS: readonly VoiceCommandId[] = [
     'show_clock',
     'hide_clock',
@@ -212,21 +212,21 @@ const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
         'Calling the facilitator back from a silence, or asking it to say more. Bringing back the clock or anything else on screen.'
     ),
     show_orb: ask(
-        'Is the meditator asking the app to turn on gazing mode, which puts something to look at in the middle of the screen: a glowing orb, a candle or a campfire?',
+        'Is the meditator asking the app to turn on gazing mode, or to show its orb, candle or campfire?',
         ['Gazing mode.', 'Show the orb.', 'Can I have the candle to look at?', '打开凝视模式。'],
-        `A light, glow, flame or shape in their own experience. An imagined scene or a memory, even when they ask to go back to it. The visuals that float across the screen: ${VISUALS}.`,
+        'A light, glow, flame or shape in their own experience. An imagined scene or a memory, even when they ask to go back to it. The visuals that float across the screen.',
         ['Embers on.', 'Turn on the visuals.'],
         'A request for gazing mode, or to show, light or enlarge the orb, candle or campfire.'
     ),
     hide_orb: ask(
-        'Is the meditator asking the app to turn off gazing mode, the glowing orb, candle or campfire it shows in the middle of the screen to look at?',
+        'Is the meditator asking the app to turn off gazing mode, or to put away its orb, candle or campfire?',
         ['Turn off gazing mode.', 'Put the orb away.', 'Put out the fire.', '关闭凝视模式。'],
         'The visuals that float across the screen, which are not for gazing at: embers, petals, snow and the rest. A light, flame or image in their experience fading or going out.',
         ['No more embers.', 'Turn off the visuals.', 'Hide the visuals.', 'Stop the string lights.'],
         'A request to leave gazing mode, or to hide, put away or put out the orb, candle or campfire.'
     ),
     embers_on: ask(
-        `Is the meditator asking the app to turn on its "visuals" or "effects", the decorative animation it draws across the screen: ${VISUALS}?`,
+        'Is the meditator asking the app to turn on its "visuals" or "effects", the decorative animation it draws across the screen?',
         ['Effects on.', 'Bring the visuals back.', 'Can I have the snow again?', '打开特效。'],
         'Warmth, weather, sparks or flowers in their own experience. An imagined scene or a memory, even when they ask to go back to it. A sound. The orb, candle or campfire they look at, which is gazing mode.',
         ["There's a warm glow in my belly.", 'Show the orb.', 'Can I have the fire to look at?'],
@@ -234,7 +234,7 @@ const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
         'A request to turn on, show or bring back the visuals, or one of them by name.'
     ),
     embers_off: ask(
-        `Is the meditator asking the app to turn off its "visuals" or "effects", the decorative animation it draws across the screen: ${VISUALS}?`,
+        'Is the meditator asking the app to turn off its "visuals" or "effects", the decorative animation it draws across the screen?',
         ['Turn off the visuals.', 'No more petals.', 'Get rid of the snow.', '关掉特效。'],
         'Warmth or weather in their experience dying down, or a flower closing. The orb, candle or campfire they look at, which is gazing mode.',
         ['The anger is burning itself out.', 'Hide the orb.', 'Put out the fire.'],
@@ -330,7 +330,10 @@ export const COMMAND_SPECS: Readonly<Record<'command' | 'command-gate' | 'end-co
     command: {
         situation:
             'A meditator is in a voice-only guided meditation session with an AI facilitator. ' +
-            'The app also accepts a few spoken commands.',
+            'The app also accepts a few spoken commands. ' +
+            `It can show "visuals", also called "effects", that float across the screen: ${VISUALS}. ` +
+            'It also has a gazing mode, which puts something to look at in the middle of the screen: ' +
+            'an orb, a candle or a campfire.',
         asks: Object.fromEntries(
             VOICE_COMMAND_IDS.map((id) => [
                 id,
