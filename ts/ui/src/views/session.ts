@@ -5022,11 +5022,11 @@ function renderSessionHTML(): string {
                 </button>
             </div>
             <div class="input-controls">
-                <div class="ember-level" role="group" title="${t('Effects')}" aria-label="${t('Effects')}">
+                <div class="ember-level" role="group" title="${t('Visuals')}" aria-label="${t('Visuals')}">
+                    ${emberKindButtonHTML()}
                     <button class="ember-btn" id="ember-minus" type="button">−</button>
                     <div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>
                     <button class="ember-btn" id="ember-plus" type="button">+</button>
-                    ${emberKindButtonHTML()}
                 </div>
                 <!-- Hidden state holder for kasina gazing (initKasinaMode).
                      Entry points: tapping the nav orb, or the More sheet's

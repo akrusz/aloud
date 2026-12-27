@@ -44,7 +44,7 @@ export function toggleParticlePicker(anchor: HTMLElement, o: PickerOptions): voi
     const pop = document.createElement('div');
     pop.className = 'particle-picker';
     pop.setAttribute('role', 'dialog');
-    pop.setAttribute('aria-label', t('Effects'));
+    pop.setAttribute('aria-label', t('Visuals'));
     pop.innerHTML =
         `<button type="button" class="particle-opt particle-opt-wide" data-id="season" aria-pressed="${o.choice === 'season'}">` +
         icon(SEASON_ICON) +

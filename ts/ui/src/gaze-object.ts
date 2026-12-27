@@ -51,6 +51,10 @@ export function gazeChoices(): GazeChoice[] {
     return GAZE_CHOICES.filter((c) => c.id !== 'fire' || canDrawFire());
 }
 
+export function gazeChoice(o: GazeObject): GazeChoice {
+    return GAZE_CHOICES.find((c) => c.id === o)!;
+}
+
 /** A stored choice, or the orb for one this device doesn't offer. */
 export function parseGaze(raw: unknown): GazeObject {
     if (raw === 'candle') return raw;

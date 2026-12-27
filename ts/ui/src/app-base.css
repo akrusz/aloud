@@ -4431,15 +4431,13 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
 }
 
 /* With the egg's fourth flame these come to the width the row was fitted at
-   (3.68 flames, at 320px beside "Harper · fixed speed"): widen one, narrow
-   another. */
+   (3.68 flames, at 320px beside the voice chip): widen one, narrow another. */
 .ember-block[data-level="1"] { --ember-scale: 0.74; }
 .ember-block[data-level="2"] { --ember-scale: 0.86; }
 .ember-block[data-level="3"] { --ember-scale: 0.98; }
 .ember-block[data-level="4"] { --ember-scale: 1.1; }
 
-.ember-block svg,
-.ember-kind-btn svg {
+.ember-block svg {
     display: block;
     width: 100%;
     height: 100%;
@@ -4469,27 +4467,50 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     stroke: #f47a2a;
 }
 
-/* The caret that opens the kind picker (particle-picker.ts), set off from +
-   by a short rule. */
+/* The chip that shows what is on and opens the kind picker
+   (particle-picker.ts). It takes the voice chip's look (.voice-picker-btn). */
 .ember-kind-btn {
-    width: 1.5rem;
-    height: 1.5rem;
-    padding: 0.2rem;
-    margin-left: 0.25rem;
-    padding-left: 0.55rem;
-    box-sizing: content-box;
+    position: relative;
+    /* The voice chip's line of text, which this one lacks. */
+    min-height: calc(1.4em + 0.4rem + 2px);
+    touch-action: manipulation;
 }
 
-.ember-kind-btn::before {
+/* A taller target than the row the chip stands in. */
+.ember-kind-btn::after {
     content: '';
     position: absolute;
-    left: 0;
-    top: 25%;
-    height: 50%;
-    border-left: 2px solid var(--border);
+    inset: -0.5rem 0;
+}
+
+.ember-kind-btn svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.ember-kind-btn .ember-kind-icon {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2;
+    color: var(--ember-lit);
+}
+
+.ember-kind-icon .f {
+    fill: currentColor;
+}
+
+.ember-kind-icon .f2 {
+    fill: #f47a2a;
+    stroke: #f47a2a;
 }
 
 .ember-kind-btn[aria-expanded="true"] {
+    border-color: var(--accent);
     color: var(--accent);
 }
 
@@ -4557,7 +4578,8 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
 
 /* Outlined like the setup screen's voice chip (.setup-chip), so it reads as a
    button on touch, where there is no hover to show it. */
-.voice-picker-btn {
+.voice-picker-btn,
+.ember-kind-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
@@ -4575,7 +4597,8 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
     transition: color var(--transition), border-color var(--transition);
 }
 
-.voice-picker-btn svg {
+.voice-picker-btn svg,
+.ember-kind-btn svg {
     flex: none;
 }
 
@@ -4587,7 +4610,8 @@ html[data-app-speaking] #navCenter .orb-nav:not(.orb-ripple, .orb-to-rainbow, .o
 }
 
 @media (hover: hover) {
-    .voice-picker-btn:hover {
+    .voice-picker-btn:hover,
+    .ember-kind-btn:hover {
         border-color: var(--accent);
         color: var(--accent);
     }
@@ -9141,7 +9165,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     .ember-block {
         --ember-size: 20px;
     }
-    /* A thumb's width each, and the caret stands clear of +. */
+    /* A thumb's width each. */
     .ember-btn {
         font-size: 1.75rem;
         width: 2.4rem;
@@ -9150,17 +9174,8 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     .ember-btn::after {
         inset: -0.6rem 0;
     }
-    #ember-minus::after {
-        left: -0.5rem;
-    }
     .ember-level {
         gap: 0.15rem;
-    }
-    .ember-kind-btn {
-        width: 1.35rem;
-        height: 1.35rem;
-        padding: 0.3rem 0.4rem 0.3rem 0.65rem;
-        margin-left: 0.55rem;
     }
 
     /* Bigger range thumb so the directiveness slider (and any other

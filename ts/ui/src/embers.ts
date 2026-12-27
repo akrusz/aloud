@@ -19,7 +19,7 @@
 import { markEggFound } from './eggs.js';
 import { startStirring, stirLayer, stirOffset, stopStirring, trackEmber, watchUp } from './ember-stir.js';
 import type { GazeObject } from './gaze-object.js';
-import { gazeObject, gazing, litCampfire, parseGaze, pickGaze, setGazeObject } from './gaze-object.js';
+import { gazeChoice, gazeObject, gazing, litCampfire, parseGaze, pickGaze, setGazeObject } from './gaze-object.js';
 import { t } from './i18n.js';
 import type { Aurora } from './particle-aurora.js';
 import { startAurora } from './particle-aurora.js';
@@ -152,12 +152,21 @@ export function emberBlockHTML(level: number, extraClass = ''): string {
     );
 }
 
-/** The caret after + that opens the kind picker (particle-picker.ts). */
+/** What the control sets now, for its chip: the campfire has an icon of its
+ *  own there, or it would pass for embers. */
+function controlChoice(): { icon: string; label: string } {
+    const { icon, name } = litCampfire() ? gazeChoice('fire') : controlKind();
+    return { icon, label: `${t('Choose visuals')}: ${t(name)}` };
+}
+
+/** The chip before the level that shows what is on and opens the kind picker
+ *  (particle-picker.ts). */
 export function emberKindButtonHTML(): string {
-    const label = t('Choose effects');
+    const { icon, label } = controlChoice();
     return (
-        `<button class="ember-btn ember-kind-btn" id="ember-kind" type="button" aria-haspopup="dialog" aria-expanded="false" title="${label}" aria-label="${label}">` +
-        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`
+        `<button class="ember-kind-btn" id="ember-kind" type="button" aria-haspopup="dialog" aria-expanded="false" title="${label}" aria-label="${label}">` +
+        `<svg class="ember-kind-icon" viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>` +
+        `<svg class="ember-kind-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>`
     );
 }
 
@@ -783,7 +792,7 @@ export function recolorEmbers(): void {
     if (!state.rainbow) regenerateEmbers();
 }
 
-/** The level control's icons and colour follow the kind. */
+/** The level control's icons, colour and chip follow the kind. */
 function refreshBlocks(): void {
     const k = controlKind();
     const lit = k.lit[family() === 'day' ? 0 : 1];
@@ -792,6 +801,13 @@ function refreshBlocks(): void {
         blocks.querySelectorAll('.ember-block svg').forEach((svg) => {
             svg.innerHTML = k.icon;
         });
+    });
+    const { icon, label } = controlChoice();
+    document.querySelectorAll<HTMLElement>('.ember-kind-btn').forEach((btn) => {
+        btn.style.setProperty('--ember-lit', lit);
+        btn.title = label;
+        btn.setAttribute('aria-label', label);
+        btn.querySelector('.ember-kind-icon')!.innerHTML = icon;
     });
 }
 
