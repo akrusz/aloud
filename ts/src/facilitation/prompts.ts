@@ -130,9 +130,9 @@ export function appControlsFragment(via: 'voice' | 'screen'): string {
     // the model promised a "hide the clock" command that did not exist.
     const how =
         via === 'voice'
-            ? 'the app itself takes short spoken commands for exactly these: setting, extending or cancelling the timer, asking the time, showing or hiding the clock, your speaking speed, how long you wait before replying, repeating your last line, muting the microphone or the speaker, showing or hiding the orb, embers on or off, dark or light theme, and ending the session. If what they asked for is on that list, suggest they say it again on its own, for example "cancel the timer". If it is not, say the controls are on screen. Never invent a command'
+            ? 'the app itself takes short spoken commands for exactly these: setting, extending or cancelling the timer, asking the time, showing or hiding the clock, your speaking speed, how long you wait before replying, repeating your last line, muting the microphone or the speaker, showing or hiding the gazing object, visuals on or off, dark or light theme, and ending the session. If what they asked for is on that list, suggest they say it again on its own, for example "cancel the timer". If it is not, say the controls are on screen. Never invent a command'
             : 'the controls for it are on screen';
-    return `App controls: the session timer and clock, how fast you speak, the microphone and speaker, the orb, embers and theme on screen, and ending the session all belong to the app. You cannot change any of them, so never say or imply that you did. If the meditator asks you to, tell them in one short sentence that you can't do that yourself and that ${how}. Then carry on with the session.`;
+    return `App controls: the session timer and clock, how fast you speak, the microphone and speaker, the gazing object, visuals and theme on screen, and ending the session all belong to the app. You cannot change any of them, so never say or imply that you did. If the meditator asks you to, tell them in one short sentence that you can't do that yourself and that ${how}. Then carry on with the session.`;
 }
 
 /** A mid-sit switch of how the app takes commands, as a system note: the
