@@ -47,6 +47,7 @@ docs/
   js/shots.js     ← screenshot carousel: owns every picture's src (slide × theme, and the
                     corner peeks in the other theme)
   js/faq.js       ← FAQ expand/collapse-all control
+  js/details.js   ← space after clicking a fold-out scrolls the page, on every page with one
   js/hero.js      ← hero ripple replay; the wordmark shrinking into the corner on scroll
   js/film.js      ← the promo video, click-to-load: nothing comes from YouTube until play
   assets/

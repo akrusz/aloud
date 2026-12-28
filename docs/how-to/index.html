@@ -242,11 +242,6 @@
   </main>
 
   <script src="../js/theme.js" defer></script>
-  <script>
-    // Space after a mouse click should scroll, not toggle again; keyboard clicks have detail 0.
-    document.querySelector('.more summary').addEventListener('click', function(e) {
-      if (e.detail > 0) this.blur();
-    });
-  </script>
+  <script src="../js/details.js" defer></script>
 </body>
 </html>
