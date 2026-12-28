@@ -53,18 +53,22 @@ check each of these still reflects reality:
 - **`docs/hard-sessions/index.html`** - where to turn after a hard session,
   and what the facilitator does (must match `dev-docs/stepping-out.md`). Check
   that the outside links still resolve.
-- **`docs/how-to/index.html`** - how to speak in a session. The two things it
+- **`docs/how-to/index.html`** - how to use aloud, for someone new. Its steps
+  must match the setup screen (Presets, Freeform), Special requests must still
+  be in Settings under Sessions, and the questions it explains must be ones the
+  facilitator asks.
+- **`docs/tips/index.html`** - tips for speaking in a session. The two things it
   says you can ask for (quiet, a check-in after some minutes) must still work.
 - **`docs/voice-commands/index.html`** - what can be said: in any session, the
   judge's voice commands, and on the setup screen. Must match
   `dev-docs/voice-commands.md` and the info panel's list
   (`voice-command-hints.ts`), and the settings it names must keep their labels.
-- **`docs/zh/`** - the 中文 twins of five pages: home, how-to, voice-commands,
-  support, hard-sessions. A copy change to one of those English pages makes the
+- **`docs/zh/`** - the 中文 twins of five pages: home, tips (at
+  `zh/how-to/`), voice-commands, support, hard-sessions. A copy change to one of those English pages makes the
   same change there (`docs/README.md`, "中文 pages").
-- **`docs/assets/aloud-how-to-share.png`, `aloud-voice-commands-share.png`** -
-  the link-preview cards of those two pages, drawn from each page's title and
-  first items. `release.sh` redraws them at every release and commits a card
+- **`docs/assets/aloud-how-to-share.png`, `aloud-tips-share.png`,
+  `aloud-voice-commands-share.png`** - the link-preview cards of those three
+  pages, drawn from each page's title and first items. `release.sh` redraws them at every release and commits a card
   that changed (`share_cards_step` in `scripts/lib/share-cards.sh`);
   `scripts/assets/page-share-card.mjs --out-dir` is for looking at them
   before then.

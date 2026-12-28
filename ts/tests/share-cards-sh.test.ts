@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 const SCRIPTS = join(dirname(fileURLToPath(import.meta.url)), '../../scripts');
 const EVALS_CARD = 'docs/assets/aloud-evals-share.png';
 const HOWTO_CARD = 'docs/assets/aloud-how-to-share.png';
+const TIPS_CARD = 'docs/assets/aloud-tips-share.png';
 const VOICE_CARD = 'docs/assets/aloud-voice-commands-share.png';
 const SITE_CARD = 'docs/assets/aloud-share.png';
 const SUBJECT = 'Site: share cards redrawn from their pages';
@@ -79,7 +80,7 @@ ${DRAW}`,
 card=site
 ${DRAW}`,
     );
-    for (const card of [EVALS_CARD, HOWTO_CARD, VOICE_CARD, SITE_CARD]) write(card, 'drawn\n');
+    for (const card of [EVALS_CARD, HOWTO_CARD, TIPS_CARD, VOICE_CARD, SITE_CARD]) write(card, 'drawn\n');
     git('init', '-q');
     git('add', '.', ':!bin');
     git('commit', '-q', '-m', 'init');
@@ -89,7 +90,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 describe('share_cards_step, in release.sh', () => {
     it('draws every card, and says and commits nothing when none changed', () => {
         expect(sh('share_cards_step').stdout).toBe('returned 0\n');
-        expect(ran()).toBe('evals\nhow-to\nvoice-commands\nsite\n');
+        expect(ran()).toBe('evals\nhow-to\ntips\nvoice-commands\nsite\n');
         expect(git('log', '--format=%s')).toBe('init\n');
         expect(git('status', '--short', '--untracked-files=no')).toBe('');
     });
@@ -123,7 +124,7 @@ describe('share_cards_step, in release.sh', () => {
 
     it('shows a renderer that fails and carries on, and the other cards still commit', () => {
         const out = sh('share_cards_step', { NEW: 'evals how-to voice-commands site', FAIL: 'evals' }).stdout;
-        expect(ran()).toBe('evals\nhow-to\nvoice-commands\nsite\n');
+        expect(ran()).toBe('evals\nhow-to\ntips\nvoice-commands\nsite\n');
         expect(out).toMatch(
             /^\n {2}No Chrome at \/nowhere \(set CHROME_PATH\)\.\n {2}The share card docs\/assets\/aloud-evals-share\.png could not be redrawn \(above\); carrying on\.\n\n {2}Share cards out of date/,
         );

@@ -45,8 +45,8 @@ the ones that can't.
 
 ## The site
 
-`docs/zh/` holds the 中文 twins of the home, how-to, voice-commands, support and
-hard-sessions pages; the rest of the site is English only. The rules are in
+`docs/zh/` holds the 中文 twins of the home, tips (at `zh/how-to/`), voice-commands,
+support and hard-sessions pages; the rest of the site is English only. The rules are in
 `docs/README.md`, "中文 pages".
 
 ## Translation review

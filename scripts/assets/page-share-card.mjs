@@ -19,7 +19,7 @@
  * Needs Chrome (CHROME_PATH overrides the default path). No dev server.
  *
  * Usage: node scripts/assets/page-share-card.mjs [page ...] [--out-dir <dir>] [--keep]
- *        page       how-to, voice-commands; all of them when none is named
+ *        page       how-to, tips, voice-commands; all of them when none is named
  *        --out-dir  another folder for the cards, to look before replacing them
  *        --keep     leaves each card's HTML in a temp folder to open in a browser
  */
@@ -44,8 +44,13 @@ function listAfter(main, heading) {
 }
 
 const CARDS = {
-    // The bold opening of each tip in the first list.
+    // The questions it asks, one a card on the page.
     'how-to': {
+        layout: 'lines',
+        items: (main) => [...main.matchAll(/<div class="q">\s*<h3>([\s\S]*?)<\/h3>/g)].map((m) => text(m[1])),
+    },
+    // The bold opening of each tip in the first list.
+    tips: {
         layout: 'lines',
         items: (main) =>
             [...(listAfter(main, null) ?? '').matchAll(/<li><strong>([\s\S]*?)<\/strong>/g)].map((m) =>
@@ -63,7 +68,7 @@ const args = process.argv.slice(2);
 const flagAt = args.indexOf('--out-dir');
 const OUT_DIR = flagAt === -1 ? resolve(ROOT, 'docs/assets') : resolve(args[flagAt + 1]);
 const KEEP = args.includes('--keep');
-const named = args.filter((a, i) => !a.startsWith('--') && i !== flagAt + 1);
+const named = args.filter((a, i) => !a.startsWith('--') && (flagAt === -1 || i !== flagAt + 1));
 const pages = named.length ? named : Object.keys(CARDS);
 
 if (!existsSync(CHROME)) {

@@ -3,7 +3,7 @@
 # bytes changed. One that cannot be drawn (no Chrome, no rsvg-convert, a page
 # that changed shape) is shown and skipped, and nothing here ever fails the
 # release. This relies on the renderers being byte-stable from run to run, as
-# all four are: one that is not would commit its card at every release. To
+# all of them are: one that is not would commit its card at every release. To
 # look at a card before then, run its script by hand. Sourced from the repo
 # root; ts/tests/share-cards-sh.test.ts runs it against stand-in renderers.
 # bash 3.2 (macOS).
@@ -11,6 +11,7 @@
 # card|how it is drawn
 SHARE_CARDS='docs/assets/aloud-evals-share.png|node scripts/assets/evals-share-card.mjs
 docs/assets/aloud-how-to-share.png|node scripts/assets/page-share-card.mjs how-to
+docs/assets/aloud-tips-share.png|node scripts/assets/page-share-card.mjs tips
 docs/assets/aloud-voice-commands-share.png|node scripts/assets/page-share-card.mjs voice-commands
 docs/assets/aloud-share.png|bash scripts/assets/generate-share-cards.sh site'
 

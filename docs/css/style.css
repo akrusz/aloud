@@ -1788,7 +1788,7 @@ code {
 }
 .page-sky .updated { margin-top: 0.4rem; margin-bottom: 0; color: var(--text-muted); font-size: 0.95rem; }
 
-/* Prose: how-to, voice commands, privacy and the rest. */
+/* Prose: how-to, tips, voice commands, privacy and the rest. */
 .legal { position: relative; max-width: 720px; margin: 0 auto; padding: 0.5rem 1.5rem 2rem; }
 .legal h2 {
   margin: 2.25rem 0 0.6rem;

@@ -18,20 +18,21 @@ docs/
   support/        ← contact + mic permissions; the stores' support URL.
   hard-sessions/  ← what to do after a session that went badly, and where to turn.
                     The app's About box links it (HARD_SESSIONS_URL, legal-links.ts).
-  how-to/         ← how to speak in a session, for people new to it. Linked from the
-                    nav of every page, the home page ("why out loud?"),
-                    the footer, support/ and mobile-beta/.
-  how-to-use-aloud/ ← an intro for anyone, meditator or not: what a session is like, with
-                    moments from Alex's. Unlinked and noindex on purpose: opened
-                    from a link sent by hand.
-  how-alex-uses-it/ ← redirects there: its first address. Goes away in January 2027.
+  how-to/         ← how to use aloud, for anyone, meditator or not: what a session is
+                    like, its questions, and moments from Alex's. Linked from the
+                    nav of every page, the home page, the footer, support/,
+                    voice-commands/ and mobile-beta/.
+  tips/           ← tips for speaking in a session, for once the basics are familiar,
+                    and for people who already meditate. Linked from how-to/.
+  how-to-use-aloud/, how-alex-uses-it/ ← redirect to how-to/, its earlier addresses.
+                    Both go away in January 2027.
   voice-commands/ ← what can be said: in any session, the judge's voice commands,
                     and on the setup screen.
-                    Linked from how-to/, the FAQ, the footer and support/.
+                    Linked from how-to/, tips/, the FAQ, the footer and support/.
   model-evals/    ← how each model does as a facilitator: one table of marks. The
                     FAQ ("why AI?") links it. Built from ts/evals/site-page.md, not
                     edited here: ts/evals/README.md, "The site's model evals page".
-  zh/             ← the 中文 twins of index, how-to/, voice-commands/, support/ and
+  zh/             ← the 中文 twins of index, tips/, voice-commands/, support/ and
                     hard-sessions/ (below, "中文 pages").
   account/        ← redirect to the web app's Account page (/app/account). The
                     Android app names aloud.rest/account in plain text, so it
@@ -53,7 +54,7 @@ docs/
                               scripts/assets/generate-share-cards.sh
     aloud-share.png         ← 1200×630 social card (og:image), also the card of every
                               page without one of its own
-    aloud-{how-to,voice-commands}-share.png ← those pages' cards, drawn from their own
+    aloud-{how-to,tips,voice-commands}-share.png ← those pages' cards, drawn from their own
                               words by scripts/assets/page-share-card.mjs
     aloud-phone-{session,easy,setup}-{light,dark}.webp ← phone screenshots, fanned out
                                       as carousel slide 1
@@ -75,6 +76,8 @@ What has to stay in sync with the product when it changes (copy, FAQ,
 ## 中文 pages
 
 `zh/` mirrors five English pages, with the same structure, classes and ids.
+`zh/how-to/` is the twin of `tips/`; `how-to/` has none of its own yet, and its
+nav links `zh/how-to/`.
 An edit to one of those pages needs the same edit to its twin. Each nav links
 its twin (`中文`, `English`), and both heads carry the `hreflang` alternates.
 Privacy, terms, delete-account, model-evals and mobile-beta stay English, and
