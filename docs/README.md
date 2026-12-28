@@ -21,8 +21,10 @@ docs/
   how-to/         ← how to speak in a session, for people new to it. Linked from the
                     nav of every page, the home page ("why out loud?"),
                     the footer, support/ and mobile-beta/.
-  how-alex-uses-it/ ← how Alex uses it, with moments from real sessions. Unlinked and noindex
-                    on purpose: opened from a link sent by hand.
+  how-to-use-aloud/ ← an intro for anyone, meditator or not: what a session is like, with
+                    moments from Alex's. Unlinked and noindex on purpose: opened
+                    from a link sent by hand.
+  how-alex-uses-it/ ← redirects there: its first address. Goes away in January 2027.
   voice-commands/ ← what can be said: in any session, the judge's voice commands,
                     and on the setup screen.
                     Linked from how-to/, the FAQ, the footer and support/.
