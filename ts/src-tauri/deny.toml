@@ -44,6 +44,11 @@ ignore = [
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
     "RUSTSEC-2026-0372",
+    # zbus <6.9: a message with an unknown header field cuts the program off
+    # from D-Bus (December 2026). Linux only, the same opener -> zbus ^5.9 pin
+    # as above, with no zbus 5 fix. opener uses zbus only to reveal a file in
+    # its folder, which nothing here calls. Drop with the three above.
+    "RUSTSEC-2026-0724",
 ]
 
 [bans]
