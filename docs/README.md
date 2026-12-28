@@ -20,10 +20,11 @@ docs/
                     The app's About box links it (HARD_SESSIONS_URL, legal-links.ts).
   how-to/         ← how to use aloud, for anyone, meditator or not: what a session is
                     like, its questions, and moments from Alex's. Linked from the
-                    nav of every page, the home page, the footer, support/,
+                    nav of every page, the home page and its FAQ, the footer, support/,
                     voice-commands/ and mobile-beta/.
   tips/           ← tips for speaking in a session, for once the basics are familiar,
-                    and for people who already meditate. Linked from how-to/.
+                    and for people who already meditate. Linked from how-to/
+                    and the home page.
   how-to-use-aloud/, how-alex-uses-it/ ← redirect to how-to/, its earlier addresses.
                     Both go away in January 2027.
   voice-commands/ ← what can be said: in any session, the judge's voice commands,
