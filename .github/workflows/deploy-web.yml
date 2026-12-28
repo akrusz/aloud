@@ -125,6 +125,9 @@ jobs:
       - name: Upload docs/ as the Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
+          # A name per attempt: a re-run keeps the earlier attempt's artifact,
+          # and deploy-pages refuses to choose between two of one name.
+          name: github-pages-${{ github.run_attempt }}
           # The whole site: marketing pages from this ref + the grafted app.
           path: docs
           # v4+ drops dotfiles by default; docs/ carries .nojekyll and .well-known.
@@ -133,6 +136,8 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
   # The live app as a first-time visitor meets it, signed out (ts/smoke/smoke.mjs).
   # A job of its own, so a failure turns the run red and leaves the deploy
