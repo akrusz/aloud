@@ -195,7 +195,10 @@ import {
     isUntouchedSetup,
     backHTML,
     beginStep,
+    guidanceAskHTML,
+    intentionAskHTML,
     mountSetupSteps,
+    paintGuidanceAsk,
     openingStep,
     cardsHTML,
     stepMode,
@@ -599,17 +602,17 @@ export async function mountSetupView(
         paintModifiers('quality', list);
     }
 
-    /** The slider, and its label and caption, which say what it does to
-     *  check-ins under the app's check-in timing (checkin-caption.ts). */
+    /** The slider, and in the full form its label and caption, which say what
+     *  it does to check-ins under the app's check-in timing
+     *  (checkin-caption.ts). */
     function paintGuidance(): void {
         const slider = root.querySelector<HTMLInputElement>('#directiveness');
         if (!slider) return;
         slider.value = String(setup.directiveness);
-        sayStop(slider, t('Following'), t('Directing'));
         markStop(slider);
-        // In steps it is the guidance alone: the check-in caption is the full
-        // form's.
-        const label = stepped ? t('Guidance') : guidanceLabel(appSettings.checkinTiming);
+        if (stepped) return paintGuidanceAsk(slider);
+        sayStop(slider, t('Following'), t('Directing'));
+        const label = guidanceLabel(appSettings.checkinTiming);
         slider.setAttribute('aria-label', label);
         const labelText = root.querySelector('#directiveness-label');
         if (labelText) labelText.textContent = label;
@@ -3236,6 +3239,43 @@ function stopText(value: number, min: number, max: number, low: string, high: st
     });
 }
 
+/** The full form's intention field; the steps have their own
+ *  (intentionAskHTML in setup-steps.ts). */
+function intentionFieldHTML(): string {
+    return `
+            <div class="form-group">
+                <label for="intention">${t('Intention')} <span class="optional">${t('(optional)')}</span></label>
+                <textarea id="intention" rows="2"
+                    placeholder="${escapeHtml(t('e.g. just be present with sensations, drop the need to control, find something that feels good'))}"></textarea>
+            </div>`;
+}
+
+/** The full form's guidance slider; the steps have their own
+ *  (guidanceAskHTML in setup-steps.ts). */
+function guidanceFieldHTML(): string {
+    return `
+                <div class="form-group setup-guidance-group">
+                    <label for="directiveness"><span id="directiveness-label"></span> <button type="button" class="info-btn" data-info="guidance" aria-label="${t('About guidance level')}">?</button></label>
+                    <div class="info-panel hidden" id="info-guidance">
+                        <p>${t('How actively the facilitator leads. Low end biases towards reflection or open questions; higher end toward direction and suggestions.')}</p>
+                        <p>${t('With "smart" <a href="#" data-nav="settings" data-nav-anchor="settings-checkins"><strong>check-in Settings</strong></a>, this also affects the facilitator\'s check-in frequency during silence.')}</p>
+                    </div>
+                    <div class="guidance-body">
+                        <!-- Named in paintGuidance, as is the label: the label's
+                             own name takes in its "?" button. -->
+                        <div class="slider-numbered">
+                            <input type="range" id="directiveness" class="slider-stops" min="1" max="${GUIDANCE_STOPS}" step="1" value="3" aria-describedby="guidance-caption">
+                            ${stopNumbersHTML(GUIDANCE_STOPS)}
+                        </div>
+                        <div class="range-labels">
+                            <span>${t('Following')}</span>
+                            <span>${t('Directing')}</span>
+                        </div>
+                        <p class="checkin-hint" id="guidance-caption"></p>
+                    </div>
+                </div>`;
+}
+
 /** The focus / vibe grids: one checkbox card per option, grouped by `name`,
  *  each at its stop on the sweep (`stops`, one per item). */
 /** The chevron on a card whose words show once it is ticked (the vibes, in
@@ -3364,11 +3404,8 @@ function renderSetupHTML(
 
     <form id="setup-form" class="setup-form setup-container">
         <div class="tab-panel" id="exploration-panel">
-            <div class="form-group" data-on="finish">
-                <label for="intention">${t('Intention')} <span class="optional">${t('(optional)')}</span></label>
-                <textarea id="intention" rows="2"
-                    placeholder="${escapeHtml(t('e.g. just be present with sensations, drop the need to control, find something that feels good'))}"></textarea>
-            </div>
+            ${stepped ? guidanceAskHTML(stopNumbersHTML(GUIDANCE_STOPS)) : ''}
+            ${stepped ? intentionAskHTML() : intentionFieldHTML()}
 
             <div class="form-group setup-focus-group" data-on="focus">
                 <label class="full-only">${t('Attention Focus')} <button type="button" class="info-btn" data-info="focus" aria-label="${t('About attention focus')}">?</button></label>
@@ -3393,34 +3430,15 @@ function renderSetupHTML(
                 <div class="modifier-toggles">${qualityToggles}</div>
             </div>
 
-            <div class="setup-extras-row setup-extras-row-top" data-on="finish">
-                <details class="advanced-settings full-only">
+            <div class="setup-extras-row setup-extras-row-top full-only">
+                <details class="advanced-settings">
                     <summary>${t('Special requests')}<span class="requests-dot" aria-hidden="true"></span><span class="requests-preview"></span></summary>
                     <div class="form-group">
                         <textarea id="custom-instructions" rows="3"
                             placeholder="${escapeHtml(t("e.g. keep it slow, don't mention breathing"))}"></textarea>
                     </div>
                 </details>
-                <div class="form-group setup-guidance-group">
-                    <label for="directiveness"><span id="directiveness-label"></span> <button type="button" class="info-btn full-only" data-info="guidance" aria-label="${t('About guidance level')}">?</button></label>
-                    <div class="info-panel hidden" id="info-guidance">
-                        <p>${t('How actively the facilitator leads. Low end biases towards reflection or open questions; higher end toward direction and suggestions.')}</p>
-                        <p>${t('With "smart" <a href="#" data-nav="settings" data-nav-anchor="settings-checkins"><strong>check-in Settings</strong></a>, this also affects the facilitator\'s check-in frequency during silence.')}</p>
-                    </div>
-                    <div class="guidance-body">
-                        <!-- Named in paintGuidance, as is the label: the label's
-                             own name takes in its "?" button. -->
-                        <div class="slider-numbered">
-                            <input type="range" id="directiveness" class="slider-stops" min="1" max="${GUIDANCE_STOPS}" step="1" value="3" aria-describedby="guidance-caption">
-                            ${stopNumbersHTML(GUIDANCE_STOPS)}
-                        </div>
-                        <div class="range-labels">
-                            <span>${t('Following')}</span>
-                            <span>${t('Directing')}</span>
-                        </div>
-                        <p class="checkin-hint full-only" id="guidance-caption"></p>
-                    </div>
-                </div>
+                ${stepped ? '' : guidanceFieldHTML()}
             </div>
 
             <div class="form-row form-row-thirds full-only">

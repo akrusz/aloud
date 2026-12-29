@@ -41,7 +41,7 @@ so high guidance means short waits. The default only seeds
 the model's `[WAIT]`s: the model scales its own off it and usually sets a
 longer one when it passes.
 
-The setup form says so at the slider (`guidanceLabel` and `checkinCaption` in
+Settings' one-page setup form says so at the slider (`guidanceLabel` and `checkinCaption` in
 `ui/src/checkin-caption.ts`, painted by `paintGuidance` in
 `ui/src/views/setup.ts`): on smart timing it is labelled "Guidance &
 Check-Ins" and a hint in a small card beside it gives the stop's default
@@ -49,7 +49,9 @@ wait ("Checks in after ~3 min"); otherwise it is "Guidance Level" with no
 hint, since the slider does not time check-ins there. The guidance group takes half its row, the
 slider a third of the row and the hint the rest, out of flow so it adds no
 height (`.guidance-body` in `ui/src/app-base.css`); a window too narrow for
-that puts the hint under the slider.
+that puts the hint under the slider. In the steps the slider asks only how much
+guidance, and leaves check-ins out (`guidanceAskHTML` in
+`ui/src/setup-steps.ts`; style.md, "How much guidance").
 
 Two guards (`views/session.ts`):
 

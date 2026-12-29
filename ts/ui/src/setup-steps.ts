@@ -21,6 +21,7 @@
 
 import type { SessionClockMode } from './app-settings.js';
 import {
+    GUIDANCE_STOPS,
     parseTourCommand,
     SETUP_PRESETS,
     type SetupPresetPick,
@@ -29,7 +30,7 @@ import { escapeHtml } from './escape-html.js';
 import { t } from './i18n.js';
 import { trackOverlay } from './overlay-stack.js';
 import { betaTagHTML } from './beta-modes.js';
-import { defaultSetup, type MeditationType, type SessionSetup } from './settings.js';
+import { defaultSetup, GUIDANCE_LEVEL_LABELS, type MeditationType, type SessionSetup } from './settings.js';
 import { hillsHTML, mountHills } from './setup-hills.js';
 import { mountSunrise, sunriseHTML } from './setup-sunrise.js';
 import { sweepAt, sweepAttrs } from './sweep.js';
@@ -265,6 +266,40 @@ export function focusAskHTML(): string {
         <h2>${t('What do you want to pay attention to?')}</h2>
         <p class="setup-step-hint">${t('Pick any, or none.')}</p>
     </div>`;
+}
+
+/** The last step's guidance: a question and the slider. It comes ahead of the
+ *  intention: under it, people took it for part of that box. `numbers` is the
+ *  slider's stops (views/setup.ts). */
+export function guidanceAskHTML(numbers: string): string {
+    return `
+    <div class="form-group guidance-ask" data-on="finish">
+        <div class="setup-step-ask"><h2 id="guidance-ask">${t('How much guidance do you want?')}</h2></div>
+        <div class="guidance-slider">
+            <input type="range" id="directiveness" min="1" max="${GUIDANCE_STOPS}" step="1" value="3" aria-labelledby="guidance-ask">
+            ${numbers}
+        </div>
+        <div class="range-labels">
+            <span>${t('Follow me')}</span>
+            <span>${t('Guide me')}</span>
+        </div>
+    </div>`;
+}
+
+/** The last step's intention, asked the same way. */
+export function intentionAskHTML(): string {
+    return `
+    <div class="form-group intention-ask" data-on="finish">
+        <div class="setup-step-ask"><h2 id="intention-ask">${t('What would you like from this session?')}</h2></div>
+        <textarea id="intention" rows="2" aria-labelledby="intention-ask"
+            placeholder="${escapeHtml(t('e.g. drop the need to control, find something that feels good'))}"></textarea>
+    </div>`;
+}
+
+export function paintGuidanceAsk(slider: HTMLInputElement): void {
+    const level = Number(slider.value);
+    slider.setAttribute('aria-valuetext', t(GUIDANCE_LEVEL_LABELS[level] ?? 'Balanced'));
+    slider.closest<HTMLElement>('.guidance-ask')?.style.setProperty('--at', String(level));
 }
 
 function cardTextHTML(name: string, line: string, tag = ''): string {

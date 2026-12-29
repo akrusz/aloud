@@ -174,7 +174,7 @@ The setup screen's cards, the Focus and Vibe cards (`.modifier-toggle`), Noting'
 - **Ticked boxes** on the form: paper fill, a border in the band, the tick in `--text-primary`. A tick on the card's colour as a fill read poorly at some stops.
 - **Noting**: each participant slot has a fixed stop, the one it takes in a full circle (`sweepAt(i, MAX_PARTICIPANTS)` in `renderParticipantList`, `ui/src/views/setup.ts`): gold, orange, coral, pink. Adding or removing one never changes another's colour, and only the last slot washes softer at the pink end. A participant is always chosen, so it always wears the chosen look (full band outline, the wash, a 3px shadow), with no hover change and no lift. "Play a sound on your turn" ticks like the form's boxes, bordered in `--sweep-gold`. "+ Add participant" stays plain.
 - **Felt Sense**: "Check in if I'm quiet" and its pace slider are one card (`.checkin-card`), fixed at orange (`--sweep-at: 0.5` in the CSS) and worn as a form card: full colour at rest, the chosen look and the lift when ticked. Only its label ticks it, and the slider's thumb keeps the app's magenta. Beside Voice and Session Clock it spans their label and button, so its edges line up with theirs.
-- **Slider grooves**: a participant's Responsiveness slider, inside its sweep card, runs in a groove of the card's band, at a fixed lightness and chroma (`--sweep-groove-l`, `--sweep-groove-c`: 0.86 and 0.10 in light, 0.38 and 0.07 in dark). Dark sits above the wash's lightness, where a darker groove vanished. The guidance slider and the check-in card's pace slider, which carry their stops as numbers and waits, are a plain track in the fields' paper (`--bg-input`) with their `--border` hairline, as an inset ring so the thumb's run and the stop labels don't move. Thumbs, and every other slider, are unchanged (`--border` track).
+- **Slider grooves**: a participant's Responsiveness slider, inside its sweep card, runs in a groove of the card's band, at a fixed lightness and chroma (`--sweep-groove-l`, `--sweep-groove-c`: 0.86 and 0.10 in light, 0.38 and 0.07 in dark). Dark sits above the wash's lightness, where a darker groove vanished. The one-page form's guidance slider and the check-in card's pace slider, which carry their stops as numbers and waits, are a plain track in the fields' paper (`--bg-input`) with their `--border` hairline, as an inset ring so the thumb's run and the stop labels don't move. Thumbs, and every other slider, are unchanged (`--border` track).
 - **Without relative colour syntax** (`oklch(from ...)`), an `@supports not` block after the card rules keeps the cards whole: rest is the full band, the wash is the band mixed 18% into `--bg-note`, a participant's groove is its band mixed 40% into `--bg-input`, and light's pink is a literal of the same colour.
 
 ## The sunrise ("Other Types" and the welcome)
@@ -202,6 +202,17 @@ The first step's three choices are three paper hills in gold, orange and magenta
 ## The welcome
 
 A new install opens on the welcome (`ui/src/welcome.ts`): the wordmark, one line and "Get started" over a full-width sunrise. Once per device, only before a first session; "Show the tour and tips again" in Settings brings it back.
+
+## How much guidance
+
+The last Exploration step asks two questions in the same words-first way, guidance and then the intention (`guidanceAskHTML`, `intentionAskHTML` in `ui/src/setup-steps.ts`). As a thin slider labelled "Guidance" under the intention box, it was missed, or taken for part of that box.
+
+- **The slider** is five equal sections with a stop in the middle of each, filled with the sun's flat bands, yellow to magenta, up to the one picked. The rest is the fields' paper. The thumb is a cream disc, and the numbers stay, since a stop can be said ("guidance three").
+- **The ends** are what a person would ask for: "Follow me", "Guide me". A speech bubble with a sample line per stop was tried and dropped (2026-12-29).
+- The browser's own range input lies over the slider unseen, its thumb a section wide, so taps, drags, keys and screen readers work as on any slider.
+- A low window (under 720px) puts the two questions side by side.
+
+Settings' one-page setup form keeps its compact slider, with check-in timing beside it.
 
 ## Next and Begin
 
