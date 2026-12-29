@@ -600,7 +600,7 @@ as-shipped audition line (LUFS before → gainDb):
 | Ada | -17.7 | -4.5 | Wren | -25.0 | +3 |
 | Davis | -21.6 | -1.5 | Silas | -25.8 | +3 |
 | Ethan | -24.9 | +3 | Clive | -24.3 | +1.5 |
-| XR-7 | -20.9 | -1.5 | | | |
+| XR-7 | -20.9 | -1.5 | Computer (2026-12-29) | -18.0 | -4.5 |
 
 Serena and Dahai (Azure's Yunfan) stop short of the target: their peaks
 allow one step more than the first pass gave them (gainDb 3 since 2026-11-17,

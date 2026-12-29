@@ -90,8 +90,9 @@ export interface CuratedVoice {
      *  style is present - a paceBias on a styled voice would be dead config
      *  that reads as if it worked. */
     paceBias?: number;
-    /** Google only: audioConfig.pitch in semitones (-20 to 20), part of the
-     *  voice's identity like `style`. Unset sends no pitch at all. */
+    /** Google (audioConfig.pitch) and Azure (a <prosody> pitch, so never with
+     *  `style`, as for paceBias): semitones, part of the voice's identity like
+     *  `style`. Unset sends no pitch at all. */
     pitch?: number;
     /** Level trim in dB, so every voice plays about as loud as the rest.
      *  For a new voice: render its as-shipped clip with gainDb 0
@@ -216,6 +217,12 @@ export const CURATED_VOICES: readonly CuratedVoice[] = [
     // for zh; `multilingual` is what keeps a zh session from marking it as
     // the wrong language.
     { name: 'Xiaoyue', provider: 'azure', multilingual: true, zhNative: true, only: 'zh', providerVoiceId: 'zh-CN-XiaoqiuNeural', gender: 'female', tier: 'premium', house: 'zh', gainDb: -1.5 },
+    // A calm ship's computer, for people who would rather not talk to a voice
+    // that sounds like a person: Azure's Michelle a little lowered, picked by
+    // ear from 17 (2026-12-29). paceBias puts the default speed at the pace
+    // of the clip that was picked. An ordinary voice, not a novelty. Azure's
+    // prosody `range` leaves her intonation where it was, so none is sent.
+    { name: 'Computer', provider: 'azure', providerVoiceId: 'en-US-MichelleNeural', gender: 'female', tier: 'value', pitch: -0.7, paceBias: 1.05, gainDb: -4.5 },
     // Inworld: dev picks from the 2026-10-07 audition. TTS-2 is ~$25/1M and
     // TTS-2 Flash ~$15/1M, both under Chirp3-HD. English only, so none carries
     // `multilingual`. Wren and Silas are DESIGNED voices (Inworld voice design,
@@ -282,7 +289,7 @@ export interface ResolvedVoice {
     style?: string;
     /** Per-voice pace normalization (CuratedVoice.paceBias). */
     paceBias?: number;
-    /** Google pitch in semitones (CuratedVoice.pitch). */
+    /** Pitch in semitones (CuratedVoice.pitch). */
     pitch?: number;
     /** Per-voice level trim (CuratedVoice.gainDb). */
     gainDb?: number;

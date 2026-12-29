@@ -175,9 +175,9 @@ export function xmlAttrEscape(s: string): string {
 
 /**
  * Azure's SSML body for a synthesis: the escaped text, wrapped in a <prosody>
- * rate when the speed isn't 1.0 and in an mstts express-as when the voice
- * carries a style (Azure has no top-level speakingRate knob; SSML is the only
- * input shape it takes).
+ * rate when the speed isn't 1.0 or the voice carries a pitch (semitones), and
+ * in an mstts express-as when it carries a style (Azure has no top-level
+ * speakingRate knob; SSML is the only input shape it takes).
  *
  * Exported alongside billedChars because Azure's bill is NOT text.length
  * (learn.microsoft.com text-to-speech "Billable characters"):
@@ -188,15 +188,20 @@ export function xmlAttrEscape(s: string): string {
  * The route must gate and debit on THIS count, not the plain text length, or a
  * Chinese session under-bills by half.
  */
-export function azureSsmlBody(text: string, rate: number, style?: string): { inner: string; billedChars: number } {
+export function azureSsmlBody(text: string, rate: number, style?: string, pitch?: number): { inner: string; billedChars: number } {
     const escaped = xmlEscape(text);
     // Azure reads a bare number as a multiplier of normal pace, but a
     // percentage as a RELATIVE CHANGE - rate="90%" means +90%, near-double
     // speed (verified 2026-08-31: 6.7s -> 3.6s). Google's SSML reads "90%" as
     // 90% OF normal, so porting its markup here shipped 2x-fast sessions.
     // Always the multiplier form; Azure's supported band is [0.5, 2].
-    const paced =
-        rate === 1 ? escaped : `<prosody rate="${Math.min(2, Math.max(0.5, rate)).toFixed(2)}">${escaped}</prosody>`;
+    // Pitch goes as a percentage: Azure's own `st` unit moved Michelle
+    // about three semitones for each one asked (2026-12-29).
+    const shift = pitch ? (2 ** (pitch / 12) - 1) * 100 : 0;
+    const attrs =
+        (rate === 1 ? '' : ` rate="${Math.min(2, Math.max(0.5, rate)).toFixed(2)}"`) +
+        (shift ? ` pitch="${shift > 0 ? '+' : ''}${shift.toFixed(1)}%"` : '');
+    const paced = attrs ? `<prosody${attrs}>${escaped}</prosody>` : escaped;
     // A curated voice may carry an mstts speaking style (softvoice, empathetic);
     // express-as silently no-ops on a voice without it. The tags bill like any
     // other markup, hence wrapping BEFORE the count.
@@ -209,8 +214,8 @@ export function azureSsmlBody(text: string, rate: number, style?: string): { inn
 
 /** Characters Azure will bill for `text` at `rate` — the number the meter and
  *  the up-front balance gate must use for an Azure voice. */
-export function azureBilledChars(text: string, rate: number, style?: string): number {
-    return azureSsmlBody(text, rate, style).billedChars;
+export function azureBilledChars(text: string, rate: number, style?: string, pitch?: number): number {
+    return azureSsmlBody(text, rate, style, pitch).billedChars;
 }
 
 /**
@@ -227,9 +232,10 @@ export async function synthesizeWithAzure(
     apiKey: string,
     region: string,
     style?: string,
+    pitch?: number,
     fetchImpl: typeof fetch = globalThis.fetch.bind(globalThis)
 ): Promise<Uint8Array> {
-    const { inner } = azureSsmlBody(text, rate, style);
+    const { inner } = azureSsmlBody(text, rate, style, pitch);
     const ssml =
         `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" ` +
         `xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${xmlAttrEscape(languageOf(voice))}">` +

@@ -117,11 +117,13 @@ const AZURE_AVG_SENTENCE_CHARS = 80;
 const AZURE_AVG_WHOLE_REPLY_REQUEST_CHARS = 120;
 const AZURE_STYLE_TAG_CHARS = '<mstts:express-as style="softvoice">'.length + '</mstts:express-as>'.length;
 const AZURE_PROSODY_TAG_CHARS = '<prosody rate="1.15">'.length + '</prosody>'.length;
+const AZURE_PITCH_ATTR_CHARS = ' pitch="-4.0%"'.length;
 
 export function azureSsmlOverheadFactor(v: {
     provider: TtsProvider;
     style?: string;
     paceBias?: number;
+    pitch?: number;
     lead?: string;
     wholeReply?: boolean;
 }): number {
@@ -129,7 +131,8 @@ export function azureSsmlOverheadFactor(v: {
     // A spoken lead (CuratedVoice.lead) bills on every request it goes ahead
     // of; counted on all of them, which leans high, as above.
     const lead = v.lead ? v.lead.length + 1 : 0;
-    const tags = v.style ? AZURE_STYLE_TAG_CHARS : v.paceBias ? AZURE_PROSODY_TAG_CHARS : 0;
+    const prosody = v.paceBias || v.pitch ? AZURE_PROSODY_TAG_CHARS + (v.pitch ? AZURE_PITCH_ATTR_CHARS : 0) : 0;
+    const tags = v.style ? AZURE_STYLE_TAG_CHARS : prosody;
     return 1 + (tags + lead) / (v.wholeReply ? AZURE_AVG_WHOLE_REPLY_REQUEST_CHARS : AZURE_AVG_SENTENCE_CHARS);
 }
 
@@ -277,7 +280,7 @@ export function estimateStt(model: string = DEFAULT_STT_MODEL, backend?: SttBack
 export function voiceCreditsPerHourTypical(
     provider: TtsProvider,
     voiceId: string,
-    treatment?: { style?: string; paceBias?: number; lead?: string; wholeReply?: boolean }
+    treatment?: { style?: string; paceBias?: number; pitch?: number; lead?: string; wholeReply?: boolean }
 ): number {
     const overhead = azureSsmlOverheadFactor({ provider, ...treatment });
     const usdPerHour =

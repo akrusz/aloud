@@ -6,9 +6,9 @@ import { loadConfig } from '../src/config.js';
 import { buildDeps } from '../src/deps.js';
 import { createApp } from '../src/app.js';
 import { MAX_TTS_CHARS, type AuthResponse } from '../src/contract.js';
-import { azureBilledChars, synthesizeWithGoogle, synthesizeWithAzure, xmlAttrEscape } from '../src/providers/tts.js';
+import { azureBilledChars, azureSsmlBody, synthesizeWithGoogle, synthesizeWithAzure, xmlAttrEscape } from '../src/providers/tts.js';
 import { priceTtsChars } from '../src/pricing/meter.js';
-import { previewRate } from '../src/routes/tts.js';
+import { billedCharsFor, previewRate } from '../src/routes/tts.js';
 import { AZURE_LEAD_SILENCE_MP3 } from '../src/providers/mp3-lead-silence.js';
 import { SENTENCE_MARKS, sentenceMarkTimes } from '../src/providers/mp3-marks.js';
 import { CURATED_VOICES, resolveVoice } from '../src/providers/voice-catalog.js';
@@ -761,7 +761,7 @@ describe('upstream timeout (meditation-pal-3sm6)', () => {
             /Google TTS timed out after 20s/
         );
         expect(seen[0]).toBeInstanceOf(AbortSignal);
-        await expect(synthesizeWithAzure('hi', 'en-US-AvaNeural', 1, 'k', 'eastus', undefined, timingOut)).rejects.toThrow(
+        await expect(synthesizeWithAzure('hi', 'en-US-AvaNeural', 1, 'k', 'eastus', undefined, undefined, timingOut)).rejects.toThrow(
             /Azure TTS timed out/
         );
     });
@@ -797,7 +797,7 @@ describe('xmlAttrEscape', () => {
             bodies.push(String(init?.body));
             return new Response(FAKE_MP3, { status: 200 });
         }) as unknown as typeof fetch;
-        await synthesizeWithAzure('hi', 'en"-US-Ava">X</voice><voice name="y', 1, 'k', 'eastus', 'soft"><audio src="z"/>', capture);
+        await synthesizeWithAzure('hi', 'en"-US-Ava">X</voice><voice name="y', 1, 'k', 'eastus', 'soft"><audio src="z"/>', undefined, capture);
         expect(bodies[0]).toBe(
             '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" ' +
                 'xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="en&quot;-US">' +
@@ -823,6 +823,20 @@ describe('azureBilledChars', () => {
         const paced = azureBilledChars('hello', 0.9);
         expect(plain).toBe(5);
         expect(paced).toBe(5 + '<prosody rate="0.90">'.length + '</prosody>'.length);
+    });
+});
+
+describe('a pitched Azure voice', () => {
+    it('sends its semitones as a percentage beside the rate, or alone at rate 1', () => {
+        expect(azureSsmlBody('hello', 0.9, undefined, -0.7).inner).toBe('<prosody rate="0.90" pitch="-4.0%">hello</prosody>');
+        expect(azureSsmlBody('hello', 1, undefined, 12).inner).toBe('<prosody pitch="+100.0%">hello</prosody>');
+    });
+
+    it('is billed for the markup it sends', () => {
+        const computer = resolveVoice('Computer');
+        const sent = azureSsmlBody('Breathe in.', 0.875 * computer.paceBias!, undefined, computer.pitch).inner;
+        expect(sent).toContain('pitch="-4.0%"');
+        expect(billedCharsFor(computer, 'Breathe in.', 0.875)).toBe(sent.length);
     });
 });
 

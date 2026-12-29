@@ -10,6 +10,7 @@ import {
 import { llmFloorUsd, priceSession, priceSttSeconds, usdToCredits } from '../src/pricing/meter.js';
 import { resolveSttConfig } from '../src/config.js';
 import { allowedModels } from '../src/pricing/providers.js';
+import { azureBilledChars } from '../src/providers/tts.js';
 import { CURATED_VOICES, defaultVoice } from '../src/providers/voice-catalog.js';
 import { thinkingPolicy } from '@aloud/core/llm';
 
@@ -176,6 +177,12 @@ describe('estimateVoices', () => {
         expect((asSent - 1) / (perSentence - 1)).toBeCloseTo(80 / 120, 6);
         const rateOf = (id: string) => voices.find((v) => v.voiceId === id)!.costUsdPerHourTypical;
         expect(rateOf(harper.providerVoiceId)).toBeGreaterThan(0);
+    });
+
+    it("counts a pitched voice's markup as Azure bills it", () => {
+        const computer = CURATED_VOICES.find((v) => v.name === 'Computer')!;
+        const billed = azureBilledChars('x'.repeat(80), 0.875 * computer.paceBias!, undefined, computer.pitch);
+        expect(azureSsmlOverheadFactor(computer)).toBeCloseTo(billed / 80, 6);
     });
 
     it('prices the Inworld voices below the Chirp3-HD cost (premium-bucket, cheaper burn)', () => {

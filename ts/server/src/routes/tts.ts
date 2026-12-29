@@ -139,7 +139,7 @@ export function synthFor(config: TtsKeys, resolved: ResolvedVoice): SynthFn | nu
         const key = config.azureSpeechKey;
         if (!key) return null;
         const azure = (text: string, rate: number) =>
-            synthesizeWithAzure(text, resolved.voiceId, effectiveRate(resolved, rate), key, config.azureSpeechRegion, resolved.style);
+            synthesizeWithAzure(text, resolved.voiceId, effectiveRate(resolved, rate), key, config.azureSpeechRegion, resolved.style, resolved.pitch);
         return async (text, rate, extraBilled) => {
             const lead = leadFor(resolved, text);
             if (lead) {
@@ -147,7 +147,7 @@ export function synthFor(config: TtsKeys, resolved: ResolvedVoice): SynthFn | nu
                 // A take that doesn't look as expected is rolled again once.
                 const expect = leadExpect(text);
                 for (let attempt = 0; attempt < 2; attempt++) {
-                    if (attempt) extraBilled?.(azureBilledChars(led, effectiveRate(resolved, rate), resolved.style));
+                    if (attempt) extraBilled?.(azureBilledChars(led, effectiveRate(resolved, rate), resolved.style, resolved.pitch));
                     // A trimmed clip starts in the voice's own silence, long
                     // enough to stand in for the lead-silence pad (LEAD_TRIM.keepS).
                     const trimmed = trimLead(await azure(led, rate), expect);
@@ -157,7 +157,7 @@ export function synthFor(config: TtsKeys, resolved: ResolvedVoice): SynthFn | nu
                 // lead. It may lose its opening word, but the lead is never
                 // heard, which is the worse fault (the dev's call, 2026-11-16).
                 log.info('tts lead not trimmed, synthesizing without it', { voice: resolved.voiceId });
-                extraBilled?.(azureBilledChars(text, effectiveRate(resolved, rate), resolved.style));
+                extraBilled?.(azureBilledChars(text, effectiveRate(resolved, rate), resolved.style, resolved.pitch));
             }
             return level(withLeadSilence(await azure(text, rate)));
         };
@@ -190,7 +190,7 @@ export function billedCharsFor(resolved: ResolvedVoice, text: string, rate: numb
     // at slider-neutral rate 1).
     if (resolved.provider !== 'azure') return text.length;
     const lead = leadFor(resolved, text);
-    return azureBilledChars(lead ? `${lead} ${text}` : text, effectiveRate(resolved, rate), resolved.style);
+    return azureBilledChars(lead ? `${lead} ${text}` : text, effectiveRate(resolved, rate), resolved.style, resolved.pitch);
 }
 
 /** Most marks one request may ask about: a reply of this many sentences is
