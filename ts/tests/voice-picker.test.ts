@@ -115,6 +115,16 @@ describe('buildScoredVoiceList with hosted voices', () => {
         expect(vega.score).toBe(4); // …it lands in the Very Good tier
     });
 
+    it('lists a `good` hosted voice under Good, a rung below value and never in Best', () => {
+        vi.stubGlobal('navigator', { language: 'en-US' });
+        const scored = buildScoredVoiceList(null, false, [
+            { name: 'Computer', gender: 'female', tier: 'value', good: true },
+            { name: 'Vega', gender: 'female', tier: 'value' },
+        ]);
+        expect(scored.map((v) => [v.name, v.score])).toEqual([['Vega', 4], ['Computer', 3]]);
+        expect(scored[1]!.recommended).toBeUndefined();
+    });
+
     it('sinks the Easter-egg voice below every other, hosted, system or browser, never in Best', () => {
         vi.stubGlobal('navigator', { language: 'en-US' });
         vi.stubGlobal('speechSynthesis', {

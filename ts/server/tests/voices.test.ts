@@ -176,6 +176,14 @@ describe('GET /cloud/v1/voices', () => {
         expect(gv.filter((v) => v.default).map((v) => v.name)).toEqual(['Leda']);
     });
 
+    it('sends a `good` voice as value plus a flag, since an older client lists an unknown tier as the best', async () => {
+        const app = createApp(buildDeps(loadConfig({ AZURE_SPEECH_KEY: 'k3' })));
+        const voices = (await (await app.request('/cloud/v1/voices')).json()) as CloudVoice[];
+        expect(CURATED_VOICES.find((v) => v.name === 'Computer')!.tier).toBe('good');
+        expect(voices.find((v) => v.name === 'Computer')).toMatchObject({ tier: 'value', good: true });
+        expect(voices.filter((v) => v.good).map((v) => v.name)).toEqual(['Computer']);
+    });
+
     it("lists a renamed voice's old names, so a client can move a stored pick", async () => {
         const app = createApp(buildDeps(loadConfig({ AZURE_SPEECH_KEY: 'k3' })));
         const voices = (await (await app.request('/cloud/v1/voices')).json()) as CloudVoice[];

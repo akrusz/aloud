@@ -4,7 +4,8 @@
  *
  * Scoring tiers (descending):
  *   4  Very Good - hosted "value" voices, Chrome's Google voices
- *   3  Good      - "Premium" in the name (Apple Premium), Piper (desktop)
+ *   3  Good      - "Premium" in the name (Apple Premium), Piper (desktop),
+ *                  hosted `good` voices
  *   2  Quality   - "Enhanced", "Online", "Natural"
  *   1  Standard  - Google, known-good macOS voices
  *   0  Other     - everything else
@@ -59,6 +60,8 @@ export interface CloudVoice {
     /** Placement bucket: 'premium' lists under Best, 'value' under Very Good.
      *  Optional so an older server that doesn't send it still works. */
     tier?: 'premium' | 'value';
+    /** Lists under Good, a rung below the `value` its tier says. */
+    good?: boolean;
     /** Estimated credits/hr at a typical talk profile (server-computed). */
     creditsPerHourTypical?: number;
     /** Speaks languages beyond English natively; ungated by session language. */
@@ -320,14 +323,15 @@ export function buildScoredVoiceList(
     // Curated hosted voices (present only when the server is reachable and has a
     // TTS key).
     for (const hv of hostedVoices) {
-        // "premium" leads Best; "value" drops one rung to "Very Good" (4). An
-        // older server omitting tier defaults to Best, the safe direction.
-        // The Easter egg goes in the last group, whatever its tier.
+        // "premium" leads Best; "value" drops one rung to "Very Good" (4), and
+        // `good` one more. An older server omitting tier defaults to Best, the
+        // safe direction. The Easter egg goes in the last group, whatever its
+        // tier.
         const isValue = hv.tier === 'value';
         scored.push({
             name: hv.name,
             lang: 'en-US',
-            score: hv.novelty ? 0 : isValue ? 4 : 3,
+            score: hv.novelty ? 0 : isValue && !hv.good ? 4 : 3,
             engine: 'aloud',
             ...(isValue || hv.novelty ? {} : { recommended: true }),
             note: t(hv.gender),

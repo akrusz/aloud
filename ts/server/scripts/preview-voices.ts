@@ -98,7 +98,7 @@ const AS_SHIPPED: Treatment = {
         'with its style and pace, at the default speed',
 };
 
-const TIER_LABEL: Record<VoiceTier, string> = { premium: 'Best', value: 'Very Good' };
+const TIER_LABEL: Record<VoiceTier, string> = { premium: 'Best', value: 'Very Good', good: 'Good' };
 
 /** Everything about a curated voice that changes how it sounds. An "as
  *  shipped" clip carries the config it was rendered from, so one whose config

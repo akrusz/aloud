@@ -537,14 +537,15 @@ The curated hosted voices live in `src/providers/voice-catalog.ts` - a short-nam
 → (provider, voice id) map across Google Cloud TTS, Azure AI Speech and Inworld
 (the flagged default, Harper, is an Azure MAI-Voice-2.1 voice). `GET
 /cloud/v1/voices` publishes them; the client merges them into its picker (a
-`premium` voice under "Best", a `value` one under "Very Good") and sends the
-short name back, which `/cloud/v1/tts` resolves. To add more: audition, then append the winners to `CURATED_VOICES`.
+`premium` voice under "Best", a `value` one under "Very Good", a `good` one,
+sent as `value` plus a `good` flag for older clients' sake, under "Good") and
+sends the short name back, which `/cloud/v1/tts` resolves. To add more: audition, then append the winners to `CURATED_VOICES`.
 
 **The Easter-egg voice.** XR-7 is the alien egg for anyone without macOS's
 Zarvox: Google's `en-US-Standard-E` with `pitch: -12` (`CuratedVoice.pitch`,
-semitones, Google only: `providers/tts.ts` `synthesizeWithGoogle` sends
-`audioConfig.pitch` for a voice that sets one and leaves every other request as
-it was), billed at Google's Standard rate, $4 a million characters
+semitones: `providers/tts.ts` `synthesizeWithGoogle` sends `audioConfig.pitch`
+for a voice that sets one and leaves every other request as it was; Azure's
+Computer has one too, sent as a percentage in `azureSsmlBody`), billed at Google's Standard rate, $4 a million characters
 (`pricing/providers.ts` `googleTtsRateFor`). Its `promptNote` is core's
 `NOVELTY_VOICE_NOTE`, so the persona reaches the prompt the way Harper's note
 does. It carries `novelty`: `GET /cloud/v1/voices` lists it only with

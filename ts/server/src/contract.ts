@@ -202,6 +202,10 @@ export interface CloudVoice {
      *  picker, 'value' sits one rung below it. Not the price: see
      *  creditsPerHourTypical. */
     tier: 'premium' | 'value';
+    /** One rung further down than `value`, which is what `tier` says beside
+     *  it: a client older than this field lists a tier it doesn't know as
+     *  the best. */
+    good?: boolean;
     /** Estimated credits/hr at a typical talk profile, from the same pricing the
      *  meter bills with, so the picker can show a concrete "~N cr/hr". */
     creditsPerHourTypical: number;

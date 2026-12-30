@@ -23,11 +23,12 @@ export type TtsProvider = 'google' | 'azure' | 'inworld';
  *  (~$30/1M) AND most Azure and Inworld voices (premium QUALITY at a
  *  below-Chirp3-HD cost). 'value' = "Very Good", one rung down: the cheaper
  *  Google Neural2 (~$16/1M), plus any Azure/Inworld voice the dev places
- *  there (a taste call, not a price one). The real per-char rate comes from
+ *  there (a taste call, not a price one). 'good' = "Good", a rung below that,
+ *  beside the best local voices. The real per-char rate comes from
  *  (provider, voiceId) via the meter (pricing/providers.ttsRateFor), and the
  *  picker's concrete credits/hr keeps the burn honest regardless of bucket, so
  *  a premium-bucket voice can read as a lower cost/hr. */
-export type VoiceTier = 'premium' | 'value';
+export type VoiceTier = 'premium' | 'value' | 'good';
 
 export interface CuratedVoice {
     /** Short display name shown + stored by the client (e.g. "Phoenix"). */
@@ -222,7 +223,7 @@ export const CURATED_VOICES: readonly CuratedVoice[] = [
     // ear from 17 (2026-12-29). paceBias puts the default speed at the pace
     // of the clip that was picked. An ordinary voice, not a novelty. Azure's
     // prosody `range` leaves her intonation where it was, so none is sent.
-    { name: 'Computer', provider: 'azure', providerVoiceId: 'en-US-MichelleNeural', gender: 'female', tier: 'value', pitch: -0.7, paceBias: 1.05, gainDb: -4.5 },
+    { name: 'Computer', provider: 'azure', providerVoiceId: 'en-US-MichelleNeural', gender: 'female', tier: 'good', pitch: -0.7, paceBias: 1.05, gainDb: -4.5 },
     // Inworld: dev picks from the 2026-10-07 audition. TTS-2 is ~$25/1M and
     // TTS-2 Flash ~$15/1M, both under Chirp3-HD. English only, so none carries
     // `multilingual`. Wren and Silas are DESIGNED voices (Inworld voice design,
