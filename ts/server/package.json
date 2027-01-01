@@ -22,7 +22,8 @@
         "@hono/node-server": "^2.1.13",
         "hono": "^4.13.26",
         "jose": "^6.3.1",
-        "tsx": "^4.23.16"
+        "tsx": "^4.23.16",
+        "undici": "^6.29.2"
     },
     "devDependencies": {
         "typescript": "^6.0.3",

@@ -9,6 +9,7 @@
 
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
+import { keepUpstreamsOpen } from './upstream-connections.js';
 import { loadConfig, configuredProviders } from './config.js';
 import { buildDeps } from './deps.js';
 import { createApp } from './app.js';
@@ -51,6 +52,7 @@ async function main(): Promise<void> {
     }
 
     const config = loadConfig();
+    keepUpstreamsOpen();
 
     // In production the content-check drops the field instead of throwing, so a
     // stray log field can't crash a paying request. Content is still never logged.
