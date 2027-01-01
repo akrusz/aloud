@@ -82,7 +82,7 @@
         "@capacitor/browser": "^8.0.5",
         "@capacitor/core": "^8.5.2",
         "@capacitor/ios": "^8.6.0",
-        "@capacitor/preferences": "^8.0.1",
+        "@capacitor/preferences": "^9.0.2",
         "@capgo/capacitor-social-login": "^8.7.9",
         "@tauri-apps/api": "^2.13.0",
         "@tauri-apps/plugin-opener": "^2.7.3",
