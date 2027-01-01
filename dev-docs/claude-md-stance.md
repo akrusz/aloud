@@ -1,7 +1,15 @@
 # A "what aloud is for" section for CLAUDE.md (to work through with Alex)
 
-A working note from a cloud session on 2026-12-01. It is item 0 of
-`dev-docs/travel-queue.md`; delete it once the section is written.
+A working note from a cloud session on 2026-12-01. Half an hour with Alex
+answering, in any session.
+
+**How.** Ask him about the candidates below one at a time (keep, drop, or
+matters less, and his own words for any he keeps), then ask what is missing.
+Write the section from his answers, in his wording, and keep it short: every
+session reads `CLAUDE.md`. A candidate he did not confirm stays out. Then he
+reads the section once more, and this file and its row in `README.md` go. His
+morning brief (`~/Projects/today/notes.md`) reminds him daily until this file
+is gone.
 
 Alex wants CLAUDE.md to carry the philosophy and core ideas of aloud, so a
 Claude making a design decision on his behalf understands the goal. Today it is

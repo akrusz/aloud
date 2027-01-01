@@ -6,26 +6,26 @@ the App Store. The how-to lives in [mobile.md](mobile.md) (native projects),
 [mobile-signin-setup.md](mobile-signin-setup.md) (OAuth consoles). Bead
 `meditation-pal-7rh`. Finished steps are deleted, not ticked.
 
-## Where we are (2026-12-09)
+## Where we are (2027-01-01)
 
 Which version each store has live: `scripts/release/store-versions.sh`.
 
-- **Android**: open beta, public on Play
-  (`https://play.google.com/store/apps/details?id=app.aloud.meditation`).
-  Production access is granted. `scripts/release/android-aab.sh`
-  bumps `versionCode` in `ts/android/app/build.gradle`; the repo's count runs
-  two ahead of Play's (two re-releases bumped it without a build), which is
+- **Android**: in production on Play since 2026-12-17
+  (`https://play.google.com/store/apps/details?id=app.aloud.meditation`),
+  selling nothing in the app. `scripts/release/android-aab.sh` bumps
+  `versionCode` in `ts/android/app/build.gradle`; the repo's count runs two
+  ahead of Play's (two re-releases bumped it without a build), which is
   harmless.
 - **Beta bonus is on** (`ALOUD_BETA_BONUS_CLIENT_IDS` set on Fly, `bb4k`), at
   5 credits, on top of a signup grant of 15 (Alex, 2026-12-15). Android and iOS each have their own amount
-  (admin panel → Free credits), so Android's can end at production while
-  iOS's stays through TestFlight.
+  (admin panel → Free credits), so Android's can end while iOS's
+  stays through TestFlight. Android's stays up until Alex has done some
+  promotion in January (`b73h`).
 - **iOS**: external TestFlight, joined from the link on
   `docs/mobile-beta/index.html`. A dozen or more have signed up and a few have
   run it (Alex, 2026-11-27). Sign in with Apple works; no Google sign-in.
-  Alex has no iPhone and is hesitant to submit without one: a friend is
-  giving him her iPhone 14, expected by about 2026-12-18 and his to keep
-  (said 2026-12-11).
+  One iPhone user likes it a lot, and Alex is leaning toward going live soon
+  even without an iPhone of his own (2027-01-01).
   The App Store listing is filled in but not submitted (section 2 holds
   what blocks it).
 - **The stores go separately** (Alex, 2026-11-27): Android to production
@@ -38,44 +38,38 @@ Which version each store has live: `scripts/release/store-versions.sh`.
   iPhone's speaker (`hi6f`, headphones only), no anonymous
   first session on iPhone web (`2dy1`, native apps unaffected).
 
-## 1. Android to production
+## 1. Android (in production)
 
-**The run-up** (2026-12-14, Alex: everything as fast as possible, short of
-paying for a company or publishing his address). The two stores run side by
-side. The morning brief (`~/Projects/today`) takes its daily aloud step from
-this list, so move a line's date when it slips and delete the line when it is
-done.
+**The run-up** (rewritten 2027-01-01; iOS is next. The dates are Claude's
+suggestion, and the times are estimates). The morning brief
+(`~/Projects/today`) takes its daily aloud step from this list, so move a
+line's date when it slips and delete the line when it is done. Details of each
+iOS step are in section 2.
 
-- 12/16, Android, console work that needs no build: the health declaration,
-  target audience 13+, the description, the five countries and the EEA and UK
-  off ("Both stores"), and the new art from `assets/store/`: icon, feature
-  graphic, and the `cap-*` screenshots in `screenshots/android` and
-  `screenshots/android-tablet` (retaken 12/16 with the banded orb).
-- 12/16, Android: commit the home page edit, then cut 3.0
-  (`scripts/release.sh major`, B for both mobile builds). Put the bundle on
-  the internal track to get it on the phone without waiting for a review.
-  Export the phone's sessions, uninstall the local build (it erases them),
-  install from Play, sign in, a short session, and a tap and a drag on the orb
-  while gazing (new since the last phone check). Then promote to production.
-  A 30-minute session can run while Google reviews. At the rollout, Android's
-  beta bonus to 0.
-- From 12/15, iOS, none of it waiting for the iPhone (section 2): the four
-  products, the notification URLs, the App Store id on Fly and a server
-  deploy; then try a sandbox purchase on the Mac through TestFlight (likely to
-  work, untried); the age rating questions; Declared Age Range; Alex's wording
-  for the consent sheet (`meditation-pal-pa59`) and the pack copy. Claude: the
-  consent sheet, the "Mic permission denied" line, the Beta label, revoking
-  Apple tokens (`meditation-pal-ha2x`).
-- When the iPhone arrives (about 12/18; Alex is away 12/19 to 12/31): the
-  device backup test first, while the phone holds nothing; section 3 of
-  [manual-smoke.md](manual-smoke.md); "Look at on an iPhone" in section 2. Then
-  submit to Apple the same day if it holds. Reviews ran slower from 12/20 to
-  12/26 in 2024; expect the same.
+- 1/2, iOS, App Store Connect, about 30 minutes: the four products, the two
+  notification URLs, and the app's "Apple ID" number for Fly. aloud cloud lists
+  no App Store packs yet (checked 2027-01-01), so the server step is open too.
+- 1/3, iOS: `APPLE_APP_STORE_ID` on Fly and a server deploy, then a sandbox
+  purchase on the Mac through TestFlight (likely to work, untried).
+- 1/5, iOS, App Store Connect, about 20 minutes: the age rating questions
+  (required by 1/12), 13+, the EU and the five countries off, the Digital
+  Services Act status, the Mac and Vision Pro boxes unticked.
+- 1/6, iOS, Alex's words: the pack copy, the "not therapy or medical care"
+  line, the "Mic permission denied" line, the label in place of "中文 (Beta)".
+  Claude then builds those, the "macOS" voice badge, and the beta bonus's end.
+- Then a new TestFlight build, and the checks under "A real iPhone run" on
+  somebody's iPhone. Submit the same day if they hold.
+- By 1/20, Android, Play Console, about 10 minutes: on every track, check that
+  the EEA, the UK and the five countries are off (nothing logs it as done, and
+  the "not a trader" answer rests on it), the target audience is 13+, and the
+  health declaration reads as below.
 - By 2/1: Play's declaration, "not a trader" (`meditation-pal-ssth`).
+- After 3/1: look again at what Play shows for a solo account that sells (the
+  trader item below), and decide on Play Billing.
 
 - [ ] Not holding the release: a line on the landing page that says the
       stance, and the promo video's sound ([design-push.md](design-push.md)).
-- [ ] At the production rollout, end Android's beta bonus (`b73h`): admin
+- [ ] After January's promotion, end Android's beta bonus (`b73h`): admin
       panel → Free credits → Android sign-in bonus → 0. The code and the iOS
       amount go when iOS ships (section 2). Granted ☁ stay.
 - [ ] **Play's trader declaration and the public address** (`meditation-pal-ssth`).
@@ -98,9 +92,8 @@ done.
       **Decided (Alex, 2026-12-14): the EEA and UK are off on Play, and no
       company for now.** Android sells nothing, so no address is shown, and
       Play Billing is parked. Left:
-      - Before the promote, take the EEA and UK off every track, the open
-        beta included (Google doesn't say whether testing tracks count, or
-        what happens to people there who already have the app).
+      - Check that the EEA and UK are off on every track, the open beta
+        included.
       - By 2/1, declare "not a trader". By the general definition aloud is one
         (it sells ☁ on the web), but the declaration page has a rule for this
         case: "If you don't distribute apps in the European Economic Area or
@@ -109,20 +102,16 @@ done.
         which doesn't mention sales outside Play). Reread it that day and keep
         a copy. It holds only while those countries are off: a false answer
         can get the app removed everywhere. If Google asks, quote that line.
-      - Mid-January, see whether Google has cut what it shows (reported by
-        Android Authority, 2026-11-30, not confirmed at the source).
 
-      What would reopen it is wanting to sell packs on Android, or the EEA and
-      UK. That takes a company and an organization account, which shows the
-      company's name, D-U-N-S number, address, email and phone. A personal
+      The other way is a company and an organization account, which shows the
+      company's name, D-U-N-S number, address, email and phone to everyone, so
+      the company needs an address that isn't a home. A personal
       account converts in place, one way: verify an organization website, then
       "Change account type" with a new payments profile that matches the Dun &
       Bradstreet record exactly. The D-U-N-S number is free and takes up to 30
       days. Not known: whether a registered agent's or virtual office's address
-      is accepted; ask before paying for one.
-- [ ] Promote to production, roll out (another review, a few days; public
-      reviews open here). On the production track's Countries / regions tab,
-      check the same five, the EEA and the UK are off (see "Both stores").
+      is accepted (Google's pages don't say; blogs disagree). Ask someone who
+      has done it before paying for one.
 
 **From the Play policy read on 2026-11-27** (an audit of 2.22.0 against the
 policy pages as they stood that day; it has passed review twice as it is, so
@@ -199,8 +188,12 @@ these are exposure rather than known blocks):
 
 - [ ] **A real iPhone run** (section 3 of
       [manual-smoke.md](manual-smoke.md)). A few external testers have run
-      sessions; nobody has walked that section on one, and the dev's
-      iPhone 14 is expected by about 2026-12-18.
+      sessions; nobody has walked that section on one, and Alex has no iPhone.
+      Without one, a tester can do the part that matters most, on TestFlight:
+      a fresh install, Sign in with Apple, a session with the phone on its
+      speaker and then on headphones, lock and unlock mid-session, and buying a
+      pack (TestFlight purchases are free). The backup item below needs a phone
+      that can be erased, so it can't be asked of a tester.
 - [ ] **Device backup on an iPhone** (`meditation-pal-0j8r`): the iOS app now
       keeps the sign-in and own keys in the Keychain (this device only) and
       the rest in files kept out of backups unless Settings → Privacy and history
@@ -283,13 +276,10 @@ these are exposure rather than known blocks):
       Left: see it read approved in App Store Connect. The Paid Apps
       Agreement, submitted the same day, is Active (Alex, 2026-12-11), so
       the pack steps above are open.
-- [ ] **Declared Age Range**, before 2027-01-01: enable the capability in Xcode
-      (App target → Signing & Capabilities), which writes
-      `com.apple.developer.declared-age-range` into `App.entitlements` and
-      registers it on the App ID. Until then the iOS age check answers
-      "unavailable" and every account counts as adult
-      ([age-tier.md](age-tier.md)). `scripts/release/ios-archive.sh` then
-      refuses an archive without it.
+- [ ] **Declared Age Range**: the capability is on (Alex, 2027-01-01, in
+      `App.entitlements`), so the next build carries it. Left: on that build,
+      the age check answers something other than "unavailable"
+      ([age-tier.md](age-tier.md)).
 - [ ] Reviewer note: noting works free with no account and by default never
       shows the sign-in modal; an AI companion switches it to the paid cloud
       path; give the demo account (heads off a 5.1.1 "why must I sign in").
@@ -356,7 +346,7 @@ these are exposure rather than known blocks):
       listing was entered (social media, shared location, dating; all apps
       by 2027-01-12). Suggested: no to the new ones, Health or Wellness
       Topics yes, Mature or Suggestive Themes infrequent, then raise the
-      rating to 13+ by hand; Age Assurance yes only once Declared Age Range
+      rating to 13+ by hand; Age Assurance yes, now that Declared Age Range
       is on.
 - [ ] **Speech Recognition denied** in noting reads "Mic permission
       denied": `describeSttError` should point to Settings → aloud → Speech
