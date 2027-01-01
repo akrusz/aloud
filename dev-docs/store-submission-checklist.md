@@ -64,8 +64,6 @@ iOS step are in section 2.
   the "not a trader" answer rests on it), the target audience is 13+, and the
   health declaration reads as below.
 - By 2/1: Play's declaration, "not a trader" (`meditation-pal-ssth`).
-- After 3/1: look again at what Play shows for a solo account that sells (the
-  trader item below), and decide on Play Billing.
 
 - [ ] Not holding the release: a line on the landing page that says the
       stance, and the promo video's sound ([design-push.md](design-push.md)).
@@ -77,8 +75,9 @@ iOS step are in section 2.
       offered, or face blocked updates and removal (Manage account → Account
       details → About you, then per app under App content). It can be changed
       later. Read on Play's help pages 2026-12-09 and 2026-12-14:
-      - What users see: a personal account that sells nothing and is not a
-        trader shows a legal name, country and email. **A declared trader
+      - What users see: a personal account that sells nothing, has no
+        merchant profile and is not a trader shows a legal name, country and
+        email. **A declared trader
         shows an address and phone number, worldwide, from 2027-03-01**, even
         selling nothing on Play. **One that monetizes shows its full
         address**, so Play Billing publishes it the day it goes live.
@@ -87,11 +86,15 @@ iOS step are in section 2.
         utility bill, a bank or card statement, issued within 90 days).
         Google's pages don't mention mailbox services or virtual offices; a
         developer's blog says both P.O. boxes and virtual offices are refused
-        on personal accounts. Assume a mailbox won't pass.
+        on personal accounts, and another solo developer says a mailbox
+        service passed after a few tries. Google's help form (an automated
+        answer, 2027-01-01) says a commercial address can pass if it receives
+        official mail and a bank or card statement shows the legal name at
+        that exact address. Get a person at Google to confirm it first.
 
       **Decided (Alex, 2026-12-14): the EEA and UK are off on Play, and no
-      company for now.** Android sells nothing, so no address is shown, and
-      Play Billing is parked. Left:
+      company for now.** Android sells nothing on Play, and Play
+      Billing is parked. Left:
       - Check that the EEA and UK are off on every track, the open beta
         included.
       - By 2/1, declare "not a trader". By the general definition aloud is one
@@ -102,6 +105,29 @@ iOS step are in section 2.
         which doesn't mention sales outside Play). Reread it that day and keep
         a copy. It holds only while those countries are off: a false answer
         can get the app removed everywhere. If Google asks, quote that line.
+
+      **Why selling on the website keeps the address off Play** (researched
+      2027-01-01). Google's rule is about Google's own checkout: "merchant
+      accounts (developer accounts with apps that monetize via paid apps or
+      in-app purchases) must show their full address on Google Play"
+      (`answer/13634081`). An app may say in plain text where to buy: the
+      payments FAQ (`answer/10281818`) gives "Need extra lives? Head to our
+      website to purchase more" as an example, without a direct link. That is
+      `topUpHint` today.
+
+      What it rests on:
+      - **No merchant profile on the account.** The help form says the full
+        address also shows if you "have set up merchant capabilities, even if
+        your specific app is currently free", and that a linked profile can't
+        be unlinked. Its one way back is a new account without one, and an app
+        transfer.
+      - **No Play Billing while the profile holds a home address**: selling
+        there makes the address public, with the EEA and UK off or not.
+      - **A buy button that opens the website** needs Google's US external
+        content links program (`answer/16470497`): 10% on the first $1M a year,
+        an API and reporting. Enrolling sets up a "terms payment profile", and
+        Google doesn't say whether that puts the address on show. Ask Play
+        support in writing before enrolling.
 
       The other way is a company and an organization account, which shows the
       company's name, D-U-N-S number, address, email and phone to everyone, so
