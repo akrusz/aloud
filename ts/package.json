@@ -80,7 +80,7 @@
         "@capacitor/android": "^8.6.0",
         "@capacitor/app": "^8.1.2",
         "@capacitor/browser": "^8.0.5",
-        "@capacitor/core": "^8.5.2",
+        "@capacitor/core": "^9.2.0",
         "@capacitor/ios": "^8.6.0",
         "@capacitor/preferences": "^8.0.1",
         "@capgo/capacitor-social-login": "^8.7.9",
