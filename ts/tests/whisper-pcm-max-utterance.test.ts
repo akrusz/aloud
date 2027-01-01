@@ -18,9 +18,8 @@ const CAP_MS = 3000;
 // reopen this one, or each pass re-sends (and hosted STT bills) the whole
 // buffer again. meditation-pal-uuh4.
 describe('the max utterance cap', () => {
-    // Where the cut lands against the engine's 200 ms poll decides whether a
-    // frame arrives between the cut and the final pass's snapshot, so sweep
-    // the speech onset across one poll period.
+    // Sweep the speech onset across one period of the engine's 200 ms poll:
+    // wherever the cut lands in it, no frame is lost or sent twice.
     it.each([0, 25, 50, 75, 100, 125, 150, 175])(
         'ends the turn with one final pass; continuing speech starts the next turn (phase %ims)',
         async (phaseMs) => {

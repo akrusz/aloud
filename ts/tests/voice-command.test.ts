@@ -330,6 +330,18 @@ describe('CommandPrefetch', () => {
         expect(judge.calls).toBe(1);
     });
 
+    it('asks at once about a partial that is a whole pass, and only once', async () => {
+        vi.useFakeTimers();
+        const judge = judgeOf({ ...none(), slower: 0.95 });
+        const pre = new CommandPrefetch(judge, 350);
+        pre.note('Can you slow down?', true);
+        expect(judge.calls).toBe(1);
+        pre.note('Can you slow down?', true);
+        vi.advanceTimersByTime(350);
+        expect(judge.calls).toBe(1);
+        expect((await pre.take('Can you slow down?'))?.command).toBe('slower');
+    });
+
     it('never asks about a partial too long to be a command', () => {
         vi.useFakeTimers();
         const judge = judgeOf(none());

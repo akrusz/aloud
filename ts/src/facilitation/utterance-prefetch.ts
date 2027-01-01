@@ -9,7 +9,8 @@
  * final that differs is asked fresh, exactly as without this.
  *
  * Debounced, because browser recognizers emit a partial per word and only the
- * one that stops changing is worth a request.
+ * one that stops changing is worth a request. An engine whose partials are
+ * whole passes at a pause says so (`note`'s `settled`) and is asked at once.
  */
 export class UtterancePrefetch<T> {
     private timer: ReturnType<typeof setTimeout> | null = null;
@@ -32,19 +33,22 @@ export class UtterancePrefetch<T> {
         return text.trim().toLowerCase().replace(/[\s.,!?。，！？…]+$/u, '');
     }
 
-    /** A partial transcript arrived. */
-    note(partial: string): void {
+    /** A partial transcript arrived. `settled`: it will not change word by
+     *  word, so there is nothing to wait out. */
+    note(partial: string, settled = false): void {
         const key = UtterancePrefetch.keyOf(partial);
         if (this.pending?.key === key) return;
         if (this.timer) clearTimeout(this.timer);
         this.timer = null;
         if (!key || !this.worthAsking(partial)) return;
-        this.timer = setTimeout(() => {
+        const ask = (): void => {
             this.timer = null;
             this.pending?.abort.abort();
             const abort = new AbortController();
             this.pending = { key, result: this.ask(partial, abort.signal), startedAt: Date.now(), abort };
-        }, this.settleMs);
+        };
+        if (settled) ask();
+        else this.timer = setTimeout(ask, this.settleMs);
     }
 
     /**

@@ -79,7 +79,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { transcriptLooksIncomplete } from '../src/facilitation/end-of-turn.js';
-import { isNonSpeechOnly } from '../src/platform/stt.js';
+import { isNonSpeechOnly, terminalPassLeadMs } from '../src/platform/stt.js';
 import { joinTranscripts, priorPrompt } from '../src/platform/stt-stitch.js';
 import { resolveSttConfig } from '../server/src/config.js';
 import { sttBilledSeconds, sttUsdPerSecond } from '../server/src/pricing/providers.js';
@@ -1477,10 +1477,10 @@ async function incrementalLocal(dir: string, model: Model, reportOnly: boolean, 
 // --- latency ----------------------------------------------------------------
 
 /** The engine holds the submit while the terminal speculative pass is in
- *  flight, and fires it this long before the submit on a long buffer
- *  (ui/src/adapters/whisper-pcm-stt.ts SPEC_TERMINAL_LEAD_MS): only a request
- *  slower than this keeps the meditator waiting. */
-const TERMINAL_LEAD_MS = 1500;
+ *  flight, and fires it at least this long before the submit on a long
+ *  buffer (src/platform/stt.ts terminalPassLeadMs, longer for longer audio):
+ *  only a request slower than that keeps the meditator waiting. */
+const TERMINAL_LEAD_MS = terminalPassLeadMs(0);
 /** Upper edges (s) of the turn-length buckets the probe is split by. */
 const TURN_BUCKETS = [10, 20, 40];
 
@@ -1655,7 +1655,6 @@ const chunksIn = (ms: number): number => Math.ceil(ms / CHUNK_MS);
 const ENGINE = {
     specSilenceMs: 750, // SPECULATIVE_SILENCE_MS
     pollMs: 200,
-    terminalLeadMs: 1500, // SPEC_TERMINAL_LEAD_MS
     earlyMaxBufferMs: 6000, // CLOUD_SPEC_EARLY_MAX_BUFFER_MS
     maxPasses: 6, // MAX_SPECULATIVE_PASSES
     // The every-pause rule's cap, the last pass on the late trigger, so a turn
@@ -2002,7 +2001,7 @@ async function simulateTurn(clip: Clip, chunks: Chunk[], rule: Rule, ask: Ask, m
             if (speechStart < 0) continue;
             const bufferedMs = (landed + bufferOffset) * CHUNK_MS;
             const late = rule === 'today' ? bufferedMs > ENGINE.earlyMaxBufferMs : specPasses >= maxPasses - 1;
-            const after = late ? Math.max(ENGINE.specSilenceMs, window() - ENGINE.terminalLeadMs) : ENGINE.specSilenceMs;
+            const after = late ? Math.max(ENGINE.specSilenceMs, window() - terminalPassLeadMs(bufferedMs - seam * CHUNK_MS)) : ENGINE.specSilenceMs;
             if (t - atChunk(lastSpeech) < after || lastSpeech === lastSpecSpeech || specPasses >= maxPasses) continue;
             specPasses++;
             lastSpecSpeech = lastSpeech;

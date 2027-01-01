@@ -158,6 +158,18 @@ export function isNonSpeechOnly(text: string): boolean {
 }
 
 /**
+ * How long before a long turn's pause closes its last speculative pass goes
+ * out, for the audio that pass sends (ms). Longer audio takes longer to come
+ * back, and a pass still out when the pause closes holds the turn open. At a
+ * flat 1.5 s that was 36 of 102 turns in the dev's Hybrid sessions (December
+ * 2026), 0.4 s at the median and 1.9 s at p90; replayed with this lead, 6 of
+ * the 78 long ones.
+ */
+export function terminalPassLeadMs(audioMs: number): number {
+    return Math.min(3500, 1500 + Math.max(0, audioMs) * 0.05);
+}
+
+/**
  * A hesitation filler: um, uh and their spellings (umm, uhh, uhm, erm, er).
  * Not the reactions (hmm, mm, mhm, oh, ah, huh), which say something a
  * facilitator can answer. Group 1 is the character before it. A whole token

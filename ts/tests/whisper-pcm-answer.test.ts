@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-import { advance, engineWithMic, heard, listen, rig, useWhisperHarness, type Engine } from './whisper-pcm-harness.js';
+import { advance, engineWithMic, FRAME_MS, heard, listen, rig, useWhisperHarness, type Engine } from './whisper-pcm-harness.js';
 import type { WhisperPcmSttEngine } from '../ui/src/adapters/whisper-pcm-stt.js';
 import { answerPace } from '../src/facilitation/end-command.js';
 
@@ -58,6 +58,10 @@ async function softYes(): Promise<void> {
     await advance(400);
     level = 0;
 }
+
+/** The least sayAndTime reads for the full 3 s pause, which counts from the
+ *  last frame of speech, up to a frame before the talking stops. */
+const FULL_PAUSE_MS = 3000 - FRAME_MS;
 
 /** Speak for `ms`, then report how long the turn took to end after it. */
 async function sayAndTime(turn: { done: () => boolean }, ms = 400): Promise<number> {
@@ -196,7 +200,7 @@ describe('a whole answer', () => {
         const engine = await engineWithMic(sessionWindow);
         engineOf(engine).expectAnswer(answerPace, 45_000);
         const turn = await listen(engine);
-        expect(await sayAndTime(turn)).toBeGreaterThanOrEqual(3000);
+        expect(await sayAndTime(turn)).toBeGreaterThanOrEqual(FULL_PAUSE_MS);
         expect(turn.events.at(-1)).toMatchObject({ type: 'final', text: '嗯。' });
     });
 
@@ -205,7 +209,7 @@ describe('a whole answer', () => {
         const engine = await engineWithMic(sessionWindow);
         engineOf(engine).expectAnswer(answerPace, 45_000);
         const turn = await listen(engine);
-        expect(await sayAndTime(turn)).toBeGreaterThanOrEqual(3000);
+        expect(await sayAndTime(turn)).toBeGreaterThanOrEqual(FULL_PAUSE_MS);
         expect(turn.events.at(-1)).toMatchObject({ type: 'final', text: 'Hmm.' });
     });
 
@@ -243,11 +247,11 @@ describe('a whole answer', () => {
         const e = engineOf(engine);
         e.expectAnswer(answerPace, 45_000);
         expect(await sayAndTime(await listen(engine))).toBeLessThan(2500);
-        expect(await sayAndTime(await listen(engine))).toBeGreaterThanOrEqual(3000);
+        expect(await sayAndTime(await listen(engine))).toBeGreaterThanOrEqual(FULL_PAUSE_MS);
 
         e.expectAnswer(answerPace, 1000);
         await advance(2000);
-        expect(await sayAndTime(await listen(engine))).toBeGreaterThanOrEqual(3000);
+        expect(await sayAndTime(await listen(engine))).toBeGreaterThanOrEqual(FULL_PAUSE_MS);
     });
 });
 
@@ -280,6 +284,6 @@ describe('another line before the answer', () => {
         e.expectAnswer(answerPace, 45_000);
         await question(e, 0.001, () => advance(0));
         const turn = await listen(engine);
-        expect(await sayAndTime(turn)).toBeGreaterThanOrEqual(3000);
+        expect(await sayAndTime(turn)).toBeGreaterThanOrEqual(FULL_PAUSE_MS);
     });
 });

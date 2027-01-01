@@ -332,7 +332,7 @@ export function formatReport(
             }),
             2
         ),
-        '  to send: the turn judged over to the request leaving (the 200 ms poll, encoding, the sign-in token).',
+        '  to send: the turn judged over to the request leaving (encoding, the sign-in token; before 2027, up to 200 ms of polling too).',
         '  upload: the request leaving to its last byte handed to the network; service: from there to the',
         '  reply read, the transcription model included. No split where the platform reports no upload end,',
         '  or the request went more than once.',

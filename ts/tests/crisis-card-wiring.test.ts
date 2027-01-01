@@ -45,7 +45,7 @@ describe('the crisis card in the session view', () => {
     });
 
     it('asks during the pause on every model, not only the ones the trouble check runs for', () => {
-        expect(session).toMatch(/\n\s*crisisPrefetch\.note\(event\.text\);/);
+        expect(session).toMatch(/\n\s*crisisPrefetch\.note\(event\.text, settled\);/);
         expect(session).not.toMatch(/troubleOnTurns[^\n]*crisisPrefetch/);
     });
 

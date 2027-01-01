@@ -21,6 +21,7 @@
 
 import {
     isNonSpeechOnly,
+    terminalPassLeadMs,
     type SttEngine,
     type SttEvent,
     type SttPassTiming,
@@ -73,7 +74,7 @@ const PROVIDER_ERROR_STATUS = 502;
 // staying well inside the 3s+ submit window (pacing silenceBaseMs).
 const SPECULATIVE_SILENCE_MS = 750;
 // Past this much buffered audio, a speculative pass fires just before the
-// submit window closes (needed - SPEC_TERMINAL_LEAD_MS) instead of at 750ms.
+// submit window closes (needed - terminalPassLeadMs) instead of at 750ms.
 // On full passes every pass re-sends the turn from its start, so early passes
 // on a long rambly turn re-billed its opening once per phrase-pause (measured:
 // 76% of a session's STT spend). Incremental passes send only the audio since
@@ -89,8 +90,9 @@ const SPEC_EARLY_MAX_BUFFER_MS = 12_000;
 // a turn's opening; at this, 10%. Incremental passes re-send only a piece
 // whose pass failed or heard no words.
 export const CLOUD_SPEC_EARLY_MAX_BUFFER_MS = 6_000;
-// Lead before the submit decision, enough for the round-trip to finish first.
-const SPEC_TERMINAL_LEAD_MS = 1500;
+// How often the listen loop looks for a pause to transcribe. The turn's end
+// does not wait for it (wakeLoop).
+const LOOP_POLL_MS = 200;
 // ⭐ TWEAK ME if a barge-in clips the first word(s): pre-speech audio (ms) kept
 // so a word's onset survives, covering the gap between speaking over the
 // facilitator and barge-in flipping capture on. Bigger = more onset captured
@@ -457,6 +459,8 @@ export class WhisperPcmSttEngine implements SttEngine {
     // turn first, which is the cloud-STT mid-sentence cutoff (kkiz). The
     // maxUtterance runaway valve is deliberately NOT gated on this.
     private specInFlight = false;
+    /** Ends the listen loop's current wait early (loopTick). */
+    private wakeLoop: (() => void) | null = null;
     // When the utterance was judged over, its last voice then, and how long it
     // was held open past its pause window for a speculative pass in flight
     // (heldForSpec: the window closed while one was; specDoneAt: when the
@@ -847,11 +851,25 @@ export class WhisperPcmSttEngine implements SttEngine {
      *  coming back, so a window the pass's text lengthened (a dangling clause)
      *  counts as pause, not hold. */
     private markDecided(now: number, needed: number | null): void {
+        this.wakeLoop?.();
         this.decidedAt = now;
         this.voiceEndAt = this.lastSpeechMs;
         this.holdMs =
             this.heldForSpec && needed !== null ? Math.max(0, this.specDoneAt - (this.lastSpeechMs + needed)) : 0;
         this.heldForSpec = false;
+    }
+
+    /** LOOP_POLL_MS, or until the utterance is judged over. */
+    private loopTick(): Promise<void> {
+        return new Promise((resolve) => {
+            const wake = (): void => {
+                clearTimeout(timer);
+                this.wakeLoop = null;
+                resolve();
+            };
+            const timer = setTimeout(wake, LOOP_POLL_MS);
+            this.wakeLoop = wake;
+        });
     }
 
     /** Trailing silence that ends the turn. Adaptive: each ms of speech buys
@@ -1862,7 +1880,7 @@ export class WhisperPcmSttEngine implements SttEngine {
             // speculative pass's seam.
             for (;;) {
                 while (!this.utteranceDone && !this.stopRequested) {
-                    await new Promise<void>((r) => setTimeout(r, 200));
+                    await this.loopTick();
                     if (this.utteranceDone || this.stopRequested) break;
                     if (!this.speechStarted) continue;
                     const silence = performance.now() - this.lastSpeechMs;
@@ -1877,7 +1895,8 @@ export class WhisperPcmSttEngine implements SttEngine {
                     if (bufferedMs > this.opts.specEarlyMaxBufferMs && !answerSized) {
                         specAfterMs = Math.max(
                             SPECULATIVE_SILENCE_MS,
-                            this.submitWindowMs() - SPEC_TERMINAL_LEAD_MS
+                            this.submitWindowMs() -
+                                terminalPassLeadMs(bufferedMs - (seam * FRAME_SIZE * 1000) / nativeRate)
                         );
                     }
                     if (

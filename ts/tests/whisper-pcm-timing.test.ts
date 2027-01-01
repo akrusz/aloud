@@ -40,9 +40,8 @@ describe('a turn sent once, after its pause', () => {
         expect(t.pauseMs).toBeGreaterThanOrEqual(1000);
         expect(t.pauseMs).toBeLessThan(1000 + FRAME_MS + 1);
         expect(t.holdMs).toBe(0);
-        // The listen loop reads the decision on its next 200 ms poll.
-        expect(t.prepMs).toBeGreaterThanOrEqual(0);
-        expect(t.prepMs).toBeLessThanOrEqual(250);
+        // The listen loop wakes on the decision, not on its next poll.
+        expect(t.prepMs).toBeLessThan(5);
         expect(t.passes).toEqual([{ kind: 'final', model: 'local', sec: expect.any(Number), ms: 1000, upMs: 300 }]);
         expect(t.handoffMs).toBeLessThan(5);
         expect(Math.abs(t.waitMs - (t.prepMs! + t.passes[0]!.ms + t.handoffMs!))).toBeLessThanOrEqual(2);
@@ -78,13 +77,13 @@ describe('a turn sent once, after its pause', () => {
 });
 
 describe('a turn a speculative pass already transcribed', () => {
-    it('sends no final request: no prep or handoff, and the wait is the poll', async () => {
+    it('sends no final request: no prep or handoff, and no wait', async () => {
         const t = await oneTurn({ silenceBaseMs: 2500, silenceMaxMs: 2500, silenceRampRate: 0 });
         expect(t.passes.map((p) => p.kind)).toEqual(['spec']);
         expect(t).not.toHaveProperty('prepMs');
         expect(t).not.toHaveProperty('handoffMs');
         expect(t.holdMs).toBe(0);
-        expect(t.waitMs).toBeLessThanOrEqual(250);
+        expect(t.waitMs).toBeLessThan(5);
     });
 
     it("counts the time the turn was held past its pause for that pass as the hold, not the pause's", async () => {
@@ -99,6 +98,18 @@ describe('a turn a speculative pass already transcribed', () => {
         expect(t.holdMs).toBeLessThan(2250 + 2 * FRAME_MS);
         expect(t.pauseMs - t.holdMs).toBeGreaterThanOrEqual(1000);
         expect(t.pauseMs - t.holdMs).toBeLessThan(1000 + FRAME_MS + 1);
+    });
+});
+
+describe("a long turn's last pass", () => {
+    it('goes out earlier the more audio it sends, so a slower answer still beats the pause', async () => {
+        // 25 s of speech: the pass takes 2.5 s, past the flat 1.5 s lead.
+        rig.fetchMs = 2500;
+        rig.reply = () => heard('I feel calm.');
+        const t = await oneTurn({ silenceBaseMs: 5000, silenceMaxMs: 5000, silenceRampRate: 0 }, 25_000);
+        expect(t.passes.map((p) => p.kind)).toEqual(['spec']);
+        expect(t.holdMs).toBe(0);
+        expect(t.pauseMs).toBeLessThan(5000 + FRAME_MS + 1);
     });
 });
 

@@ -3444,9 +3444,11 @@ export async function mountSessionView(
                             // breaks immersion even when the final is dropped.
                             // Non-speech markers ("[NOISES]") show nothing.
                             if (!preview.partial(event.text, previewIsEcho(event.text, event.startedDuringTts))) continue;
-                            commandPrefetch?.note(event.text);
-                            if (troubleOnTurns || silenceMode) troublePrefetch.note(event.text);
-                            crisisPrefetch.note(event.text);
+                            // This engine's partials are whole passes at a pause.
+                            const settled = stt instanceof WhisperPcmSttEngine;
+                            commandPrefetch?.note(event.text, settled);
+                            if (troubleOnTurns || silenceMode) troublePrefetch.note(event.text, settled);
+                            crisisPrefetch.note(event.text, settled);
                         } else if (event.type === 'final') {
                             finalText = event.text;
                             finalStartedDuringTts = event.startedDuringTts;
