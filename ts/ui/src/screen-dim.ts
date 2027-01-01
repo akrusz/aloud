@@ -4,15 +4,16 @@
  * touch, and come back at the next one.
  *
  * Black is a cover over the page, which on an OLED panel is the pixels off. The
- * Android app also drops the window's brightness (ScreenDimPlugin.java), for
- * the LCD panels where black is still a lit backlight.
+ * phone apps also drop the brightness (ScreenDimPlugin.java / .swift), for the
+ * LCD panels where black is still a lit backlight.
  *
- * Only where the Battery Status API says the device is discharging. No API
- * (iOS, Firefox) means we cannot tell, and a screen that blacks out on a
- * charger is a surprise that saves nothing.
+ * Only where the device says it is discharging: the Battery Status API, or in
+ * the iOS app, whose WebKit has none, the plugin. Neither (iOS browsers,
+ * Firefox) means we cannot tell, and a screen that blacks out on a charger is a
+ * surprise that saves nothing.
  */
 
-import { isCapacitor } from './is-desktop.js';
+import { capacitorPlatform, isCapacitor } from './is-desktop.js';
 import { t } from './i18n.js';
 import { trackOverlay } from './overlay-stack.js';
 
@@ -32,8 +33,16 @@ interface BatteryLike {
     addEventListener(type: 'chargingchange', listener: () => void): void;
 }
 
+/** The iOS plugin's reading. No `charging`: iOS can't say. */
+interface BatteryReading {
+    charging?: boolean;
+}
+
 interface ScreenDimPlugin {
     setDimmed(options: { dimmed: boolean }): Promise<void>;
+    /** iOS only, as is the event: Android's WebView has getBattery. */
+    battery(): Promise<BatteryReading>;
+    addListener(event: 'batteryChange', listener: (reading: BatteryReading) => void): Promise<unknown>;
 }
 
 let active = false;
@@ -51,20 +60,24 @@ let driftTimer: ReturnType<typeof setInterval> | null = null;
 let pluginLoad: Promise<{ plugin: ScreenDimPlugin }> | null = null;
 let nativeWanted = false;
 
+function loadPlugin(): Promise<{ plugin: ScreenDimPlugin }> {
+    pluginLoad ??= import('@capacitor/core').then((core) => ({
+        plugin: core.registerPlugin<ScreenDimPlugin>('ScreenDim'),
+    }));
+    return pluginLoad;
+}
+
 async function setNativeDim(dimmed: boolean): Promise<void> {
     if (!isCapacitor()) return;
     nativeWanted = dimmed;
     try {
-        pluginLoad ??= import('@capacitor/core').then((core) => ({
-            plugin: core.registerPlugin<ScreenDimPlugin>('ScreenDim'),
-        }));
-        const { plugin } = await pluginLoad;
+        const { plugin } = await loadPlugin();
         // The latest ask, not this call's: a tap can brighten during the import.
         await plugin.setDimmed({ dimmed: nativeWanted });
         // Grey that read fine a moment ago is lost at 1% brightness: lift it.
         cover?.classList.toggle('backlight-down', nativeWanted);
     } catch {
-        // No such plugin (iOS): the cover is the whole feature there.
+        // The cover works without it.
     }
 }
 
@@ -152,19 +165,26 @@ function install(): void {
             )
             .catch(() => {});
     }
+    void watchBattery((charging) => {
+        onBattery = !charging;
+        brighten();
+    }).catch(() => {});
+}
+
+/** Calls back with the state now and on every change; never, where it can't be read. */
+async function watchBattery(onChange: (charging: boolean) => void): Promise<void> {
+    if (capacitorPlatform() === 'ios') {
+        const { plugin } = await loadPlugin();
+        const heard = ({ charging }: BatteryReading): void => onChange(charging ?? true);
+        await plugin.addListener('batteryChange', heard);
+        heard(await plugin.battery());
+        return;
+    }
     const nav = navigator as unknown as { getBattery?: () => Promise<BatteryLike> };
-    if (!nav.getBattery) return;
-    void nav
-        .getBattery()
-        .then((battery) => {
-            const sync = (): void => {
-                onBattery = !battery.charging;
-                brighten();
-            };
-            battery.addEventListener('chargingchange', sync);
-            sync();
-        })
-        .catch(() => {});
+    const battery = await nav.getBattery?.();
+    if (!battery) return;
+    battery.addEventListener('chargingchange', () => onChange(battery.charging));
+    onChange(battery.charging);
 }
 
 /** Session start (wakelock.ts). A no-op off touch devices: a laptop on battery

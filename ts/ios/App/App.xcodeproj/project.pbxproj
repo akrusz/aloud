@@ -14,6 +14,7 @@
 		AA0175AC1DE0000000000013 /* FileExportPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE0000000000012 /* FileExportPlugin.swift */; };
 		AA0175AC1DE0000000000017 /* AudioRoutePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE0000000000016 /* AudioRoutePlugin.swift */; };
 		AA0175AC1DE0000000000019 /* OutputVolumePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE0000000000018 /* OutputVolumePlugin.swift */; };
+		AA0175AC1DE0000000000026 /* ScreenDimPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE0000000000025 /* ScreenDimPlugin.swift */; };
 		AA0175AC1DE000000000001B /* AgeSignalsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE000000000001A /* AgeSignalsPlugin.swift */; };
 		AA0175AC1DE000000000001D /* AppSettingsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE000000000001C /* AppSettingsPlugin.swift */; };
 		AA0175AC1DE000000000001F /* DeviceStorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0175AC1DE000000000001E /* DeviceStorePlugin.swift */; };
@@ -37,6 +38,7 @@
 		AA0175AC1DE0000000000012 /* FileExportPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileExportPlugin.swift; sourceTree = "<group>"; };
 		AA0175AC1DE0000000000016 /* AudioRoutePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRoutePlugin.swift; sourceTree = "<group>"; };
 		AA0175AC1DE0000000000018 /* OutputVolumePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutputVolumePlugin.swift; sourceTree = "<group>"; };
+		AA0175AC1DE0000000000025 /* ScreenDimPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenDimPlugin.swift; sourceTree = "<group>"; };
 		AA0175AC1DE000000000001A /* AgeSignalsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeSignalsPlugin.swift; sourceTree = "<group>"; };
 		AA0175AC1DE000000000001C /* AppSettingsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsPlugin.swift; sourceTree = "<group>"; };
 		AA0175AC1DE000000000001E /* DeviceStorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceStorePlugin.swift; sourceTree = "<group>"; };
@@ -103,6 +105,7 @@
 				AA0175AC1DE0000000000012 /* FileExportPlugin.swift */,
 				AA0175AC1DE0000000000016 /* AudioRoutePlugin.swift */,
 				AA0175AC1DE0000000000018 /* OutputVolumePlugin.swift */,
+				AA0175AC1DE0000000000025 /* ScreenDimPlugin.swift */,
 				AA0175AC1DE000000000001A /* AgeSignalsPlugin.swift */,
 				AA0175AC1DE000000000001C /* AppSettingsPlugin.swift */,
 				AA0175AC1DE000000000001E /* DeviceStorePlugin.swift */,
@@ -251,6 +254,7 @@
 				AA0175AC1DE0000000000013 /* FileExportPlugin.swift in Sources */,
 				AA0175AC1DE0000000000017 /* AudioRoutePlugin.swift in Sources */,
 				AA0175AC1DE0000000000019 /* OutputVolumePlugin.swift in Sources */,
+				AA0175AC1DE0000000000026 /* ScreenDimPlugin.swift in Sources */,
 				AA0175AC1DE000000000001B /* AgeSignalsPlugin.swift in Sources */,
 				AA0175AC1DE000000000001D /* AppSettingsPlugin.swift in Sources */,
 				AA0175AC1DE000000000001F /* DeviceStorePlugin.swift in Sources */,

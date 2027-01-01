@@ -192,8 +192,11 @@ these are exposure rather than known blocks):
       Without one, a tester can do the part that matters most, on TestFlight:
       a fresh install, Sign in with Apple, a session with the phone on its
       speaker and then on headphones, lock and unlock mid-session, and buying a
-      pack (TestFlight purchases are free). The backup item below needs a phone
-      that can be erased, so it can't be asked of a tester.
+      pack (TestFlight purchases are free). Also, off the charger: three
+      minutes into a session without a touch the screen goes black, then
+      dimmer, and a tap brings back the brightness the phone had; the same
+      after opening Control Center while it is dark. The backup item below
+      needs a phone that can be erased, so it can't be asked of a tester.
 - [ ] **Device backup on an iPhone** (`meditation-pal-0j8r`): the iOS app now
       keeps the sign-in and own keys in the Keychain (this device only) and
       the rest in files kept out of backups unless Settings → Privacy and history

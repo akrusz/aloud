@@ -7,10 +7,18 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const H = vi.hoisted(() => ({
     setDimmed: vi.fn(async (_opts: { dimmed: boolean }) => {}),
+    battery: vi.fn(async (): Promise<{ charging?: boolean }> => ({ charging: false })),
+    batteryChange: [] as ((reading: { charging?: boolean }) => void)[],
     appState: [] as ((state: { isActive: boolean }) => void)[],
 }));
 vi.mock('@capacitor/core', () => ({
-    registerPlugin: () => ({ setDimmed: H.setDimmed }),
+    registerPlugin: () => ({
+        setDimmed: H.setDimmed,
+        battery: H.battery,
+        addListener: async (_event: string, l: (reading: { charging?: boolean }) => void) => {
+            H.batteryChange.push(l);
+        },
+    }),
 }));
 
 vi.mock('@capacitor/app', () => ({
@@ -34,7 +42,7 @@ interface World {
     setKasina: (on: boolean) => void;
 }
 
-function plant(opts: { coarse?: boolean; battery?: 'charging' | 'discharging' | 'none'; native?: boolean }): World {
+function plant(opts: { coarse?: boolean; battery?: 'charging' | 'discharging' | 'none'; native?: boolean; ios?: boolean }): World {
     const coarse = opts.coarse ?? true;
     const batteryKind = opts.battery ?? 'discharging';
     const windowListeners: Record<string, Listener[]> = {};
@@ -92,7 +100,7 @@ function plant(opts: { coarse?: boolean; battery?: 'charging' | 'discharging' | 
     };
     const g = globalThis as unknown as Record<string, unknown>;
     g.window = {
-        Capacitor: { isNativePlatform: () => opts.native ?? false, getPlatform: () => 'android' },
+        Capacitor: { isNativePlatform: () => opts.native ?? opts.ios ?? false, getPlatform: () => (opts.ios ? 'ios' : 'android') },
         addEventListener: (type: string, l: Listener) => (windowListeners[type] ??= []).push(l),
     };
     g.document = doc;
@@ -126,6 +134,8 @@ beforeEach(() => {
     vi.resetModules();
     vi.useFakeTimers();
     H.setDimmed.mockClear();
+    H.battery.mockReset().mockResolvedValue({ charging: false });
+    H.batteryChange.length = 0;
     H.appState.length = 0;
 });
 
@@ -276,6 +286,32 @@ describe('screen dim', () => {
         const last = world.hintTransform();
         await vi.advanceTimersByTimeAsync(DRIFT_MS * 2);
         expect(world.hintTransform()).toBe(last);
+    });
+
+    it('iOS app: the plugin stands in for the battery API WebKit lacks', async () => {
+        const world = plant({ ios: true, battery: 'none' });
+        const { startScreenDim, DIM_AFTER_MS, HINT_MS } = await load();
+        startScreenDim();
+        // The plugin loads through a real import, which fake timers don't wait for.
+        await vi.waitFor(() => expect(H.battery).toHaveBeenCalled());
+        await vi.advanceTimersByTimeAsync(DIM_AFTER_MS);
+        expect(world.covers()).toBe(1);
+        await vi.advanceTimersByTimeAsync(HINT_MS);
+        expect(H.setDimmed).toHaveBeenLastCalledWith({ dimmed: true });
+        for (const l of H.batteryChange) l({ charging: true });
+        expect(world.covers()).toBe(0);
+        await vi.advanceTimersByTimeAsync(DIM_AFTER_MS * 2);
+        expect(world.covers()).toBe(0);
+    });
+
+    it('iOS app: stays lit when iOS cannot say', async () => {
+        H.battery.mockResolvedValue({});
+        const world = plant({ ios: true, battery: 'none' });
+        const { startScreenDim, DIM_AFTER_MS } = await load();
+        startScreenDim();
+        await vi.waitFor(() => expect(H.battery).toHaveBeenCalled());
+        await vi.advanceTimersByTimeAsync(DIM_AFTER_MS * 2);
+        expect(world.covers()).toBe(0);
     });
 
     it('web: no native call', async () => {

@@ -10044,7 +10044,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
     transition: transform 60s ease-in-out, color 1s ease;
 }
 
-/* The Android app has dropped the brightness to 3%, where grey is lost. */
+/* The phone app has dropped the brightness to 3%, where grey is lost. */
 .screen-dim.backlight-down .screen-dim-hint {
     color: #fff;
 }
