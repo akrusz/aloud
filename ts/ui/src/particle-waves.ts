@@ -18,6 +18,7 @@
 
 import type { Stroke } from './ember-stir.js';
 import { watchStrokes } from './ember-stir.js';
+import { createFrameGuard } from './frame-guard.js';
 import type { Crest, Shallow, Surf } from './surf.js';
 import { CRESTS, HALF_WIDE, STRETCHES, SWELLS, TALLEST, createSurf } from './surf.js';
 import type { WaterStir } from './water-stir.js';
@@ -67,14 +68,18 @@ const NEAR_SHARE = 0.5;
  *  the lights do on a phone, whose tilt brings more of them in. */
 const MARGIN = 1.12;
 const TILT_MARGIN = 1.35;
-/** The sheet's grid, across and out. */
+/** The sheet's grid, across (at most, and a column's width, px) and out. */
 const GRID_X = 88;
+const COLUMN_PX = 9;
 const GRID_Z = 190;
 /** A frame sooner than this after the last is let go, ms: a 120 Hz screen draws
  *  the sea at 60. */
 const FRAME_MS = 10;
 /** Texels per CSS px, at most. */
 const DPR_MAX = 1.5;
+/** On a device that can't keep up: the share of the lights, and texels per px. */
+const LIGHT_SHOWN = 0.5;
+const LIGHT_DPR = 1;
 
 /** The lights are dimmer by FOOT_DIM at the screen's foot, where a session has
  *  its words and controls: from the first share down the screen to the second. */
@@ -430,6 +435,9 @@ export interface Lamp {
     bright: number;
 }
 
+/** Whether this device was found not to keep up, for the next sea it draws. */
+let struggles = false;
+
 const NONE: Waves = { set() {}, roller() {}, stop() {} };
 
 /** Start the sea in `host` (a full-screen layer). `up` is the screen's lean
@@ -503,27 +511,34 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
 
     // The sheet: even steps out in the logarithm of the distance, so its rows
     // are about as far apart on screen everywhere.
-    const grid = new Float32Array((GRID_X + 1) * (GRID_Z + 1) * 2);
-    for (let j = 0, o = 0; j <= GRID_Z; j++) {
-        for (let i = 0; i <= GRID_X; i++) {
-            grid[o++] = (i / GRID_X) * 2 - 1;
-            grid[o++] = j / GRID_Z;
-        }
-    }
-    const faces = new Uint16Array(GRID_X * GRID_Z * 6);
-    for (let j = 0, o = 0; j < GRID_Z; j++) {
-        for (let i = 0; i < GRID_X; i++) {
-            const a = j * (GRID_X + 1) + i;
-            const b = a + GRID_X + 1;
-            faces.set([a, a + 1, b, a + 1, b + 1, b], o);
-            o += 6;
-        }
-    }
     const gridBuf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW);
+    let columns = 0;
+    let corners = 0;
+    function cutSheet(n: number): void {
+        if (n === columns) return;
+        columns = n;
+        const grid = new Float32Array((n + 1) * (GRID_Z + 1) * 2);
+        for (let j = 0, o = 0; j <= GRID_Z; j++) {
+            for (let i = 0; i <= n; i++) {
+                grid[o++] = (i / n) * 2 - 1;
+                grid[o++] = j / GRID_Z;
+            }
+        }
+        const faces = new Uint16Array(n * GRID_Z * 6);
+        for (let j = 0, o = 0; j < GRID_Z; j++) {
+            for (let i = 0; i < n; i++) {
+                const a = j * (n + 1) + i;
+                const b = a + n + 1;
+                faces.set([a, a + 1, b, a + 1, b + 1, b], o);
+                o += 6;
+            }
+        }
+        corners = faces.length;
+        gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW);
+    }
 
     // The lights, in the order they come on by level: x, how far out, that
     // order (0 to 1) and a number of its own.
@@ -598,16 +613,24 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     let water: WaterStir | null = null;
     let stirring = false;
 
+    const guard = createFrameGuard(struggles);
+    let called = 0;
+
+    function size(): void {
+        dpr = Math.min(struggles ? LIGHT_DPR : DPR_MAX, window.devicePixelRatio || 1);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * (1 - TOP) * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+    }
+
     function fit(): void {
         w = window.innerWidth;
         h = window.innerHeight;
-        dpr = Math.min(DPR_MAX, window.devicePixelRatio || 1);
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * (1 - TOP) * dpr);
+        size();
+        cutSheet(Math.min(GRID_X, Math.ceil((w * (tilts ? TILT_MARGIN : MARGIN)) / COLUMN_PX)));
         canvas.style.width = `${w}px`;
         canvas.style.height = `${h * (1 - TOP)}px`;
         canvas.style.top = `${h * TOP}px`;
-        gl.viewport(0, 0, canvas.width, canvas.height);
         focal = Math.min(FOCAL_H * h, FOCAL_W * w);
         near = ((focal * EYE) / (h * (1 - HORIZON))) * NEAR_SHARE;
         across = (w / 2 / focal) * (tilts ? TILT_MARGIN : MARGIN);
@@ -741,7 +764,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         t += dt;
         now += dt;
         const ease = 1 - Math.exp(-dt / EASE_S);
-        shown += (SHOWN[level]! * share - shown) * ease;
+        shown += (SHOWN[level]! * (struggles ? LIGHT_SHOWN : 1) * share - shown) * ease;
         swell += (SWELL[level]! * Math.sqrt(share) - swell) * ease;
         bright += (BRIGHT[level]! - bright) * ease;
         tide += (TIDE[level]! - tide) * ease;
@@ -814,7 +837,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf);
         gl.enableVertexAttribArray(onSheet.p);
         gl.vertexAttribPointer(onSheet.p, 2, gl.FLOAT, false, 0, 0);
-        gl.drawElements(gl.TRIANGLES, faces.length, gl.UNSIGNED_SHORT, 0);
+        gl.drawElements(gl.TRIANGLES, corners, gl.UNSIGNED_SHORT, 0);
 
         gl.useProgram(onLight.prog);
         gl.enable(gl.BLEND);
@@ -848,6 +871,12 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     function frame(ms: number): void {
         raf = 0;
         if (!on) return;
+        const light = guard.frame(ms - called);
+        called = ms;
+        if (light !== struggles) {
+            struggles = light;
+            size();
+        }
         if (ms - last < FRAME_MS) {
             wake();
             return;
@@ -889,7 +918,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
                 share = clamp(s, 0, 1);
                 if (!started) {
                     started = true;
-                    shown = SHOWN[level]! * share;
+                    shown = SHOWN[level]! * (struggles ? LIGHT_SHOWN : 1) * share;
                     swell = SWELL[level]!;
                     bright = BRIGHT[level]!;
                     tide = TIDE[level]!;
