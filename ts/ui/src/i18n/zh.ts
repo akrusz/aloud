@@ -205,7 +205,7 @@ export const ZH: Record<string, string> = {
     "Emotions &amp; feeling tone:": "情绪与感受基调：",
     "Transcribe during speech pauses": "停顿时同步转写",
     "Share a transcript": "分享冥想记录",
-    "Shows your words as you speak, waits through mid-thought pauses, and replies sooner. Uses more transcription and AI calls (more ☁ if using aloud cloud).": "边说边显示你的话，在你思考停顿时耐心等待，并更快回应。转写和 AI 调用更多（使用 aloud cloud 时消耗更多 ☁）。",
+    "Transcribes when you pause, not only when you're done talking. Fetches AI replies faster. Slightly higher usage (☁ on aloud cloud).": "在你停顿时就开始转写，不必等你说完。更快获取 AI 回应。用量略高（使用 aloud cloud 时消耗 ☁）。",
     "Enable providers that require API keys": "启用需要 API 密钥的服务商",
     "End": "结束",
     "End Session": "结束冥想",
