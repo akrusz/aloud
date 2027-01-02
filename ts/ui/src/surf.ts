@@ -89,8 +89,9 @@ export interface Surf {
     readonly states: readonly { changed: boolean; foams: boolean; x: number }[];
     /** `tide` is added to the depth. */
     step(dt: number, crests: readonly (Crest | null)[], tide: number): void;
-    /** How high a crest stands over the swell at x. */
+    /** How high a crest stands over the swell at x, and how much it is breaking. */
     height(crest: number, x: number): number;
+    breaking(crest: number, x: number): number;
 }
 
 /** A longer step than this is taken in parts, s: breaking would spread unevenly. */
@@ -210,6 +211,9 @@ export function createSurf(shallows: readonly Shallow[], grid: FoamGrid): Surf {
         }
     }
 
+    const stretch = (crest: number, x: number): number =>
+        crest * STRETCHES + clamp(Math.floor(((x + HALF_WIDE) / (2 * HALF_WIDE)) * STRETCHES), 0, STRETCHES - 1);
+
     return {
         crests: crestBytes,
         foam: foamBytes,
@@ -239,9 +243,7 @@ export function createSurf(shallows: readonly Shallow[], grid: FoamGrid): Surf {
             });
             for (let i = 0; i < foam.length; i++) foamBytes[i] = foam[i]! * 255;
         },
-        height(crest, x) {
-            const i = clamp(Math.floor(((x + HALF_WIDE) / (2 * HALF_WIDE)) * STRETCHES), 0, STRETCHES - 1);
-            return over[crest * STRETCHES + i]!;
-        },
+        height: (crest, x) => over[stretch(crest, x)]!,
+        breaking: (crest, x) => breaks[stretch(crest, x)]!,
     };
 }

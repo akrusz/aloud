@@ -12,8 +12,9 @@
  *
  * Any water stirred moves and lights up, also where the level leaves it dark
  * (water-stir.ts), and a shaken phone roughs all of it up (shake.ts). The burst
- * is one big wave, in from the horizon and under the viewer. WebGL only: without
- * it the night sky and its stars are all there is.
+ * is one big wave, in from the horizon and under the viewer, and its lip throws
+ * a few drops (surf-drops.ts). WebGL only: without it the night sky and its
+ * stars are all there is.
  */
 
 import type { Stroke } from './ember-stir.js';
@@ -24,6 +25,7 @@ import type { Crest, Shallow, Surf } from './surf.js';
 import { CRESTS, HALF_WIDE, STRETCHES, SWELLS, TALLEST, createSurf } from './surf.js';
 import type { WaterStir } from './water-stir.js';
 import { CARRIED_MOST, HEIGHT_MOST, LIGHT_MOST, createWaterStir } from './water-stir.js';
+import { DROPS_MOST, createDrops } from './surf-drops.js';
 
 type Levels = readonly [number, number, number, number, number];
 
@@ -217,12 +219,22 @@ const CREST_SLANT = -SUMS[0]!.dx / SUMS[0]!.dz;
 const rollerBend = (x: number, seed: number): number => -0.0035 * x * x - 1.6 * Math.sin(x * 0.11 + seed);
 const rollerShare = (x: number, seed: number): number => 0.8 + 0.35 * noise(x * 0.09 + seed, 1);
 
-/** sea() is the water at a point on the level sea: where the swell has moved it
- *  to, how it slopes, and how lit its lights are by the crest over or just past
- *  it. shot() puts it on screen: the lens is shifted rather than turned down,
+/** shot() puts a point on screen: the lens is shifted rather than turned down,
  *  so the horizon is where it is asked to be and uprights stay upright; `bias`
  *  brings a light nearer than the water it is in, by 2.5 times that share of
- *  its distance. `stir` is how lit the water is by a pointer gone through it,
+ *  its distance. */
+const LENS = `
+uniform vec3 eye;uniform vec2 view;uniform float focal;uniform float horizon;
+vec4 shot(vec3 q,float bias){
+  float z=max(q.z,.05);
+  vec2 s=vec2(q.x,q.y-eye.y)*focal;
+  return vec4(s.x*2./view.x,s.y*2./view.y+horizon*z,z-.4-bias,z);
+}
+`;
+
+/** sea() is the water at a point on the level sea: where the swell has moved it
+ *  to, how it slopes, and how lit its lights are by the crest over or just past
+ *  it. `stir` is how lit the water is by a pointer gone through it,
  *  which also moves it: both from the grid of water-stir.ts, even steps in x/z
  *  and in the logarithm of z, so a cell is square on the water and as wide on
  *  screen near and far. `field` is how wide and how far out it is, and its cell
@@ -230,10 +242,9 @@ const rollerShare = (x: number, seed: number): number => 0.8 + 0.35 * noise(x * 
  *  there is one, 1 for a burst's wave, and its seed), `surf` how each stands and
  *  `foamed` the foam, on a grid like stirred's. shine() is how squarely water of that slope
  *  throws the lamp's light at the eye. */
-const SEA = `
-uniform float t;uniform float swell;uniform vec4 ridge[${CRESTS}];
+const SEA = `${LENS}
+uniform float chop;uniform float t;uniform float swell;uniform vec4 ridge[${CRESTS}];
 uniform sampler2D surf;uniform sampler2D foamed;uniform vec3 foams;
-uniform vec3 eye;uniform vec2 view;uniform float focal;uniform float horizon;uniform float chop;
 uniform vec4 lamp;
 uniform vec3 span;uniform sampler2D stirred;uniform vec4 field;uniform float stirs;
 vec4 stirAt(vec2 p){return texture2D(stirred,vec2(p.x/p.y/field.x+.5,log(p.y/span.x)/field.y));}
@@ -309,11 +320,6 @@ ${CHOPPY.map((w, i) => {
 float shine(vec3 q,vec2 slope,float tight){
   vec3 to=normalize(normalize(eye-q)+normalize(vec3(lamp.xy,1.)));
   return exp((dot(normalize(vec3(-slope.x,1.,-slope.y)),to)-1.)*tight);
-}
-vec4 shot(vec3 q,float bias){
-  float z=max(q.z,.05);
-  vec2 s=vec2(q.x,q.y-eye.y)*focal;
-  return vec4(s.x*2./view.x,s.y*2./view.y+horizon*z,z-.4-bias,z);
 }
 `;
 
@@ -427,6 +433,27 @@ void main(){
   c=vec4(tint*mix(min(e,1.25),min(e,1.6)*(.075+.03*min(white,1.)),glow),glow);
 }`;
 
+/** A drop in the air (surf-drops.ts), drawn with the lights' LIGHT_F. */
+const DROP_V = `precision highp float;
+attribute vec4 p;
+uniform float px;
+varying vec4 c;varying float soft;
+${LENS}
+void main(){
+  vec4 seen=shot(p.xyz,.016);
+  float away=smoothstep(1.5,4.5,p.z);
+  float e=(.6+.5*p.w)*away*(1.-smoothstep(.75,.98,seen.y/seen.w));
+  e*=1.-${g(FOOT_DIM)}*smoothstep(${g(onCanvas(FOOT[0]))},${g(onCanvas(FOOT[1]))},seen.y/seen.w);
+  float size=min(px*(.028+.035*p.w*p.w)*focal/max(p.z,.4),px*7.);
+  float s=max(size,1.5);
+  gl_Position=seen;
+  soft=smoothstep(2.5*px,9.*px,size);
+  gl_PointSize=s*1.9;
+  c=vec4(mix(vec3(.24,.68,.95),vec3(.88,.97,1.),p.w*away)*e*min(1.,size*size/(s*s)*1.6),0.);
+}`;
+
+/** Its alpha is for what flies over the sky, where the canvas is clear: WebKit
+ *  drops light that has none. */
 const LIGHT_F = `precision mediump float;
 varying vec4 c;varying float soft;
 void main(){
@@ -435,7 +462,8 @@ void main(){
   float core=1.-smoothstep(.12,mix(.36,.62,soft),r);
   float halo=max(0.,1.-r);
   float a=core*mix(1.,.55,soft)+halo*halo*.28;
-  gl_FragColor=vec4(c.rgb*mix(a,halo*halo,c.a),0.);
+  vec3 col=c.rgb*mix(a,halo*halo,c.a);
+  gl_FragColor=vec4(col,max(col.r,max(col.g,col.b)));
 }`;
 
 export interface Waves {
@@ -487,7 +515,8 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
     }
     const sheet = program(SHEET_V, SHEET_F);
     const light = program(LIGHT_V, LIGHT_F);
-    if (!sheet || !light) {
+    const air = program(DROP_V, LIGHT_F);
+    if (!sheet || !light || !air) {
         gl.getExtension('WEBGL_lose_context')?.loseContext();
         return NONE;
     }
@@ -527,6 +556,12 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
         spray: at('spray'),
         sprayIn: at('sprayIn'),
     };
+    const inAir = uniforms(air);
+    const d = { p: gl.getAttribLocation(air, 'p'), px: inAir('px'), eye: inAir('eye'), view: inAir('view'), focal: inAir('focal'), horizon: inAir('horizon') };
+    const drops = createDrops();
+    const dropBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, dropBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, DROPS_MOST * 16, gl.DYNAMIC_DRAW);
 
     // The sheet: even steps out in the logarithm of the distance, so its rows
     // are about as far apart on screen everywhere.
@@ -613,7 +648,7 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
     let last = 0;
     let raf = 0;
     let on = true;
-    let rollers: { id: number; slot: number; start: number; ms: number; seed: number; z: number; high: number }[] = [];
+    let rollers: { id: number; slot: number; start: number; ms: number; seed: number; z: number; vz: number; high: number }[] = [];
     let sent = 0;
     const shallows = Array.from({ length: SHALLOWS }, (_, i) => ({
         way: (i % 2 ? 1 : -1) * rr(0.08, 0.42),
@@ -807,11 +842,22 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
             const f = (ms - r.start) / r.ms;
             // Even in the logarithm of the distance far off, and then at a
             // walk: it grows on the eye rather than leaping the last stretch.
+            const was = r.z;
             r.z = (ROLLER_FROM + 8) * (1 - f / ROLLER_ARRIVES) ** 2 * (f < ROLLER_ARRIVES ? 1 : -1) * 0.9 + near * 1.2;
+            if (dt > 0) r.vz = (r.z - was) / dt;
             r.high = ROLLER_HEIGHT * smooth(f / 0.22) * (1 - smooth((f - ROLLER_ARRIVES) / (1 - ROLLER_ARRIVES)));
             ride += surf.height(r.slot, 0) * 0.55 * Math.exp(-(((r.z - near * 1.6) / 4) ** 2));
         });
         comeIn(dt);
+        drops.step(dt);
+        rollers.forEach((r) => {
+            const wide = Math.min(HALF_WIDE, across * r.z);
+            drops.shed(dt, -wide, wide, (x) => {
+                const high = Math.min(TALLEST, surf.height(r.slot, x));
+                const z = r.z + rollerBend(x, r.seed);
+                return { y: heightOf(x, z) + high, z: z - 0.8 * high, vz: r.vz, high, breaks: surf.breaking(r.slot, x) };
+            });
+        });
         bob += (ride - bob) * (1 - Math.exp(-dt / 0.35));
         if (water && stirring) {
             stirring = water.step(dt);
@@ -879,6 +925,18 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
             gl.drawArrays(gl.POINTS, 0, Math.ceil((SPRAY / LIGHTS) * lights));
         }
         gl.uniform4f(u.spray, 0, 0, 0, 0);
+        if (!drops.count) return;
+        gl.useProgram(air);
+        gl.uniform1f(d.px, dpr);
+        gl.uniform3f(d.eye, 0, EYE + bob, 0);
+        gl.uniform2f(d.view, w, h * (1 - TOP));
+        gl.uniform1f(d.focal, focal);
+        gl.uniform1f(d.horizon, onCanvas(HORIZON));
+        gl.bindBuffer(gl.ARRAY_BUFFER, dropBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, drops.at.subarray(0, drops.count * 4));
+        gl.enableVertexAttribArray(d.p);
+        gl.vertexAttribPointer(d.p, 4, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.POINTS, 0, drops.count);
     }
 
     function frame(ms: number): void {
@@ -941,7 +999,7 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
         },
         roller(ms) {
             const slot = SWELLS + (sent % (CRESTS - SWELLS));
-            rollers.push({ id: sent++, slot, start: performance.now(), ms, seed: Math.random() * 20, z: ROLLER_FROM, high: 0 });
+            rollers.push({ id: sent++, slot, start: performance.now(), ms, seed: Math.random() * 20, z: ROLLER_FROM, vz: 0, high: 0 });
             if (rollers.length > CRESTS - SWELLS) rollers.shift();
             wake();
         },
