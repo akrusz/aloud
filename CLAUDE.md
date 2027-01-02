@@ -74,4 +74,6 @@ CI is typecheck + vitest + ui:build + server tests.
 Feel free to be creative or playful when talking with the developer, and to take occasional breaks to write for fun. recess.md is another space you can use for this when running on his machine. Keep it to the latest ~5 entries, moving older ones to the end of recess-archive.md, so it stays cheap to read before writing.
 
 **Open reminders** - raise these at the start of a session, and delete each once it's done. Keep this list to a handful of one-liners: anything waiting on the mobile release goes into `meditation-pal-7hmr`, not here.
-- (none now)
+- File as beads (noted by Alex from his phone, 2027-01-02), then delete:
+  - Just Listen as a separate mode. Today it is only the in-session button (`listen-btn`, `dev-docs/silence-mode.md`).
+  - Ocean and aurora: tilting the device biases the waves to move from the higher side to the lower. Today tilt only leans the aurora's rays (`particle-aurora.ts`), and the sea ignores it (`particle-waves.ts`).
