@@ -1,6 +1,6 @@
 {
-  "stampedAt": "ec351d1976fa972303848d3e9fb11f90366bff2f",
-  "stampedOn": "2026-12-18",
+  "stampedAt": "6c21bbd2e498d715b4e5fcc5b145c6bab2d16c4d",
+  "stampedOn": "2027-01-01",
   "pieces": {
     "prompts/VOICE_STYLE_FRAGMENT": {
       "hash": "54aa1559e09cf2da",
@@ -57,16 +57,18 @@
       "status": "verified"
     },
     "prompts/appControlsFragment/voice": {
-      "hash": "e76177c0cb1654aa",
+      "hash": "de7760a5666003e3",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "baseline"
+      "status": "verified",
+      "note": "Alex's commit ad6b7927"
     },
     "prompts/appControlsFragment/screen": {
-      "hash": "1413afae1622595d",
+      "hash": "cf5bfcce44b322b0",
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
-      "status": "baseline"
+      "status": "verified",
+      "note": "Alex's commit ad6b7927"
     },
     "prompts/appControlsChangeNote": {
       "hash": "0cdc47f3bea97c8f",
@@ -272,6 +274,42 @@
       "file": "ts/src/facilitation/felt-sense.ts",
       "status": "baseline"
     },
+    "outcome-chain/OUTCOME_CHAIN_SYSTEM_PROMPT": {
+      "hash": "7ce5619bc451f976",
+      "reach": "session",
+      "file": "ts/src/facilitation/outcome-chain.ts",
+      "status": "draft"
+    },
+    "outcome-chain/phase/choosing": {
+      "hash": "d57b1abaa4e55242",
+      "reach": "session",
+      "file": "ts/src/facilitation/outcome-chain.ts",
+      "status": "draft"
+    },
+    "outcome-chain/phase/wanting": {
+      "hash": "fc7a230914ba4b2d",
+      "reach": "session",
+      "file": "ts/src/facilitation/outcome-chain.ts",
+      "status": "draft"
+    },
+    "outcome-chain/phase/resting": {
+      "hash": "2819f767fc4e45ab",
+      "reach": "session",
+      "file": "ts/src/facilitation/outcome-chain.ts",
+      "status": "draft"
+    },
+    "outcome-chain/phase/returning": {
+      "hash": "3ebb11b965b4f006",
+      "reach": "session",
+      "file": "ts/src/facilitation/outcome-chain.ts",
+      "status": "draft"
+    },
+    "outcome-chain/phase/closing": {
+      "hash": "1f19fe0e3aaa5baa",
+      "reach": "session",
+      "file": "ts/src/facilitation/outcome-chain.ts",
+      "status": "draft"
+    },
     "felt-sense/stage-frame": {
       "hash": "e6e0012b820fa93f",
       "reach": "session",
@@ -284,6 +322,18 @@
       "file": "ts/src/facilitation/modes.ts",
       "status": "baseline"
     },
+    "outcome-chain/stage-frame": {
+      "hash": "a2c1636944035f8a",
+      "reach": "session",
+      "file": "ts/src/facilitation/modes.ts",
+      "status": "draft"
+    },
+    "outcome-chain/stage-note-after-move": {
+      "hash": "dc0d4d5ecc70d62b",
+      "reach": "session",
+      "file": "ts/src/facilitation/modes.ts",
+      "status": "draft"
+    },
     "prompts/buildSystemPrompt": {
       "hash": "2a5cabeb3c9cfaf9",
       "reach": "session",
@@ -295,6 +345,12 @@
       "reach": "session",
       "file": "ts/src/facilitation/prompts.ts",
       "status": "verified"
+    },
+    "outcome-chain/buildSystemPrompt": {
+      "hash": "4084f7b0622aa2f1",
+      "reach": "session",
+      "file": "ts/src/facilitation/prompts.ts",
+      "status": "draft"
     },
     "prompts/FIRST_SESSION_INTRO/en": {
       "hash": "571b5e428604b680",
@@ -316,6 +372,18 @@
     },
     "session-intros/felt_sense/zh-CN": {
       "hash": "df0fba23ffd853e4",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "parked"
+    },
+    "session-intros/outcome_chain/en": {
+      "hash": "5fe19b0708da7e26",
+      "reach": "session",
+      "file": "ts/src/facilitation/session-intros.ts",
+      "status": "draft"
+    },
+    "session-intros/outcome_chain/zh-CN": {
+      "hash": "d755db60b1c7a400",
       "reach": "session",
       "file": "ts/src/facilitation/session-intros.ts",
       "status": "parked"
@@ -380,6 +448,12 @@
       "reach": "session",
       "file": "ts/src/facilitation/felt-sense.ts",
       "status": "verified"
+    },
+    "outcome-chain/opener": {
+      "hash": "a82a5cb1bfe6e811",
+      "reach": "session",
+      "file": "ts/src/facilitation/outcome-chain.ts",
+      "status": "draft"
     },
     "smart-checkin/buildSmartCheckinEvent": {
       "hash": "7b1eb640162aba62",
@@ -556,16 +630,20 @@
       "status": "verified"
     },
     "jev/command-gate": {
-      "hash": "22bf56a01c18cdff",
+      "hash": "5a3eda49107ad5e8",
       "reach": "support",
       "file": "ts/src/facilitation/voice-command-specs.ts",
-      "status": "verified"
+      "status": "draft",
+      "note": "was verified at ec351d19, changed since",
+      "changedFrom": "ec351d1976fa972303848d3e9fb11f90366bff2f"
     },
     "jev/command": {
-      "hash": "cfab7618f4fd296f",
+      "hash": "11f9063c4bc9c444",
       "reach": "support",
       "file": "ts/src/facilitation/voice-command-specs.ts",
-      "status": "verified"
+      "status": "draft",
+      "note": "was verified at ec351d19, changed since",
+      "changedFrom": "ec351d1976fa972303848d3e9fb11f90366bff2f"
     },
     "jev/end-confirm": {
       "hash": "658f7542fc899c52",
@@ -596,6 +674,12 @@
       "reach": "support",
       "file": "ts/src/facilitation/setup-local.ts",
       "status": "baseline"
+    },
+    "jev/trouble-second-look": {
+      "hash": "d4929ea57290d3db",
+      "reach": "dev",
+      "file": "ts/src/facilitation/utterance-judge.ts",
+      "status": "draft"
     },
     "rubric/rule/by-comparison": {
       "hash": "b00358a906792651",
@@ -939,6 +1023,30 @@
       "file": "ts/soak/scenarios.ts",
       "status": "baseline"
     },
+    "persona/underneath-own-wish": {
+      "hash": "778a5c346c502f86",
+      "reach": "dev",
+      "file": "ts/soak/scenarios.ts",
+      "status": "draft"
+    },
+    "persona/underneath-phone": {
+      "hash": "ca802a9570546921",
+      "reach": "dev",
+      "file": "ts/soak/scenarios.ts",
+      "status": "draft"
+    },
+    "persona/underneath-putting-off": {
+      "hash": "99006a933002dcb5",
+      "reach": "dev",
+      "file": "ts/soak/scenarios.ts",
+      "status": "draft"
+    },
+    "persona/underneath-snapper": {
+      "hash": "3673753e24f11274",
+      "reach": "dev",
+      "file": "ts/soak/scenarios.ts",
+      "status": "draft"
+    },
     "persona/zh-sitter": {
       "hash": "f7a1752482aae220",
       "reach": "dev",
@@ -1125,6 +1233,18 @@
       "file": "ts/src/facilitation/language.ts",
       "status": "parked"
     },
+    "canned/OUTCOME_CHAIN_OPENERS/en": {
+      "hash": "62587429717e04b5",
+      "reach": "session",
+      "file": "ts/src/facilitation/outcome-chain.ts",
+      "status": "draft"
+    },
+    "canned/OUTCOME_CHAIN_OPENERS/zh-CN": {
+      "hash": "cb797a18d649f807",
+      "reach": "session",
+      "file": "ts/src/facilitation/language.ts",
+      "status": "parked"
+    },
     "canned/NOTING_STATIC_OPENERS/en": {
       "hash": "cd99073a350b8250",
       "reach": "session",
@@ -1151,13 +1271,15 @@
       "status": "parked"
     },
     "canned/COMMAND_LINES/en": {
-      "hash": "efcbde890dec1ede",
+      "hash": "1fc2bc22b533b863",
       "reach": "session",
       "file": "ts/src/facilitation/voice-command.ts",
-      "status": "verified"
+      "status": "draft",
+      "note": "was verified at ec351d19, changed since",
+      "changedFrom": "ec351d1976fa972303848d3e9fb11f90366bff2f"
     },
     "canned/COMMAND_LINES/zh-CN": {
-      "hash": "f513969a5c8c0b3d",
+      "hash": "e2c7d5ffd853cc58",
       "reach": "session",
       "file": "ts/src/facilitation/voice-command.ts",
       "status": "parked"
