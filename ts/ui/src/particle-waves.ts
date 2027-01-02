@@ -13,8 +13,8 @@
  * Any water stirred moves and lights up, also where the level leaves it dark
  * (water-stir.ts), and a shaken phone roughs all of it up (shake.ts). The burst
  * is one big wave, in from the horizon and under the viewer, and its lip throws
- * a few drops (surf-drops.ts). WebGL only: without it the night sky and its
- * stars are all there is.
+ * a few drops (surf-drops.ts); at level 4 one comes by itself every few minutes.
+ * WebGL only: without it the night sky and its stars are all there is.
  */
 
 import type { Stroke } from './ember-stir.js';
@@ -56,8 +56,8 @@ const GLINTS = 0.45;
 /** The horizon, as a share of the screen's height from its top. */
 const HORIZON = 0.6;
 /** The canvas starts this far down the screen: over the horizon there is only
- *  room for a high crest. */
-const TOP = 0.4;
+ *  room for a high crest and what flies off it. */
+const TOP = 0.33;
 /** The viewer's height over the water, and the focal length as a share of the
  *  screen's height, or of its width where it is narrower. */
 const EYE = 2.1;
@@ -124,6 +124,11 @@ const ROLLER_FROM = 95;
 const ROLLER_HEIGHT = 1.15;
 const ROLLER_LENGTH = 3.4;
 const ROLLER_ARRIVES = 0.86;
+/** At the top level one comes in on its own now and then: how long between two,
+ *  s, how it compares with the burst's, and how long it takes, ms. */
+const BIG_EVERY: readonly [number, number] = [150, 300];
+const BIG_SIZE: readonly [number, number] = [0.8, 1];
+const BIG_MS = 14000;
 
 /** How long a crest's rise over the swell is. */
 const CREST_LENGTH = 1.5;
@@ -442,7 +447,7 @@ ${LENS}
 void main(){
   vec4 seen=shot(p.xyz,.016);
   float away=smoothstep(1.5,4.5,p.z);
-  float e=(.6+.5*p.w)*away*(1.-smoothstep(.75,.98,seen.y/seen.w));
+  float e=(.6+.5*p.w)*away*(1.-smoothstep(.85,.98,seen.y/seen.w));
   e*=1.-${g(FOOT_DIM)}*smoothstep(${g(onCanvas(FOOT[0]))},${g(onCanvas(FOOT[1]))},seen.y/seen.w);
   float size=min(px*(.028+.035*p.w*p.w)*focal/max(p.z,.4),px*7.);
   float s=max(size,1.5);
@@ -648,8 +653,9 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
     let last = 0;
     let raf = 0;
     let on = true;
-    let rollers: { id: number; slot: number; start: number; ms: number; seed: number; z: number; vz: number; high: number }[] = [];
+    let rollers: { id: number; slot: number; start: number; ms: number; size: number; seed: number; z: number; vz: number; high: number }[] = [];
     let sent = 0;
+    let untilBig = 0;
     const shallows = Array.from({ length: SHALLOWS }, (_, i) => ({
         way: (i % 2 ? 1 : -1) * rr(0.08, 0.42),
         z: rr(...SHALLOW_AT),
@@ -810,6 +816,13 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
         gl.activeTexture(gl.TEXTURE0);
     }
 
+    /** One big wave, `size` against the burst's, in from the horizon over `ms`. */
+    function send(start: number, ms: number, size: number): void {
+        if (rollers.length >= CRESTS - SWELLS) rollers.shift();
+        const slot = rollers.some((r) => r.slot === SWELLS) ? SWELLS + 1 : SWELLS;
+        rollers.push({ id: sent++, slot, start, ms, size, seed: Math.random() * 20, z: ROLLER_FROM, vz: 0, high: 0 });
+    }
+
     function update(dt: number, ms: number): void {
         t += dt;
         now += dt;
@@ -838,6 +851,10 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
         // over the eye.
         let ride = 0.35 * heightAt(0, near * 2.4);
         rollers = rollers.filter((r) => ms < r.start + r.ms);
+        if (level === 4 && !rollers.length && (untilBig -= dt) <= 0) {
+            untilBig = rr(...BIG_EVERY);
+            send(ms, BIG_MS, rr(...BIG_SIZE) * Math.sqrt(share));
+        }
         rollers.forEach((r) => {
             const f = (ms - r.start) / r.ms;
             // Even in the logarithm of the distance far off, and then at a
@@ -845,17 +862,19 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
             const was = r.z;
             r.z = (ROLLER_FROM + 8) * (1 - f / ROLLER_ARRIVES) ** 2 * (f < ROLLER_ARRIVES ? 1 : -1) * 0.9 + near * 1.2;
             if (dt > 0) r.vz = (r.z - was) / dt;
-            r.high = ROLLER_HEIGHT * smooth(f / 0.22) * (1 - smooth((f - ROLLER_ARRIVES) / (1 - ROLLER_ARRIVES)));
+            r.high = ROLLER_HEIGHT * r.size * smooth(f / 0.22) * (1 - smooth((f - ROLLER_ARRIVES) / (1 - ROLLER_ARRIVES)));
             ride += surf.height(r.slot, 0) * 0.55 * Math.exp(-(((r.z - near * 1.6) / 4) ** 2));
         });
         comeIn(dt);
         drops.step(dt);
         rollers.forEach((r) => {
+            // Farther out it is only coming up, not yet over the seabed.
+            if (r.z > FOAM_FAR) return;
             const wide = Math.min(HALF_WIDE, across * r.z);
             drops.shed(dt, -wide, wide, (x) => {
-                const high = Math.min(TALLEST, surf.height(r.slot, x));
+                const high = surf.height(r.slot, x);
                 const z = r.z + rollerBend(x, r.seed);
-                return { y: heightOf(x, z) + high, z: z - 0.8 * high, vz: r.vz, high, breaks: surf.breaking(r.slot, x) };
+                return { y: heightOf(x, z) + high, z: z - 0.8 * high, vz: r.vz, high, rising: surf.rising(r.slot, x), breaks: surf.breaking(r.slot, x) };
             });
         });
         bob += (ride - bob) * (1 - Math.exp(-dt / 0.35));
@@ -985,6 +1004,7 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
         set(lv, s) {
             canvas.classList.toggle('shown', lv > 0);
             if (lv > 0) {
+                if (lv >= 4 && level < 4) untilBig = rr(...BIG_EVERY);
                 level = Math.min(lv, 4);
                 share = clamp(s, 0, 1);
                 if (!started) {
@@ -998,9 +1018,7 @@ export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
             wake();
         },
         roller(ms) {
-            const slot = SWELLS + (sent % (CRESTS - SWELLS));
-            rollers.push({ id: sent++, slot, start: performance.now(), ms, seed: Math.random() * 20, z: ROLLER_FROM, vz: 0, high: 0 });
-            if (rollers.length > CRESTS - SWELLS) rollers.shift();
+            send(performance.now(), ms, 1);
             wake();
         },
         stop() {

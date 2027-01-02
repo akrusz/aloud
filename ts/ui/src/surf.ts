@@ -45,6 +45,8 @@ const FEELS_FROM = 26;
 /** The foam: how quickly breaking water is covered and how long it lasts, s. */
 const COVERS_S = 0.4;
 const LASTS_S = 3.8;
+/** What a crest's rise is smoothed over, s. */
+const RISE_S = 0.06;
 
 export interface Shallow {
     x: number;
@@ -89,8 +91,10 @@ export interface Surf {
     readonly states: readonly { changed: boolean; foams: boolean; x: number }[];
     /** `tide` is added to the depth. */
     step(dt: number, crests: readonly (Crest | null)[], tide: number): void;
-    /** How high a crest stands over the swell at x, and how much it is breaking. */
+    /** How high a crest stands over the swell at x, how quickly that is growing,
+     *  units/s, and how much it is breaking. */
     height(crest: number, x: number): number;
+    rising(crest: number, x: number): number;
     breaking(crest: number, x: number): number;
 }
 
@@ -113,6 +117,7 @@ export function createSurf(shallows: readonly Shallow[], grid: FoamGrid): Surf {
     const kept = new Float32Array(n).fill(1);
     const breaks = new Float32Array(n);
     const over = new Float32Array(n);
+    const rises = new Float32Array(n);
     const was = new Float32Array(STRETCHES);
     const ids: number[] = Array(CRESTS).fill(NaN);
     const crestBytes = new Uint8Array(n * 4);
@@ -132,8 +137,10 @@ export function createSurf(shallows: readonly Shallow[], grid: FoamGrid): Surf {
 
     function follow(c: number, crest: Crest, dt: number, tide: number): void {
         const at = c * STRETCHES;
-        if (ids[c] !== crest.id) {
+        const fresh = ids[c] !== crest.id;
+        if (fresh) {
             ids[c] = crest.id;
+            rises.fill(0, at, at + STRETCHES);
             kept.fill(1, at, at + STRETCHES);
             breaks.fill(0, at, at + STRETCHES);
         }
@@ -165,7 +172,9 @@ export function createSurf(shallows: readonly Shallow[], grid: FoamGrid): Surf {
             const excess = Math.max(0, 1 - (STABLE * most) / high);
             kept[k] = kept[k]! * (1 - is * excess * LOSES * dt);
             const now = grown * kept[k]!;
-            over[k] = Math.max(0, now - swell);
+            const stood = over[k]!;
+            over[k] = clamp(now - swell, 0, TALLEST);
+            if (!fresh) rises[k]! += ((over[k]! - stood) / dt - rises[k]!) * (1 - Math.exp(-dt / RISE_S));
             if (Math.abs(now - swell) > 0.004 || breaks[k]! > 0.004) b.changed = true;
             write(k, now > swell ? over[k]! / TALLEST : now / swell - 1, clamp(now / most, 0, 1) ** 2, breaks[k]!);
             if (breaks[k]! > 0.02) {
@@ -244,6 +253,7 @@ export function createSurf(shallows: readonly Shallow[], grid: FoamGrid): Surf {
             for (let i = 0; i < foam.length; i++) foamBytes[i] = foam[i]! * 255;
         },
         height: (crest, x) => over[stretch(crest, x)]!,
+        rising: (crest, x) => rises[stretch(crest, x)]!,
         breaking: (crest, x) => breaks[stretch(crest, x)]!,
     };
 }

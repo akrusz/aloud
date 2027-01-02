@@ -1,20 +1,26 @@
 /**
- * Drops thrown off a really big wave as it goes over, for the ocean
- * (particle-waves.ts). Each leaves the lip with the wave's own speed and flies
- * an arc; a few go together, as one splash does. How high the wave stands and
- * how much it is breaking decide whether it throws any, so the swell's everyday
- * breakers (surf.ts), about half as high, don't.
+ * Drops thrown off a really big wave, for the ocean (particle-waves.ts). Each
+ * leaves the lip with the wave's own speed, up as well as on, and flies an arc;
+ * a few go together, as one splash does. Most go as the lip shoots up, just
+ * before it breaks, and some more as it goes over. How high the wave stands
+ * decides whether it throws any, so the swell's everyday breakers (surf.ts),
+ * about half as high, don't.
  */
 
 /** The most in the air at once. */
 export const DROPS_MOST = 160;
 /** A lip this high over the swell throws none, and this high as many as any. */
-const HIGH: readonly [number, number] = [1, 1.5];
+const HIGH: readonly [number, number] = [1, 1.3];
+/** A lip rising this quickly, units/s, throws as many as any; one that only
+ *  breaks throws BREAKING of that. The drops take on its rise up to RISE_MOST. */
+const RISING = 0.8;
+const BREAKING = 0.15;
+const RISE_MOST = 2.6;
 /** Splashes a second from each unit of such a lip, and the drops in one. */
-const SPLASHES = 1.5;
+const SPLASHES = 2.6;
 const TOGETHER: readonly [number, number] = [2, 5];
 /** How quickly they fall, units/s²: slowly, as what is big and far off does. */
-const FALL = 3.4;
+const FALL = 5;
 /** Nearer than this, or this far under the level sea, one is gone. */
 const NEAREST = 1;
 const UNDER = -1.5;
@@ -24,8 +30,10 @@ export interface Lip {
     z: number;
     /** How quickly the wave comes, along z: below 0 is toward the viewer. */
     vz: number;
-    /** How high it stands over the swell, and how much it is breaking, 0 to 1. */
+    /** How high it stands over the swell, how quickly that is growing, units/s,
+     *  and how much it is breaking, 0 to 1. */
     high: number;
+    rising: number;
     breaks: number;
 }
 
@@ -47,8 +55,8 @@ export function createDrops(): Drops {
     /** Splashes due, carried over so a short frame throws its share. */
     let due = 0;
 
-    function splash(x: number, lip: Lip, force: number): void {
-        const up = rr(1.2, 2.9) * (0.6 + 0.4 * force);
+    function splash(x: number, lip: Lip): void {
+        const up = rr(1.1, 2.7) + Math.min(RISE_MOST, Math.max(0, lip.rising)) * rr(0.6, 1);
         const along = rr(-0.5, 0.5);
         // Some go on ahead of the wave, and some are blown back over it.
         const on = lip.vz * rr(0.86, 1.12);
@@ -69,8 +77,8 @@ export function createDrops(): Drops {
             for (; due >= 1; due--) {
                 const x = rr(from, to);
                 const l = lip(x);
-                const force = Math.min(1, Math.max(0, (l.high - HIGH[0]) / (HIGH[1] - HIGH[0]))) * Math.sqrt(l.breaks);
-                if (Math.random() < force) splash(x, l, force);
+                const tall = Math.min(1, Math.max(0, (l.high - HIGH[0]) / (HIGH[1] - HIGH[0])));
+                if (Math.random() < tall * (Math.max(0, l.rising) / RISING + BREAKING * l.breaks)) splash(x, l);
             }
         },
         step(dt) {
