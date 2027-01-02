@@ -522,8 +522,8 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             const removeBtn = row.querySelector<HTMLButtonElement>('.api-key-remove-btn');
             if (removeBtn) removeBtn.hidden = !existing;
         }
-        // The TypeSafe row (desktop only) is always shown, and its key turns
-        // voice commands on by itself.
+        // The TypeSafe row's key (desktop only) turns voice commands on by
+        // itself.
         const jevRow = root.querySelector<HTMLElement>('#s-key-row-typesafe');
         if (jevRow) {
             const existing = await getApiKey('typesafe');
@@ -1229,6 +1229,7 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         if (!group || !box || !hint) return;
         const hosted = settings.defaultProvider === 'aloud';
         group.classList.toggle('hidden', hosted);
+        root.querySelector('#s-key-row-typesafe')?.classList.toggle('hidden', hosted);
         if (hosted) return;
         const ownKey = (await ownJudgeKey()) !== null;
         const signedIn = await canReachJudge();
@@ -2185,44 +2186,43 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
                 </div>
             </div>
             ${isWebMode() ? renderByokOptIn(s) : ''}
-            <div class="form-row">
+            <!-- A box that doesn't apply gives its place to the next. -->
+            <div class="form-row settings-pairs">
                 <!-- Hidden with aloud cloud, where commands are always on;
                      state and hint are painted by syncVoiceCommandsRow. -->
-                <div class="form-group form-group-half${s.defaultProvider === 'aloud' ? ' hidden' : ''}" id="s-voice-commands-group">
+                <div class="form-group${s.defaultProvider === 'aloud' ? ' hidden' : ''}" id="s-voice-commands-group">
                     <label class="checkbox-label">
                         <input type="checkbox" id="s-voice-commands">
                         <span>${t('Voice commands in sessions')}</span>
                     </label>
                     <span class="form-hint" id="s-voice-commands-hint"></span>
-                    ${
-                        isTauri()
-                            ? `<div class="form-group api-key-group" id="s-key-row-typesafe">
-                        <label for="s-key-typesafe">${t('{provider} API Key', { provider: 'TypeSafe' })}
-                            <span class="optional api-key-status"></span>
-                        </label>
-                        <input type="password" id="s-key-typesafe" autocomplete="off"
-                            spellcheck="false" placeholder="${t('Paste your key')}">
-                        <span class="form-hint">${t(TYPESAFE_KEY_HINT)}</span>
-                    </div>`
-                            : ''
-                    }
                 </div>
-                <div class="form-group form-group-half">
+                <div class="form-group">
                     <label class="checkbox-label">
                         <input type="checkbox" id="s-keep-model-off-shortlist"${s.keepModelOffShortlist ? ' checked' : ''}>
                         <span>${t('Keep my model when it leaves the shortlist')}</span>
                     </label>
                     <span class="form-hint">${t("Otherwise we'll try to pick a similar model for you.")}</span>
                 </div>
-            </div>
-            <div class="form-row${pcmSttChosen(s) ? '' : ' hidden'}" id="s-stt-speculation-group">
-                <div class="form-group">
+                <div class="form-group${pcmSttChosen(s) ? '' : ' hidden'}" id="s-stt-speculation-group">
                     <label class="checkbox-label">
                         <input type="checkbox" id="s-stt-speculation"${s.sttSpeculation ? ' checked' : ''}>
                         <span>${t('Transcribe during speech pauses')}</span>
                     </label>
                     <span class="form-hint">${t("Transcribes when you pause, not only when you're done talking. Fetches AI replies faster. Slightly higher usage (☁ on aloud cloud).")}</span>
                 </div>
+                ${
+                    isTauri()
+                        ? `<div class="form-group api-key-group${s.defaultProvider === 'aloud' ? ' hidden' : ''}" id="s-key-row-typesafe">
+                    <label for="s-key-typesafe">${t('{provider} API Key', { provider: 'TypeSafe' })}
+                        <span class="optional api-key-status"></span>
+                    </label>
+                    <input type="password" id="s-key-typesafe" autocomplete="off"
+                        spellcheck="false" placeholder="${t('Paste your key')}">
+                    <span class="form-hint">${t(TYPESAFE_KEY_HINT)}</span>
+                </div>`
+                        : ''
+                }
             </div>
             <!-- Wired in wireResetGroup; what each clears is settings-reset.ts. -->
             <h3 class="settings-subhead">${t('Reset')}</h3>

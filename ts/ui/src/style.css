@@ -649,6 +649,18 @@
     flex: 1;
     min-width: 180px;
 }
+/* Two to a row however many of them show, a lone one at half width. */
+@media (min-width: 768px) {
+    .form-row.settings-pairs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        row-gap: 0;
+    }
+    /* No room beside a key's field here: its hint and buttons go under it. */
+    .settings-pairs > .form-group.has-key-helper {
+        grid-template-columns: 1fr;
+    }
+}
 /* Three-up rows (e.g. Speech Recognition / Language / Whisper model) - let the
    columns get a bit narrower before wrapping so all three sit on one line. */
 .form-row-thirds > .form-group {
