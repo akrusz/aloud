@@ -145,7 +145,7 @@ so it works in bundled builds too. Sticky for the tab; `?debug=off` clears it
 (the Settings toggle is separate and persists). Adopted in `dev-mode.ts`
 (`adoptCheckinDebugParam`), read by `isCheckinDebugOn`.
 
-**The effects and what is gazed at, with no session** -
+**The visuals and what is gazed at, with no session** -
 `:4649/particles-dev.html?theme=dark&kind=snow&level=3` (dev server only; the
 query is in `ui/src/dev/particles-dev.ts`, with `candle=1` and `campfire=0..4`
 for the gaze objects). `node ts/scripts/particles-shoot.mjs dark,snow,3` takes

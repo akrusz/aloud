@@ -48,6 +48,7 @@ CI is typecheck + vitest + ui:build + server tests.
 - **Stepping out** (a frightened or ungrounded meditator): `dev-docs/stepping-out.md`.
 - **Barge-in** has three paths, by who holds the mic: `dev-docs/voice-barge-in.md`.
 - **Pacing** (response delay, check-ins, holds, the session timer): `dev-docs/pacing.md`.
+- **Quicker responses**: the reply is asked for during the pause that ends a turn. `dev-docs/quicker-responses.md`.
 - **Language** is one setting, English or 中文. `t()` is keyed on the English string, so rewording English orphans its zh entry. `dev-docs/language.md`.
 - **Voice is the only input**, on the setup screen too: `dev-docs/voice-commands.md`.
 

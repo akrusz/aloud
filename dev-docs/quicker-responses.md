@@ -20,8 +20,10 @@ spoken when the turn ends. `ui/src/reply-preparer.ts`; wired in
    reply reaches the log, the screen or the ear.
 
 New words drop it. A breath that adds no words doesn't, but no audio is made
-while it lasts. Nothing is prepared for a command, in a silence, at a
-question of the app's own, or while a reply is still on its way.
+while it lasts. Nothing is prepared for a mute or end command, in a silence, at
+a question of the app's own, or while a reply is still on its way. Any other
+spoken command ("set a timer for ten minutes") is the judge's to spot, and its
+verdict is read only at the turn's end, so a reply is prepared and dropped.
 
 aloud cloud reads a model to its end and bills it whether or not the app is
 still listening, so a dropped reply there is left to finish and counted in the

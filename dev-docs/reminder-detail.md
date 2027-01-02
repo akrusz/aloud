@@ -60,5 +60,5 @@ Every sound now plays through `<audio>` elements on every platform (da8b85cd, 78
 
 ## 2026-11-20: Store age check
 
-The store age check went out with v2.21.0: an account the store says is under 13 gets a blocking screen. Compiled on both platforms, not yet checked on a phone (`meditation-pal-p6ml.9`). iOS stays dormant until he turns on the Declared Age Range capability. His console steps (ratings, the capability, the five countries left out, the AI line in the listings) are `meditation-pal-p6ml.1`, due 2027-01-01; the crisis card and the rest of SB 243 come after the Android open beta (`meditation-pal-p6ml`, `dev-docs/age-tier.md`).
+The store age check went out with v2.21.0: an account the store says is under 13 gets a blocking screen. Compiled on both platforms, not yet checked on a phone (`meditation-pal-p6ml.9`). iOS answers from the first build after 3.2.0, the first to carry the Declared Age Range entitlement. His console steps (ratings, the five countries left out, the AI line in the listings) are `meditation-pal-p6ml.1`, due 2027-01-01; the crisis card and the rest of SB 243 come after the Android open beta (`meditation-pal-p6ml`, `dev-docs/age-tier.md`).
 

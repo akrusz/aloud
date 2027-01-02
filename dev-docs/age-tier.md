@@ -163,9 +163,9 @@ Google's library changed shape three times in a year (0.0.4 dropped
   their favour.
 - `AgeRangeService.Error`: `notAvailable`, `invalidRequest`, and from iOS 27.0
   only `invalidAccount`, `declinedOnboarding`, `network`.
-- Needs the entitlement `com.apple.developer.declared-age-range`, which is not
-  in `App.entitlements` yet: the App ID lacks the capability. Until then every
-  call throws and the plugin answers `unavailable`, the intended dormant state.
+- Needs the entitlement `com.apple.developer.declared-age-range`, in
+  `App.entitlements` since 2027-01-01. Builds up to 3.2.0 lack it: every call
+  throws there and the plugin answers `unavailable`.
 - The framework is weak-linked on its own (deployment target iOS 15): a
   simulator build's binary loads it with `LC_LOAD_WEAK_DYLIB`
   (`otool -l`).
@@ -193,7 +193,6 @@ Google's library changed shape three times in a year (0.0.4 dropped
   debug build gets `APP_NOT_OWNED`. Test on a Play-installed build, or as a
   license tester on a build whose package matches. `FakeAgeSignalsManager`
   (`com.google.android.play.agesignals.testing`) is there for JVM unit tests.
-- iOS: a sandbox for age scenarios from 26.2, but nothing answers until the
-  Declared Age Range capability is on the App ID and the entitlement is in the
-  build.
+- iOS: a sandbox for age scenarios from 26.2, on a build later than 3.2.0 (the
+  first with the entitlement).
 - Never run on a phone yet.

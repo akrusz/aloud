@@ -85,7 +85,7 @@ export type ConversationRunSettings = {
     checkinWaitSec: number | null;
     silenceCheckinSec: number;
     responseDelayMs: number;
-    /** The pause-before-submit window, provider-aware (non-streaming). */
+    /** The pause-before-submit window. */
     silenceBaseMs: number;
     silenceMaxMs: number;
     /** Minutes on the countdown at the freeze; null with no timer running. */
@@ -102,7 +102,7 @@ export type ConversationRunSettings = {
      *  names none. */
     sttModel: string;
     sttSpeculation: boolean;
-    /** Quicker responses ran, by the switch or for being free. */
+    /** Replies were asked for during the pause (quickRepliesOn). */
     quickReplies: boolean;
 };
 

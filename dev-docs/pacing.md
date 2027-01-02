@@ -205,7 +205,7 @@ time. It never changes the person's own choices: while `presetInUse` is on,
 guidance, and no intention, on the copy the session begins on, and any step of
 Custom Exploration turns it off. "Custom" takes Exploration's three
 steps: what to pay attention to (its focus cards), a vibe, then the rest
-(intention, guidance, the timer rocker and the voice chip). "Other Types" opens a step with a card each for felt sense, noting and What's Underneath (`types`),
+(guidance, intention, the timer rocker and the voice chip). "Other Types" opens a step with a card each for felt sense, noting and What's Underneath (`types`),
 which are a step each. A step of cards belongs to no mode, so going to it
 changes nothing, but for a kept preset, which is in use again; going to any other selects its mode (`stepMode`), and each
 mode keeps its own fields. The steps open on the first, except after a History "Continue", which holds its mode and opens

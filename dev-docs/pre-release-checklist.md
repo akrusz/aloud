@@ -400,6 +400,10 @@ check each of these still reflects reality:
   session pill, the "what are ☁?" explainer (`ui/src/clouds-explainer.ts`),
   the rate caveats in `ui/src/credit-rate.ts`, and any doc or site copy quoting
   a per-hour figure.
+- **Changed when the early reply is asked for** (`QUICK_PASS_LEAD_MS`,
+  `REPLY_LEAD_MS`, what `prepareReply` skips) → `DROPPED_REPLIES` in
+  `ui/src/credit-rate.ts` and the table in
+  [quicker-responses.md](quicker-responses.md).
 
 ## Part C - keep this list current
 

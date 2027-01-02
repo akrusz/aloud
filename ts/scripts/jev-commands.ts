@@ -248,7 +248,7 @@ const CORPUS: Case[] = [
 
 /** `end_session` on "I want this to be over" (~0.64) is the known, accepted
  *  miss: ending is a question, never an act. Swapping one effect for another
- *  has no command and gets "Effects on."; a clause ruling it out cost real
+ *  has no command and gets "Visuals on."; a clause ruling it out cost real
  *  requests to turn them on. Asking for help with the visuals behind closed eyes
  *  turns off the ones on screen, which "visuals on" undoes; naming those in the
  *  ask did not help. Reported, not counted. */

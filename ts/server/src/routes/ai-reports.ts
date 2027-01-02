@@ -1,7 +1,7 @@
 /**
  * POST /cloud/v1/ai-reports - a facilitator line the meditator flagged from
  * the session's info panel (meditation-pal-3xit), stored for the admin panel's
- * AI reports section (credits/ai-reports.ts).
+ * Health view (credits/ai-reports.ts).
  *
  * Public: own-key and local-model sessions hear AI content too, and have no
  * aloud account to sign in with. So it is bounded like the other public
