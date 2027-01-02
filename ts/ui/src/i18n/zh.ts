@@ -832,7 +832,7 @@ export const ZH: Record<string, string> = {
     "Agitate the orb": "搅动光球",
     "Who is Zarvox?": "Zarvox 是谁？",
     "Sit with an alien": "和外星人一起冥想",
-    "Noting full house": "标记圈满员",
+    "A murder of crows": "乌鸦开会",
     "All of the above": "以上皆是",
     "Microphone access is off. Allow it in your phone's settings.": "麦克风权限已关闭。请在手机设置里打开。",
     "Open phone settings": "打开手机设置",

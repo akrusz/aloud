@@ -1,10 +1,11 @@
 /**
  * The vibe cards as a vibraphone (ui/src/sweep-eggs.ts): every vibe ticked in
  * quick succession sets it off, each tick and untick then sounds its card's bar,
- * and left alone it goes quiet.
+ * and left alone it goes quiet. And the noting circle as a murder of crows.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAudio, audiblePlays } from './fake-audio-element.js';
+import type { NotingParticipantConfig } from '../ui/src/settings.js';
 
 interface Card {
     input: { checked: boolean };
@@ -14,6 +15,8 @@ interface Card {
 
 let cards: Card[];
 let struck: (i: number) => Promise<void>;
+/** A participant given a sound, in a circle of these. */
+let joined: (...circle: NotingParticipantConfig[]) => Promise<void>;
 
 /** Tick or untick card `i` as a person would. */
 async function tap(i: number): Promise<void> {
@@ -52,7 +55,11 @@ beforeEach(async () => {
                 },
             }) as unknown as HTMLElement
     );
-    const { vibesEgg } = await import('../ui/src/sweep-eggs.js');
+    const { crowJoined, vibesEgg } = await import('../ui/src/sweep-eggs.js');
+    joined = async (...circle) => {
+        crowJoined(circle, els.slice(0, circle.length));
+        await vi.advanceTimersByTimeAsync(0);
+    };
     const egg = vibesEgg(els);
     struck = async (i) => {
         egg.struck(els[i]!);
@@ -142,5 +149,32 @@ describe('the "All of the above" egg', () => {
         expect(cards[3]!.hopping).toBe(true);
         await vi.advanceTimersByTimeAsync(300);
         expect(cards[3]!.hopping).toBe(false);
+    });
+});
+
+describe('the "A murder of crows" egg', () => {
+    const timing = { timing: 'adaptive', fixedDelaySec: 4 } as const;
+    const crow: NotingParticipantConfig = { type: 'sound', sound: 'crow', ...timing };
+    const plop: NotingParticipantConfig = { type: 'sound', sound: 'plop', ...timing };
+    const ai: NotingParticipantConfig = { type: 'llm', voice: null, reactive: 'low', ...timing };
+
+    it('takes three crows and nobody else', async () => {
+        await joined(crow);
+        await joined(crow, crow);
+        await joined(crow, crow, plop);
+        await joined(crow, crow, crow, ai);
+        expect(heard()).toEqual([]);
+        expect(cards.every((c) => c.hops === 0)).toBe(true);
+    });
+
+    it('hops and caws as many as there are, and hatches once they are done', async () => {
+        await joined(crow, crow, crow);
+        expect(heard()).toEqual(['crows-3.mp3']);
+        expect(cards.map((c) => c.hops)).toEqual([1, 1, 1, 0, 0, 0]);
+        audiblePlays()[0]!.el.end();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(heard()).toEqual(['crows-3.mp3', 'hatch.mp3']);
+        await joined(crow, crow, crow, crow);
+        expect(heard().at(-1)).toBe('crows-4.mp3');
     });
 });

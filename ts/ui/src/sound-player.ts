@@ -384,7 +384,7 @@ export function playRave(): Sound {
 
 /** An Easter egg found for the first time (eggs.ts): a shell tapped open, with
  *  the chick peeping for the last of them. render-egg-sounds.mjs writes these
- *  files and the vibes' below. */
+ *  files and the others below. */
 export function playHatch(last: boolean, after?: Promise<unknown>): Sound {
     // By then the click that set it off is over, and Safari would refuse it.
     if (after) primeSlot('hatch');
@@ -401,4 +401,9 @@ export function playVibesRun(): Sound {
 }
 export function playVibe(i: number): Sound {
     return playSound(`vibe-${i}`, assetPath(`/audio/eggs/vibes-${i + 1}.mp3`));
+}
+
+/** A caw from each of three or four crows, one after another. */
+export function playCrows(count: number): Sound {
+    return playSound('egg', assetPath(`/audio/eggs/crows-${count}.mp3`), { label: 'crows' });
 }

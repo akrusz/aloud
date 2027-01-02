@@ -1,8 +1,9 @@
 /**
  * Writes the Easter eggs' own sounds into ts/ui/public/audio/eggs: hatch.mp3
  * (an egg found for the first time), hatch-last.mp3 (the last one, where the
- * chick is out) and the vibraphone of "All of the above" (vibes-1..6.mp3 and
- * vibes-run.mp3, all six in a row). Needs ffmpeg.
+ * chick is out), the vibraphone of "All of the above" (vibes-1..6.mp3 and
+ * vibes-run.mp3, all six in a row) and "A murder of crows" (crows-3.mp3 and
+ * crows-4.mp3, a caw for each, from the noting cue's crow.mp3). Needs ffmpeg.
  *
  *   node ts/scripts/render-egg-sounds.mjs
  *
@@ -23,6 +24,15 @@ const RATE = 44100;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../ui/public/audio/eggs');
 /** One card's hop to the next (HOP_STAGGER_MS in ts/ui/src/sweep-eggs.ts). */
 const RUN_STEP_S = 0.07;
+/** One crow's caw to the next (CAW_STAGGER_MS there). */
+const CAW_STEP_S = 0.28;
+/** Each crow's pitch and level beside the cue's own. */
+const CROWS = [
+    [1, 1],
+    [0.88, 0.85],
+    [1.12, 0.8],
+    [0.95, 0.9],
+];
 /** C major pentatonic, C5 to C6. The hatch ends on two of its notes. */
 const BARS = [523.25, 587.33, 659.26, 783.99, 880, 1046.5];
 const [, , , G5, , C6] = BARS;
@@ -148,3 +158,22 @@ BARS.forEach((freq, i) => {
 const run = silence(1.9);
 BARS.forEach((freq, i) => bar(run, i * RUN_STEP_S, freq, 0.5, 0.42, 0.28));
 write('vibes-run', run, -17);
+
+const cue = execFileSync(
+    'ffmpeg',
+    ['-v', 'error', '-i', join(OUT, '../crow.mp3'), '-f', 'f32le', '-ar', String(RATE), '-ac', '1', 'pipe:1']
+);
+/** The cue from where its caw begins, past the silence ahead of it. */
+const caw = new Float32Array(new Uint8Array(cue).buffer).subarray(Math.round(0.078 * RATE));
+for (const count of [3, 4]) {
+    const buf = silence((count - 1) * CAW_STEP_S + 0.45);
+    CROWS.slice(0, count).forEach(([pitch, level], i) =>
+        mix(buf, i * CAW_STEP_S, (t) => {
+            const at = t * pitch * RATE;
+            const from = Math.floor(at);
+            const a = caw[from] ?? 0;
+            return level * (a + ((caw[from + 1] ?? 0) - a) * (at - from));
+        })
+    );
+    write(`crows-${count}`, buf, -14);
+}

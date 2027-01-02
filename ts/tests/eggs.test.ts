@@ -69,20 +69,20 @@ describe('markEggFound', () => {
 describe('eggStatus', () => {
     it('lists fire, the rave, the orb, the alien and the two setup form eggs with no speech synthesis', () => {
         // The alien is aloud cloud's XR-7 where there is no Zarvox.
-        expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien', 'circle', 'vibes']);
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien', 'crows', 'vibes']);
     });
 
     it('adds Zarvox when a voice by that name is there', () => {
         speechVoices('Samantha');
-        expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien', 'circle', 'vibes']);
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien', 'crows', 'vibes']);
         speechVoices('Samantha', 'Zarvox');
-        expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox', 'alien', 'circle', 'vibes']);
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox', 'alien', 'crows', 'vibes']);
     });
 
     it('leaves the rave out of the phone app, whose layout hides the theme toggle', () => {
         speechVoices('Zarvox');
         vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios' } });
-        expect(ids()).toEqual(['fire', 'orb', 'zarvox', 'alien', 'circle', 'vibes']);
+        expect(ids()).toEqual(['fire', 'orb', 'zarvox', 'alien', 'crows', 'vibes']);
     });
 
     it('counts Zarvox in the Mac desktop app, which lists the system voices itself', () => {
@@ -100,12 +100,12 @@ describe('eggStatus', () => {
             platform: 'MacIntel',
             userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:143.0) Gecko/20100101 Firefox/143.0',
         });
-        expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien', 'circle', 'vibes']);
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'alien', 'crows', 'vibes']);
     });
 
     it('keeps an egg found here on the list whatever its check says now', () => {
         markEggFound('zarvox');
-        expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox', 'alien', 'circle', 'vibes']);
+        expect(ids()).toEqual(['fire', 'rave', 'orb', 'zarvox', 'alien', 'crows', 'vibes']);
     });
 });
 
@@ -118,7 +118,7 @@ describe('allEggsFound', () => {
         markEggFound('alien');
         expect(allEggsFound()).toBe(false);
         markEggFound('rave');
-        markEggFound('circle');
+        markEggFound('crows');
         expect(allEggsFound()).toBe(false);
         markEggFound('vibes');
         expect(allEggsFound()).toBe(true);
@@ -155,7 +155,7 @@ describe('the hatching sound', () => {
     });
 
     it('has the chick in it for the last one this device can fire', async () => {
-        store.set(KEY, '["fire", "rave", "orb", "alien", "circle"]');
+        store.set(KEY, '["fire", "rave", "orb", "alien", "crows"]');
         void eggs.markEggFound('vibes');
         await settle();
         expect(heard()).toEqual(['/audio/eggs/hatch-last.mp3']);

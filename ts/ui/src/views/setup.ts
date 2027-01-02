@@ -209,8 +209,7 @@ import {
     type SetupStepsHandle,
 } from '../setup-steps.js';
 import { sweepAt, sweepAttrs, sweepRun } from '../sweep.js';
-import { sweepWave, vibesEgg } from '../sweep-eggs.js';
-import { markEggFound } from '../eggs.js';
+import { crowJoined, sweepWave, vibesEgg } from '../sweep-eggs.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { speakShown } from '../orb-voice.js';
 
@@ -2772,6 +2771,8 @@ export async function mountSetupView(
         return { type, voice, reactive: 'low', timing, fixedDelaySec };
     }
 
+    const participantRows = (): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.participant-row')];
+
     function renderParticipantList(): void {
         const listEl = root.querySelector<HTMLElement>('#participant-list');
         if (!listEl) return;
@@ -2869,6 +2870,7 @@ export async function mountSetupView(
                 ps2[i] = newParticipant((e.target as HTMLSelectElement).value as NotingParticipantConfig['type']);
                 persist();
                 renderParticipantList();
+                crowJoined(ps2, participantRows());
             });
             row.querySelector<HTMLButtonElement>('.participant-voice-btn')?.addEventListener('click', () => {
                 if (p.type === 'sound') return;
@@ -2928,9 +2930,11 @@ export async function mountSetupView(
                     p.sound,
                     (name) => {
                         if (p.type !== 'sound') return;
+                        const same = p.sound === name;
                         p.sound = name as NotingSound | 'chime';
                         persist();
                         renderParticipantList();
+                        if (!same) crowJoined(ps2, participantRows());
                     },
                     { includeChime: true }
                 );
@@ -3077,10 +3081,7 @@ export async function mountSetupView(
                 persist();
                 renderParticipantList();
                 // The circle full: a hop down it, gold to pink.
-                if (setup.notingParticipants.length === MAX_PARTICIPANTS) {
-                    sweepWave([...root.querySelectorAll<HTMLElement>('.participant-row')]);
-                    markEggFound('circle');
-                }
+                if (setup.notingParticipants.length === MAX_PARTICIPANTS) sweepWave(participantRows());
             });
         }
         renderParticipantList();
