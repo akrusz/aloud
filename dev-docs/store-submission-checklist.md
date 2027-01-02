@@ -46,19 +46,24 @@ suggestion, and the times are estimates). The morning brief
 line's date when it slips and delete the line when it is done. Details of each
 iOS step are in section 2.
 
-- 1/2, iOS, App Store Connect, about 30 minutes: the four products, the two
-  notification URLs, and the app's "Apple ID" number for Fly. aloud cloud lists
-  no App Store packs yet (checked 2027-01-01), so the server step is open too.
-- 1/3, iOS: `APPLE_APP_STORE_ID` on Fly and a server deploy, then a sandbox
-  purchase on the Mac through TestFlight (likely to work, untried).
-- 1/5, iOS, App Store Connect, about 20 minutes: the age rating questions
+- 1/2, iOS, about 45 minutes: in App Store Connect, the four products, the two
+  notification URLs, and the app's "Apple ID" number, which then goes on Fly as
+  `APPLE_APP_STORE_ID`. No deploy: the live server has the code and answers
+  "apple billing not configured" (checked 2027-01-01).
+- 1/2, iOS, Alex's words, about 5 minutes: approve or change Claude's drafts of
+  the pack copy, the "not therapy or medical care" line, the Speech Recognition
+  line and the label in place of "中文 (Beta)". Claude then builds those and the
+  "macOS" voice badge.
+- 1/3, iOS, about 15 minutes: a sandbox purchase on the Mac, on the 3.2.0
+  TestFlight build, which has the purchase code (likely to work, untried).
+- 1/3, iOS, App Store Connect, about 20 minutes: the age rating questions
   (required by 1/12), 13+, the EU and the five countries off, the Digital
   Services Act status, the Mac and Vision Pro boxes unticked.
-- 1/6, iOS, Alex's words: the pack copy, the "not therapy or medical care"
-  line, the "Mic permission denied" line, the label in place of "中文 (Beta)".
-  Claude then builds those, the "macOS" voice badge, and the beta bonus's end.
-- Then a new TestFlight build, and the checks under "A real iPhone run" on
-  somebody's iPhone. Submit the same day if they hold.
+- 1/4, iOS: decide iPhone only or iPad too (iPhone only unless an iPad has run
+  a session by then), the iOS beta bonus to 0, upload a new TestFlight build, and
+  ask a tester with an iPhone for the checks under "A real iPhone run".
+- 1/7, iOS: submit, if the purchase and the iPhone checks held. 1/11 at the
+  latest, so the age rating deadline can't get in the way.
 - By 1/20, Android, Play Console, about 10 minutes: on every track, check that
   the EEA, the UK and the five countries are off (nothing logs it as done, and
   the "not a trader" answer rests on it), the target audience is 13+, and the
@@ -279,8 +284,8 @@ these are exposure rather than known blocks):
          `https://aloud-cloud.fly.dev/cloud/v1/billing/apple/notifications`.
       3. **Server**: the app's App Store id (the number App Information
          calls "Apple ID") as `APPLE_APP_STORE_ID` on Fly, the App Review demo account on the
-         admin panel's tester list (uncapped sandbox buys), then a server
-         deploy. No key is needed. The sandbox never checks the Apple ID, so
+         admin panel's tester list (uncapped sandbox buys). No deploy and no
+         key is needed: 3.2.0 has the code. The sandbox never checks the Apple ID, so
          a wrong one shows only on the first real purchase, as kept
          transactions and `billing_error` incidents (provider `apple`).
       4. **Sandbox test**: a sandbox Apple account (Users and Access →
