@@ -9,8 +9,8 @@
  * passed. Level 1 is a few lights on a calm sea; each level up is more of them
  * on a higher swell.
  *
- * Any water stirred lights up, also where the level leaves it dark: a fast
- * sweep leaves a trail that spreads and fades. The burst is one big wave, in
+ * Any water stirred moves a little and lights up, also where the level leaves
+ * it dark: a fast sweep leaves ripples and a trail that spreads and fades. The burst is one big wave, in
  * from the horizon and under the viewer. A phone's tilt keeps the horizon
  * level with the world's. WebGL only: without it the night sky and its stars
  * are all there is.
@@ -104,6 +104,14 @@ const WAKE_S = 4.5;
 /** A trail's half-width on screen, and how far apart its points are, px. */
 const WAKE_PX = 44;
 const WAKE_GAP_PX = 40;
+/** How brightly stirred water lights up. */
+const WAKE_LIT = 1.34;
+/** How stirred water moves, in half-widths of the trail: how far each of its
+ *  points pushes the water along with the stroke, how high the ring that
+ *  spreads from it stands, and how fast that spreads, a second. */
+const WAKE_PUSH = 0.24;
+const WAKE_RING = 0.29;
+const WAKE_SPREAD = 1.1;
 
 /** The burst's wave: where it starts out, how high and how long it is, and
  *  when in the burst it reaches the viewer. */
@@ -155,14 +163,19 @@ const SUMS = WAVES.map((w, i) => {
  *  it. shot() puts it on screen: the lens is shifted rather than turned down,
  *  so the horizon is where it is asked to be and uprights stay upright; `bias`
  *  brings a light nearer than the water it is in, by 2.5 times that share of
- *  its distance. shine() is how squarely water of that slope throws the lamp's
+ *  its distance. `stir` is how lit the water is by a pointer gone through it,
+ *  which also moves it: pushed along, and ringed like a pond. `own` is a light's
+ *  own number, so they don't all light up at once. shine() is how squarely water of that slope throws the lamp's
  *  light at the eye. */
 const SEA = `
 uniform float t;uniform float swell;uniform vec4 roller[2];
+uniform vec3 eye;uniform vec2 view;uniform float focal;uniform float horizon;uniform vec2 lean;
+uniform vec4 lamp;uniform float now;
+uniform vec4 wake[${WAKES}];uniform vec2 push[${WAKES}];uniform float wakes;
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p);vec2 f=p-i;f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
-vec3 sea(vec2 p,out vec2 slope,out float crest){
+vec3 sea(vec2 p,float own,out vec2 slope,out float crest,out float stir){
   float set=swell*(.55+.9*vn(p*vec2(.03,.045)+vec2(t*.012,t*.05)))*(1.-smoothstep(45.,140.,p.y));
   vec3 o=vec3(p.x,0.,p.y);slope=vec2(0.);crest=0.;
   float a,th,s,c;
@@ -182,10 +195,31 @@ ${SUMS.map(
     o.y+=y;slope.y-=2.*y*(u>0.?1.-e:e-1.)/(1.+e)/R.z;
     crest+=1.1*R.y*(u<0.?sech*sech:exp(-u*.55));
   }
+  stir=0.;
+  if(wakes>0.){
+    for(int i=0;i<${WAKES};i++){
+      vec4 W=wake[i];
+      if(W.w<=0.)continue;
+      float rx=${g(WAKE_PX)}*W.y/focal;
+      vec2 R=vec2(rx,clamp(rx*W.y/eye.y*.55,rx,rx*5.));
+      vec2 d=(p-W.xy)/R;
+      float r2=dot(d,d);
+      if(r2>36.)continue;
+      float age=now-W.z;
+      float wide=1.+.35*age;
+      float late=age-.25*own;
+      stir+=W.w*${g(WAKE_LIT)}*exp(-1.6*r2/(wide*wide))*smoothstep(0.,.18,late)*exp(-max(late,0.)*(.7+.9*own));
+      float moved=W.w*smoothstep(0.,.3,age)*exp(-1.05*age);
+      o.xz+=push[i]*R*(${g(WAKE_PUSH)}*moved*exp(-.7*r2));
+      float r=sqrt(r2)+.001;
+      float q=.78*(r-${g(WAKE_SPREAD)}*age);
+      float y=${g(WAKE_RING)}*rx*moved*exp(-q*q)/(1.+.04*W.y);
+      o.y+=y*(1.-2.*q*q);
+      slope+=d/R*(y*.78*(4.*q*q-6.)*q/r);
+    }
+  }
   return o;
 }
-uniform vec3 eye;uniform vec2 view;uniform float focal;uniform float horizon;uniform vec2 lean;
-uniform vec4 lamp;
 float shine(vec3 q,vec2 slope,float tight){
   vec3 to=normalize(normalize(eye-q)+normalize(vec3(lamp.xy,1.)));
   return exp((dot(normalize(vec3(-slope.x,1.,-slope.y)),to)-1.)*tight);
@@ -210,8 +244,8 @@ varying vec3 v;varying vec2 n;varying float lamplit;
 ${SEA}
 void main(){
   float z=span.x*pow(span.y/span.x,p.y);
-  vec2 slope;float crest;
-  vec3 q=sea(vec2(p.x*(z*span.z+2.),z),slope,crest);
+  vec2 slope;float crest;float stir;
+  vec3 q=sea(vec2(p.x*(z*span.z+2.),z),0.,slope,crest,stir);
   if(p.y==0.)q.y-=4.*eye.y;
   v=q;n=slope;lamplit=lamp.z>0.?lamp.z*shine(q,slope,26.):0.;
   gl_Position=shot(q,0.);
@@ -243,15 +277,14 @@ void main(){
 const LIGHT_V = `#define LAMP ${LAMP}
 precision highp float;
 attribute vec4 p;
-uniform vec3 span;uniform float shown;uniform float bright;uniform float px;uniform float now;
-uniform vec4 wake[${WAKES}];uniform float wakes;uniform float glow;
+uniform vec3 span;uniform float shown;uniform float bright;uniform float px;uniform float glow;
 varying vec4 c;varying float soft;
 ${SEA}
 void main(){
   float z=span.x*pow(span.y/span.x,p.y);
   vec2 at=vec2(p.x*(z*span.z+1.),z);
-  vec2 slope;float crest;
-  vec3 q=sea(at,slope,crest);
+  vec2 slope;float crest;float stir;
+  vec3 q=sea(at,p.w,slope,crest,stir);
   float patch1=vn(at*vec2(.3,.2)+vec2(t*.03,-t*.045));
   float patch2=vn(at*vec2(.85,.6)+vec2(-t*.04,t*.02)+9.);
   float lit=smoothstep(.27,.72,patch1*.66+patch2*.34);
@@ -259,20 +292,7 @@ void main(){
   float on=smoothstep(rank-.02,rank+.02,shown*1.04-.02);
   float tw=.72+.28*sin(now*(.35+rank*1.1)+p.w*40.);
   float e=on*bright*tw*(.1+.55*lit*lit+smoothstep(.0,1.,crest)*(.34+1.9*lit));
-  if(wakes>0.){
-    for(int i=0;i<${WAKES};i++){
-      vec4 W=wake[i];
-      if(W.w<=0.)continue;
-      float age=now-W.z;
-      float wide=${g(WAKE_PX)}*(1.+.35*age);
-      float rx=wide*W.y/focal;
-      float rz=clamp(rx*W.y/eye.y*.55,rx,rx*5.);
-      vec2 d=(at-W.xy)/vec2(rx,rz);
-      float k=exp(-dot(d,d)*1.6);
-      float late=age-.25*p.w;
-      e+=W.w*k*1.5*smoothstep(0.,.18,late)*exp(-max(late,0.)*(.7+.9*p.w));
-    }
-  }
+  e+=stir;
   float depth=clamp(log(z/span.x)/log(span.y/span.x),0.,1.);
   e*=1.-smoothstep(.7,1.,depth)*.75;
   float gl=0.;
@@ -380,6 +400,10 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             horizon: at('horizon'),
             lean: at('lean'),
             lamp: at('lamp'),
+            now: at('now'),
+            wake: at('wake'),
+            push: at('push'),
+            wakes: at('wakes'),
             span: at('span'),
         };
     });
@@ -389,9 +413,6 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         shown: at('shown'),
         bright: at('bright'),
         px: at('px'),
-        now: at('now'),
-        wake: at('wake'),
-        wakes: at('wakes'),
         glow: at('glow'),
     };
 
@@ -459,8 +480,9 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     let on = true;
     let rollers: { start: number; ms: number; seed: number }[] = [];
     const rollerNow = new Float32Array(8);
-    const wakes: { x: number; z: number; at: number; strength: number }[] = [];
+    const wakes: { x: number; z: number; at: number; strength: number; way: readonly [number, number] }[] = [];
     const wakeNow = new Float32Array(WAKES * 4);
+    const pushNow = new Float32Array(WAKES * 2);
     let wokenAt: readonly [number, number] = [-1e4, 0];
     let wokenUntil = -1;
 
@@ -528,7 +550,12 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         if (!p) return;
         wokenAt = [s.bx, s.by];
         wokenUntil = now + WAKE_S;
-        wakes.unshift({ x: p[0], z: p[1], at: now, strength: 0.35 + 0.65 * Math.sqrt(strength) });
+        // The stroke's way over the water: right, and out from the viewer.
+        const c = Math.cos(lean);
+        const d = Math.sin(lean);
+        const v = Math.hypot(s.vx, s.vy) || 1;
+        const way = [(s.vx * c - s.vy * d) / v, -(s.vx * d + s.vy * c) / v] as const;
+        wakes.unshift({ x: p[0], z: p[1], at: now, strength: 0.35 + 0.65 * Math.sqrt(strength), way });
         wakes.length = Math.min(wakes.length, WAKES);
         wake();
     }
@@ -583,8 +610,22 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         gl.depthMask(true);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);
+        const woken = now < wokenUntil;
+        if (woken) {
+            wakes.forEach((k, i) => {
+                const strength = k.strength * Math.min(1, (WAKES - i) / WAKES_GOING);
+                wakeNow.set([k.x, k.z, k.at, strength], i * 4);
+                pushNow.set(k.way, i * 2);
+            });
+        }
         for (const o of both) {
             gl.useProgram(o.prog);
+            gl.uniform1f(o.now, now);
+            gl.uniform1f(o.wakes, woken ? 1 : 0);
+            if (woken) {
+                gl.uniform4fv(o.wake, wakeNow);
+                gl.uniform2fv(o.push, pushNow);
+            }
             gl.uniform1f(o.t, t);
             gl.uniform1f(o.swell, swell);
             gl.uniform4fv(o.roller, rollerNow);
@@ -613,18 +654,9 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf);
         gl.enableVertexAttribArray(onLight.p);
         gl.vertexAttribPointer(onLight.p, 4, gl.FLOAT, false, 0, 0);
-        const woken = now < wokenUntil;
         gl.uniform1f(u.shown, shown);
         gl.uniform1f(u.bright, bright);
         gl.uniform1f(u.px, dpr);
-        gl.uniform1f(u.now, now);
-        gl.uniform1f(u.wakes, woken ? 1 : 0);
-        if (woken) {
-            wakes.forEach((k, i) => {
-                wakeNow.set([k.x, k.z, k.at, k.strength * Math.min(1, (WAKES - i) / WAKES_GOING)], i * 4);
-            });
-            gl.uniform4fv(u.wake, wakeNow);
-        }
         // The ones the level leaves dark are at the end: only a stirred sea
         // needs them.
         const lit = woken ? lights : Math.min(lights, Math.ceil(lights * Math.max(shown + 0.03, lampLit ? GLINTS : 0)));

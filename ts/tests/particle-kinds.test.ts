@@ -35,7 +35,7 @@ describe('seasonalKind by night', () => {
     it('has meteors at the Perseids and the Geminids', () => {
         expect(seasonalKind('night', on(2027, 8, 12))).toBe('meteors');
         expect(seasonalKind('night', on(2027, 12, 14))).toBe('meteors');
-        expect(seasonalKind('night', on(2027, 8, 14))).toBe('fireflies');
+        expect(seasonalKind('night', on(2027, 8, 14))).toBe('waves');
     });
 
     it('has lanterns from Lunar New Year to the Lantern Festival', () => {
@@ -58,9 +58,18 @@ describe('seasonalKind by night', () => {
         expect(seasonalKind('night', on(2026, 3, 5))).toBe('aurora');
     });
 
-    it('has fireflies in summer, embers otherwise', () => {
+    it('has fireflies early in the summer, then the ocean', () => {
+        expect(seasonalKind('night', on(2027, 6, 1))).toBe('fireflies');
+        expect(seasonalKind('night', on(2027, 7, 15))).toBe('fireflies');
+        expect(seasonalKind('night', on(2027, 7, 16))).toBe('waves');
+        expect(seasonalKind('night', on(2027, 8, 31))).toBe('waves');
+        expect(seasonalKind('night', on(2027, 9, 1))).toBe('aurora');
+        expect(seasonalKind('night', on(2027, 1, 10), 'Australia/Sydney')).toBe('fireflies');
+        expect(seasonalKind('night', on(2027, 2, 25), 'Australia/Sydney')).toBe('waves');
+    });
+
+    it('has embers the rest of the year', () => {
         expect(seasonalKind('night', on(2031, 1, 20))).toBe('embers');
-        expect(seasonalKind('night', on(2027, 7, 1))).toBe('fireflies');
         expect(seasonalKind('night', on(2027, 4, 1))).toBe('embers');
         expect(seasonalKind('night', on(2027, 7, 1), 'Australia/Perth')).toBe('embers');
     });
@@ -81,14 +90,6 @@ describe('the kinds each theme offers', () => {
             for (let d = 0; d < 366; d++) {
                 expect(seasonalKind('day', new Date(2027, 0, 1 + d, 12), tz)).not.toBe('bubbles');
             }
-        }
-    });
-
-    it('offers the sea by night, and the calendar never picks it', () => {
-        expect(kindsFor('night').map((k) => k.id)).toContain('waves');
-        expect(kindsFor('day').map((k) => k.id)).not.toContain('waves');
-        for (let d = 0; d < 366; d++) {
-            expect(seasonalKind('night', new Date(2027, 0, 1 + d, 12))).not.toBe('waves');
         }
     });
 

@@ -246,7 +246,9 @@ export function seasonalKind(family: ParticleFamily, date: Date, timeZone = ''):
     // and south alike.
     if (m === 2 || m === 8) return 'aurora';
     if (m === 11) return 'lights';
-    if (sm >= 5 && sm <= 7) return 'fireflies';
+    // Fireflies peak early in the summer, and the sea glows late in it.
+    if (sm === 5 || (sm === 6 && day <= 15)) return 'fireflies';
+    if (sm === 6 || sm === 7) return 'waves';
     return 'embers';
 }
 
