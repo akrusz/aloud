@@ -216,8 +216,7 @@ import { FIRST_SIT_CHECKIN_WAIT_SEC, introToPlay, markIntroHeard } from '../firs
 import { showEndConfirm as wireEndConfirm } from './end-confirm.js';
 import { getApiKey, ownJudgeKey } from '../api-keys.js';
 import {
-    emberBlocksHTML,
-    emberKindButtonHTML,
+    emberLevelHTML,
     emberLineSpoken,
     mountEmberContainer,
     setEmbersOn,
@@ -5117,12 +5116,7 @@ function renderSessionHTML(): string {
                 </button>
             </div>
             <div class="input-controls">
-                <div class="ember-level" role="group" title="${t('Visuals')}" aria-label="${t('Visuals')}">
-                    ${emberKindButtonHTML()}
-                    <button class="ember-btn" id="ember-minus" type="button">−</button>
-                    <div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>
-                    <button class="ember-btn" id="ember-plus" type="button">+</button>
-                </div>
+                ${emberLevelHTML()}
                 <!-- Hidden state holder for kasina gazing (initKasinaMode).
                      Entry points: tapping the nav orb, or the More sheet's
                      Kasina entry on mobile; click-outside exits. -->

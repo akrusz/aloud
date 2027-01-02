@@ -10,8 +10,7 @@
 import { mountCampfire } from '../campfire.js';
 import { mountCandle } from '../candle.js';
 import {
-    emberBlocksHTML,
-    emberKindButtonHTML,
+    emberLevelHTML,
     mountEmberContainer,
     recolorEmbers,
     setEmberLevel,
@@ -29,11 +28,7 @@ const choice: ParticleChoice = parseChoice(q.get('kind'), family);
 document.documentElement.setAttribute('data-theme', theme);
 
 const controls = document.getElementById('dev-controls')!;
-controls.innerHTML =
-    `<div class="input-controls"><div class="ember-level" role="group">${emberKindButtonHTML()}` +
-    `<button class="ember-btn" id="ember-minus" type="button">−</button>` +
-    `<div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>` +
-    `<button class="ember-btn" id="ember-plus" type="button">+</button></div></div>`;
+controls.innerHTML = `<div class="input-controls">${emberLevelHTML()}</div>`;
 
 mountEmberContainer({
     settings: { particlesDay: choice, particlesNight: choice, gazeObject: 'orb' },

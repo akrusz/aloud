@@ -7910,13 +7910,6 @@ p.clouds-hint-row {
     }
 }
 
-/* A field alone in its row still takes half of it, in line with the rows above. */
-@media (min-width: 768px) {
-    .settings-section .form-row > .form-group-half:only-child {
-        flex: 0 1 calc((100% - 1rem) / 2);
-    }
-}
-
 .settings-section .stepper {
     max-width: 10rem;
 }

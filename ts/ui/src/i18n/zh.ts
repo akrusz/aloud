@@ -951,8 +951,6 @@ export const ZH: Record<string, string> = {
     "Orb": "光球",
     "Candle": "蜡烛",
     "Campfire": "篝火",
-    "Visuals in light mode": "浅色模式的特效",
-    "Visuals in dark mode": "深色模式的特效",
     "Petals": "花瓣",
     "Snow": "雪",
     "Rain": "雨",

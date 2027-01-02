@@ -6,8 +6,7 @@
  * (two at once at most).
  *
  * Renders into a single fixed container at body level so particles persist
- * across view changes. Controls live in views that expose them - currently only
- * the session view. A moving pointer or a tilted phone stirs them (ember-stir.ts).
+ * across view changes. The control is in the session views and in Settings. A moving pointer or a tilted phone stirs them (ember-stir.ts).
  * The near ones fly in a layer of their own that is in front of the gazed orb
  * or candle; what is in the sky rather than flying (stars, meteors, lights, the
  * rain) is in one behind (particle-sky.ts, particle-rain.ts).
@@ -161,7 +160,7 @@ function controlChoice(): { icon: string; label: string } {
 
 /** The chip before the level that shows what is on and opens the kind picker
  *  (particle-picker.ts). */
-export function emberKindButtonHTML(): string {
+function emberKindButtonHTML(): string {
     const { icon, label } = controlChoice();
     return (
         `<button class="ember-kind-btn" id="ember-kind" type="button" aria-haspopup="dialog" aria-expanded="false" title="${label}" aria-label="${label}">` +
@@ -170,9 +169,19 @@ export function emberKindButtonHTML(): string {
     );
 }
 
-/** The default level flames, for the views' templates. */
-export function emberBlocksHTML(): string {
+/** The default level flames. */
+function emberBlocksHTML(): string {
     return Array.from({ length: EMBER_TOP_LEVEL }, (_, i) => emberBlockHTML(i + 1)).join('');
+}
+
+/** The level control: the kind chip, and the flames between − and +. */
+export function emberLevelHTML(attrs = `title="${t('Visuals')}" aria-label="${t('Visuals')}"`): string {
+    return `<div class="ember-level" role="group" ${attrs}>
+        ${emberKindButtonHTML()}
+        <button class="ember-btn" id="ember-minus" type="button">−</button>
+        <div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>
+        <button class="ember-btn" id="ember-plus" type="button">+</button>
+    </div>`;
 }
 
 /** `?emberRef=<px>` in a dev build stands in for EMBER_REF_WIDTH, to compare
@@ -401,24 +410,15 @@ export interface EmberMount {
     save?(patch: Partial<ParticleSettings>): void;
 }
 
-/** Called by the session view on mount. */
-export function mountEmberContainer(opts: EmberMount = {}): void {
-    const { timer, settings, save } = opts;
+/** Take up the saved choices and level, so a control can show them before
+ *  anything flies. */
+export function loadParticles(settings?: ParticleSettings): void {
     if (settings) {
         choices = {
             day: parseChoice(settings.particlesDay, 'day'),
             night: parseChoice(settings.particlesNight, 'night'),
         };
         setGazeObject(parseGaze(settings.gazeObject));
-    }
-    saveSettings = save ?? null;
-    // The session/noting views render their own `.ember-container`; reuse it
-    // when present, otherwise create one at body level.
-    if (!existingContainer()) {
-        const el = document.createElement('div');
-        el.className = 'ember-container';
-        document.body.appendChild(el);
-        containerEl = el;
     }
     if (!levelLoaded) {
         const saved = localStorage.getItem(STORAGE_KEY);
@@ -427,6 +427,22 @@ export function mountEmberContainer(opts: EmberMount = {}): void {
             if (!Number.isNaN(parsed)) state.level = parsed;
         }
         levelLoaded = true;
+    }
+}
+
+/** Called by the session views on mount, and by Settings at the first touch of
+ *  its control. */
+export function mountEmberContainer(opts: EmberMount = {}): void {
+    const { timer, settings, save } = opts;
+    loadParticles(settings);
+    saveSettings = save ?? null;
+    // The session/noting views render their own `.ember-container`; reuse it
+    // when present, otherwise create one at body level.
+    if (!existingContainer()) {
+        const el = document.createElement('div');
+        el.className = 'ember-container';
+        document.body.appendChild(el);
+        containerEl = el;
     }
     // A new or resumed session draws the default flames again, so the level
     // comes back down with them: left at the egg's, the particles outran the
@@ -458,7 +474,7 @@ export function mountEmberContainer(opts: EmberMount = {}): void {
         : null;
 }
 
-/** Session view unmount - clears particles + container. */
+/** Clears particles + container. Nothing when none are mounted. */
 export function unmountEmberContainer(): void {
     window.removeEventListener('resize', onResize);
     if (resizeTimer) clearTimeout(resizeTimer);
@@ -783,7 +799,10 @@ function paintEmber(dot: HTMLElement, size: number, palette: readonly string[]):
  *  now chosen sets out, unless it is the same; the rainbow's are the same on
  *  both themes. */
 export function recolorEmbers(): void {
-    if (!flown) return;
+    if (!flown) {
+        refreshBlocks();
+        return;
+    }
     const next = chosenKind();
     if (next === flown) return;
     flown = next;

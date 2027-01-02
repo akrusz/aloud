@@ -95,6 +95,11 @@ export function provideGazing(fn: (on: boolean) => void): () => void {
     };
 }
 
+/** Whether a view here can gaze at all: a session can, Settings can't. */
+export function canGaze(): boolean {
+    return switchGazing !== null;
+}
+
 /** Gaze at this, or stop if it is what is gazed at now. */
 export function pickGaze(o: GazeObject): void {
     if (gazing() && o === object) {

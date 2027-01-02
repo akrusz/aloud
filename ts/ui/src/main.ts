@@ -106,9 +106,9 @@ applyTheme(resolveTheme());
 void document.body.offsetHeight;
 document.documentElement.removeAttribute('data-booting');
 initSystemBarsTheme();
-// Embers are session-only (the session view mounts the container).
-// recolorEmbers is a no-op with no active session, so the observer below is
-// safe to call it.
+// Embers fly only where a view has mounted them (a session, or Settings once
+// its control is touched). Anywhere else recolorEmbers changes at most the
+// control, so the observer below is safe to call it.
 
 /**
  * Measure the floating top chrome's true midline from the brand chip's box and

@@ -56,6 +56,7 @@ import { probeNativeStt } from './adapters/stt-picker.js';
 import { withTimeout } from './net-timeout.js';
 import { wireNavBalance } from './nav-balance.js';
 import { fetchMe } from './cloud-auth.js';
+import { unmountEmberContainer } from './embers.js';
 
 type View = 'setup' | 'session' | 'history' | 'settings' | 'account';
 
@@ -715,4 +716,6 @@ function teardownInflightSessions(): void {
         currentNoting.teardown();
         currentNoting = null;
     }
+    // Settings' visuals, if its control was touched.
+    unmountEmberContainer();
 }

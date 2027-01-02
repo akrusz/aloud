@@ -141,9 +141,14 @@ import {
 } from '../signature-sound.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { applyTheme, resolveTheme, updateThemeIcon } from '../theme.js';
-import { gazeChoices, parseGaze } from '../gaze-object.js';
-import type { ParticleFamily } from '../particle-kinds.js';
-import { kindsFor, parseChoice } from '../particle-kinds.js';
+import {
+    emberLevelHTML,
+    loadParticles,
+    mountEmberContainer,
+    refreshLevelControl,
+    unmountEmberContainer,
+    wireEmberControls,
+} from '../embers.js';
 
 export interface SettingsViewHandle {
     show(): Promise<void>;
@@ -1163,21 +1168,25 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             persist();
         });
 
-        const daySel = root.querySelector<HTMLSelectElement>('#s-particles-day')!;
-        const nightSel = root.querySelector<HTMLSelectElement>('#s-particles-night')!;
-        const gazeSel = root.querySelector<HTMLSelectElement>('#s-gaze-object')!;
-        daySel.addEventListener('change', () => {
-            settings.particlesDay = parseChoice(daySel.value, 'day');
-            persist();
-        });
-        nightSel.addEventListener('change', () => {
-            settings.particlesNight = parseChoice(nightSel.value, 'night');
-            persist();
-        });
-        gazeSel.addEventListener('change', () => {
-            settings.gazeObject = parseGaze(gazeSel.value);
-            persist();
-        });
+        // The session's own control. Nothing flies until it is touched: then
+        // the page shows what a session would, until it is left (app.ts).
+        unmountEmberContainer();
+        loadParticles(settings);
+        const visuals = root.querySelector<HTMLElement>('#s-visuals')!;
+        visuals.addEventListener(
+            'click',
+            () =>
+                mountEmberContainer({
+                    settings,
+                    save: (patch) => {
+                        Object.assign(settings, patch);
+                        persist();
+                    },
+                }),
+            { capture: true, once: true }
+        );
+        wireEmberControls(visuals);
+        refreshLevelControl();
 
         // The page is sized in rem, so each step of this slider moves the
         // slider too. Every step puts it back where it was on screen, the
@@ -2087,15 +2096,6 @@ function renderAppearanceSection(s: AppSettings): string {
         themes.map(([v, label]) => [v, t(label)] as const),
         s.themeMode
     );
-    const particleOpts = (fam: ParticleFamily, chosen: string): string =>
-        optionsHTML(
-            [['season', t('By season')] as const, ...kindsFor(fam).map((k) => [k.id, t(k.name)] as const)],
-            parseChoice(chosen, fam)
-        );
-    const gazeOpts = optionsHTML(
-        gazeChoices().map((g) => [g.id, t(g.name)] as const),
-        parseGaze(s.gazeObject)
-    );
     return `
     <section class="settings-section">
         <h2>${t('Appearance')}</h2>
@@ -2114,18 +2114,8 @@ function renderAppearanceSection(s: AppSettings): string {
         </div>
         <div class="form-row">
             <div class="form-group form-group-half">
-                <label for="s-particles-day">${t('Visuals in light mode')}</label>
-                <select id="s-particles-day">${particleOpts('day', s.particlesDay)}</select>
-            </div>
-            <div class="form-group form-group-half">
-                <label for="s-particles-night">${t('Visuals in dark mode')}</label>
-                <select id="s-particles-night">${particleOpts('night', s.particlesNight)}</select>
-            </div>
-        </div>
-        <div class="form-row">
-            <div class="form-group form-group-half">
-                <label for="s-gaze-object">${t('Gaze at')}</label>
-                <select id="s-gaze-object">${gazeOpts}</select>
+                <label id="s-visuals-label">${t('Visuals')}</label>
+                ${emberLevelHTML('id="s-visuals" aria-labelledby="s-visuals-label"')}
             </div>
         </div>
     </section>`;
