@@ -46,24 +46,23 @@ suggestion, and the times are estimates). The morning brief
 line's date when it slips and delete the line when it is done. Details of each
 iOS step are in section 2.
 
-- 1/2, iOS, about 45 minutes: in App Store Connect, the four products, the two
-  notification URLs, and the app's "Apple ID" number, which then goes on Fly as
-  `APPLE_APP_STORE_ID`. No deploy: the live server has the code and answers
-  "apple billing not configured" (checked 2027-01-01).
-- 1/2, iOS, Alex's words, about 5 minutes: approve or change Claude's drafts of
-  the pack copy, the "not therapy or medical care" line, the Speech Recognition
-  line and the label in place of "中文 (Beta)". Claude then builds those and the
-  "macOS" voice badge.
-- 1/3, iOS, about 15 minutes: a sandbox purchase on the Mac, on the 3.2.0
-  TestFlight build, which has the purchase code (likely to work, untried).
-- 1/3, iOS, App Store Connect, about 20 minutes: the age rating questions
-  (required by 1/12), 13+, the EU and the five countries off, the Digital
-  Services Act status, the Mac and Vision Pro boxes unticked.
-- 1/4, iOS: decide iPhone only or iPad too (iPhone only unless an iPad has run
-  a session by then), the iOS beta bonus to 0, upload a new TestFlight build, and
-  ask a tester with an iPhone for the checks under "A real iPhone run".
-- 1/7, iOS: submit, if the purchase and the iPhone checks held. 1/11 at the
-  latest, so the age rating deadline can't get in the way.
+- 1/2, iOS, first, about 45 minutes: in App Store Connect, the four products,
+  the two notification URLs, and the app's "Apple ID" number, which then goes on
+  Fly as `APPLE_APP_STORE_ID`. No deploy: the live server has the code and
+  answers "apple billing not configured" (checked 2027-01-01).
+- 1/2, iOS, second, about 15 minutes: a sandbox purchase on the Mac, on the
+  3.2.0 TestFlight build, which has the purchase code (likely to work, untried).
+- 1/2, iOS, third, about 20 minutes, App Store Connect: the age rating
+  questions (required by 1/12), 13+, the EU and the five countries off, the
+  Digital Services Act status, the Mac and Vision Pro boxes unticked.
+- 1/2, iOS, fourth, with Claude: merge the branch `ios-store-copy` (the copy
+  Alex approved 2027-01-01, and the smaller About box if he likes it), decide
+  iPhone only or iPad too (iPhone only unless an iPad has run a session), upload a new
+  TestFlight build, and ask a tester with an iPhone for the checks under "A
+  real iPhone run".
+- 1/7, iOS, or as soon as the purchase and the iPhone checks hold: the iOS beta
+  bonus to 0, then submit. 1/11 at the latest, so the age rating deadline can't
+  get in the way.
 - By 1/20, Android, Play Console, about 10 minutes: on every track, check that
   the EEA, the UK and the five countries are off (nothing logs it as done, and
   the "not a trader" answer rests on it), the target audience is 13+, and the
