@@ -1,0 +1,146 @@
+/**
+ * The vibe cards as a vibraphone (ui/src/sweep-eggs.ts): every vibe ticked in
+ * quick succession sets it off, each tick and untick then sounds its card's bar,
+ * and left alone it goes quiet.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeAudio, audiblePlays } from './fake-audio-element.js';
+
+interface Card {
+    input: { checked: boolean };
+    hops: number;
+    hopping: boolean;
+}
+
+let cards: Card[];
+let struck: (i: number) => Promise<void>;
+
+/** Tick or untick card `i` as a person would. */
+async function tap(i: number): Promise<void> {
+    cards[i]!.input.checked = !cards[i]!.input.checked;
+    await struck(i);
+}
+const heard = (): string[] => audiblePlays().map((p) => p.src.replace('/audio/eggs/', ''));
+
+beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    FakeAudio.reset();
+    vi.stubGlobal('Audio', FakeAudio);
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+
+    cards = Array.from({ length: 6 }, () => ({ input: { checked: false }, hops: 0, hopping: false }));
+    const els = cards.map(
+        (card) =>
+            ({
+                querySelector: () => card.input,
+                style: { setProperty: () => {} },
+                offsetWidth: 0,
+                classList: {
+                    add: () => {
+                        card.hops++;
+                        card.hopping = true;
+                    },
+                    remove: () => {
+                        card.hopping = false;
+                    },
+                },
+            }) as unknown as HTMLElement
+    );
+    const { vibesEgg } = await import('../ui/src/sweep-eggs.js');
+    const egg = vibesEgg(els);
+    struck = async (i) => {
+        egg.struck(els[i]!);
+        await vi.advanceTimersByTimeAsync(0);
+    };
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+});
+
+describe('the "All of the above" egg', () => {
+    it('is silent until every vibe is ticked, then runs up all six and hatches over the ring', async () => {
+        for (let i = 0; i < 5; i++) await tap(i);
+        await tap(0);
+        await tap(0);
+        expect(heard()).toEqual([]);
+        await tap(5);
+        expect(heard()).toEqual(['vibes-run.mp3']);
+        expect(cards.map((c) => c.hops)).toEqual([1, 1, 1, 1, 1, 1]);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(heard()).toEqual(['vibes-run.mp3', 'hatch.mp3']);
+    });
+
+    it('leaves alone someone who chooses all six at their own pace', async () => {
+        for (let i = 0; i < 6; i++) {
+            await tap(i);
+            await vi.advanceTimersByTimeAsync(2000);
+        }
+        expect(heard()).toEqual([]);
+    });
+
+    it('leaves alone one vibe added to five that were ticked already', async () => {
+        for (let i = 0; i < 5; i++) cards[i]!.input.checked = true;
+        await tap(5);
+        expect(heard()).toEqual([]);
+    });
+
+    it('fires with the vibes a fresh setup has ticked left as they are', async () => {
+        cards[3]!.input.checked = true;
+        cards[5]!.input.checked = true;
+        for (const i of [0, 1, 2]) await tap(i);
+        expect(heard()).toEqual([]);
+        await tap(4);
+        expect(heard()).toEqual(['vibes-run.mp3']);
+    });
+
+    it('goes quiet once left alone, and can be set off again', async () => {
+        for (let i = 0; i < 6; i++) await tap(i);
+        await vi.advanceTimersByTimeAsync(3000);
+        await tap(0);
+        await vi.advanceTimersByTimeAsync(3000);
+        await tap(1);
+        expect(heard()).toEqual(['vibes-run.mp3', 'hatch.mp3', 'vibes-1.mp3', 'vibes-2.mp3']);
+        await vi.advanceTimersByTimeAsync(4100);
+        for (let i = 2; i < 6; i++) await tap(i);
+        expect(heard()).toHaveLength(4);
+        for (let i = 0; i < 6; i++) await tap(i);
+        expect(heard().slice(4)).toEqual(['vibes-run.mp3']);
+    });
+
+    it('then sounds the bar of each card ticked or unticked, with no second run', async () => {
+        for (let i = 0; i < 6; i++) await tap(i);
+        await vi.advanceTimersByTimeAsync(1000);
+        for (const i of [2, 2, 0, 5]) await tap(i);
+        expect(heard().slice(2)).toEqual(['vibes-3.mp3', 'vibes-3.mp3', 'vibes-1.mp3', 'vibes-6.mp3']);
+    });
+
+    it('lets the bars ring over one another, an element each', async () => {
+        for (let i = 0; i < 6; i++) await tap(i);
+        await vi.advanceTimersByTimeAsync(1000);
+        await tap(1);
+        await tap(4);
+        const [second, fifth] = audiblePlays().slice(2);
+        expect(second!.el).not.toBe(fifth!.el);
+        expect(second!.el.paused).toBe(false);
+    });
+
+    it("a card struck again mid-hop finishes the second hop, not the first's", async () => {
+        for (let i = 0; i < 6; i++) await tap(i);
+        await vi.advanceTimersByTimeAsync(1000);
+        await tap(3);
+        await vi.advanceTimersByTimeAsync(300);
+        await tap(3);
+        await vi.advanceTimersByTimeAsync(200);
+        expect(cards[3]!.hopping).toBe(true);
+        await vi.advanceTimersByTimeAsync(300);
+        expect(cards[3]!.hopping).toBe(false);
+    });
+});

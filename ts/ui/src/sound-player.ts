@@ -33,11 +33,13 @@ export const SILENT_WAV = `data:audio/wav;base64,UklGRqQBAABXQVZFZm10IBAAAAABAAE
 /**
  * open, close: the signature sound's halves, whose src changes only with the
  * preset. chime: the noting chime, always one file. cue: the named noting cue
- * sounds, whose src changes with the cue. egg: an Easter egg's clip, played
- * from the click that sets it off, so it is not among the primed SLOTS.
+ * sounds, whose src changes with the cue. hatch: an Easter egg found, which can
+ * come with no click behind it. egg and the vibe bars, one each so that they
+ * ring over one another: an Easter egg's own sounds, played from the click that
+ * sets them off, so they are not among the primed SLOTS.
  */
-export type SoundSlot = 'open' | 'close' | 'chime' | 'cue' | 'egg';
-const SLOTS: readonly SoundSlot[] = ['open', 'close', 'chime', 'cue'];
+export type SoundSlot = 'open' | 'close' | 'chime' | 'cue' | 'hatch' | 'egg' | `vibe-${number}`;
+const SLOTS: readonly SoundSlot[] = ['open', 'close', 'chime', 'cue', 'hatch'];
 
 /** A cue not started by then is skipped: a late one would land on the turn it
  *  was meant to open. */
@@ -338,25 +340,27 @@ export function playersMayOpenEarly(): boolean {
  */
 export function primeSounds(): void {
     checkVolume();
+    for (const name of SLOTS) primeSlot(name);
+}
+
+function primeSlot(name: SoundSlot): void {
     if (!playersMayOpenEarly()) return;
-    for (const name of SLOTS) {
-        try {
-            const slot = slotFor(name);
-            const { el } = slot;
-            if (!el.paused) continue;
-            if (slot.src === null) {
-                el.src = SILENT_WAV;
-                void Promise.resolve(el.play()).catch(() => {});
-            } else {
-                // Keeps the src it has, so its sound needn't load again.
-                el.muted = true;
-                void Promise.resolve(el.play()).catch(() => {});
-                el.pause();
-                el.muted = false;
-            }
-        } catch {
-            // No element to prime: nothing will play.
+    try {
+        const slot = slotFor(name);
+        const { el } = slot;
+        if (!el.paused) return;
+        if (slot.src === null) {
+            el.src = SILENT_WAV;
+            void Promise.resolve(el.play()).catch(() => {});
+        } else {
+            // Keeps the src it has, so its sound needn't load again.
+            el.muted = true;
+            void Promise.resolve(el.play()).catch(() => {});
+            el.pause();
+            el.muted = false;
         }
+    } catch {
+        // No element to prime: nothing will play.
     }
 }
 
@@ -376,4 +380,25 @@ export function playCue(name: string): Sound {
  *  server's synth path, kept as a file. */
 export function playRave(): Sound {
     return playSound('egg', assetPath('/audio/eggs/rave.mp3'), { label: 'rave' });
+}
+
+/** An Easter egg found for the first time (eggs.ts): a shell tapped open, with
+ *  the chick peeping for the last of them. render-egg-sounds.mjs writes these
+ *  files and the vibes' below. */
+export function playHatch(last: boolean, after?: Promise<unknown>): Sound {
+    // By then the click that set it off is over, and Safari would refuse it.
+    if (after) primeSlot('hatch');
+    return playSound('hatch', assetPath(`/audio/eggs/${last ? 'hatch-last' : 'hatch'}.mp3`), {
+        label: 'hatch',
+        ...(after ? { after } : {}),
+    });
+}
+
+/** The vibe cards as a vibraphone (sweep-eggs.ts): all the bars in a run, and
+ *  one bar, counted from 0. */
+export function playVibesRun(): Sound {
+    return playSound('egg', assetPath('/audio/eggs/vibes-run.mp3'), { label: 'vibes' });
+}
+export function playVibe(i: number): Sound {
+    return playSound(`vibe-${i}`, assetPath(`/audio/eggs/vibes-${i + 1}.mp3`));
 }

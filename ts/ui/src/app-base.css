@@ -1663,24 +1663,6 @@ input[type="range"].slider-stops {
     transform: translate(-1px, -1px);
 }
 
-/* The "All of the above" egg (sweep-eggs.ts rankRun): colour by rank among
-   the ticked, the stops written inline as they drift. An unticked card has
-   no rank, so it rests on the plain card border; any card can be at the pink
-   end, so none washes softer. */
-.rank-run .modifier-toggle {
-    --wash-c: initial;
-}
-
-.rank-run .modifier-toggle:not(:has(input:checked)) {
-    --edge: var(--card-border);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .rank-run .modifier-toggle {
-        transition: none;
-    }
-}
-
 /* A hop down a run of sweep cards (sweep-eggs.ts sweepWave): up and back on
    the translate property, so a ticked card's lift (transform) holds, its
    shadow reaching down as it rises so it stays on the ground. */

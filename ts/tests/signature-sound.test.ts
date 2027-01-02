@@ -483,7 +483,7 @@ describe('the capture held at Begin (mic-check.ts holdCaptureForSession)', () =>
 describe('a preview', () => {
     it('primes the elements from the click', () => {
         sound.previewSignatureSound('ripples', 'open');
-        expect(FakeAudio.log.filter((p) => p.src.startsWith('data:'))).toHaveLength(4);
+        expect(FakeAudio.log.filter((p) => p.src.startsWith('data:'))).toHaveLength(5);
     });
 
     it('cuts an opening still sounding and starts once it has faded, not over it', async () => {

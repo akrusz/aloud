@@ -45,8 +45,8 @@ describe('priming', () => {
     it('plays silence once on each sound element, inside the gesture', () => {
         player.primeSounds();
         const primed = FakeAudio.log.filter((p) => p.src === player.SILENT_WAV);
-        expect(primed).toHaveLength(4);
-        expect(new Set(primed.map((p) => p.el)).size).toBe(4);
+        expect(primed).toHaveLength(5);
+        expect(new Set(primed.map((p) => p.el)).size).toBe(5);
     });
 
     it('leaves an element that is sounding alone', async () => {

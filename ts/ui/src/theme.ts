@@ -141,8 +141,7 @@ export function initThemeToggle(btn: HTMLElement): void {
         themeClicks.push(now);
         if (themeClicks.length >= 8 && now - themeClicks[themeClicks.length - 8]! < 4000) {
             themeClicks = [];
-            playRave();
-            markEggFound('rave');
+            void markEggFound('rave', playRave().done);
         }
         if (themeClicks.length > 8) themeClicks = themeClicks.slice(-8);
     });

@@ -915,11 +915,15 @@ export async function mountSessionView(
     const signatureSound = resolveSignatureSound(appSettings.signatureSound);
     // The volume banner reads nothing before it settles (output-volume.ts).
     let micOpen: Promise<unknown> = Promise.resolve();
-    const openingOver = playOpening(signatureSound, () => {
+    const openingPlayed = playOpening(signatureSound, () => {
         const opening = stt?.prime?.();
         if (opening) micOpen = opening;
         return opening;
     });
+    // The alien egg's hatching sound (voiceNoteReady) is the opening's tail, so
+    // neither the first line nor a mic whose echo canceller is cold runs into it.
+    let alienHatched: Promise<void> | undefined;
+    const openingOver = openingPlayed.then(() => alienHatched);
     let openingSounding = true;
     void openingOver.then(() => {
         openingSounding = false;
@@ -3992,7 +3996,9 @@ export async function mountSessionView(
     const voiceNoteReady = fetchCloudVoices().then((hosted) => {
         hostedCatalog = hosted;
         builder.config.voiceNote = voicePromptNote(setup.voice, setup.provider, hosted, sessionLanguage);
-        if (isNoveltyVoiceSession(setup.voice, sessionLanguage, hosted)) markEggFound('alien');
+        if (isNoveltyVoiceSession(setup.voice, sessionLanguage, hosted)) {
+            alienHatched = markEggFound('alien', openingPlayed);
+        }
     });
 
     /** SessionState.run, stamped as the prompt freezes (systemPrompt), so the

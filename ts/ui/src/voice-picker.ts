@@ -887,9 +887,10 @@ export async function previewVoice(
         if (mine !== previewGeneration) return;
         activePreviewEngine = ttsEngine;
         const zarvox = voiceName === 'Zarvox';
-        if (zarvox) markEggFound('zarvox');
         const text = zarvox ? 'Come. On. Fahoogwuhgods.' : t(PREVIEW_PHRASE);
-        await speakShown(ttsEngine, text, rate !== undefined ? { rate } : {});
+        const spoken = speakShown(ttsEngine, text, rate !== undefined ? { rate } : {});
+        if (zarvox) void markEggFound('zarvox', spoken);
+        await spoken;
     } finally {
         // Only its own: a preview that replaced this one is active by now.
         if (ttsEngine && activePreviewEngine === ttsEngine) {

@@ -34,7 +34,7 @@ describe('audio playback unlock', () => {
         const voice = unlock.playbackAudio() as unknown as FakeAudio;
         unlock.primeAudioPlayback();
         const others = new Set(FakeAudio.log.filter((p) => p.el !== voice).map((p) => p.el));
-        expect(others.size).toBe(4);
+        expect(others.size).toBe(5);
     });
 
     it('plays nothing in the Android app, where a prime would open media players ahead of call mode', async () => {

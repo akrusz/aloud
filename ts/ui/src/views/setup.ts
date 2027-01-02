@@ -209,7 +209,7 @@ import {
     type SetupStepsHandle,
 } from '../setup-steps.js';
 import { sweepAt, sweepAttrs, sweepRun } from '../sweep.js';
-import { rankRun, sweepWave, type RankRun } from '../sweep-eggs.js';
+import { sweepWave, vibesEgg } from '../sweep-eggs.js';
 import { markEggFound } from '../eggs.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { speakShown } from '../orb-voice.js';
@@ -341,8 +341,6 @@ export async function mountSetupView(
     // The whole form shows the person's own choices, so it begins on them.
     if (!stepped) setup.presetInUse = false;
     let steps: SetupStepsHandle | null = null;
-    // The "All of the above" egg on this render's Exploration cards.
-    let rankEgg: RankRun | null = null;
     // BYOK visibility: always in local mode; opt-in in web mode.
     const byokOpts: ProviderAvailabilityOpts = {
         webMode: isWebMode(),
@@ -588,7 +586,6 @@ export async function mountSetupView(
         root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((cb) => {
             cb.checked = list.includes(cb.value);
         });
-        rankEgg?.refresh();
     }
 
     function setFocuses(list: Focus[]): void {
@@ -1158,25 +1155,19 @@ export async function mountSetupView(
         // Focus + quality checkboxes, each group a list-valued setup field.
         paintModifiers('focus', setup.focuses);
         paintModifiers('quality', setup.qualities);
-        const explorationPanel = root.querySelector<HTMLElement>('#exploration-panel');
-        rankEgg?.stop();
-        rankEgg = explorationPanel ? rankRun(explorationPanel) : null;
-        // A tick by the person, and only that, can set off the rank egg.
-        const tickedByHand = (cb: HTMLInputElement): void => {
-            if (rankEgg?.ticked(cb.checked) === 'on') markEggFound('rank');
-        };
+        const vibes = vibesEgg([...root.querySelectorAll<HTMLElement>('.setup-vibe-group .modifier-toggle')]);
         root.querySelectorAll<HTMLInputElement>('input[name="focus"]').forEach((cb) => {
             cb.addEventListener('change', () => {
                 const value = cb.value as Focus;
                 setFocuses(cb.checked ? [...setup.focuses, value] : setup.focuses.filter((v) => v !== value));
-                tickedByHand(cb);
             });
         });
         root.querySelectorAll<HTMLInputElement>('input[name="quality"]').forEach((cb) => {
             cb.addEventListener('change', () => {
                 const value = cb.value as Quality;
                 setQualities(cb.checked ? [...setup.qualities, value] : setup.qualities.filter((v) => v !== value));
-                tickedByHand(cb);
+                const card = cb.closest<HTMLElement>('.modifier-toggle');
+                if (card) vibes.struck(card);
             });
         });
 

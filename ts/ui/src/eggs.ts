@@ -4,11 +4,12 @@
  *
  * Adding one is an entry in EGGS (its id, an English hint with its zh in
  * i18n/zh.ts, and `canFire` if it can't fire everywhere) plus a markEggFound
- * call at the moment it fires.
+ * call at the moment it fires. The first time, that plays the hatching sound.
  */
 
 import { isCapacitor, isTauri } from './is-desktop.js';
 import { macVoicesOff } from './adapters/browser-tts.js';
+import { playHatch } from './sound-player.js';
 
 const FOUND_KEY = 'aloud:eggsFound';
 
@@ -29,7 +30,7 @@ const EGGS = [
     { id: 'alien', hint: 'Sit with an alien' },
     // These two: sweep-eggs.ts.
     { id: 'circle', hint: 'Noting full house' },
-    { id: 'rank', hint: 'All of the above' },
+    { id: 'vibes', hint: 'All of the above' },
 ] as const satisfies readonly Egg[];
 
 export type EggId = (typeof EGGS)[number]['id'];
@@ -68,15 +69,28 @@ function readFound(): Set<string> {
     }
 }
 
-export function markEggFound(id: EggId): void {
+/** Eggs whose hatching has sounded since the page loaded: without storage an
+ *  egg is found anew every time it fires. */
+const hatched = new Set<EggId>();
+
+/**
+ * An egg fired. The first time, it is remembered and the hatching sound plays,
+ * with the chick in it for the last one. `after` holds the sound back until
+ * the egg has said its own piece. Settles when the sound is over, and at once
+ * for an egg found before.
+ */
+export function markEggFound(id: EggId, after?: Promise<unknown>): Promise<void> {
     const found = readFound();
-    if (found.has(id)) return;
+    if (found.has(id)) return Promise.resolve();
     found.add(id);
     try {
         localStorage.setItem(FOUND_KEY, JSON.stringify([...found]));
     } catch {
         /* storage unavailable: it just isn't remembered */
     }
+    if (hatched.has(id)) return Promise.resolve();
+    hatched.add(id);
+    return playHatch(allEggsFound(), after).done;
 }
 
 export interface EggStatus {

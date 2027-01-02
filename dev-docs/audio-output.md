@@ -32,8 +32,8 @@ forced stall on macOS 27, WebKit 22625. Open WebKit bugs: 293296, 276687,
   - every other sound, on the sound player's elements (`playSound` in
     `ts/ui/src/sound-player.ts`), one per slot, kept and reused: the
     signature sound's opening and close (`ts/ui/src/signature-sound.ts`), the
-    noting chime and the named noting cues. Previews in Settings and on the
-    setup screen use the same elements. A sound never uses the voice's
+    noting chime, the named noting cues and the Easter eggs' sounds. Previews
+    in Settings and on the setup screen use the same elements. A sound never uses the voice's
     element, so it can't cut a line off or be cut off by one, and two elements
     playing at once is fine on every platform.
 - **A slot keeps its src** until it is asked for another file: a new src loads
@@ -55,7 +55,8 @@ forced stall on macOS 27, WebKit 22625. Open WebKit bugs: 293296, 276687,
   takes the value and puts it back a task later). The signature files are 4 dB
   under the candidates they come from
   (`assets/promo/signature-candidates/app_copies.py`); the chime is rendered at
-  its level by `ts/scripts/render-chime.mjs`.
+  its level by `ts/scripts/render-chime.mjs`, the eggs' sounds by
+  `ts/scripts/render-egg-sounds.mjs`.
 - **A sound cut short fades** (`fadeOut` in `sound-player.ts`): the volume
   ramps to 0 over 250 ms on timers (a hidden page gets no animation frames),
   then the element pauses, and a sound waiting for it starts once it is quiet.
