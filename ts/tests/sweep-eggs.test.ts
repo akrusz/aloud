@@ -133,6 +133,22 @@ describe('the "All of the above" egg', () => {
         expect(second!.el.paused).toBe(false);
     });
 
+    it("stops a bar's old note once the new strike is heard, and not before", async () => {
+        for (let i = 0; i < 6; i++) await tap(i);
+        await vi.advanceTimersByTimeAsync(1000);
+        await tap(2);
+        await tap(2);
+        const [first, second] = audiblePlays().slice(2);
+        expect([first!.src, second!.src]).toEqual(['/audio/eggs/vibes-3.mp3', '/audio/eggs/vibes-3.mp3']);
+        expect(second!.el).not.toBe(first!.el);
+        await vi.advanceTimersByTimeAsync(80);
+        expect(first!.el.paused).toBe(false);
+        second!.el.currentTime = 0.01;
+        await vi.advanceTimersByTimeAsync(100);
+        expect(first!.el.paused).toBe(true);
+        expect(second!.el.paused).toBe(false);
+    });
+
     it("a card struck again mid-hop finishes the second hop, not the first's", async () => {
         for (let i = 0; i < 6; i++) await tap(i);
         await vi.advanceTimersByTimeAsync(1000);

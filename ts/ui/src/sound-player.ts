@@ -34,11 +34,11 @@ export const SILENT_WAV = `data:audio/wav;base64,UklGRqQBAABXQVZFZm10IBAAAAABAAE
  * open, close: the signature sound's halves, whose src changes only with the
  * preset. chime: the noting chime, always one file. cue: the named noting cue
  * sounds, whose src changes with the cue. hatch: an Easter egg found, which can
- * come with no click behind it. egg and the vibe bars, one each so that they
- * ring over one another: an Easter egg's own sounds, played from the click that
- * sets them off, so they are not among the primed SLOTS.
+ * come with no click behind it. egg and the vibe bars, two for each
+ * (playVibe): an Easter egg's own sounds, played from the click that sets them
+ * off, so they are not among the primed SLOTS.
  */
-export type SoundSlot = 'open' | 'close' | 'chime' | 'cue' | 'hatch' | 'egg' | `vibe-${number}`;
+export type SoundSlot = 'open' | 'close' | 'chime' | 'cue' | 'hatch' | 'egg' | `vibe-${number}-${number}`;
 const SLOTS: readonly SoundSlot[] = ['open', 'close', 'chime', 'cue', 'hatch'];
 
 /** A cue not started by then is skipped: a late one would land on the turn it
@@ -74,8 +74,9 @@ export interface Sound {
     /** Settles when the sound is over: played out, cut short, skipped, paused
      *  by the system or failed. Never rejects. */
     readonly done: Promise<void>;
-    /** Cut it short. Settles once it is quiet. */
-    stop(): Promise<void>;
+    /** Cut it short, over `fadeMs` where the volume can be set. Settles once it
+     *  is quiet. */
+    stop(fadeMs?: number): Promise<void>;
 }
 
 interface Slot {
@@ -131,15 +132,17 @@ function describe(err: unknown): string {
     return err instanceof Error ? `${err.name}: ${err.message}` : String(err);
 }
 
-/** Fade the element out and pause it; where the volume is fixed, pause it at
- *  once. Settles when it is quiet. */
-function fadeOut(el: HTMLAudioElement): Promise<void> {
+/** Fade the element out, pause it and rewind it, which starts its next play
+ *  sooner; where the volume is fixed, pause it at once. Settles when it is
+ *  quiet. */
+function fadeOut(el: HTMLAudioElement, ms: number): Promise<void> {
     return new Promise((resolve) => {
         let timer: ReturnType<typeof setInterval> | undefined;
         const end = (): void => {
             clearInterval(timer);
             try {
                 el.pause();
+                el.currentTime = 0;
             } catch {
                 // ignore
             }
@@ -161,7 +164,7 @@ function fadeOut(el: HTMLAudioElement): Promise<void> {
                 end();
                 return;
             }
-            const left = 1 - (Date.now() - t0) / FADE_MS;
+            const left = 1 - (Date.now() - t0) / ms;
             if (left <= 0) {
                 end();
                 return;
@@ -208,11 +211,11 @@ export function playSound(name: SoundSlot, src: string | Promise<string>, option
         resolveDone();
     };
     const me = { cut: finish };
-    const stop = (): Promise<void> => {
+    const stop = (fadeMs = FADE_MS): Promise<void> => {
         const sounding = slot.current === me && playCalled;
         finish();
         if (!sounding) return Promise.resolve();
-        slot.quiet = fadeOut(el);
+        slot.quiet = fadeOut(el, fadeMs);
         return slot.quiet;
     };
     const onStart = (): void => {
@@ -394,13 +397,55 @@ export function playHatch(last: boolean, after?: Promise<unknown>): Sound {
     });
 }
 
-/** The vibe cards as a vibraphone (sweep-eggs.ts): all the bars in a run, and
- *  one bar, counted from 0. */
-export function playVibesRun(): Sound {
+const vibeSrc = (i: number): string => assetPath(`/audio/eggs/vibes-${i + 1}.mp3`);
+
+/** The vibe cards as a vibraphone (sweep-eggs.ts): all `count` bars in a run,
+ *  with each one's elements warmed up meanwhile. */
+export function playVibesRun(count: number): Sound {
+    for (let i = 0; i < count; i++) {
+        for (const turn of [0, 1]) void warmVibe(`vibe-${i}-${turn}`, vibeSrc(i));
+    }
     return playSound('egg', assetPath('/audio/eggs/vibes-run.mp3'), { label: 'vibes' });
 }
-export function playVibe(i: number): Sound {
-    return playSound(`vibe-${i}`, assetPath(`/audio/eggs/vibes-${i + 1}.mp3`));
+
+/** Load a note and play it muted for a moment: WebKit is slow to sound an
+ *  element that never has been. */
+async function warmVibe(name: SoundSlot, src: string): Promise<void> {
+    const slot = slotFor(name);
+    const { el } = slot;
+    if (slot.src || !playersMayOpenEarly()) return;
+    el.src = slot.src = src;
+    el.muted = true;
+    await el.play().catch(() => {});
+    el.pause();
+    el.currentTime = 0;
+    el.muted = false;
+}
+
+/** Each bar's last strike. */
+const struck = new Map<number, { turn: number; sound: Sound }>();
+/** How fast a mallet stops the note already on the bar. */
+const MALLET_MS = 30;
+
+/**
+ * One bar, counted from 0. Its strikes take turns on two elements: rewinding
+ * the one that is sounding holds the new note up (0.15 s in WebKit). The old
+ * note stops as the new one is heard, which is when its clock moves, up to
+ * 0.1 s after play().
+ */
+export function playVibe(i: number): void {
+    const last = struck.get(i);
+    const turn = last?.turn === 0 ? 1 : 0;
+    const name: SoundSlot = `vibe-${i}-${turn}`;
+    struck.set(i, { turn, sound: playSound(name, vibeSrc(i)) });
+    if (!last) return;
+    const { el } = slotFor(name);
+    const t0 = Date.now();
+    const waiting = setInterval(() => {
+        if (el.currentTime === 0 && Date.now() - t0 < 500) return;
+        clearInterval(waiting);
+        void last.sound.stop(MALLET_MS);
+    }, 10);
 }
 
 /** A caw from each of three or four crows, one after another. */

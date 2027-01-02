@@ -80,7 +80,7 @@ export function vibesEgg(cards: readonly HTMLElement[]): VibesEgg {
             }
             if (!cards.every(ticked)) return;
             quietAt = now + VIBES_REST_MS;
-            playVibesRun();
+            playVibesRun(cards.length);
             sweepWave(cards);
             void markEggFound('vibes', new Promise((resolve) => setTimeout(resolve, HATCH_AFTER_RUN_MS)));
         },
