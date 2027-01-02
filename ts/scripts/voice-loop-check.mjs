@@ -25,6 +25,7 @@
  * autoplay rules are exactly what this cannot see (dev-docs/manual-smoke.md).
  */
 
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 
 const BASE = process.env.ALOUD_URL ?? 'http://localhost:4649/';
@@ -49,6 +50,15 @@ const CHECKED_MODEL = 'gemini-3.5-flash-lite';
 
 /** An aloud cloud model outside wantsTroubleCheck (core stepping-out.ts). */
 const HOSTED_MODEL = 'anthropic/claude-sonnet-5-5';
+
+/** The one line hostedCloud's judge takes for a command, and its answer: the
+ *  app refuses one that leaves a command out (core judgeTop). */
+const TIMER_COMMAND = /^set a timer/i;
+const TIMER_ANSWERS = Object.fromEntries(
+    [...readFileSync(new URL('../src/facilitation/voice-command-specs.ts', import.meta.url), 'utf8').matchAll(/^ {4}\| '(\w+)'/gm)].map(
+        ([, id]) => [id, id === 'set_timer' ? 0.95 : 0.01]
+    )
+);
 
 /**
  * aloud cloud for a `hosted` session, answered here: the account (GET /me), the
@@ -99,8 +109,10 @@ async function hostedCloud(context, model) {
                     : body.classifier === 'crisis-card'
                       ? { danger: /wanted to die too/i.test(body.text) ? 0.04 : 0.91 }
                       : body.classifier === 'command-gate'
-                        ? { is_command: 0.01 }
-                        : null;
+                        ? { is_command: TIMER_COMMAND.test(body.text) ? 0.9 : 0.01 }
+                        : body.classifier === 'command' && TIMER_COMMAND.test(body.text)
+                          ? TIMER_ANSWERS
+                          : null;
             return answers ? json(route, { answers, model: 'jev-check', latencyMs: 5 }) : json(route, { error: { code: 'provider_error' } }, 502);
         }
         if (path === '/llm/complete') {
@@ -582,6 +594,8 @@ try {
         await s.setup();
         await s.begin();
         await s.until(s.inSession);
+        // The greeting is a model call too: counted from after it.
+        await s.until(() => s.model.calls > 0);
         const ordinary = async (text) => {
             const calls = s.model.calls;
             await s.say(text);
@@ -621,6 +635,27 @@ try {
             timing.length === 3 && timing.every((t) => t.aheadMs > 800 && t.waitMs < 800) && timing.map((t) => t.dropped).join() === '0,1,0',
             JSON.stringify(timing)
         );
+        await s.context.close();
+    }
+
+    // ---- quicker responses: a command the judge spots, on aloud cloud -------------
+    // Word by word, the judge is asked 350 ms into the pause and the reply at
+    // 1.7 s, so the verdict is in and no reply is asked for, or billed.
+    {
+        const s = await open({ setupVoice: false }, {}, { hosted: true });
+        await s.setup();
+        await s.begin();
+        await s.until(s.inSession);
+        // The greeting is a model call too: counted from after it.
+        await s.until(() => s.model.calls > 0);
+        let calls = s.model.calls;
+        await s.say('There is a warmth in my chest.');
+        check('quicker, judged: an ordinary turn is answered', await s.modelCalledSince(calls));
+        await s.until(async () => (await s.spoken()).includes(`Model reply ${calls + 1}.`));
+        calls = s.model.calls;
+        await s.say('Set a timer for ten minutes.');
+        check('quicker, judged: a spoken command is carried out', await s.shown(/Timer set for 10 minutes/));
+        check('quicker, judged: and asks for no reply', s.model.calls === calls, `(${s.model.calls - calls})`);
         await s.context.close();
     }
 

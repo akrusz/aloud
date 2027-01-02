@@ -6,7 +6,8 @@
  *
  * It only ever makes an answer EARLY. Nothing acts on a prefetched answer until
  * the final transcript arrives and matches the text that was asked about; a
- * final that differs is asked fresh, exactly as without this.
+ * final that differs is asked fresh, exactly as without this. (`answered` is
+ * only for skipping other early work.)
  *
  * Debounced, because browser recognizers emit a partial per word and only the
  * one that stops changing is worth a request. An engine whose partials are
@@ -14,7 +15,7 @@
  */
 export class UtterancePrefetch<T> {
     private timer: ReturnType<typeof setTimeout> | null = null;
-    private pending: { key: string; result: Promise<T>; startedAt: number; abort: AbortController } | null = null;
+    private pending: { key: string; result: Promise<T>; answer?: T; startedAt: number; abort: AbortController } | null = null;
 
     constructor(
         /** `signal` aborts when the words moved on and the answer is no longer
@@ -45,10 +46,17 @@ export class UtterancePrefetch<T> {
             this.timer = null;
             this.pending?.abort.abort();
             const abort = new AbortController();
-            this.pending = { key, result: this.ask(partial, abort.signal), startedAt: Date.now(), abort };
+            const pending: NonNullable<typeof this.pending> = { key, result: this.ask(partial, abort.signal), startedAt: Date.now(), abort };
+            this.pending = pending;
+            pending.result.then((answer) => (pending.answer = answer), () => {});
         };
         if (settled) ask();
         else this.timer = setTimeout(ask, this.settleMs);
+    }
+
+    /** The answer for these words if it is already in, without taking it. */
+    answered(partial: string): T | undefined {
+        return this.pending?.key === UtterancePrefetch.keyOf(partial) ? this.pending.answer : undefined;
     }
 
     /**

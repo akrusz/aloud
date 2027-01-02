@@ -22,8 +22,12 @@ spoken when the turn ends. `ui/src/reply-preparer.ts`; wired in
 New words drop it. A breath that adds no words doesn't, but no audio is made
 while it lasts. Nothing is prepared for a mute or end command, in a silence, at
 a question of the app's own, or while a reply is still on its way. Any other
-spoken command ("set a timer for ten minutes") is the judge's to spot, and its
-verdict is read only at the turn's end, so a reply is prepared and dropped.
+spoken command ("set a timer for ten minutes") is the judge's to spot, and no
+reply is prepared if it already has. That is the usual case with a word-by-word
+recognizer, where the judge is asked over a second before the reply. Where both
+are asked at once (Whisper and aloud cloud's, less than `REPLY_LEAD_MS` from the
+turn's end) the reply is prepared and dropped, about 0.1 ☁ with Opus 5.5.
+Holding it for the verdict would put the gate's 150 ms or so on every short turn.
 
 aloud cloud reads a model to its end and bills it whether or not the app is
 still listening, so a dropped reply there is left to finish and counted in the

@@ -2730,6 +2730,8 @@ export async function mountSessionView(
         if (!quickRepliesOn(sttChoice, appSettings.sttSpeculation) || torn || muted || busy || voiceModalOpen || closingByVoice || route !== 'normal') return null;
         if (frozenSystemPrompt === null || Date.now() < endConfirmUntil) return null;
         if (isNonSpeechOnly(text) || isMuteCommand(text) || isEndCommand(text)) return null;
+        // Read, not awaited: waiting for it would slow every short turn.
+        if (commandPrefetch?.answered(text)) return null;
         const system = frozenSystemPrompt;
         const messages = session.contextWithUserMessage(text);
         tapEvent('note', 'reply:prepared');

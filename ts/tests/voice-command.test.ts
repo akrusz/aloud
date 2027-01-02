@@ -342,6 +342,18 @@ describe('CommandPrefetch', () => {
         expect((await pre.take('Can you slow down?'))?.command).toBe('slower');
     });
 
+    it('shows a verdict that is in, for the same words only, and leaves it to be taken', async () => {
+        vi.useFakeTimers();
+        const pre = new CommandPrefetch(judgeOf({ ...none(), slower: 0.95 }), 350);
+        pre.note('Can you slow down', true);
+        expect(pre.answered('Can you slow down')).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(pre.answered('can you slow down?')?.command).toBe('slower');
+        expect(pre.answered('can you slow down a bit')).toBeUndefined();
+        expect((await pre.take('Can you slow down?'))?.command).toBe('slower');
+        expect(pre.answered('Can you slow down?')).toBeUndefined();
+    });
+
     it('never asks about a partial too long to be a command', () => {
         vi.useFakeTimers();
         const judge = judgeOf(none());
