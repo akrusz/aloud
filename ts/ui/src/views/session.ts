@@ -555,25 +555,13 @@ export async function mountSessionView(
         return { teardown: noop, requestLeave: onEnd, showInfo: noop, toggleKasina: noop };
     }
 
-    // The pause-before-submit window is provider-aware: the Claude
-    // subscription, and any provider that doesn't stream, gets a shorter one
-    // to cut latency (AppSettings.nonStreamingSilenceBaseMs has the cost of
-    // going too short). Settings offers the pair by the same rule
-    // (pauseOptionsHTML).
-    const longerPause = canStream(provider) && setup.provider !== 'claude_proxy';
-    const silenceBaseMs = longerPause
-        ? appSettings.silenceBaseMs
-        : appSettings.nonStreamingSilenceBaseMs;
-    const silenceMaxMs = longerPause
-        ? appSettings.silenceMaxMs
-        : appSettings.nonStreamingSilenceMaxMs;
     const pacingConfig = {
         ...defaultPacingConfig,
         responseDelayMs: appSettings.responseDelayMs,
         silenceCheckinSec: appSettings.silenceCheckinSec,
         silenceCheckinsEnabled: checkinTiming !== 'none',
-        silenceBaseMs,
-        silenceMaxMs,
+        silenceBaseMs: appSettings.silenceBaseMs,
+        silenceMaxMs: appSettings.silenceMaxMs,
     };
     const pacing = new PacingController({ config: pacingConfig });
     pacing.startSession();
@@ -2328,11 +2316,7 @@ export async function mountSessionView(
         vadOpts.silenceBaseMs = next.baseMs;
         vadOpts.silenceMaxMs = next.maxMs;
         stt.setPauseWindow(next.baseMs, next.maxMs);
-        void persistSettings(
-            longerPause
-                ? { silenceBaseMs: next.baseMs, silenceMaxMs: next.maxMs }
-                : { nonStreamingSilenceBaseMs: next.baseMs, nonStreamingSilenceMaxMs: next.maxMs }
-        );
+        void persistSettings({ silenceBaseMs: next.baseMs, silenceMaxMs: next.maxMs });
         return COMMAND_LINES[direction === 'sooner' ? 'respondSooner' : 'waitLonger'](lang);
     }
 
@@ -4027,8 +4011,8 @@ export async function mountSessionView(
                 checkinTiming,
                 checkinWaitSec: checkinTiming === 'smart' ? builder.checkinWaitSeconds() : null,
                 voiceCommands: judgeAccess,
-                silenceBaseMs,
-                silenceMaxMs,
+                silenceBaseMs: appSettings.silenceBaseMs,
+                silenceMaxMs: appSettings.silenceMaxMs,
                 timerMin: sessionClock.remainingSec() === null ? null : sessionClock.timerMinutes(),
                 endSessionOnTimer: sessionClock.endsSessionOnComplete(),
                 sttEngine: sttChoice,

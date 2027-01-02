@@ -398,15 +398,11 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
         if (requests) requests.value = sessionPrefs.customInstructions;
         requests?.addEventListener('input', () => setPrefs({ customInstructions: requests.value }));
 
-        // One pick sets both pairs; the session uses the one its provider
-        // needs (views/session.ts).
         const pause = root.querySelector<HTMLSelectElement>('#s-pause-preset');
         pause?.addEventListener('change', () => {
             const preset = PAUSE_PRESETS[pause.value as PausePresetKey];
-            settings.silenceBaseMs = preset.streaming.baseMs;
-            settings.silenceMaxMs = preset.streaming.maxMs;
-            settings.nonStreamingSilenceBaseMs = preset.nonStreaming.baseMs;
-            settings.nonStreamingSilenceMaxMs = preset.nonStreaming.maxMs;
+            settings.silenceBaseMs = preset.baseMs;
+            settings.silenceMaxMs = preset.maxMs;
             persist();
         });
 
@@ -1824,6 +1820,7 @@ function renderProviderSection(s: AppSettings): string {
         <div id="s-provider-status" class="provider-hint hidden"></div>
 
         <p id="s-claude-proxy-note" class="form-hint${s.defaultProvider === 'claude_proxy' ? '' : ' hidden'}">${t('Replies use your Claude Code effort level and count toward your Claude usage limits. Higher effort is slower.')}</p>
+    spacious: { label: 'Spacious', baseMs: 5000, maxMs: 8000 },
 
         <!-- Per-machine recommendation + installed-model management. Visible
              only when provider == "ollama"; populated by settings-ollama.ts
@@ -1833,44 +1830,26 @@ function renderProviderSection(s: AppSettings): string {
 }
 
 /** Named stops for the pause before a turn is submitted: people think "it
- *  cuts me off" or "it waits too long", not in milliseconds. One pick sets
- *  both pairs: the usual one, and the shorter one the Claude subscription
- *  uses to cut latency
- *  (AppSettings.nonStreamingSilenceBaseMs). Relaxed is the shipped default.
- *  Quick and Spacious are rungs of the spoken "reply sooner" / "wait longer"
- *  ladder (PAUSE_LADDER in voice-command.ts). */
+ *  cuts me off" or "it waits too long", not in milliseconds. Relaxed is the
+ *  shipped default. Quick and Spacious are rungs of the spoken "reply sooner" /
+ *  "wait longer" ladder (PAUSE_LADDER in voice-command.ts). */
 const PAUSE_PRESETS = {
-    quick: {
-        label: 'Quick',
-        streaming: { baseMs: 2000, maxMs: 3500 },
-        nonStreaming: { baseMs: 2000, maxMs: 3500 },
-    },
+    quick: { label: 'Quick', baseMs: 2000, maxMs: 3500 },
     relaxed: {
         label: 'Relaxed',
-        streaming: { baseMs: DEFAULT_APP_SETTINGS.silenceBaseMs, maxMs: DEFAULT_APP_SETTINGS.silenceMaxMs },
-        nonStreaming: {
-            baseMs: DEFAULT_APP_SETTINGS.nonStreamingSilenceBaseMs,
-            maxMs: DEFAULT_APP_SETTINGS.nonStreamingSilenceMaxMs,
-        },
-    },
-    spacious: {
-        label: 'Spacious',
-        streaming: { baseMs: 5000, maxMs: 8000 },
-        nonStreaming: { baseMs: 4000, maxMs: 6500 },
+        baseMs: DEFAULT_APP_SETTINGS.silenceBaseMs,
+        maxMs: DEFAULT_APP_SETTINGS.silenceMaxMs,
     },
 } as const;
 type PausePresetKey = keyof typeof PAUSE_PRESETS;
 
-/** The pause menu, for the pair the selected provider uses. A stored pair
- *  between stops (a spoken "wait longer" can land on one) reads as the stop
- *  at or below it, or Quick below them all. */
+/** The pause menu. A stored pair between stops (a spoken "wait longer" can
+ *  land on one) reads as the stop at or below it, or Quick below them all. */
 function pauseOptionsHTML(s: AppSettings): string {
-    const pair = s.defaultProvider === 'claude_proxy' ? 'nonStreaming' : 'streaming';
-    const base = pair === 'streaming' ? s.silenceBaseMs : s.nonStreamingSilenceBaseMs;
     const presets = Object.entries(PAUSE_PRESETS) as [PausePresetKey, (typeof PAUSE_PRESETS)[PausePresetKey]][];
-    const shown = presets.filter(([, p]) => p[pair].baseMs <= base).pop()?.[0] ?? 'quick';
+    const shown = presets.filter(([, p]) => p.baseMs <= s.silenceBaseMs).pop()?.[0] ?? 'quick';
     return optionsHTML(
-        presets.map(([key, p]) => [key, `${t(p.label)} (${p[pair].baseMs / 1000}s)`] as const),
+        presets.map(([key, p]) => [key, `${t(p.label)} (${p.baseMs / 1000}s)`] as const),
         shown
     );
 }

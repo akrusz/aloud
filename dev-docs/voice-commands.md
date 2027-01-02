@@ -1083,10 +1083,9 @@ Defined in `voice-command.ts`, with the asks in `voice-command-specs.ts`:
   "say that again". A request for an earlier line or one part of a line ("the
   line before that", "how did that end?") goes to the model, which has the log.
 - **Reply sooner / wait longer.** One rung on `PAUSE_LADDER`, applied live
-  through the optional `SttEngine.setPauseWindow` and saved to the pair the
-  provider uses (`silenceBaseMs` / `silenceMaxMs`, or the `nonStreaming` pair
-  for the Claude subscription). Settings' "Pause before responding" then shows
-  the preset at or below it (`pauseOptionsHTML`).
+  through the optional `SttEngine.setPauseWindow` and saved (`silenceBaseMs` /
+  `silenceMaxMs`). Settings' "Pause before responding" then shows the preset at
+  or below it (`pauseOptionsHTML`).
 - **Mic mute**, naturally phrased (the bare word still takes the
   `isMuteCommand` path first), and **speaker mute / unmute** as a separate pair.
 - **On-screen extras**: show/hide the clock readout (the timer keeps running),

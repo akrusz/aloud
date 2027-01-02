@@ -151,22 +151,11 @@ export interface AppSettings {
 
     // Pacing - used by both the session view's PacingController and
     // the STT adapter's client-side VAD.
+    /** How much silence ends a turn. At 1500 a reply played over someone
+     *  softly going on three times in one session (meditation-pal-nt3s). */
     silenceBaseMs: number;
     silenceMaxMs: number;
     responseDelayMs: number;
-    /**
-     * Pause-detection window (VAD trailing-silence submit base + max) for the
-     * Claude subscription, which streamed nothing when these were named, and
-     * for any provider that doesn't stream. Subscription users pay
-     * by subscription, so a too-early submit that a resumed utterance
-     * supersedes (respondTo's turnGen/activeFullAbort) costs no money, and the
-     * window is shorter than the streaming one to cut latency. It is not free:
-     * a soft resumption does not cancel the pending reply, which then plays
-     * over the meditator (base 1500 did that three times in one session,
-     * meditation-pal-nt3s). Floored at 1s.
-     */
-    nonStreamingSilenceBaseMs: number;
-    nonStreamingSilenceMaxMs: number;
     silenceCheckinSec: number;
     checkinTiming: CheckinTiming;
     /** Spoken commands on sessions that don't run on aloud cloud (BYOK, local):
@@ -226,8 +215,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     silenceBaseMs: 3000,
     silenceMaxMs: 5000,
     responseDelayMs: 2000,
-    nonStreamingSilenceBaseMs: 2500,
-    nonStreamingSilenceMaxMs: 4000,
     silenceCheckinSec: 300,
     // Smart by default: the model paces the silences ([WAIT:Nm], guidance-biased
     // defaults).
