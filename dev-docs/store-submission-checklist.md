@@ -56,7 +56,7 @@ iOS step are in section 2.
   questions (required by 1/12), 13+, the EU and the five countries off, the
   Digital Services Act status, the Mac and Vision Pro boxes unticked.
 - 1/2, iOS, fourth, with Claude: merge the branch `ios-store-copy` (the copy
-  Alex approved 2027-01-01, and the smaller About box if he likes it), decide
+  and the smaller About box, both approved by Alex 2027-01-01), decide
   iPhone only or iPad too (iPhone only unless an iPad has run a session), upload a new
   TestFlight build, and ask a tester with an iPhone for the checks under "A
   real iPhone run".
