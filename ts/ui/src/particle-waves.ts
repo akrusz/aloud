@@ -73,8 +73,8 @@ const GRID_X = 88;
 const COLUMN_PX = 9;
 const GRID_Z = 190;
 /** A frame sooner than this after the last is let go, ms: a 120 Hz screen draws
- *  the sea at 60. */
-const FRAME_MS = 10;
+ *  the sea at 60 and a 90 Hz one at 45, evenly, rather than at all it can. */
+const FRAME_MS = 12;
 /** Texels per CSS px, at most. */
 const DPR_MAX = 1.5;
 /** On a device that can't keep up: the share of the lights, and texels per px. */
