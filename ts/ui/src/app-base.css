@@ -5762,31 +5762,40 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     overflow: hidden;
 }
 
-/* Snow on the dark theme falls on a night sky: the light theme's bands of
-   blue, deep, lifting toward the horizon. */
+/* The night sky behind snow, the aurora and the sea: the light theme's blue,
+   deep, in bands that lift toward a horizon at --low and thin out up the --tall
+   of sky over it. They are arcs of circles centred two screen-widths under it,
+   so they curve as gently on a phone as on a desktop. */
 @property --low {
     syntax: "<length-percentage>";
     inherits: false;
     initial-value: 100%;
 }
 
+@property --tall {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
 .ember-night-sky {
     --low: calc(100% - 4rem);
+    --tall: 100vh;
     position: absolute;
     inset: 0;
     opacity: 0;
-    transition: opacity 1.5s ease, --low 1.5s ease;
-    background: radial-gradient(circle at 50% var(--low),
-        #1f2e57 0 calc(20vmax - 0.5px),
-        #1c2b51 calc(20vmax + 0.5px) calc(28vmax - 0.5px),
-        #19274b calc(28vmax + 0.5px) calc(36vmax - 0.5px),
-        #172445 calc(36vmax + 0.5px) calc(44vmax - 0.5px),
-        #152140 calc(44vmax + 0.5px) calc(52vmax - 0.5px),
-        #131e3b calc(52vmax + 0.5px) calc(60vmax - 0.5px),
-        #111b35 calc(60vmax + 0.5px) calc(68vmax - 0.5px),
-        #0f1830 calc(68vmax + 0.5px) calc(76vmax - 0.5px),
-        #0d152b calc(76vmax + 0.5px) calc(84vmax - 0.5px),
-        #0b1327 calc(84vmax + 0.5px) 200%);
+    transition: opacity 1.5s ease, --low 1.5s ease, --tall 1.5s ease;
+    background: radial-gradient(circle at 50% calc(var(--low) + 200vw),
+        #1f2e57 0 calc(200vw + 0.075 * var(--tall) - 0.5px),
+        #1c2b51 calc(200vw + 0.075 * var(--tall) + 0.5px) calc(200vw + 0.158 * var(--tall) - 0.5px),
+        #19274b calc(200vw + 0.158 * var(--tall) + 0.5px) calc(200vw + 0.25 * var(--tall) - 0.5px),
+        #172445 calc(200vw + 0.25 * var(--tall) + 0.5px) calc(200vw + 0.35 * var(--tall) - 0.5px),
+        #152140 calc(200vw + 0.35 * var(--tall) + 0.5px) calc(200vw + 0.458 * var(--tall) - 0.5px),
+        #131e3b calc(200vw + 0.458 * var(--tall) + 0.5px) calc(200vw + 0.575 * var(--tall) - 0.5px),
+        #111b35 calc(200vw + 0.575 * var(--tall) + 0.5px) calc(200vw + 0.7 * var(--tall) - 0.5px),
+        #0f1830 calc(200vw + 0.7 * var(--tall) + 0.5px) calc(200vw + 0.833 * var(--tall) - 0.5px),
+        #0d152b calc(200vw + 0.833 * var(--tall) + 0.5px) calc(200vw + 0.983 * var(--tall) - 0.5px),
+        #0b1327 calc(200vw + 0.983 * var(--tall) + 0.5px));
 }
 
 .ember-night-sky.shown {
@@ -5796,6 +5805,7 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 /* Over the sea (particle-waves.ts), the bands rise from its horizon. */
 .ember-night-sky.at-sea {
     --low: 60%;
+    --tall: 60vh;
 }
 
 /* Snow on the light theme falls on a winter sky: a flat grey-blue over the
