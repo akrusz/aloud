@@ -2974,6 +2974,7 @@ input[type="range"].slider-stops {
 
 /* What the session would spend an hour, past a rule. */
 .setup-begin-rate {
+    flex-shrink: 0;
     align-self: stretch;
     display: flex;
     align-items: center;
@@ -9590,6 +9591,13 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
         height: 2rem;
         padding: 0 0.75rem;
         font-size: 0.9rem;
+    }
+    /* Too tight for the cost as well (rem counts the text size): the triangle
+       goes, and its gap. */
+    .setup-view[data-step="start"] .setup-begin-now > svg {
+        flex-shrink: 0;
+        width: clamp(0px, (100vw - 23.5rem) * 99, 10px);
+        margin-right: clamp(-0.45rem, (100vw - 23.5rem) * 99, 0px);
     }
     .setup-begin-now > span {
         overflow: hidden;

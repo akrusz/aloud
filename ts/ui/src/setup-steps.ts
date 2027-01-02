@@ -482,14 +482,15 @@ export function mountSetupSteps(root: HTMLElement, hooks: SetupStepsHooks, opts:
         // what it begins.
         const live = hooks.live();
         const name = current === 'start' ? t(liveName(live)) : null;
-        // Past the first step it skips the last one, where the estimate is.
+        // It skips the last step, where the estimate is.
         const rate = hooks.rate();
         beginNow.innerHTML =
-            name === null
-                ? escapeHtml(t('Begin now')) + (rate ? `<span class="setup-begin-rate">${escapeHtml(rate)}</span>` : '')
-                : `${PLAY}<span>${escapeHtml(live.same ? t('Same as last time') : name)}</span>`;
+            (name === null
+                ? escapeHtml(t('Begin now'))
+                : `${PLAY}<span>${escapeHtml(live.same ? t('Same as last time') : name)}</span>`) +
+            (rate ? `<span class="setup-begin-rate">${escapeHtml(rate)}</span>` : '');
         if (name === null) beginNow.removeAttribute('aria-label');
-        else beginNow.setAttribute('aria-label', t('Begin now: {name}', { name }));
+        else beginNow.setAttribute('aria-label', t('Begin now: {name}', { name }) + (rate ? `, ${rate}` : ''));
     }
 
     /** The room the corner button has under the timer and the voice, so it never
