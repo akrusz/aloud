@@ -7,10 +7,11 @@
  * behind it. What shows is the plankton in it: thousands of small lights, in
  * drifting patches, that brighten as a crest lifts them and fade after it has
  * passed. Level 1 is a few lights on a calm sea; each level up is more of them
- * on a higher swell.
+ * on a higher swell, and from level 3 a crest that is pinched steep enough
+ * breaks: lights on it go white and are thrown down its front.
  *
- * Any water stirred moves a little and lights up, also where the level leaves
- * it dark: a fast sweep leaves ripples and a trail that spreads and fades. The burst is one big wave, in
+ * Any water stirred moves and lights up, also where the level leaves it dark
+ * (water-stir.ts). The burst is one big wave, in
  * from the horizon and under the viewer. A phone's tilt keeps the horizon
  * level with the world's. WebGL only: without it the night sky and its stars
  * are all there is.
@@ -18,6 +19,8 @@
 
 import type { Stroke } from './ember-stir.js';
 import { watchStrokes } from './ember-stir.js';
+import type { WaterStir } from './water-stir.js';
+import { CARRIED_MOST, HEIGHT_MOST, LIGHT_MOST, createWaterStir } from './water-stir.js';
 
 type Levels = readonly [number, number, number, number, number];
 
@@ -26,6 +29,11 @@ type Levels = readonly [number, number, number, number, number];
 const SHOWN: Levels = [0, 0.1, 0.3, 0.65, 1];
 const SWELL: Levels = [0.45, 0.45, 0.75, 1, 1.3];
 const BRIGHT: Levels = [0.85, 0.85, 0.92, 1, 1.05];
+
+/** How much the waves break, and how far a crest has to be pinched together to
+ *  begin to and to be all foam (1 is water folded onto itself). */
+const BREAKS: Levels = [0, 0, 0, 0.8, 1];
+const PINCH: readonly [number, number] = [0.35, 0.56];
 
 /** The lights in the water at REF_AREA; other screens scale it by area,
  *  within AREA_MIN and AREA_MAX. */
@@ -96,22 +104,14 @@ const WAVES: readonly Wave[] = [
 const SLOW = 0.3;
 const GRAVITY = 9.8;
 
-/** How many points of a stirred trail are kept, the last few of which fade as
- *  new ones come to take their places, and how long one glows, s. */
-const WAKES = 32;
-const WAKES_GOING = 8;
-const WAKE_S = 4.5;
-/** A trail's half-width on screen, and how far apart its points are, px. */
-const WAKE_PX = 44;
-const WAKE_GAP_PX = 40;
-/** How brightly stirred water lights up. */
-const WAKE_LIT = 1.34;
-/** How stirred water moves, in half-widths of the trail: how far each of its
- *  points pushes the water along with the stroke, how high the ring that
- *  spreads from it stands, and how fast that spreads, a second. */
-const WAKE_PUSH = 0.24;
-const WAKE_RING = 0.29;
-const WAKE_SPREAD = 1.1;
+/** The stirred water's grid (water-stir.ts): a cell's size on screen, px, larger
+ *  where there would be more than CELLS_MOST of them, and how far out it goes. */
+const CELL_PX = 10;
+const CELLS_MOST = 45000;
+const STIR_FAR = 70;
+/** A pointer's move that goes this much farther out over the water than its
+ *  like on screen has gone over a crest, px on the grid. */
+const CREST_LEAP_PX = 260;
 
 /** The burst's wave: where it starts out, how high and how long it is, and
  *  when in the burst it reaches the viewer. */
@@ -164,28 +164,32 @@ const SUMS = WAVES.map((w, i) => {
  *  so the horizon is where it is asked to be and uprights stay upright; `bias`
  *  brings a light nearer than the water it is in, by 2.5 times that share of
  *  its distance. `stir` is how lit the water is by a pointer gone through it,
- *  which also moves it: pushed along, and ringed like a pond. `own` is a light's
- *  own number, so they don't all light up at once. shine() is how squarely water of that slope throws the lamp's
- *  light at the eye. */
+ *  which also moves it: both from the grid of water-stir.ts, even steps in x/z
+ *  and in the logarithm of z, so a cell is square on the water and as wide on
+ *  screen near and far. `field` is how wide and how far out it is, and its cell
+ *  in px and as a share of z. shine() is how squarely water of that slope
+ *  throws the lamp's light at the eye. */
 const SEA = `
-uniform float t;uniform float swell;uniform vec4 roller[2];
+uniform float t;uniform float swell;uniform float breaks;uniform vec4 roller[2];
 uniform vec3 eye;uniform vec2 view;uniform float focal;uniform float horizon;uniform vec2 lean;
-uniform vec4 lamp;uniform float now;
-uniform vec4 wake[${WAKES}];uniform vec2 push[${WAKES}];uniform float wakes;
+uniform vec4 lamp;
+uniform vec3 span;uniform sampler2D stirred;uniform vec4 field;uniform float stirs;
+vec4 stirAt(vec2 p){return texture2D(stirred,vec2(p.x/p.y/field.x+.5,log(p.y/span.x)/field.y));}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p);vec2 f=p-i;f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
-vec3 sea(vec2 p,float own,out vec2 slope,out float crest,out float stir){
+vec3 sea(vec2 p,out vec2 slope,out float crest,out float stir,out vec3 foam){
   float set=swell*(.55+.9*vn(p*vec2(.03,.045)+vec2(t*.012,t*.05)))*(1.-smoothstep(45.,140.,p.y));
   vec3 o=vec3(p.x,0.,p.y);slope=vec2(0.);crest=0.;
-  float a,th,s,c;
+  float a,th,s,c;vec3 pinch=vec3(0.);
 ${SUMS.map(
     (w) => `  a=set*${g(w.a)}*exp(-p.y*${g(w.out)});
   th=dot(p,vec2(${g(w.dx)},${g(w.dz)}))*${g(w.k)}-t*${g(w.w)}+${g(w.ph)};s=sin(th);c=cos(th);
   o.y+=a*c;o.xz-=vec2(${g(w.dx)},${g(w.dz)})*(a*${g(w.q)}*s);
-  slope-=vec2(${g(w.dx)},${g(w.dz)})*(a*${g(w.k)}*s);crest+=a*(c*.62-s*.78);`
+  slope-=vec2(${g(w.dx)},${g(w.dz)})*(a*${g(w.k)}*s);crest+=a*(c*.62-s*.78);pinch+=vec3(${g(w.dx)},${g(w.dz)},1.)*(a*${g(w.k * w.q)}*c);`
 ).join('\n')}
   crest/=.8*swell+.12;
+  foam=vec3(pinch.xy/max(pinch.z,.01),breaks*smoothstep(${g(PINCH[0])},${g(PINCH[1])},pinch.z));
   for(int i=0;i<2;i++){
     vec4 R=roller[i];
     if(R.y<=0.)continue;
@@ -194,29 +198,22 @@ ${SUMS.map(
     float y=R.y*sech*sech*(.8+.35*vn(vec2(p.x*.09+R.w,1.)));
     o.y+=y;slope.y-=2.*y*(u>0.?1.-e:e-1.)/(1.+e)/R.z;
     crest+=1.1*R.y*(u<0.?sech*sech:exp(-u*.55));
+    float lip=breaks*min(R.y,1.)*smoothstep(.94,1.,sech)*smoothstep(.35,.7,vn(vec2(p.x*.5+R.w,t*.5)));
+    if(lip>foam.z)foam=vec3(0.,-1.,lip);
   }
+  o.xz+=foam.xy*(foam.z*.3);
   stir=0.;
-  if(wakes>0.){
-    for(int i=0;i<${WAKES};i++){
-      vec4 W=wake[i];
-      if(W.w<=0.)continue;
-      float rx=${g(WAKE_PX)}*W.y/focal;
-      vec2 R=vec2(rx,clamp(rx*W.y/eye.y*.55,rx,rx*5.));
-      vec2 d=(p-W.xy)/R;
-      float r2=dot(d,d);
-      if(r2>36.)continue;
-      float age=now-W.z;
-      float wide=1.+.35*age;
-      float late=age-.25*own;
-      stir+=W.w*${g(WAKE_LIT)}*exp(-1.6*r2/(wide*wide))*smoothstep(0.,.18,late)*exp(-max(late,0.)*(.7+.9*own));
-      float moved=W.w*smoothstep(0.,.3,age)*exp(-1.05*age);
-      o.xz+=push[i]*R*(${g(WAKE_PUSH)}*moved*exp(-.7*r2));
-      float r=sqrt(r2)+.001;
-      float q=.78*(r-${g(WAKE_SPREAD)}*age);
-      float y=${g(WAKE_RING)}*rx*moved*exp(-q*q)/(1.+.04*W.y);
-      o.y+=y*(1.-2.*q*q);
-      slope+=d/R*(y*.78*(4.*q*q-6.)*q/r);
-    }
+  if(stirs>0.){
+    vec4 here=stirAt(p)*255.;
+    float px=p.y/focal;
+    float less=1./(1.+.04*p.y);
+    float up=(here.x-128.)*${g(HEIGHT_MOST / 127)};
+    o.y+=up*px*less;
+    o.xz+=(here.zw-128.)*(${g(CARRIED_MOST / 127)}*px);
+    float cell=field.w*p.y;
+    vec2 next=vec2(stirAt(p+vec2(cell,0.)).x-stirAt(p-vec2(cell,0.)).x,stirAt(p+vec2(0.,cell)).x-stirAt(p-vec2(0.,cell)).x);
+    slope+=next*(${g((HEIGHT_MOST * 255) / 127)}*less/(2.*field.z));
+    stir=here.y*${g(LIGHT_MOST / 255)}*clamp(1.+.05*up,.6,1.7);
   }
   return o;
 }
@@ -239,13 +236,12 @@ const LAMP = 'vec3(1.,.6,.3)';
  *  viewer doesn't lift the water's edge off the foot of the screen. */
 const SHEET_V = `precision highp float;
 attribute vec2 p;
-uniform vec3 span;
 varying vec3 v;varying vec2 n;varying float lamplit;
 ${SEA}
 void main(){
   float z=span.x*pow(span.y/span.x,p.y);
-  vec2 slope;float crest;float stir;
-  vec3 q=sea(vec2(p.x*(z*span.z+2.),z),0.,slope,crest,stir);
+  vec2 slope;float crest;float stir;vec3 foam;
+  vec3 q=sea(vec2(p.x*(z*span.z+2.),z),slope,crest,stir,foam);
   if(p.y==0.)q.y-=4.*eye.y;
   v=q;n=slope;lamplit=lamp.z>0.?lamp.z*shine(q,slope,26.):0.;
   gl_Position=shot(q,0.);
@@ -277,14 +273,14 @@ void main(){
 const LIGHT_V = `#define LAMP ${LAMP}
 precision highp float;
 attribute vec4 p;
-uniform vec3 span;uniform float shown;uniform float bright;uniform float px;uniform float glow;
+uniform float shown;uniform float bright;uniform float px;uniform float now;uniform float glow;
 varying vec4 c;varying float soft;
 ${SEA}
 void main(){
   float z=span.x*pow(span.y/span.x,p.y);
   vec2 at=vec2(p.x*(z*span.z+1.),z);
-  vec2 slope;float crest;float stir;
-  vec3 q=sea(at,p.w,slope,crest,stir);
+  vec2 slope;float crest;float stir;vec3 foam;
+  vec3 q=sea(at,slope,crest,stir,foam);
   float patch1=vn(at*vec2(.3,.2)+vec2(t*.03,-t*.045));
   float patch2=vn(at*vec2(.85,.6)+vec2(-t*.04,t*.02)+9.);
   float lit=smoothstep(.27,.72,patch1*.66+patch2*.34);
@@ -292,7 +288,16 @@ void main(){
   float on=smoothstep(rank-.02,rank+.02,shown*1.04-.02);
   float tw=.72+.28*sin(now*(.35+rank*1.1)+p.w*40.);
   float e=on*bright*tw*(.1+.55*lit*lit+smoothstep(.0,1.,crest)*(.34+1.9*lit));
-  e+=stir;
+  e+=stir*(.5+fract(p.w*7.3));
+  float white=0.;
+  if(foam.z>.01){
+    float life=fract(now*(.5+.35*p.w)+p.w*31.);
+    float thrown=foam.z*(.35+.65*fract(p.w*17.));
+    q.xz+=foam.xy*(life*thrown*1.1);
+    q.y+=thrown*(.95*life-1.25*life*life);
+    white=foam.z*smoothstep(0.,.12,life)*(1.-life)*exp(-z*.03)*mix(.3,1.,smoothstep(3.,8.,z))*smoothstep(.25,.6,patch2);
+    e+=white*1.2;
+  }
   float depth=clamp(log(z/span.x)/log(span.y/span.x),0.,1.);
   e*=1.-smoothstep(.7,1.,depth)*.75;
   float gl=0.;
@@ -318,6 +323,7 @@ void main(){
   tint=mix(tint,far,smoothstep(.5,.85,depth));
   tint=mix(tint*vec3(.62,.78,1.06),tint,smoothstep(.1,.7,e));
   tint=mix(tint,vec3(.72,.94,1.),clamp(e-.8,0.,1.)*.45*(1.-glow));
+  tint=mix(tint,vec3(.84,.95,1.),min(white*1.3,.8)*(1.-.6*glow));
   tint=mix(tint,mix(LAMP,vec3(1.,.86,.62),clamp(gl-.5,0.,1.)),clamp(gl*2.2/(e+.2),0.,1.));
   c=vec4(tint*mix(min(e,1.25),min(e,1.6)*.075,glow),glow);
 }`;
@@ -393,6 +399,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             p: gl.getAttribLocation(prog, 'p'),
             t: at('t'),
             swell: at('swell'),
+            breaks: at('breaks'),
             roller: at('roller'),
             eye: at('eye'),
             view: at('view'),
@@ -400,10 +407,8 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             horizon: at('horizon'),
             lean: at('lean'),
             lamp: at('lamp'),
-            now: at('now'),
-            wake: at('wake'),
-            push: at('push'),
-            wakes: at('wakes'),
+            field: at('field'),
+            stirs: at('stirs'),
             span: at('span'),
         };
     });
@@ -413,6 +418,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         shown: at('shown'),
         bright: at('bright'),
         px: at('px'),
+        now: at('now'),
         glow: at('glow'),
     };
 
@@ -450,6 +456,17 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         seeds[i * 4 + 3] = Math.random();
     }
     const seedBuf = gl.createBuffer();
+    // The only texture, bound for good: the shaders' `stirred` is unit 0.
+    const stirs = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0;
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const [name, value] of [
+        [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+        [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ] as const) {
+        gl.texParameteri(gl.TEXTURE_2D, name, value);
+    }
     const tilts = window.matchMedia('(pointer: coarse)').matches;
 
     let w = 0;
@@ -468,6 +485,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     let shown = 0;
     let swell = SWELL[1];
     let bright = BRIGHT[1];
+    let breaks = 0;
     let lean = 0;
     let bob = 0;
     let lamp: Lamp | null = null;
@@ -480,11 +498,11 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     let on = true;
     let rollers: { start: number; ms: number; seed: number }[] = [];
     const rollerNow = new Float32Array(8);
-    const wakes: { x: number; z: number; at: number; strength: number; way: readonly [number, number] }[] = [];
-    const wakeNow = new Float32Array(WAKES * 4);
-    const pushNow = new Float32Array(WAKES * 2);
-    let wokenAt: readonly [number, number] = [-1e4, 0];
-    let wokenUntil = -1;
+    let cols = 0;
+    let rows = 0;
+    let cell = CELL_PX;
+    let water: WaterStir | null = null;
+    let stirring = false;
 
     function fit(): void {
         w = window.innerWidth;
@@ -499,6 +517,11 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         focal = Math.min(FOCAL_H * h, FOCAL_W * w);
         near = ((focal * EYE) / (h * (1 - HORIZON))) * NEAR_SHARE;
         across = (w / 2 / focal) * (tilts ? TILT_MARGIN : MARGIN);
+        cell = CELL_PX * Math.max(1, Math.sqrt((across * 2 * Math.log(STIR_FAR / near) * (focal / CELL_PX) ** 2) / CELLS_MOST));
+        cols = Math.ceil((across * 2 * focal) / cell);
+        rows = Math.ceil((Math.log(STIR_FAR / near) * focal) / cell);
+        water = null;
+        stirring = false;
         const n = Math.round(LIGHTS * clamp((w * h) / REF_AREA, AREA_MIN, AREA_MAX));
         if (n !== lights) {
             lights = n;
@@ -545,18 +568,26 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     }
 
     function feel(s: Stroke, strength: number): void {
-        if (!on || shown < 0.01 || Math.hypot(s.bx - wokenAt[0], s.by - wokenAt[1]) < WAKE_GAP_PX) return;
-        const p = waterAt(s.bx, s.by);
-        if (!p) return;
-        wokenAt = [s.bx, s.by];
-        wokenUntil = now + WAKE_S;
-        // The stroke's way over the water: right, and out from the viewer.
-        const c = Math.cos(lean);
-        const d = Math.sin(lean);
-        const v = Math.hypot(s.vx, s.vy) || 1;
-        const way = [(s.vx * c - s.vy * d) / v, -(s.vx * d + s.vy * c) / v] as const;
-        wakes.unshift({ x: p[0], z: p[1], at: now, strength: 0.35 + 0.65 * Math.sqrt(strength), way });
-        wakes.length = Math.min(wakes.length, WAKES);
+        if (!on || !stirs || shown < 0.01) return;
+        const a = waterAt(s.ax, s.ay);
+        const b = waterAt(s.bx, s.by);
+        if (!a || !b) return;
+        const at = ([x, z]: readonly [number, number]): [number, number] => [
+            ((x / z) * focal) / cell + cols / 2 - 0.5,
+            (Math.log(z / near) * focal) / cell - 0.5,
+        ];
+        const to = at(b);
+        let from = at(a);
+        // Over a crest the water under the pointer is suddenly much farther
+        // off, and what is between was never touched.
+        if (Math.abs(to[1] - from[1]) * cell > CREST_LEAP_PX) from = [to[0] - (s.bx - s.ax) / cell, to[1]];
+        if (!water) {
+            water = createWaterStir(cols, rows, cell);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, water.pixels);
+        }
+        const deep = clamp((0.55 * b[1]) / EYE, 1, 5);
+        water.sweep(...from, ...to, 0.35 + 0.65 * Math.sqrt(strength), deep);
+        stirring = true;
         wake();
     }
 
@@ -567,6 +598,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         shown += (SHOWN[level]! * share - shown) * ease;
         swell += (SWELL[level]! * Math.sqrt(share) - swell) * ease;
         bright += (BRIGHT[level]! - bright) * ease;
+        breaks += (BREAKS[level]! * share - breaks) * ease;
         // The world's up is clockwise of the screen's by up(), and the horizon
         // is turned as far; the shader turns it the other way.
         lean += ((-up() * Math.PI) / 180 - lean) * (1 - Math.exp(-dt / TILT_S));
@@ -603,6 +635,12 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             ride += high * 0.55 * Math.exp(-(((z - near * 1.6) / 4) ** 2));
         }
         bob += (ride - bob) * (1 - Math.exp(-dt / 0.35));
+        if (water && stirring) {
+            stirring = water.step(dt);
+            const [first, end] = water.changed;
+            const some = water.pixels.subarray(first * cols * 4, end * cols * 4);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, cols, end - first, gl.RGBA, gl.UNSIGNED_BYTE, some);
+        }
     }
 
     function paint(): void {
@@ -610,24 +648,13 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         gl.depthMask(true);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.enable(gl.DEPTH_TEST);
-        const woken = now < wokenUntil;
-        if (woken) {
-            wakes.forEach((k, i) => {
-                const strength = k.strength * Math.min(1, (WAKES - i) / WAKES_GOING);
-                wakeNow.set([k.x, k.z, k.at, strength], i * 4);
-                pushNow.set(k.way, i * 2);
-            });
-        }
         for (const o of both) {
             gl.useProgram(o.prog);
-            gl.uniform1f(o.now, now);
-            gl.uniform1f(o.wakes, woken ? 1 : 0);
-            if (woken) {
-                gl.uniform4fv(o.wake, wakeNow);
-                gl.uniform2fv(o.push, pushNow);
-            }
+            gl.uniform1f(o.stirs, stirring ? 1 : 0);
+            gl.uniform4f(o.field, (cols * cell) / focal, (rows * cell) / focal, cell, cell / focal);
             gl.uniform1f(o.t, t);
             gl.uniform1f(o.swell, swell);
+            gl.uniform1f(o.breaks, breaks);
             gl.uniform4fv(o.roller, rollerNow);
             gl.uniform3f(o.eye, 0, EYE + bob, 0);
             gl.uniform2f(o.view, w, h * (1 - TOP));
@@ -657,9 +684,10 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         gl.uniform1f(u.shown, shown);
         gl.uniform1f(u.bright, bright);
         gl.uniform1f(u.px, dpr);
+        gl.uniform1f(u.now, now);
         // The ones the level leaves dark are at the end: only a stirred sea
         // needs them.
-        const lit = woken ? lights : Math.min(lights, Math.ceil(lights * Math.max(shown + 0.03, lampLit ? GLINTS : 0)));
+        const lit = stirring ? lights : Math.min(lights, Math.ceil(lights * Math.max(shown + 0.03, lampLit ? GLINTS : 0)));
         gl.uniform1f(u.glow, 1);
         gl.drawArrays(gl.POINTS, 0, Math.ceil(lit * GLOWS));
         gl.uniform1f(u.glow, 0);
@@ -713,6 +741,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
                     shown = SHOWN[level]! * share;
                     swell = SWELL[level]!;
                     bright = BRIGHT[level]!;
+                    breaks = BREAKS[level]! * share;
                 }
             }
             wake();
