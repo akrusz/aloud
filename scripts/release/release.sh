@@ -11,11 +11,11 @@ usage() {
 Usage: scripts/release.sh [mode]
 
 Modes:
-  patch      bump patch, 0.9.19 -> 0.9.20 (default)
-  minor      bump minor, 0.9.19 -> 0.10.0
+  minor      bump minor, 0.9.19 -> 0.10.0 (default)
+  patch      bump patch, 0.9.19 -> 0.9.20
   major      bump major, 0.9.19 -> 1.0.0
   X.Y.Z      release an explicit version
-  rc         patch bump, published as a prerelease (RC / test build); stays
+  rc         minor bump, published as a prerelease (RC / test build); stays
              off /releases/latest, so installs don't auto-update to it
   same       re-release the current version (moves the tag); keeps the
              published notes if there's nothing new to draft from
@@ -272,7 +272,7 @@ Write for testers, not developers: what changed and what to try. Leave out what 
     exit 0
 fi
 
-ARG="${1:-patch}"
+ARG="${1:-minor}"
 
 REPLACE=false
 RETRY=false
@@ -296,7 +296,7 @@ case "$ARG" in
     replace) VERSION="$CURRENT"; REPLACE=true; REPUBLISH=true ;;
     same)   VERSION="$CURRENT"; REPUBLISH=true ;;
     patch)  VERSION="$MAJ.$MIN.$((PAT + 1))" ;;
-    rc)     VERSION="$MAJ.$MIN.$((PAT + 1))"; PRERELEASE=true ;;
+    rc)     VERSION="$MAJ.$((MIN + 1)).0"; PRERELEASE=true ;;
     minor)  VERSION="$MAJ.$((MIN + 1)).0" ;;
     major)  VERSION="$((MAJ + 1)).0.0" ;;
     *)

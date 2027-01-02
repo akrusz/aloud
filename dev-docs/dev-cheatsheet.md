@@ -489,9 +489,9 @@ Release (bumps version, lints both stacks, tags, pushes, creates the GitHub
 release that triggers CI):
 
 ```bash
-scripts/release.sh                    # patch (default)
-scripts/release.sh minor|major|1.2.3
-scripts/release.sh rc                 # patch bump, marked --prerelease (RC / test build)
+scripts/release.sh                    # minor (default)
+scripts/release.sh patch|major|1.2.3
+scripts/release.sh rc                 # minor bump, marked --prerelease (RC / test build)
 scripts/release.sh same               # re-release current version (moves tag)
 scripts/release.sh replace            # re-release, same title + notes (quick fix cycle)
 scripts/release.sh retry              # finish a release that failed after approval
