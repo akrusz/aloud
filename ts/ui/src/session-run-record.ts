@@ -57,6 +57,7 @@ export interface ConversationRunInputs {
     sttEngine: string;
     sttModel: string;
     wholeReply: boolean;
+    quickReplies: boolean;
 }
 
 export type ConversationRunSettings = {
@@ -101,6 +102,8 @@ export type ConversationRunSettings = {
      *  names none. */
     sttModel: string;
     sttSpeculation: boolean;
+    /** Quicker responses ran, by the switch or for being free. */
+    quickReplies: boolean;
 };
 
 export function conversationRunSettings(i: ConversationRunInputs): ConversationRunSettings {
@@ -137,6 +140,7 @@ export function conversationRunSettings(i: ConversationRunInputs): ConversationR
         sttEngine: i.sttEngine,
         sttModel: i.sttModel,
         sttSpeculation: appSettings.sttSpeculation,
+        quickReplies: i.quickReplies,
     };
 }
 

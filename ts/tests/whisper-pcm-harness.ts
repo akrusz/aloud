@@ -181,6 +181,7 @@ export async function engineWithMic(opts: Record<string, unknown>, sampleRate = 
     rate = sampleRate;
     const engine = new WhisperPcmSttEngine({ fetchImpl, ...opts });
     await engine.prime();
+    if (mic) clearInterval(mic); // an engine before this one in the same test
     mic = setInterval(() => {
         processor?.onaudioprocess?.({ inputBuffer: { getChannelData: () => frame() } });
     }, (FRAME / rate) * 1000);

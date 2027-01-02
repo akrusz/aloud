@@ -56,6 +56,7 @@ function inputs(over: Partial<ConversationRunInputs> = {}): ConversationRunInput
         sttEngine: 'aloud-parakeet',
         sttModel: 'moondream/parakeet-ultra',
         wholeReply: true,
+        quickReplies: false,
         ...over,
     };
 }

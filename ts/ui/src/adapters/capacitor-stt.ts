@@ -309,6 +309,12 @@ export class CapacitorSttEngine implements SttEngine {
             endTimer = settleTimer = idleTimer = startTimer = null;
         };
         const combined = (): string => stitchUtterances(accumulated, segmentText);
+        const pushPartial = (): void =>
+            push({
+                type: 'partial',
+                text: combined(),
+                ...(stitching && endsAt > 0 && { endsInMs: Math.max(0, endsAt - Date.now()) }),
+            });
 
         // End the turn: emit the stitched transcript (or note silence) and stop.
         const submit = (): void => {
@@ -460,7 +466,7 @@ export class CapacitorSttEngine implements SttEngine {
             lastSpeechAt = Date.now();
             bumpIdle();
             if (stitching) armEnd();
-            push({ type: 'partial', text: combined() });
+            pushPartial();
         };
 
         this.partialListener = await SpeechRecognition.addListener('partialResults', (data) => {
@@ -477,7 +483,7 @@ export class CapacitorSttEngine implements SttEngine {
                 if (text?.trim()) {
                     if (segmentHasSpeech) {
                         segmentText = text;
-                        push({ type: 'partial', text: combined() });
+                        pushPartial();
                     } else {
                         onLiveSpeech(text); // a short utterance with no interim partial
                     }
@@ -507,7 +513,7 @@ export class CapacitorSttEngine implements SttEngine {
                     lastSpeechAt = Date.now();
                     armEnd();
                 }
-                push({ type: 'partial', text: combined() });
+                pushPartial();
                 if (!stitching) {
                     if (settleTimer !== null) clearTimeout(settleTimer);
                     settleTimer = setTimeout(submit, 700);

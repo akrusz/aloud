@@ -549,6 +549,66 @@ try {
         await s.context.close();
     }
 
+    // ---- quicker responses: the reply asked for during the pause ------------------
+    // The pause is 3 s here, and a word-by-word recognizer's reply is asked for
+    // 1.7 s into it (UNSETTLED_WAIT_MS in ui/src/reply-preparer.ts).
+    {
+        const s = await open({ setupVoice: false, saveSessionLogs: true, quickReplies: true });
+        await s.setup();
+        await s.begin();
+        await s.until(s.inSession);
+        const ordinary = async (text) => {
+            const calls = s.model.calls;
+            await s.say(text);
+            await s.modelCalledSince(calls);
+            return { calls, reply: `Model reply ${calls + 1}.` };
+        };
+        const said = async (line) => (await s.spoken()).includes(line);
+
+        let { calls, reply } = await ordinary('There is a warmth in my chest.');
+        const turnOpen = await s.recognizerOpen();
+        check('quicker: the reply is asked for before the turn is over', turnOpen && !(await said(reply)));
+        check('quicker: and spoken once it is', await s.until(() => said(reply)));
+        check('quicker: with no second request', s.model.calls === calls + 1, `(${s.model.calls - calls})`);
+
+        ({ calls, reply } = await ordinary('I feel tired.'));
+        await s.say('I feel tired. And a bit sad.');
+        const second = `Model reply ${calls + 2}.`;
+        check('quicker: one who goes on is answered on all they said', await s.until(() => said(second)));
+        check('quicker: and the reply to less is never heard', !(await said(reply)));
+        check('quicker: nor logged, nor its words sent twice', await (async () => {
+            const next = await ordinary('It is easing now.');
+            await s.until(() => said(next.reply));
+            const sent = s.model.requests.at(-1);
+            return !sent.includes(reply) && sent.includes(second) && sent.match(/I feel tired/g).length === 1;
+        })());
+
+        const before = s.model.calls;
+        await s.say('End the session.');
+        await s.shown(/Would you like to end the session now\?/);
+        check('quicker: a command asks for no reply', s.model.calls === before, `(${s.model.calls - before})`);
+        await s.say('Not yet.');
+        await s.shown(/we'll keep going/);
+
+        const timing = (await s.saved())?.replyTiming ?? [];
+        check(
+            'quicker: the saved session says how long each reply took',
+            timing.length === 3 && timing.every((t) => t.aheadMs > 800 && t.waitMs < 800) && timing.map((t) => t.dropped).join() === '0,1,0',
+            JSON.stringify(timing)
+        );
+        await s.context.close();
+
+        const off = await open({ setupVoice: false });
+        await off.setup();
+        await off.begin();
+        await off.until(off.inSession);
+        const calls0 = off.model.calls;
+        await off.say('There is a warmth in my chest.');
+        await off.page.waitForTimeout(2_500);
+        check('quicker: switched off, nothing is asked for until the turn is over', off.model.calls === calls0);
+        await off.context.close();
+    }
+
     // ---- a saved session says what it ran on ------------------------------------
     // The stamp swallows its own faults (stampRunRecord in views/session.ts), so
     // only a saved session can show it ran. The autosave after a turn is enough.

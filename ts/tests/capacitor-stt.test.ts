@@ -100,6 +100,20 @@ describe('CapacitorSttEngine restart-stitching', () => {
         expect(finals(events)).toEqual([]);
     });
 
+    it('says on each partial when the turn will end if nothing more is said', async () => {
+        const { events, finished } = collect(new CapacitorSttEngine(OPTS));
+        await vi.advanceTimersByTimeAsync(60);
+        partial('I notice');
+        await vi.advanceTimersByTimeAsync(0);
+        const left = (events[0] as { endsInMs?: number }).endsInMs!;
+        expect(left).toBe(5000);
+        await vi.advanceTimersByTimeAsync(left - 10);
+        expect(finals(events)).toEqual([]);
+        await vi.advanceTimersByTimeAsync(20);
+        await finished;
+        expect(finals(events)).toHaveLength(1);
+    });
+
     it('sends bias phrases on every launch, relaunches included', async () => {
         const biasPhrases = ['felt sense', 'twenty minutes'];
         const engine = new CapacitorSttEngine({ ...OPTS, biasPhrases });

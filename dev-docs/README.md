@@ -44,6 +44,7 @@ params, gotchas. It's the one to keep open.
 | [stepping-out.md](stepping-out.md) | A meditator who is frightened, ungrounded or in danger: the prompt section, the per-utterance trouble check behind it, what each was measured to do, and the crisis card. |
 | [silence-mode.md](silence-mode.md) | `[HOLD]` as a bid, the three silence classifiers, and the Jev judge in front of them. |
 | [pacing.md](pacing.md) | Check-ins (always the model's line; fixed vs `[WAIT]` timing), the spoken session timer, the setup screen's steps and what a first session from them overrides, and a noting circle's pace. |
+| [quicker-responses.md](quicker-responses.md) | The reply asked for during the pause: when, what it costs, and the knob between the two. |
 | [voice-commands.md](voice-commands.md) | Mic pre-flight, the commands that need no judge ("mute", "end the session"), the facilitator's closing word after a spoken end, voice on the setup screen (its requests, next and back through its steps, judge tier, house-voice clips, the spoken tour), and the judge-backed spoken commands. |
 | [voice-barge-in.md](voice-barge-in.md) | How interrupting the facilitator mid-sentence works. Entirely client-side; the pathway depends on the STT backend and, on iPhone, headphones. |
 | [prompt-writing.md](prompt-writing.md) | Practices for any text sent to a model as an instruction (facilitation, classifiers, judges, simulated meditators), each with what was measured here, and the layers of review a prompt goes through. |

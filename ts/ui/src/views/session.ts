@@ -114,6 +114,8 @@ import {
     type StreamCompletionResult,
 } from '../streaming-tts.js';
 import { stageMoveHush } from '../stage-hush.js';
+import { PreparedReply, QUICK_PASS_LEAD_MS, ReplyPreparer } from '../reply-preparer.js';
+import { quickRepliesOn } from '../quick-replies.js';
 import {
     PLAYBACK_TAIL_MS,
     bargesInOnOwnStream as streamBargesIn,
@@ -173,6 +175,7 @@ import {
     hostedSttDefault,
     sttModelForChoice,
     cloudSttCreditsPerHour,
+    wholePassCreditsPerHour,
     type SttBackend,
 } from '../adapters/stt-picker.js';
 import { buildRunRecord, conversationRunSettings, runBuild } from '../session-run-record.js';
@@ -838,6 +841,14 @@ export async function mountSessionView(
     // Tier-2 soak harness: no-op unless DEV and ?soak=1 (ui/src/soak-tap.ts).
     armSoakTap();
 
+    // The hosted adapter is the server-Whisper engine pointed at the cloud, so it
+    // reports as 'server-whisper' downstream. `let`s: switchSttEngine can swap
+    // a blocked browser recognizer for aloud cloud mid-session.
+    let sttChoice = resolveSttChoice(appSettings.sttEngine, isWebMode());
+    // Asked again at each reply: the voice and the recognizer can change.
+    const quickRepliesNow = (recognizer: SttEngineChoice = sttChoice): boolean =>
+        quickRepliesOn(appSettings, { provider: setup.provider, voice: setup.voice, stt: recognizer });
+    const replyPreparer = quickRepliesNow() ? new ReplyPreparer({ prepare: prepareReply }) : null;
     const vadOpts = {
         silenceBaseMs: pacingConfig.silenceBaseMs,
         silenceMaxMs: pacingConfig.silenceMaxMs,
@@ -846,15 +857,12 @@ export async function mountSessionView(
         micDeviceId: appSettings.micDeviceId,
         whisperModelSize: appSettings.sttWhisperModel,
         speculation: appSettings.sttSpeculation,
+        quickPassLeadMs: replyPreparer ? QUICK_PASS_LEAD_MS : null,
         // Per-session pick (setup; original language on a resume), not the app
         // default: the recognizer must hear the language this sit runs in
         // (meditation-pal-c3a0.2).
         language: sessionLanguage,
     };
-    // The hosted adapter is the server-Whisper engine pointed at the cloud, so it
-    // reports as 'server-whisper' downstream. `let`s: switchSttEngine can swap
-    // a blocked browser recognizer for aloud cloud mid-session.
-    let sttChoice = resolveSttChoice(appSettings.sttEngine, isWebMode());
     let stt: SttEngine | null = await createSttForChoice(sttChoice, vadOpts);
     let sttBackend: SttBackend = sttBackendForChoice(sttChoice);
 
@@ -1401,6 +1409,7 @@ export async function mountSessionView(
         switchingStt = true;
         try {
             setStatus(t('Switching to aloud cloud speech…'));
+            if (!quickRepliesNow(choice)) vadOpts.quickPassLeadMs = null;
             const next = await createSttForChoice(choice, vadOpts);
             if (!next) {
                 showErrorToast(
@@ -2004,6 +2013,7 @@ export async function mountSessionView(
             voiceRate: hosted.find((v) => v.name === stripVoicePrefix(setup.voice))?.creditsPerHourTypical ?? 0,
             narratorBillable: true,
             utilityRate: cloudUtilityCreditsPerHour(),
+            ...(replyPreparer && { quickSttRate: wholePassCreditsPerHour(sttChoice) }),
         }).total;
     }
 
@@ -2721,6 +2731,47 @@ export async function mountSessionView(
         enterHold();
     }
 
+    /** Everything a reply is asked with: a prepared one is the turn's only if
+     *  the turn would ask for exactly the same. */
+    function replyRequestKey(messages: Message[], system: string): string {
+        return JSON.stringify([setup.provider, provider.model, setup.voice, setup.ttsRate, system, messages]);
+    }
+    /** Quicker responses: ask for the reply to `text` before the turn is over
+     *  (ReplyPreparer), where it would be an ordinary turn. */
+    function prepareReply(text: string): PreparedReply | null {
+        const route = routeUtterance({
+            silenceMode,
+            awaitingHoldConfirm,
+            msSinceHoldEnded: Date.now() - leftHoldAt,
+        });
+        if (!quickRepliesNow() || torn || muted || busy || voiceModalOpen || closingByVoice || route !== 'normal') return null;
+        if (frozenSystemPrompt === null || Date.now() < endConfirmUntil) return null;
+        if (isNonSpeechOnly(text) || isMuteCommand(text) || isEndCommand(text)) return null;
+        const system = frozenSystemPrompt;
+        const messages = session.contextWithUserMessage(text);
+        tapEvent('note', 'reply:prepared');
+        return new PreparedReply(
+            replyRequestKey(messages, system),
+            tts,
+            ({ tts: quiet, ...given }) => {
+                const hush = stager && reaskOnMove ? stageMoveHush(stager, given.ttsSignal) : null;
+                return streamCompletionWithChunkedTts(provider, quiet, messages, {
+                    ...given,
+                    system,
+                    ttsOptions: { rate: setup.ttsRate },
+                    wholeReply: replyWhole(),
+                    ...(hush && { ttsSignal: hush.signal, onTextDelta: hush.watch }),
+                });
+            },
+            {
+                onWasted: (wasted) => session.recordLlmUsage(wasted.usage),
+                // aloud cloud reads the model to the end and bills it all the
+                // same, so let it finish and count it.
+                finishDropped: setup.provider === 'aloud',
+            }
+        );
+    }
+
     async function respondTo(
         userText: string,
         /** `troubled`: the trouble check's verdict when the caller already has
@@ -2736,6 +2787,11 @@ export async function mountSessionView(
         // turn generating (it bails without recording), and cut its audio. With
         // continuous capture this is how an interrupting utterance takes over.
         const myGen = ++turnGen;
+        const turnOverAt = Date.now();
+        let firstHeardAt: number | null = null;
+        // Before anything awaits: the listen loop drops what is left in there.
+        let prepared = replyPreparer?.release() ?? null;
+        let preparedAheadMs: number | null = null;
         // For logcat: tells a real barge-in from an un-caught echo cutting a
         // reply short.
         if (busy) diag(`[turn] interrupting in-flight reply (${userText.length} chars)`);
@@ -2887,27 +2943,46 @@ export async function mountSessionView(
                 // Unheard from its first word if it opens with a move it would
                 // be asked again for. Asked again, it is the turn's reply.
                 const hush = stager && reaskOnMove && moved === 'none' ? stageMoveHush(stager, myTtsAbort.signal) : null;
+                const hooks = {
+                    signal,
+                    onTtsError: handleTtsError,
+                    ...(gated && { speakGate: gated.speakGate }),
+                    onSpeakStart: (sentence: string) => {
+                        firstHeardAt ??= Date.now();
+                        if (!superseded()) {
+                            clearSlowResponseStatus();
+                            setStatus(t('Speaking…'));
+                            target.reveal(sentence);
+                        }
+                    },
+                };
+                const ready = prepared;
+                prepared = null;
+                const fits = ready?.usable === true && ready.request === replyRequestKey(messages, system);
+                if (ready && !fits) {
+                    ready.drop();
+                    replyPreparer?.countDropped();
+                    tapEvent('note', 'reply:prepared-unused');
+                }
+                if (ready && fits) {
+                    preparedAheadMs = turnOverAt - ready.askedAt;
+                    tapEvent('note', 'reply:prepared-used', { aheadMs: preparedAheadMs });
+                }
                 return facilitationRequest(
                     messages,
                     system,
                     () =>
-                        streamCompletionWithChunkedTts(provider, tts, messages, {
-                            system,
-                            ttsOptions: { rate: setup.ttsRate },
-                            wholeReply: replyWhole(),
-                            onTtsError: handleTtsError,
-                            signal,
-                            ttsSignal: hush?.signal ?? myTtsAbort.signal,
-                            ...(hush && { onTextDelta: hush.watch }),
-                            ...(gated && { speakGate: gated.speakGate }),
-                            onSpeakStart: (sentence) => {
-                                if (!superseded()) {
-                                    clearSlowResponseStatus();
-                                    setStatus(t('Speaking…'));
-                                    target.reveal(sentence);
-                                }
-                            },
-                        }),
+                        ready && fits
+                            ? // Its own stage hush was set up when it was asked for.
+                              ready.take({ ...hooks, ttsSignal: myTtsAbort.signal })
+                            : streamCompletionWithChunkedTts(provider, tts, messages, {
+                                  ...hooks,
+                                  system,
+                                  ttsOptions: { rate: setup.ttsRate },
+                                  wholeReply: replyWhole(),
+                                  ttsSignal: hush?.signal ?? myTtsAbort.signal,
+                                  ...(hush && { onTextDelta: hush.watch }),
+                              }),
                     // A paused account's canned turn never reached a model.
                     (r) => !signal.aborted && r.finishReason !== BILLING_PAUSED_FINISH
                 );
@@ -3231,6 +3306,13 @@ export async function mountSessionView(
             // (TTS failure and muted voice included), or what was heard of one
             // that was cut off.
             const said = settleReply();
+            if (!ephemeral) {
+                session.recordReplyTiming({
+                    waitMs: firstHeardAt === null ? null : firstHeardAt - turnOverAt,
+                    ...(preparedAheadMs !== null && { aheadMs: preparedAheadMs }),
+                    ...(replyPreparer && { dropped: replyPreparer.takeDropped() }),
+                });
+            }
             // Not before the cut: a note behind a reply still playing would
             // keep a barge-in from cutting it to what was heard.
             lateTrouble?.replySettled(replyEntry);
@@ -3341,6 +3423,7 @@ export async function mountSessionView(
         } finally {
             replyGenerated(false);
             lateTrouble?.replySettled(null);
+            prepared?.drop();
             // Only the latest turn owns the shared flags: a superseded turn
             // unwinding later must not clear the busy/abort state the live one
             // set, or it would re-open the gate mid-response.
@@ -3407,6 +3490,8 @@ export async function mountSessionView(
                 if (torn || muted) break;
                 // The last turn was dispatched without a bubble of its own.
                 preview.clear();
+                // A reply took its own; what is left was for a command or an echo.
+                replyPreparer?.drop();
 
                 const cycleStart = Date.now();
                 let finalText = '';
@@ -3451,6 +3536,9 @@ export async function mountSessionView(
                             commandPrefetch?.note(event.text, settled);
                             if (troubleOnTurns || silenceMode) troublePrefetch.note(event.text, settled);
                             crisisPrefetch.note(event.text, settled);
+                            replyPreparer?.note(event.text, event.endsInMs, settled);
+                        } else if (event.type === 'resumed') {
+                            replyPreparer?.resumed();
                         } else if (event.type === 'final') {
                             finalText = event.text;
                             finalStartedDuringTts = event.startedDuringTts;
@@ -3595,6 +3683,7 @@ export async function mountSessionView(
         } finally {
             listenLoopRunning = false;
             preview.clear();
+            replyPreparer?.drop();
         }
     }
 
@@ -3950,6 +4039,7 @@ export async function mountSessionView(
                 sttEngine: sttChoice,
                 sttModel: sttModelForChoice(sttChoice, appSettings.sttWhisperModel),
                 wholeReply: replyWhole(),
+                quickReplies: replyPreparer !== null,
             });
             session.state.run = buildRunRecord(runBuild(), settings, system);
         } catch (err) {
@@ -4761,6 +4851,7 @@ export async function mountSessionView(
         tapEvent('note', `session-ended${skipSave ? ' (unsaved)' : ''}`);
         // Stop any in-flight turn from generating/speaking into a torn-down view.
         activeFullAbort?.abort();
+        replyPreparer?.drop();
         dropClosingWord();
         unsubscribeBalance?.();
         unsubscribeLowBalance?.();

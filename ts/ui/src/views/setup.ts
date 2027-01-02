@@ -60,6 +60,7 @@ import {
     wirePickerModalKeys,
     type ScoredVoice,
 } from '../voice-picker.js';
+import { quickRepliesOn } from '../quick-replies.js';
 import { rateBadge, sessionCreditsPerHour, setSessionRateEstimate } from '../credit-rate.js';
 import { narratorCanBill } from '../cloud-gate.js';
 import { askCloudConsent, cloudConsentAnswer, cloudConsentGiven } from '../cloud-consent.js';
@@ -80,6 +81,7 @@ import {
     isHostedSttChoice,
     sttBackendForChoice,
     cloudSttCreditsPerHour,
+    wholePassCreditsPerHour,
     createSttForChoice,
     setupHostedChoice,
 } from '../adapters/stt-picker.js';
@@ -973,6 +975,11 @@ export async function mountSetupView(
             voiceRate: findVoice(stripVoicePrefix(setup.voice))?.creditsPerHour ?? 0,
             narratorBillable,
             utilityRate: cloudUtilityCreditsPerHour(),
+            ...(quickRepliesOn(appSettings, {
+                provider: setup.provider,
+                voice: setup.voice,
+                stt: sttChoice as SttEngineChoice,
+            }) && { quickSttRate: wholePassCreditsPerHour(sttChoice as SttEngineChoice) }),
         });
 
         // All-local/BYOK: hide the pill rather than show a bare "0☁".

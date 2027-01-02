@@ -74,6 +74,19 @@ async function transcriptFor(segments: Array<{ text: string; final: boolean }>):
     return value.text ?? '';
 }
 
+describe('the end of a turn it times itself', () => {
+    it('is on every partial: the pause it will wait out from there', async () => {
+        const { WebSpeechSttEngine } = await import('../ui/src/adapters/web-speech-stt.js');
+        const engine = new WebSpeechSttEngine({ submitDelayMs: 3000, submitMaxDelayMs: 5000 });
+        const iterator = engine.start()[Symbol.asyncIterator]();
+        const next = iterator.next();
+        await Promise.resolve();
+        FakeRecognition.last?.emit([{ text: 'I feel tired', final: false }]);
+        expect((await next).value).toMatchObject({ type: 'partial', endsInMs: 3000 });
+        await iterator.return?.(undefined);
+    });
+});
+
 describe('WebSpeechSttEngine transcript assembly', () => {
     it('keeps only the last of Android Chrome\'s accumulated interim results', async () => {
         const text = await transcriptFor([

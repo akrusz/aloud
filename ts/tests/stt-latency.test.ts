@@ -88,6 +88,24 @@ describe('reading saved sessions', () => {
         expect(JSON.stringify(t)).not.toContain('words');
     });
 
+    it('reports how long replies took, with Quicker responses on and off', () => {
+        const session = (id: string, quickReplies: boolean, replyTiming: unknown[]) => {
+            const s = saved(id, HYBRID, [turn(4000, 20)]);
+            return timed({ ...s, replyTiming, run: { ...s.run, settings: { sttEngine: HYBRID, provider: 'aloud', model: 'm/x', quickReplies } } });
+        };
+        const sessions = [
+            session('on', true, [{ waitMs: 100, aheadMs: 2000, dropped: 1 }, { waitMs: 300, aheadMs: 2000, dropped: 0 }, { waitMs: null, dropped: 0 }, { waitMs: 'x' }]),
+            session('off', false, [{ waitMs: 2500 }]),
+        ];
+        const text = formatReport(sessions, { sources: ['here'], sessionsSeen: 2 });
+        const rows = text.split('\n').filter((l) => l.includes('m/x')).map((l) => l.trim().split(/ {2,}/));
+        expect(rows).toEqual([
+            ['aloud', 'm/x', 'off', '1', '1', '2500 / 2500', '-', '-'],
+            ['aloud', 'm/x', 'on', '1', '3', '200 / 280', '67%', '0.33'],
+        ]);
+        expect(formatReport([timed(one)], { sources: [], sessionsSeen: 1 })).not.toContain('Replies:');
+    });
+
     it('skips a session with no timing, and turns it cannot read', () => {
         const { sttTiming: _, ...older } = one;
         expect(timedSession(older)).toBeNull();

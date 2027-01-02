@@ -231,7 +231,7 @@ export class WebSpeechSttEngine implements SttEngine {
                     submitDelayMs + speechDur * submitRampRate,
                     submitMaxDelayMs
                 );
-                push({ type: 'partial', text: transcript });
+                push({ type: 'partial', text: transcript, endsInMs: needed });
                 clearSilenceTimer();
                 silenceTimer = setTimeout(submit, needed);
             } else {

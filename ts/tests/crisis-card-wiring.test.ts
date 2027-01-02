@@ -53,7 +53,8 @@ describe('the crisis card in the session view', () => {
         const at = session.indexOf('watchForCrisis(text);');
         expect(at).toBeGreaterThan(session.indexOf('troublePrefetch.takeAsk(text)'));
         expect(at).toBeLessThan(session.indexOf('detectVoiceCommand(cloudJudge, text'));
-        expect(at).toBeLessThan(session.indexOf('routeUtterance({'));
+        // The loop's own: a prepared reply asks the route too, and is above it.
+        expect(at).toBeLessThan(session.indexOf('routeUtterance({', session.indexOf('async function listenLoop(')));
     });
 
     it('can only raise the card: nothing goes into the log, a note or the turn', () => {

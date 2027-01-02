@@ -2,7 +2,8 @@
 # How long speech recognition makes you wait in your own sessions, GPT
 # against Hybrid: the verdict first, then each stage of a turn (the request
 # leaving, its upload, the service answering, the handoff) by turn length,
-# platform and model. Reads the timing saved sessions keep; spends nothing.
+# platform and model. Ends with how long replies took, with Quicker responses
+# on and off. Reads the timing saved sessions keep; spends nothing.
 # npm run stt:latency in ts/ (ts/scripts/stt-latency/cli.ts).
 #
 # Usage:

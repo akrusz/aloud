@@ -16,6 +16,7 @@ import {
     rateBadge,
     rateSuffix,
     rateUnits,
+    quickRepliesCreditsPerHour,
     sessionCreditsPerHour,
     sessionRateEstimate,
     setSessionRateEstimate,
@@ -88,6 +89,17 @@ describe('sessionCreditsPerHour', () => {
         const { total, utility } = sessionCreditsPerHour(legs);
         expect(total).toBeCloseTo(2.76 + 1 + 3.8 + 0.15);
         expect(utility).toBe(0.15);
+    });
+
+    it('adds a share of each hosted leg for Quicker responses, and nothing in noting', () => {
+        const base = sessionCreditsPerHour(legs).total;
+        const quick = sessionCreditsPerHour({ ...legs, quickSttRate: 1 }).total;
+        expect(quick).toBeGreaterThan(base);
+        expect(quick - base).toBeCloseTo(quickRepliesCreditsPerHour({ ...legs, quickSttRate: 1 }));
+        const ownKey = sessionCreditsPerHour({ ...legs, hostedModel: false, quickSttRate: 0 }).total;
+        expect(ownKey - (1 + 3.8)).toBeCloseTo(quickRepliesCreditsPerHour({ ...legs, modelRate: 0, quickSttRate: 0 }));
+        const noting = { ...legs, mode: 'noting' as const };
+        expect(sessionCreditsPerHour({ ...noting, quickSttRate: 1 })).toEqual(sessionCreditsPerHour(noting));
     });
 
     it('drops the model and background legs off aloud cloud, keeping a hosted voice and STT', () => {

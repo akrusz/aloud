@@ -190,6 +190,22 @@ export interface SessionState {
      *  Absent when no turn was timed: only the PCM engines time theirs. Never
      *  sent to a model. */
     sttTiming?: SttTurnTiming[];
+    /** How long each reply kept the meditator waiting (ReplyTurnTiming,
+     *  numbers only). Absent on sessions from before the field. Never sent
+     *  to a model. */
+    replyTiming?: ReplyTurnTiming[];
+}
+
+/** One answered turn, from its words handed on to the reply. */
+export interface ReplyTurnTiming {
+    /** To the reply's first words heard; null when none were. */
+    waitMs: number | null;
+    /** How long before the turn's end the reply used was asked for (Quicker
+     *  responses); absent when it was asked for then. */
+    aheadMs?: number;
+    /** Replies prepared for this turn and dropped. Absent with Quicker
+     *  responses off. */
+    dropped?: number;
 }
 
 /** A value in SessionRunRecord.settings: JSON-plain, never an object. */
@@ -471,6 +487,12 @@ export class SessionManager {
         (this._state.sttTiming ??= []).push(timing);
     }
 
+    /** Keep an answered turn's timing (SessionState.replyTiming). */
+    recordReplyTiming(timing: ReplyTurnTiming): void {
+        if (this._state === null) return;
+        (this._state.replyTiming ??= []).push(timing);
+    }
+
     /**
      * Accumulate server-side synthesized TTS characters. Browser
      * speechSynthesis isn't counted (no server compute).
@@ -507,8 +529,22 @@ export class SessionManager {
      * user. A window with no user message at all is returned as-is.
      */
     getContextMessages(): Array<{ role: Exchange['role']; content: string }> {
+        return this._state === null ? [] : this.contextOf(this._state.exchanges);
+    }
+
+    /** What getContextMessages would give right after addUserMessage(content),
+     *  the notes waiting for that turn included. Changes nothing. */
+    contextWithUserMessage(content: string): Array<{ role: Exchange['role']; content: string }> {
         if (this._state === null) return [];
-        let exchanges = this._state.exchanges;
+        const timestamp = this.clock();
+        return this.contextOf([
+            ...this._state.exchanges,
+            { role: 'user', content, timestamp },
+            ...[...this.pendingNotes].map(([kind, note]) => ({ role: 'system' as const, content: note, kind, timestamp })),
+        ]);
+    }
+
+    private contextOf(exchanges: Exchange[]): Array<{ role: Exchange['role']; content: string }> {
         if (this.contextStrategy === 'rolling') {
             exchanges = exchanges.slice(-this.windowSize);
             const firstUser = exchanges.findIndex((e) => e.role === 'user');

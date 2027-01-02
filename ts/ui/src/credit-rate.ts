@@ -104,6 +104,28 @@ export interface SessionRateLegs {
     narratorBillable: boolean;
     /** cloudUtilityCreditsPerHour. */
     utilityRate: number;
+    /** Given when Quicker responses are on (quick-replies.ts; noting has
+     *  none): wholePassCreditsPerHour, what its sooner passes cost. */
+    quickSttRate?: number;
+}
+
+/**
+ * What Quicker responses add, as shares of each hosted leg's own rate: replies
+ * dropped to someone who went on, the few of those already voiced, and the
+ * sooner transcription passes. Measured on the dev's own pauses at the leads
+ * in reply-preparer.ts (dev-docs/quicker-responses.md).
+ */
+const DROPPED_REPLIES = 0.17;
+const DROPPED_VOICE = 0.03;
+const SOONER_PASSES = 1;
+
+export function quickRepliesCreditsPerHour(legs: {
+    modelRate: number;
+    voiceRate: number;
+    /** wholePassCreditsPerHour (stt-picker.ts). */
+    quickSttRate: number;
+}): number {
+    return legs.modelRate * DROPPED_REPLIES + legs.voiceRate * DROPPED_VOICE + legs.quickSttRate * SOONER_PASSES;
 }
 
 /**
@@ -127,8 +149,12 @@ export function sessionCreditsPerHour(legs: SessionRateLegs): { total: number; u
     // Outside the mode multiplier: noting leans on it MORE, not less. An
     // AI-free circle never calls it (no labels, no recap).
     const utility = legs.ai && legs.hostedModel ? legs.utilityRate : 0;
+    const quick =
+        legs.quickSttRate !== undefined && legs.mode !== 'noting'
+            ? quickRepliesCreditsPerHour({ modelRate: llm, voiceRate: tts, quickSttRate: legs.quickSttRate })
+            : 0;
     // Noting mode burns far less than the exploration-calibrated legs imply.
-    const total = (llm + legs.sttRate + tts) * (MODE_RATE_MULTIPLIER[legs.mode] ?? 1) + utility;
+    const total = (llm + legs.sttRate + tts) * (MODE_RATE_MULTIPLIER[legs.mode] ?? 1) + quick + utility;
     return { total, utility };
 }
 

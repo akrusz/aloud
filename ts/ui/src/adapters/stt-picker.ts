@@ -66,6 +66,8 @@ type VadOpts = Partial<
     whisperModelSize?: string | null;
     language?: string | null;
     speculation?: boolean;
+    /** PCM engines only (WhisperPcmSttEngineOptions.quickPassLeadMs). */
+    quickPassLeadMs?: number | null;
     /** PCM engines only: the longest one utterance may run before it is
      *  submitted anyway (voice-start.ts LOBBY_STT). */
     maxUtteranceMs?: number;
@@ -394,7 +396,7 @@ export function sttWithoutFillers(engine: SttEngine): SttEngine {
     const start = engine.start.bind(engine);
     engine.start = async function* () {
         for await (const event of start()) {
-            if (event.type === 'error') {
+            if (event.type === 'error' || event.type === 'resumed') {
                 yield event;
                 continue;
             }
@@ -519,6 +521,13 @@ export function cloudSttCreditsPerHour(choice: SttEngineChoice): number {
     const h = HOSTED_STT[choice];
     if ('model' in h) return sttCreditsPerHour.get(choice) ?? 0;
     return cloudSttCreditsPerHour(h.route.long);
+}
+
+/** cloudSttCreditsPerHour for a choice each of whose passes sends the turn
+ *  from its start, so that more passes cost more. 0 for one whose passes send
+ *  only what is new (incrementalFor), as well as for the free engines. */
+export function wholePassCreditsPerHour(choice: SttEngineChoice): number {
+    return isHostedSttChoice(choice) && !HOSTED_STT[choice].takesPrompt ? cloudSttCreditsPerHour(choice) : 0;
 }
 
 /**

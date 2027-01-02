@@ -13,7 +13,14 @@ export type SttEvent =
           text: string;
           /** See the `final` field of the same name. */
           startedDuringTts?: boolean;
+          /** How long until the turn ends if nothing more is said. Absent
+           *  when the engine can't tell, or more has been said since. */
+          endsInMs?: number;
       }
+    /** Speech again after a partial that gave `endsInMs`: the turn is not
+     *  ending then. Only from an engine asked for it (quickPassLeadMs); one whose
+     *  partials come word by word says it with the next partial. */
+    | { type: 'resumed' }
     | {
           type: 'final';
           text: string;

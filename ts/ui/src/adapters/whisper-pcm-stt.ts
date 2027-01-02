@@ -249,6 +249,9 @@ const MIN_FINAL_PIECE_MS = 250;
 // full passes, everything since the last pass on incremental ones) AFTER
 // submit, right where the user is waiting.
 const MAX_SPECULATIVE_PASSES = 6;
+// With quickPassLeadMs, whose sooner passes meet more mid-turn pauses: at 6, one
+// real turn in 14 ran out.
+const MAX_SPECULATIVE_PASSES_QUICK = 12;
 
 /** How soon a turn answering a question may end once a speculative pass has
  *  read it (expectAnswer): at that pass, after ANSWER_YES_PAUSE_MS of quiet,
@@ -341,6 +344,11 @@ export interface WhisperPcmSttEngineOptions extends Partial<VadFields> {
      *  use hosted STT - at the price of no preview and a turn that can be cut
      *  at a mid-thought pause the VAD alone can't tell from an ending. */
     speculation?: boolean;
+    /** Quicker responses (reply-preparer.ts): a long turn's last pass goes out
+     *  this much sooner, a turn may have more passes, and the partials say
+     *  when the turn will end (`endsInMs`, `resumed`). Default null: none of
+     *  it. */
+    quickPassLeadMs?: number | null;
     /** Send each pass only the audio the passes before it have not
      *  transcribed, with the turn's text so far as the model's prompt (the
      *  `x-stt-prior` header), and join the replies (stt-stitch.ts). Default
@@ -574,6 +582,7 @@ export class WhisperPcmSttEngine implements SttEngine {
             overLineLatchMs: options.overLineLatchMs ?? 0,
             maxUtteranceMs: options.maxUtteranceMs ?? 120_000,
             speculation: options.speculation ?? true,
+            quickPassLeadMs: options.quickPassLeadMs ?? null,
             incremental: options.incremental ?? false,
             specEarlyMaxBufferMs: options.specEarlyMaxBufferMs ?? SPEC_EARLY_MAX_BUFFER_MS,
             compactSilence: options.compactSilence ?? true,
@@ -1871,6 +1880,11 @@ export class WhisperPcmSttEngine implements SttEngine {
             // "alright" hits this).
             let emittedPartial = false;
             let specPasses = 0;
+            const { quickPassLeadMs } = this.opts;
+            const quick = quickPassLeadMs !== null;
+            const maxPasses = quick ? MAX_SPECULATIVE_PASSES_QUICK : MAX_SPECULATIVE_PASSES;
+            // Last voice as of the partial the caller was told an ending for.
+            let endingToldAt: number | null = null;
             // Loop, not a straight line: debounced speech AFTER the submit
             // decision (postSubmitSpeech - the user was still talking when the
             // adaptive window closed) REOPENS the utterance so the continuing
@@ -1883,6 +1897,10 @@ export class WhisperPcmSttEngine implements SttEngine {
                     await this.loopTick();
                     if (this.utteranceDone || this.stopRequested) break;
                     if (!this.speechStarted) continue;
+                    if (quick && endingToldAt !== null && this.lastSpeechMs !== endingToldAt) {
+                        endingToldAt = null;
+                        yield { type: 'resumed' };
+                    }
                     const silence = performance.now() - this.lastSpeechMs;
                     // Late trigger on long buffers (specEarlyMaxBufferMs):
                     // mirror the audio callback's adaptive `needed` so the pass
@@ -1892,11 +1910,14 @@ export class WhisperPcmSttEngine implements SttEngine {
                     // the settings: that pass is what can end it early.
                     const answerSized = this.answerSized();
                     let specAfterMs = SPECULATIVE_SILENCE_MS;
-                    if (bufferedMs > this.opts.specEarlyMaxBufferMs && !answerSized) {
+                    // The last pass a turn gets is kept for its real ending.
+                    const lastPass = quick && specPasses === maxPasses - 1;
+                    if ((bufferedMs > this.opts.specEarlyMaxBufferMs || lastPass) && !answerSized) {
                         specAfterMs = Math.max(
                             SPECULATIVE_SILENCE_MS,
                             this.submitWindowMs() -
-                                terminalPassLeadMs(bufferedMs - (seam * FRAME_SIZE * 1000) / nativeRate)
+                                terminalPassLeadMs(bufferedMs - (seam * FRAME_SIZE * 1000) / nativeRate) -
+                                (lastPass ? 0 : (quickPassLeadMs ?? 0))
                         );
                     }
                     if (
@@ -1904,7 +1925,7 @@ export class WhisperPcmSttEngine implements SttEngine {
                         silence >= specAfterMs &&
                         !this.specInFlight &&
                         this.lastSpeechMs !== lastSpecSpeechMs &&
-                        specPasses < MAX_SPECULATIVE_PASSES &&
+                        specPasses < maxPasses &&
                         this.peakEnergy >= EMPTY_TURN_PEAK
                     ) {
                         this.specInFlight = true;
@@ -1955,10 +1976,18 @@ export class WhisperPcmSttEngine implements SttEngine {
                                     this.answer!.soon = pace === 'soon';
                                 }
                             }
+                            const quietSince = quick && this.lastSpeechMs === lastSpecSpeechMs;
+                            if (quietSince) endingToldAt = lastSpecSpeechMs;
                             yield {
                                 type: 'partial',
                                 text,
                                 startedDuringTts: this.startedWhileTtsActive,
+                                ...(quietSince && {
+                                    endsInMs: Math.max(
+                                        0,
+                                        this.lastSpeechMs + this.submitWindowMs() - performance.now()
+                                    ),
+                                }),
                             };
                         }
                     }

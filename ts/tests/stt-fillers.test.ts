@@ -188,6 +188,10 @@ describe('sttWithoutFillers', () => {
         expect(events[2]).toBe(error);
     });
 
+    it('passes on that the speaker resumed, which has no text to clean', async () => {
+        expect(await heard(sttWithoutFillers(new FakeEngine([{ type: 'resumed' }])))).toEqual([{ type: 'resumed' }]);
+    });
+
     it('passes an event with no filler on as it came', async () => {
         const final: SttEvent = { type: 'final', text: 'I think so.', seconds: 2 };
         const [only] = await heard(sttWithoutFillers(new FakeEngine([final])));
