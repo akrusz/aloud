@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildMetrics, buildDailyRevenue } from '../src/admin/metrics.js';
-import type { Account, LedgerEntry } from '../src/credits/store.js';
+import { buildMetrics, buildDailyRevenue, payments } from '../src/admin/metrics.js';
+import type { Account, Gift, LedgerEntry } from '../src/credits/store.js';
 import type { UsageEvent } from '../src/credits/usage.js';
 import { USD_PER_CREDIT } from '../src/pricing/meter.js';
 import { centsForCredits } from '../src/billing/stripe.js';
@@ -135,7 +135,7 @@ describe('buildDailyRevenue', () => {
             entry('a', 'debit', -5, 99 * DAY + 400), // not revenue
             entry('a', 'purchase', 550, 50 * DAY), // outside the window
         ];
-        const rev = buildDailyRevenue(entries, NOW, 7);
+        const rev = buildDailyRevenue(payments(entries, []), NOW, 7);
         const perPack = centsForCredits(550) / 100;
         expect(rev.get(99 * DAY)).toBeCloseTo(perPack * 2, 9);
         expect(rev.get(100 * DAY)).toBeCloseTo(perPack, 9);
@@ -143,12 +143,15 @@ describe('buildDailyRevenue', () => {
         expect(rev.has(98 * DAY)).toBe(false); // no purchases → no key
     });
 
-    it('excludes gift accepts (purchase kind, gift_ reason) from revenue', () => {
-        const gift: LedgerEntry = {
-            ...entry('r', 'purchase', 88, 99 * DAY + 500),
-            reason: 'gift_accepted:g1',
-        };
-        const rev = buildDailyRevenue([gift, entry('a', 'purchase', 550, 99 * DAY)], NOW, 7);
-        expect(rev.get(99 * DAY)).toBeCloseTo(centsForCredits(550) / 100, 9);
+    it('books a gift once, under its buyer on the day it was paid for', () => {
+        const gift = (id: string, stripeSessionId: string, at: number): Gift => ({
+            id, buyerAccountId: 'buyer', recipientEmail: 'r@x.com', credits: 88, stripeSessionId, status: 'accepted', createdAt: at,
+        });
+        const gifts = [gift('g1', 'cs_1', 97 * DAY), gift('g2', 'regift:g1', 98 * DAY)];
+        const accepted: LedgerEntry = { ...entry('r', 'purchase', 88, 99 * DAY + 500), reason: 'gift_accepted:g2' };
+        const paid = payments([accepted], gifts);
+        expect(paid).toEqual([{ accountId: 'buyer', ts: 97 * DAY, cents: centsForCredits(88) }]);
+        expect([...buildDailyRevenue(paid, NOW, 7).keys()]).toEqual([97 * DAY]);
+        expect(buildMetrics([], [accepted], [], NOW, 0, gifts).totals.estGrossRevenueUsd).toBeCloseTo(centsForCredits(88) / 100, 6);
     });
 });

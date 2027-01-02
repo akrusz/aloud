@@ -30,6 +30,7 @@ function sinceLine(since) {
     if (!since) return null;
     const sessions = since.sessions + since.brief;
     const parts = [
+        since.purchases ? `${usd(since.revenueUsd)} from ${plural(since.purchases, 'purchase')}` : null,
         since.newPeople ? plural(since.newPeople, 'new person', 'new people') : null,
         sessions ? `${plural(sessions, 'session')} by ${plural(since.people, 'person', 'people')} (${minutes(since.minutes)})` : null,
         since.failures ? plural(since.failures, 'failure') : null,

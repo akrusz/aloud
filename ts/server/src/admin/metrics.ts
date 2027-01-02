@@ -13,7 +13,8 @@
  * a cheap model's calls debit more than they cost us (meter.ts llmFloorUsd).
  */
 
-import type { Account, LedgerEntry } from '../credits/store.js';
+import type { Account, Gift, LedgerEntry } from '../credits/store.js';
+import { isRegift } from '../credits/gifts.js';
 import type { UsageEvent } from '../credits/usage.js';
 import { USD_PER_CREDIT, PACK_MARKUP } from '../pricing/meter.js';
 import { centsForCredits } from '../billing/stripe.js';
@@ -70,9 +71,7 @@ export const CLUSTER_THRESHOLD = 3;
 /** Gift accepts/claims are recorded as `purchase` entries (`gift_accepted:` /
  *  `gift_claimed:` reasons, credits/gifts.ts) so the recipient's balance and
  *  converter status are right — but the money was the BUYER's, paid at gift
- *  checkout with no ledger entry of its own. Excluded from revenue so an
- *  accept doesn't book dollars on the accept date (gift revenue is currently
- *  uncounted, not double-counted). */
+ *  checkout with no ledger entry of its own. payments() books it from the gift. */
 function isGiftGrant(e: LedgerEntry): boolean {
     return e.reason.startsWith('gift_');
 }
@@ -87,9 +86,25 @@ export function isPaidPurchase(e: LedgerEntry): boolean {
 /** Gross cents behind a paid purchase entry: a store pack's store price, else
  *  the web curve's price for its credits. Gift grants and a store refund's
  *  reversal (its original purchase was counted) book nothing. */
-export function purchaseGrossCents(e: LedgerEntry): number {
+function purchaseGrossCents(e: LedgerEntry): number {
     if (isGiftGrant(e) || e.reason.startsWith('refund_reversed:')) return 0;
     return storePackForReason(e.reason)?.priceUsdCents ?? centsForCredits(e.amount);
+}
+
+export interface Payment {
+    accountId: string;
+    ts: number;
+    /** Gross: before fees, and not net of refunds. */
+    cents: number;
+}
+
+/** Everything people paid us: purchases, and gifts under their buyer on the day
+ *  they were bought. */
+export function payments(entries: LedgerEntry[], gifts: Gift[]): Payment[] {
+    return [
+        ...entries.filter(isPaidPurchase).map((e) => ({ accountId: e.accountId, ts: e.createdAt, cents: purchaseGrossCents(e) })),
+        ...gifts.filter((g) => !isRegift(g)).map((g) => ({ accountId: g.buyerAccountId, ts: g.createdAt, cents: centsForCredits(g.credits) })),
+    ].filter((p) => p.cents > 0);
 }
 
 function debitMagnitude(e: LedgerEntry): number {
@@ -101,17 +116,18 @@ export function buildMetrics(
     entries: LedgerEntry[],
     usage: UsageEvent[],
     now: number,
-    windowSinceTs: number
+    windowSinceTs: number,
+    gifts: Gift[] = []
 ): MetricsReport {
     let creditsGranted = 0;
     let creditsPurchased = 0;
     let creditsDebited = 0;
     let creditsOutstanding = 0;
-    // Gross revenue summed per purchase: a web purchase priced its credits on
+    // Gross revenue summed per payment: a web purchase priced its credits on
     // the volume curve, so centsForCredits(amount) recovers the dollars paid,
     // where a flat markup would over-state; a store pack books its store price
     // (purchaseGrossCents). Not net of refunds (a separate ledger kind).
-    let grossRevenueCents = 0;
+    const grossRevenueCents = payments(entries, gifts).reduce((t, p) => t + p.cents, 0);
 
     const purchasedAccounts = new Set<string>();
 
@@ -120,7 +136,6 @@ export function buildMetrics(
         if (e.kind === 'signup_grant') creditsGranted += e.amount;
         else if (isPaidPurchase(e)) {
             creditsPurchased += e.amount;
-            grossRevenueCents += purchaseGrossCents(e);
             purchasedAccounts.add(e.accountId);
         } else if (e.kind === 'debit') {
             creditsDebited += -e.amount;
@@ -197,13 +212,12 @@ function round2(n: number): number {
 /** Seconds in a UTC day; must match the usage-history bucket width. */
 const DAY_SEC = 24 * 60 * 60;
 
-/** Gross revenue (USD) per UTC day over the last `days` days, from purchase
- *  entries priced on the volume curve (centsForCredits) - the same math as
- *  totals.estGrossRevenueUsd, just bucketed. Keyed by UTC start-of-day to line
+/** Gross revenue (USD) per UTC day over the last `days` days: the same
+ *  payments as totals.estGrossRevenueUsd, just bucketed. Keyed by UTC start-of-day to line
  *  up with buildUsageHistory's buckets; days without purchases have no key, the
  *  caller zero-fills. Pure. */
 export function buildDailyRevenue(
-    entries: LedgerEntry[],
+    paid: Payment[],
     now: number,
     days: number
 ): Map<number, number> {
@@ -212,13 +226,10 @@ export function buildDailyRevenue(
     const firstDay = todayStart - (dayCount - 1) * DAY_SEC;
 
     const revenue = new Map<number, number>();
-    for (const e of entries) {
-        if (!isPaidPurchase(e)) continue;
-        const cents = purchaseGrossCents(e);
-        if (cents === 0) continue;
-        if (e.createdAt < firstDay || e.createdAt >= todayStart + DAY_SEC) continue;
-        const day = Math.floor(e.createdAt / DAY_SEC) * DAY_SEC;
-        revenue.set(day, (revenue.get(day) ?? 0) + cents / 100);
+    for (const p of paid) {
+        if (p.ts < firstDay || p.ts >= todayStart + DAY_SEC) continue;
+        const day = Math.floor(p.ts / DAY_SEC) * DAY_SEC;
+        revenue.set(day, (revenue.get(day) ?? 0) + p.cents / 100);
     }
     return revenue;
 }

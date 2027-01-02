@@ -1,5 +1,5 @@
 /**
- * The strip on the Today view: four lanes over one row of days (or weeks), so
+ * The strip on the Today view: five lanes over one row of days (or weeks), so
  * a jump in spend can be read against who arrived and what broke. Each lane has
  * its own scale. Point at a column, tap it or arrow to it for its numbers; the
  * same numbers are in the table underneath.
@@ -184,6 +184,13 @@ export function timeline(o, span) {
             ],
             height: 128,
             draw: sessions,
+        },
+        {
+            name: 'Money in',
+            figure: usd(now.revenueUsd),
+            notes: [now.purchases ? `${plural(now.purchases, 'purchase')}, before fees` : null, than(usd(before.revenueUsd))],
+            height: 52,
+            draw: (/** @type {Bucket[]} */ b, /** @type {Columns} */ c, /** @type {number} */ H) => bars(b, c, H, (x) => [[x.revenueUsd, 'income']], usd),
         },
         {
             name: 'Spend',

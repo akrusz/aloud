@@ -257,6 +257,8 @@ export interface CreditsStore {
     getPendingGiftsForEmail(email: string): Promise<Gift[]>;
     /** Returned (bounced) gifts a buyer can re-gift or claim (meditation-pal-bd5). */
     getReturnedGiftsForBuyer(buyerAccountId: string): Promise<Gift[]>;
+    /** Every gift, re-gifts included (admin revenue). */
+    allGifts(): Promise<Gift[]>;
     /** All pending gifts created on/before `cutoff` (the expiry sweep). */
     pendingGiftsCreatedBefore(cutoff: number): Promise<Gift[]>;
     /** Move a gift out of 'pending'. No-ops if it isn't still pending, so

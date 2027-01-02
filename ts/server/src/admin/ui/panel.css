@@ -13,6 +13,7 @@
     /* The lanes, checked against --card for colour-blind separation. */
     --new: #4aa8d8;
     --session: #e8792e;
+    --income: #5fbf7c;
     --spend: #e0508f;
     --own: #7d6c5a;
     --llm: #9887ef;
@@ -230,6 +231,7 @@ i.own { background: var(--own); }
 .strip svg { display: block; overflow: visible; }
 .strip .new { fill: var(--new); }
 .strip .session { fill: var(--session); }
+.strip .income { fill: var(--income); }
 .strip .spend { fill: var(--spend); }
 .strip .own { fill: var(--own); }
 .strip .failure { fill: var(--bad); }

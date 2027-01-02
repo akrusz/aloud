@@ -22,7 +22,7 @@ import type { Context, MiddlewareHandler } from 'hono';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import type { Deps } from '../deps.js';
 import type { LedgerEntry } from '../credits/store.js';
-import { buildMetrics, buildDailyRevenue } from '../admin/metrics.js';
+import { buildMetrics, buildDailyRevenue, payments } from '../admin/metrics.js';
 import { buildUsageReport, buildUsageHistory, buildProviderDailyCosts, type UsageEvent } from '../credits/usage.js';
 import { buildIncidentReport } from '../credits/incidents.js';
 import { buildJudgeReport, judgeDay } from '../credits/judge-counts.js';
@@ -193,9 +193,10 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
         const day = judgeDay(now * 1000);
         const days = dayCount(c);
         const since = Number(c.req.query('since')) || undefined;
-        const [accounts, entries, usage, incidents, reports, stored, own] = await Promise.all([
+        const [accounts, entries, gifts, usage, incidents, reports, stored, own] = await Promise.all([
             deps.store.allAccounts(),
             deps.store.allEntries(),
+            deps.store.allGifts(),
             deps.store.allUsage(),
             deps.store.incidentsSince(Math.min(since ?? now, now - (2 * days + 2) * 86_400)),
             deps.store.aiReportsSince(now - 30 * 86_400),
@@ -208,7 +209,7 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
             timeZone: knownTimeZone(c.req.query('tz')),
             own,
             sinceTs: since,
-        });
+        }, gifts);
         const others = usage.filter((e) => !own.has(e.accountId));
         const month = buildUsageReport(others, now, now - 30 * 86_400);
         const estimates = buildEstimateCheck(others, now, now - 30 * 86_400);
@@ -269,12 +270,13 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
     app.get('/metrics', readable, async (c) => {
         const now = Date.now() / 1000;
         const windowSinceTs = windowStart(c, now, 24);
-        const [accounts, entries, usage] = await Promise.all([
+        const [accounts, entries, usage, gifts] = await Promise.all([
             deps.store.allAccounts(),
             deps.store.allEntries(),
             deps.store.allUsage(),
+            deps.store.allGifts(),
         ]);
-        const report = buildMetrics(accounts, entries, usage, now, windowSinceTs);
+        const report = buildMetrics(accounts, entries, usage, now, windowSinceTs, gifts);
         // Signup IPs are personal data: the read token gets the counts only.
         if (byReadToken(c)) {
             report.abuse.topSignupIps = report.abuse.topSignupIps.map(({ signups }) => ({ ip: 'redacted', signups }));
@@ -370,21 +372,22 @@ export function adminRoutes(deps: Deps): Hono<{ Variables: AdminVars }> {
     });
 
     // Daily usage history for the trend charts: sessions, turns, spend, duration
-    // per day over the last `days` days, plus gross revenue per day from the
-    // ledger's purchase entries (the revenue-vs-cost margin trend). Computed
+    // per day over the last `days` days, plus gross revenue per day from
+    // purchases and gifts (the revenue-vs-cost margin trend). Computed
     // live from retained usage_events (no rollup table at this scale), so it's
     // real history bounded only by how far back the telemetry goes.
     app.get('/usage/history', readable, async (c) => {
         const days = dayCount(c);
         const now = Date.now() / 1000;
-        const [events, entries, keep] = await Promise.all([
+        const [events, entries, gifts, keep] = await Promise.all([
             deps.store.allUsage(),
             deps.store.allEntries(),
+            deps.store.allGifts(),
             adminFilter(c, deps),
         ]);
         // The omit-admin toggle drops the operator's purchases too, so the
         // revenue line matches the filtered cost bars.
-        const revenue = buildDailyRevenue(entries.filter(keep), now, days);
+        const revenue = buildDailyRevenue(payments(entries, gifts).filter(keep), now, days);
         const buckets = buildUsageHistory(events.filter(keep), now, days).map((b) => ({
             ...b,
             revenueUsd: revenue.get(b.dayStartTs) ?? 0,

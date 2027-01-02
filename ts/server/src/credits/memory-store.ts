@@ -184,6 +184,10 @@ export class MemoryCreditsStore implements CreditsStore {
         );
     }
 
+    async allGifts(): Promise<Gift[]> {
+        return [...this.gifts.values()];
+    }
+
     async pendingGiftsCreatedBefore(cutoff: number): Promise<Gift[]> {
         return [...this.gifts.values()].filter(
             (g) => g.status === 'pending' && g.createdAt <= cutoff

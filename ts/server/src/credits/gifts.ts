@@ -245,6 +245,11 @@ function regiftKey(gift: Gift): string {
     return `regift:${gift.id}`;
 }
 
+/** A gift passed on from a returned one, with no payment of its own. */
+export function isRegift(gift: Gift): boolean {
+    return gift.stripeSessionId.startsWith('regift:');
+}
+
 /** Sweep every gift left pending past expiry to 'returned'. Runs on a timer in
  *  index.ts; idempotent and safe to call anytime. */
 export async function reconcileExpiredGifts(deps: Deps, now: number): Promise<number> {

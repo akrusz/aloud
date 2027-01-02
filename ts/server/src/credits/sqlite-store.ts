@@ -861,6 +861,10 @@ export class SqliteCreditsStore implements CreditsStore {
         );
     }
 
+    async allGifts(): Promise<Gift[]> {
+        return this.many('SELECT * FROM gifts ORDER BY created_at', rowToGift);
+    }
+
     async pendingGiftsCreatedBefore(cutoff: number): Promise<Gift[]> {
         return this.many(
             "SELECT * FROM gifts WHERE status = 'pending' AND created_at <= ? ORDER BY created_at",

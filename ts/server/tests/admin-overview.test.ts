@@ -11,7 +11,7 @@ import { ESTIMATE_TOLERANCE, buildEstimateCheck, estimateVerdict } from '../src/
 import { renderAdminPanel } from '../src/admin/panel.js';
 import { buildUsageReport, type UsageEvent } from '../src/credits/usage.js';
 import { buildJudgeReport } from '../src/credits/judge-counts.js';
-import type { Account, LedgerEntry } from '../src/credits/store.js';
+import type { Account, Gift, LedgerEntry } from '../src/credits/store.js';
 import type { Incident, IncidentKind } from '../src/credits/incidents.js';
 import { MemoryCreditsStore } from '../src/credits/memory-store.js';
 import { estimateModels } from '../src/pricing/estimate.js';
@@ -105,6 +105,14 @@ describe('buildOverview', () => {
         expect(o.joined).toEqual({ signedUp: 4, tried: 2, cameBack: 1, paid: 1 });
         expect(o.now.revenueUsd).toBeGreaterThan(0);
         expect(o.now.revenueUsd).toBeCloseTo(buildOverview([], [bought('ann', at)], [], [], NOW, OPTS).now.revenueUsd);
+    });
+
+    it('counts purchases and gifts, in the range and since the last visit, without the operator', () => {
+        const gift: Gift = { id: 'g1', buyerAccountId: 'bob', recipientEmail: 'ann@example.com', credits: 100, stripeSessionId: 'cs_9', status: 'pending', createdAt: NOW - HOUR };
+        const o = buildOverview([], [bought('ann', NOW - 3 * DAY), bought('me', NOW - HOUR)], [], [], NOW, { ...OPTS, sinceTs: NOW - DAY }, [gift]);
+        expect(o.now.purchases).toBe(2);
+        expect(o.since).toMatchObject({ purchases: 1, revenueUsd: o.now.revenueUsd / 2 });
+        expect(o.buckets.at(-1)!.revenueUsd).toBeCloseTo(o.now.revenueUsd / 2);
     });
 });
 

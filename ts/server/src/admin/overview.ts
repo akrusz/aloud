@@ -5,17 +5,18 @@
  *
  * "People" and "sessions" leave the operator's own accounts out, with their
  * share beside them (own*), because the testing would otherwise drown the real
- * use. Money counts everyone, since the providers bill everyone.
+ * use. Spend counts everyone, since the providers bill everyone; money in leaves
+ * the operator out.
  *
  * Days are the operator's calendar days, not UTC ones: "today" should not end
  * at four in the afternoon.
  */
 
-import type { Account, LedgerEntry } from '../credits/store.js';
+import type { Account, Gift, LedgerEntry } from '../credits/store.js';
 import { clusterSessions, durationMin, isRealSit, isSetupScreen, type UsageEvent, type UsageKind } from '../credits/usage.js';
 import type { Incident } from '../credits/incidents.js';
 import { INCIDENT_MEANINGS } from './incident-kinds.js';
-import { isPaidPurchase, purchaseGrossCents } from './metrics.js';
+import { payments } from './metrics.js';
 
 export interface PeriodTotals {
     /** Accounts made in the period and still there. */
@@ -30,8 +31,9 @@ export interface PeriodTotals {
     ownMinutes: number;
     costUsd: number;
     ownCostUsd: number;
-    /** Gross, the operator's own purchases left out. */
+    /** Gross, gifts included, the operator's own purchases left out. */
     revenueUsd: number;
+    purchases: number;
     failures: number;
     handled: number;
 }
@@ -65,7 +67,7 @@ export interface Overview {
     /** The window's cost by service; setup-screen listening is under stt. */
     byService: Record<UsageKind, number>;
     /** Since the operator's last visit, when the panel said when that was. */
-    since: (Pick<PeriodTotals, 'newPeople' | 'people' | 'sessions' | 'brief' | 'minutes' | 'failures' | 'handled'> & { ts: number }) | null;
+    since: (Pick<PeriodTotals, 'newPeople' | 'people' | 'sessions' | 'brief' | 'minutes' | 'revenueUsd' | 'purchases' | 'failures' | 'handled'> & { ts: number }) | null;
 }
 
 export interface OverviewOptions {
@@ -116,7 +118,7 @@ function dayAt(n: number): string {
 function emptyTotals(): PeriodTotals {
     return {
         newPeople: 0, people: 0, sessions: 0, brief: 0, minutes: 0, ownSessions: 0, ownMinutes: 0,
-        costUsd: 0, ownCostUsd: 0, revenueUsd: 0, failures: 0, handled: 0,
+        costUsd: 0, ownCostUsd: 0, revenueUsd: 0, purchases: 0, failures: 0, handled: 0,
     };
 }
 
@@ -126,7 +128,8 @@ export function buildOverview(
     usage: UsageEvent[],
     incidents: Incident[],
     now: number,
-    opts: OverviewOptions
+    opts: OverviewOptions,
+    gifts: Gift[] = []
 ): Overview {
     const days = Math.max(1, Math.floor(opts.days));
     const bucketDays = Math.max(1, Math.floor(opts.bucketDays));
@@ -229,14 +232,17 @@ export function buildOverview(
     }
 
     const paid = new Set<string>();
-    for (const e of entries) {
-        if (own.has(e.accountId) || !isPaidPurchase(e)) continue;
-        paid.add(e.accountId);
-        const at = place(e.createdAt);
-        if (!at) continue;
-        const usd = purchaseGrossCents(e) / 100;
-        at.period.revenueUsd += usd;
-        if (at.bucket) at.bucket.revenueUsd += usd;
+    for (const p of payments(entries, gifts)) {
+        if (own.has(p.accountId)) continue;
+        paid.add(p.accountId);
+        const at = place(p.ts);
+        const usd = p.cents / 100;
+        for (const t of [at?.period, since && p.ts > since.ts ? since : undefined]) {
+            if (!t) continue;
+            t.revenueUsd += usd;
+            t.purchases += 1;
+        }
+        if (at?.bucket) at.bucket.revenueUsd += usd;
     }
 
     for (const i of incidents) {
@@ -270,6 +276,8 @@ export function buildOverview(
             sessions: since.sessions,
             brief: since.brief,
             minutes: since.minutes,
+            revenueUsd: since.revenueUsd,
+            purchases: since.purchases,
             failures: since.failures,
             handled: since.handled,
         },
