@@ -1,7 +1,7 @@
 /**
- * The vibe cards as a vibraphone (ui/src/sweep-eggs.ts): every vibe ticked in
- * quick succession sets it off, each tick and untick then sounds its card's bar,
- * and left alone it goes quiet. And the noting circle as a murder of crows.
+ * The vibe cards as a vibraphone (ui/src/sweep-eggs.ts): every vibe ticked
+ * sets it off, each tick and untick then sounds its card's bar, and left alone
+ * it goes quiet. And the noting circle as a murder of crows.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeAudio, audiblePlays } from './fake-audio-element.js';
@@ -85,18 +85,12 @@ describe('the "All of the above" egg', () => {
         expect(heard()).toEqual(['vibes-run.mp3', 'hatch.mp3']);
     });
 
-    it('leaves alone someone who chooses all six at their own pace', async () => {
+    it('fires at any pace', async () => {
         for (let i = 0; i < 6; i++) {
+            await vi.advanceTimersByTimeAsync(20_000);
             await tap(i);
-            await vi.advanceTimersByTimeAsync(2000);
         }
-        expect(heard()).toEqual([]);
-    });
-
-    it('leaves alone one vibe added to five that were ticked already', async () => {
-        for (let i = 0; i < 5; i++) cards[i]!.input.checked = true;
-        await tap(5);
-        expect(heard()).toEqual([]);
+        expect(heard()).toEqual(['vibes-run.mp3']);
     });
 
     it('fires with the vibes a fresh setup has ticked left as they are', async () => {

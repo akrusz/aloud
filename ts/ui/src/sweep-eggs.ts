@@ -1,7 +1,7 @@
 /**
  * Two easter eggs on the setup form's sweep cards (eggs.ts): "A murder of
  * crows", everyone in the noting circle set to the crow, who hop and caw in
- * turn, and "All of the above", ticking every vibe at a quick pace, which makes a
+ * turn, and "All of the above", ticking every vibe, which makes a
  * vibraphone of them: a run up the six, then each card a bar that sounds at
  * every tick and untick, until they are left alone for a moment. Neither
  * changes what the setup is. Nothing here is kept: a fresh render starts plain.
@@ -22,10 +22,6 @@ const CAW_STAGGER_MS = 280;
 const MURDER = 3;
 /** The hatching sound comes in over the run's ring. */
 const HATCH_AFTER_RUN_MS = 900;
-/** This many of the vibes ticked within this long is play; slower is someone
- *  choosing them. Not all six: a fresh setup has some ticked already. */
-const VIBES_QUICK = 4;
-const VIBES_WITHIN_MS = 5000;
 /** The bars go quiet once none has been struck for this long, so that whoever
  *  goes back to choosing does it in silence. */
 const VIBES_REST_MS = 4000;
@@ -70,23 +66,19 @@ export interface VibesEgg {
 
 /** The "All of the above" egg on the vibe cards, in order. */
 export function vibesEgg(cards: readonly HTMLElement[]): VibesEgg {
-    /** When each card was last ticked, and when the bars go quiet. */
-    const tickedAt = new Map<HTMLElement, number>();
+    /** When the bars go quiet. */
     let quietAt = 0;
     const ticked = (card: HTMLElement): boolean => card.querySelector<HTMLInputElement>('input')?.checked === true;
     return {
         struck(card) {
             const now = Date.now();
-            if (ticked(card)) tickedAt.set(card, now);
-            else tickedAt.delete(card);
             if (now < quietAt) {
                 quietAt = now + VIBES_REST_MS;
                 playVibe(cards.indexOf(card));
                 sweepWave([card]);
                 return;
             }
-            const quick = [...tickedAt.values()].filter((at) => now - at <= VIBES_WITHIN_MS).length;
-            if (quick < VIBES_QUICK || !cards.every(ticked)) return;
+            if (!cards.every(ticked)) return;
             quietAt = now + VIBES_REST_MS;
             playVibesRun();
             sweepWave(cards);
