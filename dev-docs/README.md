@@ -60,6 +60,7 @@ params, gotchas. It's the one to keep open.
 
 | Doc | |
 |---|---|
+| [testimonials.md](testimonials.md) | What people have said about aloud, verbatim, collected until there are enough for a section on the site. |
 | [friction.md](friction.md) | Inbox for repo/tooling friction. Append when something slows you down; promote real items to beads and delete them here. |
 | [claude-md-stance.md](claude-md-stance.md) | Candidates for a "what aloud is for" section in CLAUDE.md, unsorted by Alex. Delete once the section is written. |
 | [design-push.md](design-push.md) | A one-day design push planned with Claude before the Android production release: three open ideas, small fixes, and where the design system artifact lives. |
