@@ -11,13 +11,14 @@
  * (surf.ts).
  *
  * Any water stirred moves and lights up, also where the level leaves it dark
- * (water-stir.ts). The burst is one big wave, in from the horizon and under the
- * viewer. A phone's tilt keeps the horizon level with the world's. WebGL only:
- * without it the night sky and its stars are all there is.
+ * (water-stir.ts), and a shaken phone roughs all of it up (shake.ts). The burst
+ * is one big wave, in from the horizon and under the viewer. WebGL only: without
+ * it the night sky and its stars are all there is.
  */
 
 import type { Stroke } from './ember-stir.js';
 import { watchStrokes } from './ember-stir.js';
+import { watchShake } from './shake.js';
 import { createFrameGuard } from './frame-guard.js';
 import type { Crest, Shallow, Surf } from './surf.js';
 import { CRESTS, HALF_WIDE, STRETCHES, SWELLS, TALLEST, createSurf } from './surf.js';
@@ -53,7 +54,7 @@ const GLINTS = 0.45;
 /** The horizon, as a share of the screen's height from its top. */
 const HORIZON = 0.6;
 /** The canvas starts this far down the screen: over the horizon there is only
- *  room for a high crest, or for a phone held askew. */
+ *  room for a high crest. */
 const TOP = 0.4;
 /** The viewer's height over the water, and the focal length as a share of the
  *  screen's height, or of its width where it is narrower. */
@@ -64,10 +65,8 @@ const FOCAL_W = 1.15;
  *  starts, so a crest there has its near side. */
 const FAR = 150;
 const NEAR_SHARE = 0.5;
-/** How far past the screen's sides the sea runs, as a share of its width, and
- *  the lights do on a phone, whose tilt brings more of them in. */
+/** How far past the screen's sides the sea runs, as a share of its width. */
 const MARGIN = 1.12;
-const TILT_MARGIN = 1.35;
 /** The sheet's grid, across (at most, and a column's width, px) and out. */
 const GRID_X = 88;
 const COLUMN_PX = 9;
@@ -149,8 +148,18 @@ const EASE_S = 1.6;
 const LAMP_LOOK_MS = 90;
 const LAMP_LOW = 0.1;
 const LAMP_EASE_S = 0.7;
-/** How quickly the horizon follows a phone's tilt, s. */
-const TILT_S = 0.5;
+/** A shaken sea: how much higher it makes each of WAVES; the short, quick waves
+ *  it has besides, which are gone again with it; how quickly it gets up, s; and
+ *  the share of the lights it wakes. */
+const CHOP = [0, 0, 0.1, 0.11, 0.08];
+const CHOPPY = [
+    { length: 1.9, height: 0.085, way: 64 },
+    { length: 1.25, height: 0.06, way: -52 },
+    { length: 0.85, height: 0.035, way: 12 },
+];
+const CHOP_PACE = 0.75;
+const CHOP_S = 0.35;
+const CHOP_WAKES = 0.2;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const rr = (a: number, b: number): number => a + Math.random() * (b - a);
@@ -224,7 +233,7 @@ const rollerShare = (x: number, seed: number): number => 0.8 + 0.35 * noise(x * 
 const SEA = `
 uniform float t;uniform float swell;uniform vec4 ridge[${CRESTS}];
 uniform sampler2D surf;uniform sampler2D foamed;uniform vec3 foams;
-uniform vec3 eye;uniform vec2 view;uniform float focal;uniform float horizon;uniform vec2 lean;
+uniform vec3 eye;uniform vec2 view;uniform float focal;uniform float horizon;uniform float chop;
 uniform vec4 lamp;
 uniform vec3 span;uniform sampler2D stirred;uniform vec4 field;uniform float stirs;
 vec4 stirAt(vec2 p){return texture2D(stirred,vec2(p.x/p.y/field.x+.5,log(p.y/span.x)/field.y));}
@@ -263,11 +272,23 @@ vec3 sea(vec2 p,out vec2 slope,out float crest,out float stir,out vec3 foam){
     foam.z=min(1.,f*1.6)*smoothstep(0.,.22,lace-.56+.66*f);
   }
 ${SUMS.map(
-    (w) => `  a=set*${g(w.a)}*exp(-p.y*${g(w.out)});
+    (w, i) => `  a=(set*${g(w.a)}+chop*${g(CHOP[i]!)})*exp(-p.y*${g(w.out)});
   th=dot(p,vec2(${g(w.dx)},${g(w.dz)}))*${g(w.k)}-t*${g(w.w)}+${g(w.ph)};s=sin(th);c=cos(th);
-  o.y+=a*c;o.xz-=vec2(${g(w.dx)},${g(w.dz)})*(a*${g(w.q)}*s);
+  o.y+=a*c;o.xz-=vec2(${g(w.dx)},${g(w.dz)})*(a*${g(w.q)}*s${CHOP[i] ? '*(1.-.5*chop)' : ''});
   slope-=vec2(${g(w.dx)},${g(w.dz)})*(a*${g(w.k)}*s);crest+=a*(c*.62-s*.78);`
 ).join('\n')}
+  if(chop>0.){
+    float rough=chop*exp(-p.y*.045)*(.35+1.1*vn(p*.45+vec2(t*.5,-t*.3)));
+    float up=0.;
+${CHOPPY.map((w, i) => {
+    const k = (2 * Math.PI) / w.length;
+    const way = (w.way * Math.PI) / 180;
+    const d = `vec2(${g(Math.sin(way))},${g(-Math.cos(way))})`;
+    return `    th=dot(p,${d})*${g(k)}-t*${g(Math.sqrt(GRAVITY * k) * CHOP_PACE)}+${g(i * 1.9)};s=sin(th);c=cos(th);
+    o.y+=rough*${g(w.height)}*c;o.xz-=${d}*(rough*${g(w.height * 0.8)}*s);slope-=${d}*(rough*${g(w.height * k)}*s);up+=c;`;
+}).join('\n')}
+    glint+=rough*.55*smoothstep(.5,2.6,up);
+  }
   crest=crest/(.8*swell+.12)+glint;
   o.y+=foam.x*foam.z*.14*(vn(p*3.1+vec2(0.,t*1.7))-.5);
   stir=0.;
@@ -292,7 +313,6 @@ float shine(vec3 q,vec2 slope,float tight){
 vec4 shot(vec3 q,float bias){
   float z=max(q.z,.05);
   vec2 s=vec2(q.x,q.y-eye.y)*focal;
-  s=vec2(s.x*lean.x-s.y*lean.y,s.x*lean.y+s.y*lean.x);
   return vec4(s.x*2./view.x,s.y*2./view.y+horizon*z,z-.4-bias,z);
 }
 `;
@@ -440,10 +460,9 @@ let struggles = false;
 
 const NONE: Waves = { set() {}, roller() {}, stop() {} };
 
-/** Start the sea in `host` (a full-screen layer). `up` is the screen's lean
- *  from the world's up, degrees; `gazed` is the light over the water, if there
- *  is one. */
-export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lamp | null): Waves {
+/** Start the sea in `host` (a full-screen layer). `gazed` is the light over the
+ *  water, if there is one. */
+export function startWaves(host: HTMLElement, gazed: () => Lamp | null): Waves {
     const canvas = document.createElement('canvas');
     canvas.className = 'ember-waves';
     const ctx = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false, depth: true });
@@ -490,7 +509,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             view: at('view'),
             focal: at('focal'),
             horizon: at('horizon'),
-            lean: at('lean'),
+            chop: at('chop'),
             lamp: at('lamp'),
             field: at('field'),
             stirs: at('stirs'),
@@ -565,7 +584,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             gl.texParameteri(gl.TEXTURE_2D, name, value);
         }
     }
-    const tilts = window.matchMedia('(pointer: coarse)').matches;
+    const shaken = watchShake();
 
     let w = 0;
     let h = 0;
@@ -584,7 +603,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     let swell = SWELL[1];
     let bright = BRIGHT[1];
     let tide = TIDE[1];
-    let lean = 0;
+    let chop = 0;
     let bob = 0;
     let lamp: Lamp | null = null;
     let lampSeen = 0;
@@ -627,13 +646,13 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         w = window.innerWidth;
         h = window.innerHeight;
         size();
-        cutSheet(Math.min(GRID_X, Math.ceil((w * (tilts ? TILT_MARGIN : MARGIN)) / COLUMN_PX)));
+        cutSheet(Math.min(GRID_X, Math.ceil((w * MARGIN) / COLUMN_PX)));
         canvas.style.width = `${w}px`;
         canvas.style.height = `${h * (1 - TOP)}px`;
         canvas.style.top = `${h * TOP}px`;
         focal = Math.min(FOCAL_H * h, FOCAL_W * w);
         near = ((focal * EYE) / (h * (1 - HORIZON))) * NEAR_SHARE;
-        across = (w / 2 / focal) * (tilts ? TILT_MARGIN : MARGIN);
+        across = (w / 2 / focal) * MARGIN;
         cell = CELL_PX * Math.max(1, Math.sqrt((across * 2 * Math.log(STIR_FAR / near) * (focal / CELL_PX) ** 2) / CELLS_MOST));
         cols = Math.ceil((across * 2 * focal) / cell);
         rows = Math.ceil((Math.log(STIR_FAR / near) * focal) / cell);
@@ -668,12 +687,8 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     /** The water seen at (x, y) on screen, as [x, z] on the level sea; null
      *  for the sky. */
     function waterAt(x: number, y: number): [number, number] | null {
-        const sx = x - w / 2;
-        const sy = y - h * HORIZON;
-        const c = Math.cos(lean);
-        const s = Math.sin(lean);
-        const rx = (sx * c - sy * s) / focal;
-        const down = (sx * s + sy * c) / focal;
+        const rx = (x - w / 2) / focal;
+        const down = (y - h * HORIZON) / focal;
         let z = near;
         let over = EYE + bob - down * z - heightAt(rx * z, z);
         if (over < 0) return [rx * z, z];
@@ -768,9 +783,8 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         swell += (SWELL[level]! * Math.sqrt(share) - swell) * ease;
         bright += (BRIGHT[level]! - bright) * ease;
         tide += (TIDE[level]! - tide) * ease;
-        // The world's up is clockwise of the screen's by up(), and the horizon
-        // is turned as far; the shader turns it the other way.
-        lean += ((-up() * Math.PI) / 180 - lean) * (1 - Math.exp(-dt / TILT_S));
+        chop += (shaken.step(dt) - chop) * (1 - Math.exp(-dt / CHOP_S));
+        if (chop < 0.001) chop = 0;
         if (ms - lampSeen > LAMP_LOOK_MS) {
             lampSeen = ms;
             lamp = gazed();
@@ -826,11 +840,9 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             gl.uniform2f(o.view, w, h * (1 - TOP));
             gl.uniform1f(o.focal, focal);
             gl.uniform1f(o.horizon, onCanvas(HORIZON));
-            gl.uniform2f(o.lean, Math.cos(lean), Math.sin(lean));
+            gl.uniform1f(o.chop, chop);
             gl.uniform4f(o.lamp, lampX, lampY, lampLit, 0);
-            // The sheet reaches the corners however far the phone is turned.
-            const turned = (Math.cos(lean) * w) / 2 + Math.abs(Math.sin(lean)) * h * (1 - HORIZON);
-            gl.uniform3f(o.span, near, FAR, o === onSheet ? (turned / focal) * MARGIN : across);
+            gl.uniform3f(o.span, near, FAR, across);
         }
         gl.useProgram(onSheet.prog);
         gl.disable(gl.BLEND);
@@ -847,13 +859,14 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         gl.bindBuffer(gl.ARRAY_BUFFER, seedBuf);
         gl.enableVertexAttribArray(onLight.p);
         gl.vertexAttribPointer(onLight.p, 4, gl.FLOAT, false, 0, 0);
-        gl.uniform1f(u.shown, shown);
+        const awake = Math.min(1, shown + CHOP_WAKES * chop);
+        gl.uniform1f(u.shown, awake);
         gl.uniform1f(u.bright, bright);
         gl.uniform1f(u.px, dpr);
         gl.uniform1f(u.now, now);
         // The ones the level leaves dark are at the end: only a stirred sea
         // needs them.
-        const lit = stirring ? lights : Math.min(lights, Math.ceil(lights * Math.max(shown + 0.03, lampLit ? GLINTS : 0)));
+        const lit = stirring ? lights : Math.min(lights, Math.ceil(lights * Math.max(awake + 0.03, lampLit ? GLINTS : 0)));
         gl.uniform1f(u.glow, 1);
         gl.drawArrays(gl.POINTS, 0, Math.ceil(lit * GLOWS));
         gl.uniform1f(u.glow, 0);
@@ -938,6 +951,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             document.removeEventListener('visibilitychange', onVisible);
             window.removeEventListener('resize', onResize);
             unwatch();
+            shaken.stop();
             gl.getExtension('WEBGL_lose_context')?.loseContext();
             canvas.remove();
         },

@@ -623,7 +623,7 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     if (kind === 'waves' && level > 0) {
         if (wavesOut) clearTimeout(wavesOut);
         wavesOut = null;
-        waves ??= startWaves(skyLayer(container), () => up?.angle() ?? 0, gazedLight);
+        waves ??= startWaves(skyLayer(container), gazedLight);
         waves.set(level, share);
     } else if (waves && !wavesOut) {
         stopWaves(WAVES_OUT_MS);
