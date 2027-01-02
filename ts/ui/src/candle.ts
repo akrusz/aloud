@@ -89,7 +89,7 @@ function stickShapes(dark: boolean): string {
         `<path d="M7.4 29.6C9.4 33 9.7 37 9.6 41C9.5 45 13.4 45 13.5 41C13.6 36 14 32 13.9 27.6Z" fill="url(#candle-run)"/>` +
         `<path d="M-13.9 55C-13.9 57.5 -13.2 58.8 -12.4 59.2" fill="none" stroke="#fff6dc" stroke-opacity=".7" stroke-width=".9" stroke-linecap="round"/>` +
         // The melted well: a soft rim, higher at the back, round a clear pool.
-        `<path d="M-14 27C-14 24 -7 22.9 0 23.1C7 22.9 14 24 14 27C14 29.4 7 30.6 0 30.4C-7 30.6 -14 29.4 -14 27Z" fill="#ffe7b4"/>` +
+        `<path d="M-14 27C-14 24 -7 22.9 0 23.1C7 22.9 14 24 14 27C14 29.4 7 30.6 0 30.4C-7 30.6 -14 29.4 -14 27Z" fill="#ecc98c"/>` +
         `<ellipse cx="0" cy="27" rx="11.2" ry="2.5" fill="url(#candle-pool)"/>` +
         `<path d="M-9.6 25.8A11.2 2.5 0 0 1 9.6 25.8" fill="none" stroke="#b9772c" stroke-opacity=".55" stroke-width=".7"/>`;
     return (
@@ -118,12 +118,12 @@ const CANDLE_HTML = `<div class="candle">
   <div class="candle-lit"><svg class="candle-stick" viewBox="-120 0 240 200" aria-hidden="true">
     <defs>
       <clipPath id="candle-socket"><path d="M-40-20H40V126A40 4 0 0 1-40 126Z"/></clipPath>
-      <linearGradient id="candle-wax"><stop offset="0" stop-color="#6a3f18"/><stop offset=".17" stop-color="#c08a4a"/><stop offset=".38" stop-color="#efc986"/><stop offset=".5" stop-color="#f7d898"/><stop offset=".68" stop-color="#dfb26c"/><stop offset=".86" stop-color="#a06c32"/><stop offset="1" stop-color="#54300f"/></linearGradient>
-      <linearGradient id="candle-waxv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0a4" stop-opacity=".85"/><stop offset=".22" stop-color="#ffcf8a" stop-opacity=".35"/><stop offset=".5" stop-color="#ffc070" stop-opacity="0"/></linearGradient>
+      <linearGradient id="candle-wax"><stop offset="0" stop-color="#633a16"/><stop offset=".17" stop-color="#b17e43"/><stop offset=".38" stop-color="#dab579"/><stop offset=".5" stop-color="#e2c288"/><stop offset=".68" stop-color="#cca161"/><stop offset=".86" stop-color="#93622d"/><stop offset="1" stop-color="#54300f"/></linearGradient>
+      <linearGradient id="candle-waxv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0ae6c" stop-opacity=".85"/><stop offset=".22" stop-color="#d89a58" stop-opacity=".4"/><stop offset=".5" stop-color="#ffc070" stop-opacity="0"/></linearGradient>
       <linearGradient id="candle-waxd" x1="0" y1="0" x2="0" y2="1"><stop offset=".18" stop-color="#3a1a06" stop-opacity="0"/><stop offset=".55" stop-color="#3a1a06" stop-opacity=".45"/><stop offset="1" stop-color="#1a0b03" stop-opacity=".78"/></linearGradient>
-      <radialGradient id="candle-waxs" cx="0" cy="26" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffb04e" stop-opacity=".8"/><stop offset=".4" stop-color="#ff9238" stop-opacity=".42"/><stop offset="1" stop-color="#f07a24" stop-opacity="0"/></radialGradient>
-      <linearGradient id="candle-run" x1="0" y1="27" x2="0" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe7b4"/><stop offset=".5" stop-color="#f6cf90"/><stop offset="1" stop-color="#d9a864"/></linearGradient>
-      <radialGradient id="candle-pool" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fffbe8"/><stop offset=".45" stop-color="#ffe19a"/><stop offset="1" stop-color="#eda84e"/></radialGradient>
+      <radialGradient id="candle-waxs" cx="0" cy="26" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#d8812f" stop-opacity=".8"/><stop offset=".4" stop-color="#d2702a" stop-opacity=".45"/><stop offset="1" stop-color="#f07a24" stop-opacity="0"/></radialGradient>
+      <linearGradient id="candle-run" x1="0" y1="27" x2="0" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e3bd80"/><stop offset=".5" stop-color="#cd9d60"/><stop offset="1" stop-color="#b58548"/></linearGradient>
+      <radialGradient id="candle-pool" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff3cf"/><stop offset=".45" stop-color="#f6cf84"/><stop offset="1" stop-color="#d99543"/></radialGradient>
       <linearGradient id="candle-brass"><stop offset="0" stop-color="#241605"/><stop offset=".15" stop-color="#6b4a1c"/><stop offset=".33" stop-color="#c99a46"/><stop offset=".43" stop-color="#ffe6a6"/><stop offset=".53" stop-color="#d7a64f"/><stop offset=".74" stop-color="#8a6224"/><stop offset=".9" stop-color="#3a250c"/><stop offset="1" stop-color="#1a1004"/></linearGradient>
       <radialGradient id="candle-dish" cx="0" cy="150" r="80" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 150) scale(1 .21) translate(0 -150)"><stop offset="0" stop-color="#f0c46c"/><stop offset=".4" stop-color="#c3913a"/><stop offset=".75" stop-color="#7c5620"/><stop offset="1" stop-color="#3a250c"/></radialGradient>
       <radialGradient id="candle-bowl" cx="0" cy="149" r="68.5" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 149) scale(1 .2) translate(0 -149)"><stop offset="0" stop-color="#e2b55e"/><stop offset=".45" stop-color="#a8792e"/><stop offset=".85" stop-color="#5e3f15"/><stop offset="1" stop-color="#3e290c"/></radialGradient>
