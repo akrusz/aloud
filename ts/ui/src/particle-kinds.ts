@@ -223,20 +223,36 @@ const LUNAR_NEW_YEAR: Readonly<Record<number, readonly [number, number]>> = {
     2030: [1, 3],
 };
 
+/** The meteor showers' peaks, by the night they are seen: [month (0-based),
+ *  first day, last]. */
+const SHOWERS: readonly (readonly [number, number, number])[] = [
+    [3, 21, 23], // Lyrids
+    [4, 5, 6], // Eta Aquariids
+    [7, 11, 13], // Perseids
+    [9, 20, 22], // Orionids
+    [10, 16, 18], // Leonids
+    [11, 13, 15], // Geminids
+];
+/** Hardly seen from the south. */
+const QUADRANTIDS = [0, 3, 4] as const;
+
 /** The kind the calendar picks for a theme on `date`, in `timeZone` (an IANA
  *  name, for the hemisphere). */
 export function seasonalKind(family: ParticleFamily, date: Date, timeZone = ''): ParticleKindId {
     const m = date.getMonth();
     const day = date.getDate();
-    const sm = SOUTH.test(timeZone) ? (m + 6) % 12 : m;
+    const south = SOUTH.test(timeZone);
+    const sm = south ? (m + 6) % 12 : m;
     if (family === 'day') {
         if (sm === 11 || sm <= 1) return 'snow';
         if (sm <= 4) return 'petals';
         if (sm <= 7) return 'dandelion';
         return 'leaves';
     }
-    // The Perseids and the Geminids at their peaks.
-    if ((m === 7 && day >= 11 && day <= 13) || (m === 11 && day >= 13 && day <= 15)) return 'meteors';
+    const falling = ([month, from, to]: readonly [number, number, number]): boolean => m === month && day >= from && day <= to;
+    if (SHOWERS.some(falling) || (!south && falling(QUADRANTIDS))) return 'meteors';
+    // The asteroid Apophis goes by, in plain sight.
+    if (date.getFullYear() === 2029 && m === 3 && day === 13) return 'meteors';
     const ny = LUNAR_NEW_YEAR[date.getFullYear()];
     if (ny) {
         const since = (date.getTime() - new Date(date.getFullYear(), ny[0], ny[1]).getTime()) / 864e5;

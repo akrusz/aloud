@@ -38,6 +38,25 @@ describe('seasonalKind by night', () => {
         expect(seasonalKind('night', on(2027, 8, 14))).toBe('waves');
     });
 
+    it('has meteors at the smaller showers, the Quadrantids only in the north', () => {
+        for (const [m, from, to] of [[4, 21, 23], [5, 5, 6], [10, 20, 22], [11, 16, 18]] as const) {
+            for (const tz of ['', 'Australia/Sydney']) {
+                expect(seasonalKind('night', on(2027, m, from - 1), tz)).not.toBe('meteors');
+                expect(seasonalKind('night', on(2027, m, from), tz)).toBe('meteors');
+                expect(seasonalKind('night', on(2027, m, to), tz)).toBe('meteors');
+                expect(seasonalKind('night', on(2027, m, to + 1), tz)).not.toBe('meteors');
+            }
+        }
+        expect(seasonalKind('night', on(2027, 1, 3))).toBe('meteors');
+        expect(seasonalKind('night', on(2027, 1, 5))).toBe('embers');
+        expect(seasonalKind('night', on(2027, 1, 3), 'Australia/Sydney')).toBe('fireflies');
+    });
+
+    it('has a meteor night for Apophis, in 2029 alone', () => {
+        expect(seasonalKind('night', on(2029, 4, 13))).toBe('meteors');
+        expect(seasonalKind('night', on(2028, 4, 13))).toBe('embers');
+    });
+
     it('has lanterns from Lunar New Year to the Lantern Festival', () => {
         expect(seasonalKind('night', on(2027, 2, 5))).toBe('embers');
         expect(seasonalKind('night', on(2027, 2, 6))).toBe('lanterns');
