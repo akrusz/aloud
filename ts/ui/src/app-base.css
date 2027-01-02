@@ -3179,6 +3179,13 @@ input[type="range"].slider-stops {
     .setup-view[data-view="steps"] .setup-chips {
         font-size: 1.02rem;
     }
+    /* Each preset's line on one line, down to 360px. */
+    .setup-cards[data-on="presets"] .step-card {
+        padding-inline: 0.75rem;
+    }
+    .setup-view[data-view="steps"] .setup-cards[data-on="presets"] .step-card-line {
+        font-size: 1rem;
+    }
 }
 
 /* The shortest phones. */

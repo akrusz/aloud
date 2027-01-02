@@ -854,7 +854,7 @@ export const ZH: Record<string, string> = {
     "Get started": "开始使用",
     "Custom": "自定义",
     "Freeform": "自由探索",
-    "Say what you’re noticing, and we’ll explore.": "说出你此刻注意到的，我们一起往下看看。",
+    "Say what you notice, and we’ll explore.": "说出此刻注意到的，我们一起往下看看。",
     "Unwind": "放松下来",
     "Float along with your body’s sensations.": "随着身体的感觉，轻轻漂着。",
     "Playful and pleasant": "玩心与愉悦",

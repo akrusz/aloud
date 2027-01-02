@@ -53,7 +53,7 @@ export const SETUP_PRESETS: readonly SetupCard[] = [
     {
         id: 'freeform',
         name: 'Freeform',
-        line: 'Say what you’re noticing, and we’ll explore.',
+        line: 'Say what you notice, and we’ll explore.',
         voice: {
             // Not "exploration" by itself, or 探索: that is the mode
             // (setup-command.ts), which opens its own steps.
