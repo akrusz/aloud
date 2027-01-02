@@ -207,7 +207,7 @@ A new install opens on the welcome (`ui/src/welcome.ts`): the wordmark, one line
 
 The last Exploration step asks two questions in the same words-first way, guidance and then the intention (`guidanceAskHTML`, `intentionAskHTML` in `ui/src/setup-steps.ts`). As a thin slider labelled "Guidance" under the intention box, it was missed, or taken for part of that box.
 
-- **The slider** is five equal sections with a stop in the middle of each, filled with the sun's flat bands, yellow to magenta, up to the one picked. The rest is the fields' paper. The thumb is a cream disc, and the numbers stay, since a stop can be said ("guidance three").
+- **The slider** is five equal sections with a stop in the middle of each, filled with the wordmark's five colours, flat, yellow to magenta, up to the one picked. They darken more evenly than the sun's bands, whose orange is a big step down from the gold. The rest is the fields' paper. The thumb is a cream disc, and the numbers stay, since a stop can be said ("guidance three").
 - **The ends** are what a person would ask for: "Follow me", "Guide me". A speech bubble with a sample line per stop was tried and dropped (2026-12-29).
 - The browser's own range input lies over the slider unseen, its thumb a section wide, so taps, drags, keys and screen readers work as on any slider.
 - A low window (under 720px) puts the two questions side by side.

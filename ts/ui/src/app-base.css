@@ -2539,8 +2539,8 @@ input[type="range"].slider-stops {
 }
 
 /* How much guidance (guidanceAskHTML in setup-steps.ts): five equal sections,
-   a stop in the middle of each, filled with the sun's bands up to the one
-   picked. --at is that stop, 1 to 5. */
+   a stop in the middle of each, filled with the wordmark's five colours up to
+   the one picked. --at is that stop, 1 to 5. */
 .guidance-ask {
     --at: 3;
     --glide: 240ms cubic-bezier(0.25, 0.8, 0.3, 1);
@@ -2570,8 +2570,8 @@ input[type="range"].slider-stops {
     background: linear-gradient(
         to right,
         #f5d820 20%,
-        #ffb805 0 40%,
-        #ed7326 0 60%,
+        #ffb000 0 40%,
+        #f6821f 0 60%,
         #f05458 0 80%,
         #e71f75 0
     );
