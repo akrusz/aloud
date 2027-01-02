@@ -48,9 +48,8 @@ iOS step are in section 2.
 
 - 1/2, iOS, first, about 45 minutes: in App Store Connect, the four products,
   the two notification URLs, and the app's "Apple ID" number, which then goes on
-  Fly as `APPLE_APP_STORE_ID`. Deploy the server too ("Deploy server (Fly)",
-  after a push): the $11.99 pack became 90 ☁ (`clouds_90`) on 2027-01-01, and a
-  server from before that doesn't know it.
+  Fly as `APPLE_APP_STORE_ID`. No deploy: the live server has the code and
+  knows `clouds_90` (deployed 2027-01-01).
 - 1/2, iOS, second, about 15 minutes: a sandbox purchase on the Mac, on the
   3.2.0 TestFlight build, which has the purchase code (likely to work, untried).
 - 1/2, iOS, third, about 20 minutes, App Store Connect: the age rating
@@ -284,8 +283,8 @@ these are exposure rather than known blocks):
          `https://aloud-cloud.fly.dev/cloud/v1/billing/apple/notifications`.
       3. **Server**: the app's App Store id (the number App Information
          calls "Apple ID") as `APPLE_APP_STORE_ID` on Fly, the App Review demo account on the
-         admin panel's tester list (uncapped sandbox buys). No
-         key is needed, but the server must be deployed with `clouds_90`. The sandbox never checks the Apple ID, so
+         admin panel's tester list (uncapped sandbox buys). No deploy and no
+         key is needed. The sandbox never checks the Apple ID, so
          a wrong one shows only on the first real purchase, as kept
          transactions and `billing_error` incidents (provider `apple`).
       4. **Sandbox test**: a sandbox Apple account (Users and Access →
