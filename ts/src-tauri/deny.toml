@@ -18,8 +18,6 @@ unsound = "all"
 ignore = [
     # Each entry says why it can't reach us and what clears it. Re-check this
     # list on every Tauri bump (it's almost all Tauri transitives).
-    # proc-macro-error — maintainer unreachable; transitive build dep.
-    "RUSTSEC-2024-0370",
     # quick-xml 0.39.4 DoS advisories (attribute-dedup blowup / unbounded
     # namespace-declaration allocation). Both are fixed in quick-xml >=0.41.0,
     # but we can't reach it: the only path is tauri -> plist, and plist 1.9.0
@@ -28,15 +26,6 @@ ignore = [
     # moment plist ships a quick-xml 0.41 bump (re-check on every Tauri bump).
     "RUSTSEC-2026-0194",
     "RUSTSEC-2026-0195",
-    # glib 0.18.5, unsound (GHSA-wrw7-89jp-8q8g on Dependabot): the iterator
-    # behind Variant::array_iter_str() can dereference NULL. Linux only, via
-    # Tauri's GTK3 stack (gtk/webkit2gtk 0.18). Nothing calls it: not glib's
-    # own crates, our code, or anything between (gtk3-rs, webkit2gtk,
-    # javascriptcore, libappindicator, wry, tao, muda, tray-icon, tauri and
-    # its plugins; checked October 2026, soup3 not checked). Fixed in glib
-    # 0.20, which is gtk4-rs; drop this once Tauri's Linux backend moves to
-    # GTK4.
-    "RUSTSEC-2024-0429",
     # zvariant, zbus_names, zvariant_derive: unmaintained, folded into zbus 6
     # (October 2026). Linux only, via tauri-plugin-opener -> zbus 5, and even
     # opener's latest (2.7.2, and 3.0.0-alpha.3) pins zbus ^5.9. Drop these
@@ -44,11 +33,6 @@ ignore = [
     "RUSTSEC-2026-0370",
     "RUSTSEC-2026-0371",
     "RUSTSEC-2026-0372",
-    # zbus <6.9: a message with an unknown header field cuts the program off
-    # from D-Bus (December 2026). Linux only, the same opener -> zbus ^5.9 pin
-    # as above, with no zbus 5 fix. opener uses zbus only to reveal a file in
-    # its folder, which nothing here calls. Drop with the three above.
-    "RUSTSEC-2026-0724",
 ]
 
 [bans]
