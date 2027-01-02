@@ -7,19 +7,19 @@
  * behind it. What shows is the plankton in it: thousands of small lights, in
  * drifting patches, that brighten as a crest lifts them and fade after it has
  * passed. Level 1 is a few lights on a calm sea; each level up is more of them
- * on a higher swell. From level 3 waves break, where they are really big or come
- * over one of two shallows: one rises, goes at its peak, and sinks as the break
- * runs out along it, with its foam left on the water behind.
+ * on a higher swell. From level 3 the sea is shallow enough for waves to break
+ * (surf.ts).
  *
  * Any water stirred moves and lights up, also where the level leaves it dark
- * (water-stir.ts). The burst is one big wave, in
- * from the horizon and under the viewer. A phone's tilt keeps the horizon
- * level with the world's. WebGL only: without it the night sky and its stars
- * are all there is.
+ * (water-stir.ts). The burst is one big wave, in from the horizon and under the
+ * viewer. A phone's tilt keeps the horizon level with the world's. WebGL only:
+ * without it the night sky and its stars are all there is.
  */
 
 import type { Stroke } from './ember-stir.js';
 import { watchStrokes } from './ember-stir.js';
+import type { Crest, Shallow, Surf } from './surf.js';
+import { CRESTS, HALF_WIDE, STRETCHES, SWELLS, TALLEST, createSurf } from './surf.js';
 import type { WaterStir } from './water-stir.js';
 import { CARRIED_MOST, HEIGHT_MOST, LIGHT_MOST, createWaterStir } from './water-stir.js';
 
@@ -31,11 +31,8 @@ const SHOWN: Levels = [0, 0.1, 0.3, 0.65, 1];
 const SWELL: Levels = [0.45, 0.45, 0.75, 1, 1.3];
 const BRIGHT: Levels = [0.85, 0.85, 0.92, 1, 1.05];
 
-/** How high a breaking wave stands over the swell, and how high the swell itself
- *  has to be to break: over a shallow, and out in the open. */
-const BREAKS: Levels = [0, 0, 0, 0.6, 0.8];
-const BREAKS_OVER: Levels = [9, 9, 9, 0.42, 0.42];
-const BREAKS_OPEN: Levels = [9, 9, 9, 0.85, 1];
+/** How much deeper the sea is than surf.ts has it: too deep to break, under 3. */
+const TIDE: Levels = [4, 4, 4, 0, 0];
 
 /** The lights in the water at REF_AREA; other screens scale it by area,
  *  within AREA_MIN and AREA_MAX. */
@@ -122,30 +119,22 @@ const ROLLER_HEIGHT = 1.15;
 const ROLLER_LENGTH = 3.4;
 const ROLLER_ARRIVES = 0.86;
 
-/** A wave breaks where it is really big, or over one of SHALLOWS places that
- *  stay where they are, this far off. It rides a crest of the longest swell:
- *  rises for RISE_S, goes at its peak, and the break runs out along it both
- *  ways, units/s, until it has gone this far either side. What has broken sinks
- *  in SINK_S and leaves its foam on the water behind it. */
-const BREAKERS = 4;
+/** How long a crest's rise over the swell is. */
+const CREST_LENGTH = 1.5;
+/** The shallows, one to the left and one to the right, stay where they are. */
 const SHALLOWS = 2;
-const SHALLOW_AT: readonly [number, number] = [10.5, 15];
-const OPEN_AT = 16;
-const BREAKER_LENGTH = 1.5;
-const BREAKER_HALF: readonly [number, number] = [3, 5];
-const RISE_S = 3.2;
-const RUN_OUT: readonly [number, number] = [1.7, 2.5];
-const SINK_S = 5;
-/** From breaking to the last of its foam, s. */
-const BREAKER_S = 9;
-/** Two no nearer each other than this on one crest. */
-const BREAKERS_APART = 7;
-/** The fine spray of each, at REF_AREA. */
+const SHALLOW_AT: readonly [number, number] = [10, 14];
+/** The grid the foam is on, and how far out it goes. */
+const FOAM_COLS = 72;
+const FOAM_ROWS = 72;
+const FOAM_FAR = 30;
+/** The fine spray of a breaking crest, at REF_AREA; how wide and how long a
+ *  stretch of water it is in, for the swell's and the burst's; and how much of
+ *  that is before the crest. */
 const SPRAY = 7000;
-/** The burst's wave breaks too, this far off, and keeps some of its height. */
-const ROLLER_BREAKS_AT = 15;
-const ROLLER_RUN_OUT = 3;
-const RIDGES = 2 + BREAKERS;
+const SPRAY_WIDE: readonly [number, number] = [20, 36];
+const SPRAY_LONG = 10;
+const SPRAY_AHEAD = 3;
 
 /** How quickly the sea takes on a new level's look, s. */
 const EASE_S = 1.6;
@@ -206,10 +195,13 @@ const SUMS = WAVES.map((w, i) => {
     };
 });
 
-/** How fast the longest swell's crests come in, and how far they slant away
- *  from the viewer to the right, units a unit. */
-const CREST_SPEED = SUMS[0]!.w / SUMS[0]!.k;
+/** How far the longest swell's crests slant away from the viewer to the right,
+ *  units a unit. */
 const CREST_SLANT = -SUMS[0]!.dx / SUMS[0]!.dz;
+
+/** How the burst's wave is bent, and how its height varies along it. */
+const rollerBend = (x: number, seed: number): number => -0.0035 * x * x - 1.6 * Math.sin(x * 0.11 + seed);
+const rollerShare = (x: number, seed: number): number => 0.8 + 0.35 * noise(x * 0.09 + seed, 1);
 
 /** sea() is the water at a point on the level sea: where the swell has moved it
  *  to, how it slopes, and how lit its lights are by the crest over or just past
@@ -220,10 +212,13 @@ const CREST_SLANT = -SUMS[0]!.dx / SUMS[0]!.dz;
  *  which also moves it: both from the grid of water-stir.ts, even steps in x/z
  *  and in the logarithm of z, so a cell is square on the water and as wide on
  *  screen near and far. `field` is how wide and how far out it is, and its cell
- *  in px and as a share of z. shine() is how squarely water of that slope
+ *  in px and as a share of z. `ridge` is surf.ts's crests (where at x = 0, whether
+ *  there is one, 1 for a burst's wave, and its seed), `surf` how each stands and
+ *  `foamed` the foam, on a grid like stirred's. shine() is how squarely water of that slope
  *  throws the lamp's light at the eye. */
 const SEA = `
-uniform float t;uniform float swell;uniform vec4 ridge[${RIDGES}];uniform vec4 burst[${RIDGES}];
+uniform float t;uniform float swell;uniform vec4 ridge[${CRESTS}];
+uniform sampler2D surf;uniform sampler2D foamed;uniform vec3 foams;
 uniform vec3 eye;uniform vec2 view;uniform float focal;uniform float horizon;uniform vec2 lean;
 uniform vec4 lamp;
 uniform vec3 span;uniform sampler2D stirred;uniform vec4 field;uniform float stirs;
@@ -231,47 +226,36 @@ vec4 stirAt(vec2 p){return texture2D(stirred,vec2(p.x/p.y/field.x+.5,log(p.y/spa
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p);vec2 f=p-i;f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
-float beyond(vec2 p,vec4 R,vec4 B){
-  float l=p.x-B.x;
-  return p.y-R.x+mix(${g(-CREST_SLANT)}*l+.5*sin(l*.7+R.w),.0035*p.x*p.x+1.6*sin(p.x*.11+R.w),step(50.,B.w));
-}
+float lineAt(float x,vec4 R){return R.x+mix(${g(CREST_SLANT)}*x,-.0035*x*x-1.6*sin(x*.11+R.w),R.z);}
+float foamAt(vec2 p){return foams.z>0.?texture2D(foamed,vec2(p.x/p.y/foams.x+.5,log(p.y/span.x)/foams.y)).x:0.;}
 vec3 sea(vec2 p,out vec2 slope,out float crest,out float stir,out vec3 foam){
   float set=swell*(.55+.9*vn(p*vec2(.03,.045)+vec2(t*.012,t*.05)))*(1.-smoothstep(45.,140.,p.y));
   vec3 o=vec3(p.x,0.,p.y);slope=vec2(0.);crest=0.;foam=vec3(0.);
   float a,th,s,c;
   float glint=0.;
-  for(int i=0;i<${RIDGES};i++){
-    vec4 R=ridge[i];vec4 B=burst[i];
+  for(int i=0;i<${CRESTS};i++){
+    vec4 R=ridge[i];
     if(R.y<=0.)continue;
-    float l=p.x-B.x;
-    float big=step(50.,B.w);
-    if(abs(l)>B.w*2.2)continue;
-    float off=beyond(p,R,B);
-    if(abs(off)>16.)continue;
-    float side=mix(exp(-l*l/(B.w*B.w)),1.,big);
-    float since=B.y-abs(l)/B.z-.7*vn(vec2(l*1.1,R.w*3.));
-    float sunk=smoothstep(0.,1.,since/${g(SINK_S)});
-    float ready=smoothstep(-2.6,0.,since);
-    float tall=R.y*side*(1.-mix(.95,.6,big)*sunk);
-    float len=R.z*(off<0.?1.-.5*ready+.9*sunk:1.+.5*sunk);
+    float off=p.y-lineAt(p.x,R);
+    if(abs(off)>mix(9.,16.,R.z))continue;
+    vec4 S=texture2D(surf,vec2(p.x*${g(0.5 / HALF_WIDE)}+.5,(float(i)+.5)*${g(1 / CRESTS)}));
+    float net=(S.x*255.+S.y)/127.5-1.;
+    float over=max(net,0.)*${g(TALLEST)};float gone=max(-net,0.);
+    float len=mix(${g(CREST_LENGTH)},${g(ROLLER_LENGTH)},R.z)*(off<0.?1.-.5*S.z+.5*gone:1.);
     float u=off/len;
     float e=exp(-abs(u)*2.);float sech=2.*exp(-abs(u))/(1.+e);
-    float y=tall*sech*sech*mix(1.,.8+.35*vn(vec2(p.x*.09+R.w,1.)),big);
+    float y=over*sech*sech;
     o.y+=y;slope.y-=2.*y*(u>0.?1.-e:e-1.)/(1.+e)/len;
-    o.z-=y*.7*ready*(1.-sunk)*sech;
-    glint+=1.1*tall*(u<0.?sech*sech:exp(-u*.55));
-    set*=1.-.7*sunk*side*exp(-off*off*.06);
-    if(since>0.){
-      float down=max(-off,0.);float past=max(off,0.)/${g(CREST_SPEED)};
-      float reach=.5+1.1*min(since,2.2);
-      float churn=(1.-smoothstep(reach*.55,reach,down))*(1.-smoothstep(.1,.5,past));
-      float left=step(.0001,past)*smoothstep(0.,.5,since-past)*exp(-past*.42);
-      float old=max(past,since*.55);
-      float lace=smoothstep(0.,.3,vn(p*vec2(1.7,2.3)+R.w)*.6+vn(p*vec2(4.1,5.3)-R.w)*.4-.12-.11*min(old,4.));
-      float white=max(churn*exp(-max(since-1.6,0.)*.5),left)*lace*smoothstep(0.,.35,since)*(1.-smoothstep(.9,1.5,abs(l)/B.w));
-      white*=min(1.,R.y*2.5);
-      if(white>foam.z)foam=vec3(churn*(1.-.6*sunk),max(tall,.15),white);
-    }
+    o.z-=y*.8*S.z*sech;
+    glint+=1.1*over*(u<0.?sech*sech:exp(-u*.55));
+    set*=1.-gone*exp(-off*off*.06);
+    float churn=S.w*(1.-smoothstep(.5,1.9,-off))*(1.-smoothstep(.1,.5,off));
+    if(churn>foam.x)foam=vec3(churn,.15+over,0.);
+  }
+  float f=foamAt(p);
+  if(f>.01){
+    float lace=vn(p*vec2(1.7,2.3))*.55+vn(p*vec2(4.1,5.3)+7.)*.45;
+    foam.z=min(1.,f*1.6)*smoothstep(0.,.22,lace-.56+.66*f);
   }
 ${SUMS.map(
     (w) => `  a=set*${g(w.a)}*exp(-p.y*${g(w.out)});
@@ -321,7 +305,7 @@ void main(){
   float z=span.x*pow(span.y/span.x,p.y);
   vec2 slope;float crest;float stir;vec3 foam;
   vec3 q=sea(vec2(p.x*(z*span.z+2.),z),slope,crest,stir,foam);
-  froth=foam.z*foam.x*exp(-z*.03);
+  froth=foam.z*(.3+.7*foam.x)*exp(-z*.03);
   if(p.y==0.)q.y-=4.*eye.y;
   v=q;n=slope;lamplit=lamp.z>0.?lamp.z*shine(q,slope,26.):0.;
   gl_Position=shot(q,0.);
@@ -353,18 +337,19 @@ void main(){
 const LIGHT_V = `#define LAMP ${LAMP}
 precision highp float;
 attribute vec4 p;
-uniform float shown;uniform float bright;uniform float px;uniform float now;uniform float glow;uniform vec4 sprayR;uniform vec4 sprayB;
+uniform float shown;uniform float bright;uniform float px;uniform float now;uniform float glow;uniform vec4 spray;uniform vec2 sprayIn;
 varying vec4 c;varying float soft;
 ${SEA}
 void main(){
   float z=span.x*pow(span.y/span.x,p.y);
   vec2 at=vec2(p.x*(z*span.z+1.),z);
-  bool spray=sprayR.y>0.;
-  if(spray){
-    at.x=sprayB.w>50.?p.x*(sprayR.x*span.z+2.):sprayB.x+p.x*sprayB.w*1.5;
-    at.y=sprayR.x;
-    at.y+=mix(-3.,1.+min(max(sprayB.y,0.),5.)*${g(CREST_SPEED)},fract(p.y*7.+p.w))-beyond(at,sprayR,sprayB);
-    at.y=max(at.y,span.x);
+  bool fine=spray.y>0.;
+  if(fine){
+    float from=sprayIn.x-.5*sprayIn.y;
+    at.x=from+mod(p.x*.5*sprayIn.y-from,sprayIn.y);
+    from=lineAt(at.x,spray)-${g(SPRAY_AHEAD)};
+    at.y=from+mod(fract(p.y*7.+p.w)*${g(SPRAY_LONG)}-from,${g(SPRAY_LONG)});
+    if(at.y<span.x||foamAt(at)<.02){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;c=vec4(0.);soft=0.;return;}
     z=at.y;
   }
   vec2 slope;float crest;float stir;vec3 foam;
@@ -383,10 +368,10 @@ void main(){
     float life=fract(now*(.55+.4*p.w)+p.w*31.);
     q.xz+=vec2(${g(SUMS[0]!.dx)},${g(SUMS[0]!.dz)})*(foam.x*life*(.3+own)*.8);
     q.y+=foam.x*(.25+own)*foam.y*(1.5*life-1.9*life*life);
-    white=foam.z*mix(1.,smoothstep(0.,.12,life)*(1.-life)*1.5,foam.x)*exp(-z*.02)*mix(.35,1.,smoothstep(3.5,9.,z));
-    e=spray?white*(.35+.75*own):e+white*.9;
+    white=foam.z*mix(1.,smoothstep(0.,.12,life)*(1.-life)*1.5,foam.x)*exp(-z*.02)*mix(.16,1.,smoothstep(4.,11.,z));
+    e=fine?white*(.35+.75*own):e+white*.9;
   }
-  if(spray&&white<.03)e=0.;
+  if(fine&&white<.03)e=0.;
   float depth=clamp(log(z/span.x)/log(span.y/span.x),0.,1.);
   e*=1.-smoothstep(.7,1.,depth)*.75;
   float gl=0.;
@@ -399,7 +384,7 @@ void main(){
   vec4 seen=shot(q,mix(.016,.028,glow));
   e*=1.-${g(FOOT_DIM)}*smoothstep(${g(onCanvas(FOOT[0]))},${g(onCanvas(FOOT[1]))},seen.y/seen.w);
   if(e<mix(.012,.22,glow)){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;c=vec4(0.);soft=0.;return;}
-  float big=spray?0.:pow(p.w,7.);
+  float big=fine?0.:pow(p.w,7.);
   float size=px*(.017+.03*big+.007*min(e,1.5))*focal/max(q.z,.4);
   size=min(size,px*15.);
   float s=max(size,1.5);
@@ -412,7 +397,7 @@ void main(){
   tint=mix(tint,far,smoothstep(.5,.85,depth));
   tint=mix(tint*vec3(.62,.78,1.06),tint,smoothstep(.1,.7,e));
   tint=mix(tint,vec3(.72,.94,1.),clamp(e-.8,0.,1.)*.45*(1.-glow));
-  tint=mix(tint,mix(vec3(.24,.68,.95),vec3(.88,.97,1.),smoothstep(.3,.95,white)),min(white*2.,.9));
+  tint=mix(tint,mix(vec3(.24,.68,.95),vec3(.88,.97,1.),smoothstep(.12,.7,white)),min(white*2.5,.92));
   tint=mix(tint,mix(LAMP,vec3(1.,.86,.62),clamp(gl-.5,0.,1.)),clamp(gl*2.2/(e+.2),0.,1.));
   c=vec4(tint*mix(min(e,1.25),min(e,1.6)*(.075+.03*min(white,1.)),glow),glow);
 }`;
@@ -445,18 +430,6 @@ export interface Lamp {
     bright: number;
 }
 
-/** A breaking wave: which crest it rides, its middle, how long ago it broke
- *  (below 0 while it rises), how far and how fast the break runs out. */
-interface Breaker {
-    n: number;
-    x: number;
-    age: number;
-    half: number;
-    runOut: number;
-    seed: number;
-    high: number;
-}
-
 const NONE: Waves = { set() {}, roller() {}, stop() {} };
 
 /** Start the sea in `host` (a full-screen layer). `up` is the screen's lean
@@ -466,7 +439,8 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     const canvas = document.createElement('canvas');
     canvas.className = 'ember-waves';
     const ctx = canvas.getContext('webgl', { premultipliedAlpha: true, antialias: false, depth: true });
-    if (!ctx) return NONE;
+    // The water's height is in textures, which a few old phones can't read there.
+    if (!ctx || ctx.getParameter(ctx.MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 3) return NONE;
     const gl = ctx;
 
     function program(vert: string, frag: string): WebGLProgram | null {
@@ -501,7 +475,9 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             t: at('t'),
             swell: at('swell'),
             ridge: at('ridge'),
-            burst: at('burst'),
+            surf: at('surf'),
+            foamed: at('foamed'),
+            foams: at('foams'),
             eye: at('eye'),
             view: at('view'),
             focal: at('focal'),
@@ -521,8 +497,8 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         px: at('px'),
         now: at('now'),
         glow: at('glow'),
-        sprayR: at('sprayR'),
-        sprayB: at('sprayB'),
+        spray: at('spray'),
+        sprayIn: at('sprayIn'),
     };
 
     // The sheet: even steps out in the logarithm of the distance, so its rows
@@ -559,16 +535,20 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         seeds[i * 4 + 3] = Math.random();
     }
     const seedBuf = gl.createBuffer();
-    // The only texture, bound for good: the shaders' `stirred` is unit 0.
-    const stirs = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0;
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [name, value] of [
-        [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-        [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-    ] as const) {
-        gl.texParameteri(gl.TEXTURE_2D, name, value);
+    // Bound for good, each to its own unit: the stirred water, the crests and
+    // the foam.
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    for (let unit = 2; unit >= 0; unit--) {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        for (const [name, value] of [
+            [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+            [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+            [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+            [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+        ] as const) {
+            gl.texParameteri(gl.TEXTURE_2D, name, value);
+        }
     }
     const tilts = window.matchMedia('(pointer: coarse)').matches;
 
@@ -588,7 +568,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     let shown = 0;
     let swell = SWELL[1];
     let bright = BRIGHT[1];
-    let breaks = 0;
+    let tide = TIDE[1];
     let lean = 0;
     let bob = 0;
     let lamp: Lamp | null = null;
@@ -599,15 +579,19 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     let last = 0;
     let raf = 0;
     let on = true;
-    let rollers: { start: number; ms: number; seed: number; broke: number }[] = [];
-    let breakers: Breaker[] = [];
-    /** Where the water is shallow: x as a share of the screen's half-width at
-     *  that distance, one to the left and one to the right. */
-    const shallows = Array.from({ length: SHALLOWS }, (_, i) => ({ way: (i % 2 ? 1 : -1) * rr(0.1, 0.6), z: rr(...SHALLOW_AT) }));
-    /** The last crest each of them, and the open water, has had. */
-    const had: number[] = Array(SHALLOWS + 1).fill(NaN);
-    const ridges = new Float32Array(RIDGES * 4);
-    const bursts = new Float32Array(RIDGES * 4);
+    let rollers: { id: number; slot: number; start: number; ms: number; seed: number; z: number; high: number }[] = [];
+    let sent = 0;
+    const shallows = Array.from({ length: SHALLOWS }, (_, i) => ({
+        way: (i % 2 ? 1 : -1) * rr(0.08, 0.42),
+        z: rr(...SHALLOW_AT),
+        wide: rr(3.5, 5.5),
+        long: rr(3.5, 5),
+        rise: rr(0.45, 0.72),
+    }));
+    let surf: Surf;
+    let foamy = false;
+    const crests: (Crest | null)[] = Array(CRESTS).fill(null);
+    const ridges = new Float32Array(CRESTS * 4);
     let cols = 0;
     let rows = 0;
     let cell = CELL_PX;
@@ -632,6 +616,11 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         rows = Math.ceil((Math.log(STIR_FAR / near) * focal) / cell);
         water = null;
         stirring = false;
+        surf = createSurf(
+            shallows.map((s): Shallow => ({ ...s, x: s.way * across * s.z })),
+            { cols: FOAM_COLS, rows: FOAM_ROWS, half: across, near, far: FOAM_FAR }
+        );
+        foamy = false;
         const n = Math.round(LIGHTS * clamp((w * h) / REF_AREA, AREA_MIN, AREA_MAX));
         if (n !== lights) {
             lights = n;
@@ -644,9 +633,10 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
 
     /** How high the swell is at a point on the level sea: the shader's sum,
      *  without its sets and its pinch. */
-    function heightAt(x: number, z: number): number {
+    function heightAt(x: number, z: number, waves = SUMS.length): number {
         let y = 0;
-        for (const s of SUMS) {
+        for (let i = 0; i < waves; i++) {
+            const s = SUMS[i]!;
             y += s.a * Math.exp(-z * s.out) * Math.cos((x * s.dx + z * s.dz) * s.k - t * s.w + s.ph);
         }
         return y * swell;
@@ -678,7 +668,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     }
 
     function feel(s: Stroke, strength: number): void {
-        if (!on || !stirs || shown < 0.01) return;
+        if (!on || shown < 0.01) return;
         const a = waterAt(s.ax, s.ay);
         const b = waterAt(s.bx, s.by);
         if (!a || !b) return;
@@ -708,71 +698,43 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
     }
 
     /** How high the crest is there, with the sets the swell comes in: the
-     *  shader's own noise. */
+     *  shader's own noise. The short waves are left out: they hardly add to it. */
     function heightOf(x: number, z: number): number {
-        return heightAt(x, z) * (0.55 + 0.9 * noise(x * 0.03 + t * 0.012, z * 0.045 + t * 0.05));
+        return heightAt(x, z, 3) * (0.55 + 0.9 * noise(x * 0.03 + t * 0.012, z * 0.045 + t * 0.05));
     }
 
-    /** See whether crest `n` is going to break at x. */
-    function tryBreak(n: number, x: number, over: number): void {
-        if (breakers.length >= BREAKERS || breakers.some((b) => b.n === n && Math.abs(b.x - x) < BREAKERS_APART)) return;
-        const high = heightOf(x, crestAt(n, x));
-        if (high < over) return;
-        breakers.push({
-            n,
-            x,
-            age: -RISE_S,
-            half: rr(...BREAKER_HALF),
-            runOut: rr(...RUN_OUT),
-            seed: Math.random() * 20,
-            high: clamp(0.7 + 0.4 * high, 0.75, 1.15),
+    /** The crests that are in sight, each in the same place in the list for as
+     *  long as it is, and what the seabed makes of them. */
+    function comeIn(dt: number): void {
+        const s = SUMS[0]!;
+        // The nearest that hasn't long gone by.
+        const n = Math.ceil((-6 * s.dz * s.k - t * s.w + s.ph) / (2 * Math.PI)) - 1;
+        for (let i = 0; i < SWELLS; i++) {
+            const id = n - i;
+            const slot = ((id % SWELLS) + SWELLS) % SWELLS;
+            crests[slot] = { id, z: (x) => crestAt(id, x), swell: heightOf, own: () => 0 };
+            ridges.set([crestAt(id, 0), 1, 0, 0], slot * 4);
+        }
+        for (let i = SWELLS; i < CRESTS; i++) {
+            const r = rollers.find((o) => o.slot === i);
+            crests[i] = r ? { id: r.id, z: (x) => r.z + rollerBend(x, r.seed), swell: heightOf, own: (x) => r.high * rollerShare(x, r.seed) } : null;
+            ridges.set(r ? [r.z, 1, 1, r.seed] : [0, 0, 0, 0], i * 4);
+        }
+        surf.step(dt, crests, tide);
+        // The shaders pass over a crest that is only the swell's own.
+        surf.states.forEach((s, i) => {
+            if (!s.changed) ridges[i * 4 + 1] = 0;
         });
-    }
-
-    /** Waves rise and break over the shallows, and the really big ones
-     *  wherever they are. */
-    function breakWaves(dt: number): void {
-        if (BREAKS[level]! > 0 && share > 0.5) {
-            // Each place is asked once about each crest: when it is as far off
-            // as the wave takes to rise.
-            const rising = RISE_S * CREST_SPEED;
-            const s = SUMS[0]!;
-            const coming = (x: number, z: number): number =>
-                Math.floor(((x * s.dx + (z + rising) * s.dz) * s.k - t * s.w + s.ph) / (2 * Math.PI)) + 1;
-            shallows.forEach((at, i) => {
-                const x = at.way * across * at.z;
-                const n = coming(x, at.z);
-                if (n === had[i]) return;
-                if (!Number.isNaN(had[i]!)) tryBreak(n, x + rr(-0.8, 0.8), BREAKS_OVER[level]!);
-                had[i] = n;
-            });
-            const n = coming(0, OPEN_AT);
-            if (n !== had[SHALLOWS]) {
-                let x = 0;
-                let best = -Infinity;
-                for (let i = 0; i < 12; i++) {
-                    const tryX = rr(-0.8, 0.8) * across * OPEN_AT;
-                    const high = heightOf(tryX, crestAt(n, tryX));
-                    if (high > best) [best, x] = [high, tryX];
-                }
-                if (!Number.isNaN(had[SHALLOWS]!)) tryBreak(n, x, BREAKS_OPEN[level]!);
-                had[SHALLOWS] = n;
-            }
+        if (surf.states.some((s) => s.changed)) {
+            gl.activeTexture(gl.TEXTURE1);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, STRETCHES, CRESTS, 0, gl.RGBA, gl.UNSIGNED_BYTE, surf.crests);
         }
-        breakers = breakers.filter((b) => b.age < BREAKER_S);
-        for (let i = 0; i < BREAKERS; i++) {
-            const at = (i + 2) * 4;
-            const b = breakers[i];
-            if (!b) {
-                ridges[at + 1] = 0;
-                continue;
-            }
-            b.age += dt;
-            b.x += SUMS[0]!.dx * CREST_SPEED * dt;
-            const high = breaks * b.high * smooth((b.age + RISE_S) / RISE_S) * (1 - smooth((b.age - BREAKER_S + 2) / 2));
-            ridges.set([crestAt(b.n, b.x), high, BREAKER_LENGTH, b.seed], at);
-            bursts.set([b.x, b.age, b.runOut, b.half], at);
+        if (surf.foamy || foamy) {
+            foamy = surf.foamy;
+            gl.activeTexture(gl.TEXTURE2);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, FOAM_COLS, FOAM_ROWS, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, surf.foam);
         }
+        gl.activeTexture(gl.TEXTURE0);
     }
 
     function update(dt: number, ms: number): void {
@@ -782,7 +744,7 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         shown += (SHOWN[level]! * share - shown) * ease;
         swell += (SWELL[level]! * Math.sqrt(share) - swell) * ease;
         bright += (BRIGHT[level]! - bright) * ease;
-        breaks += (BREAKS[level]! * share - breaks) * ease;
+        tide += (TIDE[level]! - tide) * ease;
         // The world's up is clockwise of the screen's by up(), and the horizon
         // is turned as far; the shader turns it the other way.
         lean += ((-up() * Math.PI) / 180 - lean) * (1 - Math.exp(-dt / TILT_S));
@@ -804,23 +766,15 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         // over the eye.
         let ride = 0.35 * heightAt(0, near * 2.4);
         rollers = rollers.filter((r) => ms < r.start + r.ms);
-        for (let i = 0; i < 2; i++) {
-            const r = rollers[i];
-            if (!r) {
-                ridges[i * 4 + 1] = 0;
-                continue;
-            }
+        rollers.forEach((r) => {
             const f = (ms - r.start) / r.ms;
             // Even in the logarithm of the distance far off, and then at a
             // walk: it grows on the eye rather than leaping the last stretch.
-            const z = (ROLLER_FROM + 8) * (1 - f / ROLLER_ARRIVES) ** 2 * (f < ROLLER_ARRIVES ? 1 : -1) * 0.9 + near * 1.2;
-            const high = ROLLER_HEIGHT * smooth(f / 0.22) * (1 - smooth((f - ROLLER_ARRIVES) / (1 - ROLLER_ARRIVES)));
-            if (z < ROLLER_BREAKS_AT) r.broke += dt;
-            ridges.set([z, high, ROLLER_LENGTH, r.seed], i * 4);
-            bursts.set([r.seed - 10, r.broke, ROLLER_RUN_OUT, 1000], i * 4);
-            ride += high * 0.55 * Math.exp(-(((z - near * 1.6) / 4) ** 2));
-        }
-        breakWaves(dt);
+            r.z = (ROLLER_FROM + 8) * (1 - f / ROLLER_ARRIVES) ** 2 * (f < ROLLER_ARRIVES ? 1 : -1) * 0.9 + near * 1.2;
+            r.high = ROLLER_HEIGHT * smooth(f / 0.22) * (1 - smooth((f - ROLLER_ARRIVES) / (1 - ROLLER_ARRIVES)));
+            ride += surf.height(r.slot, 0) * 0.55 * Math.exp(-(((r.z - near * 1.6) / 4) ** 2));
+        });
+        comeIn(dt);
         bob += (ride - bob) * (1 - Math.exp(-dt / 0.35));
         if (water && stirring) {
             stirring = water.step(dt);
@@ -842,7 +796,9 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
             gl.uniform1f(o.t, t);
             gl.uniform1f(o.swell, swell);
             gl.uniform4fv(o.ridge, ridges);
-            gl.uniform4fv(o.burst, bursts);
+            gl.uniform1i(o.surf, 1);
+            gl.uniform1i(o.foamed, 2);
+            gl.uniform3f(o.foams, 2 * across, Math.log(FOAM_FAR / near), foamy ? 1 : 0);
             gl.uniform3f(o.eye, 0, EYE + bob, 0);
             gl.uniform2f(o.view, w, h * (1 - TOP));
             gl.uniform1f(o.focal, focal);
@@ -879,13 +835,14 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
         gl.drawArrays(gl.POINTS, 0, Math.ceil(lit * GLOWS));
         gl.uniform1f(u.glow, 0);
         gl.drawArrays(gl.POINTS, 0, lit);
-        for (let i = 0; i < RIDGES * 4; i += 4) {
-            if (!(ridges[i + 1]! > 0 && bursts[i + 1]! > 0)) continue;
-            gl.uniform4fv(u.sprayR, ridges.subarray(i, i + 4));
-            gl.uniform4fv(u.sprayB, bursts.subarray(i, i + 4));
+        for (let i = 0; i < CRESTS; i++) {
+            const { foams, x } = surf.states[i]!;
+            if (!foams || !ridges[i * 4 + 1]) continue;
+            gl.uniform4fv(u.spray, ridges.subarray(i * 4, i * 4 + 4));
+            gl.uniform2f(u.sprayIn, x, SPRAY_WIDE[i < SWELLS ? 0 : 1]);
             gl.drawArrays(gl.POINTS, 0, Math.ceil((SPRAY / LIGHTS) * lights));
         }
-        gl.uniform4f(u.sprayR, 0, 0, 0, 0);
+        gl.uniform4f(u.spray, 0, 0, 0, 0);
     }
 
     function frame(ms: number): void {
@@ -935,14 +892,15 @@ export function startWaves(host: HTMLElement, up: () => number, gazed: () => Lam
                     shown = SHOWN[level]! * share;
                     swell = SWELL[level]!;
                     bright = BRIGHT[level]!;
-                    breaks = BREAKS[level]! * share;
+                    tide = TIDE[level]!;
                 }
             }
             wake();
         },
         roller(ms) {
-            rollers.push({ start: performance.now(), ms, seed: Math.random() * 20, broke: -2 });
-            if (rollers.length > 2) rollers.shift();
+            const slot = SWELLS + (sent % (CRESTS - SWELLS));
+            rollers.push({ id: sent++, slot, start: performance.now(), ms, seed: Math.random() * 20, z: ROLLER_FROM, high: 0 });
+            if (rollers.length > CRESTS - SWELLS) rollers.shift();
             wake();
         },
         stop() {
