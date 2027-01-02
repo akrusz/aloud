@@ -149,9 +149,9 @@ export function meRoutes(deps: Deps): Hono<{ Variables: AuthVars }> {
             // checkout. `base` is the entry rate for the discount-vs-base hint;
             // `curve` is the quadratic (in dollars) up to `lineFromCents`, a
             // straight line from there to the cap, and the flat rate beyond
-            // it. A build from before the line ignores `lineFromCents` and
-            // runs the quadratic up to the cap, which it tracks to within
-            // ~1.5% there; the server's price is the one charged.
+            // it. A build from before the line (2.25 and older) runs the
+            // quadratic up to the cap, so its preview reads up to ~7% high
+            // there; the server's price is the one charged.
             custom: {
                 baseCentsPerCredit: BASE_CENTS_PER_CREDIT,
                 curve: {

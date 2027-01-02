@@ -20,7 +20,7 @@ export interface StorePack {
 
 export const STORE_PACKS: readonly StorePack[] = [
     { productId: 'clouds_40', credits: 40, priceUsdCents: 599 },
-    { productId: 'clouds_88', credits: 88, priceUsdCents: 1199 },
+    { productId: 'clouds_90', credits: 90, priceUsdCents: 1199 },
     { productId: 'clouds_190', credits: 190, priceUsdCents: 2399 },
     { productId: 'clouds_420', credits: 420, priceUsdCents: 4799 },
 ];

@@ -48,7 +48,7 @@ refuses to boot if any credit pack's markup, web (`CREDIT_PACKS`) or store
 floor). See `pricing/commission.ts`.
 
 The web packs and the custom amount sit on one curve (`billing/stripe.ts`
-`creditsForCents`, inverted by `centsForCredits`): $5 → 40, $10 → 88,
+`creditsForCents`, inverted by `centsForCredits`): $5 → 40, $10 → 90,
 $20 → 190, $40 → 420, a quadratic to $20, a straight line to $40, then flat
 at 10.5 credits a dollar. The store packs (`billing/store-packs.ts`) are the
 same four sizes at $5.99, $11.99, $23.99 and $47.99.

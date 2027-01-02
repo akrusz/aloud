@@ -28,7 +28,7 @@ export interface CreditPack {
 // so a custom amount is never out of line with a pack. Credits-per-dollar steps
 // up with spend, so each tier is a per-credit win:
 //
-//     $5 → 40 (12.5¢/cr) · $10 → 88 (11.4¢/cr) · $20 → 190 (10.5¢/cr)
+//     $5 → 40 (12.5¢/cr) · $10 → 90 (11.1¢/cr) · $20 → 190 (10.5¢/cr)
 //     · $40 → 420 (9.5¢/cr)
 //
 // Three segments (d = dollars):
@@ -40,9 +40,11 @@ export interface CreditPack {
 //   - beyond $40: held flat at the $40 rate (CAP_CREDITS_PER_DOLLAR), so bigger
 //     buys don't run past solvency.
 // Credits round to nearest (fair both ways). Tunable (calibration: 7xl).
-export const CURVE_A = 0.04;
-export const CURVE_B = 9;
-export const CURVE_C = -6;
+// 40/90/190 is a straight line, but A must not be 0: installed clients divide by
+// it (customPriceCents). A power of two keeps the $5 and $20 anchors exact.
+export const CURVE_A = 1 / 2048;
+export const CURVE_B = 10 - 25 * CURVE_A;
+export const CURVE_C = -10 + 100 * CURVE_A;
 /** Entry tier / custom floor: $5. The curve isn't defined below this. */
 export const MIN_SPEND_CENTS = 500; // $5
 /** Where the quadratic ends and the straight line to the cap starts: the $20 tier. */

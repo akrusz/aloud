@@ -13,7 +13,7 @@ afterEach(() => setUiLang('en'));
 /** /me/packs `custom` as the server sends it. */
 const CUSTOM: CustomCredits = {
     baseCentsPerCredit: 12.5,
-    curve: { a: 0.04, b: 9, c: -6, lineFromCents: 2000, capSpendCents: 4000, capCreditsPerDollar: 10.5 },
+    curve: { a: 1 / 2048, b: 10 - 25 / 2048, c: -10 + 100 / 2048, lineFromCents: 2000, capSpendCents: 4000, capCreditsPerDollar: 10.5 },
     minCredits: 40,
     maxCredits: 10_000,
 };
@@ -21,7 +21,7 @@ const CUSTOM: CustomCredits = {
 describe('customPriceCents', () => {
     it('prices the packs at their own prices', () => {
         expect(customPriceCents(40, CUSTOM)).toBe(500);
-        expect(customPriceCents(88, CUSTOM)).toBe(1000);
+        expect(customPriceCents(90, CUSTOM)).toBe(1000);
         expect(customPriceCents(190, CUSTOM)).toBe(2000);
         expect(customPriceCents(420, CUSTOM)).toBe(4000);
     });

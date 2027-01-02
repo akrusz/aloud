@@ -65,11 +65,11 @@ describe('parseCheckoutCompleted', () => {
     }
 
     it('extracts account + credits from a paid checkout event', () => {
-        // 'plus' is the $10 pack → 88 credits on the curve.
-        const out = parseCheckoutCompleted(event({ metadata: { pack_id: 'plus', credits: '88' } }));
+        // 'plus' is the $10 pack → 90 credits on the curve.
+        const out = parseCheckoutCompleted(event({ metadata: { pack_id: 'plus', credits: '90' } }));
         expect(out).toEqual({
             accountId: 'acct-1',
-            credits: 88,
+            credits: 90,
             packId: 'plus',
             stripeSessionId: 'cs_123',
         });
@@ -85,7 +85,7 @@ describe('parseCheckoutCompleted', () => {
         // A tampered metadata blob can't inflate the grant — 'plus' is 88,
         // re-derived from the server pack table.
         const out = parseCheckoutCompleted(event({ metadata: { pack_id: 'plus', credits: '999999' } }));
-        expect(out?.credits).toBe(88);
+        expect(out?.credits).toBe(90);
     });
 
     it('refuses an unknown pack id', () => {
@@ -129,13 +129,13 @@ describe('custom amounts', () => {
 });
 
 describe('pricing curve', () => {
-    it('steps credits-per-dollar up across the tiers (40 / 88 / 190)', () => {
+    it('steps credits-per-dollar up across the tiers (40 / 90 / 190)', () => {
         expect(creditsForCents(500)).toBe(40); // $5 → 40 (12.5¢/cr)
-        expect(creditsForCents(1000)).toBe(88); // $10 → 88 (11.4¢/cr)
+        expect(creditsForCents(1000)).toBe(90); // $10 → 90 (11.1¢/cr)
         expect(creditsForCents(2000)).toBe(190); // $20 → 190 (10.5¢/cr)
         // Strictly better per-credit each tier (the incentive to step up).
-        expect(500 / 40).toBeGreaterThan(1000 / 88);
-        expect(1000 / 88).toBeGreaterThan(2000 / 190);
+        expect(500 / 40).toBeGreaterThan(1000 / 90);
+        expect(1000 / 90).toBeGreaterThan(2000 / 190);
     });
 
     it('runs a straight line in credits from $20 to the $40 tier', () => {
@@ -157,14 +157,14 @@ describe('pricing curve', () => {
     it('regenerates the preset packs from the curve', () => {
         expect(CREDIT_PACKS.map((p) => p.id)).toEqual(['starter', 'plus', 'pro', 'max']);
         expect(packById('starter')).toMatchObject({ credits: 40, priceUsdCents: 500 });
-        expect(packById('plus')).toMatchObject({ credits: 88, priceUsdCents: 1000 });
+        expect(packById('plus')).toMatchObject({ credits: 90, priceUsdCents: 1000 });
         expect(packById('pro')).toMatchObject({ credits: 190, priceUsdCents: 2000 });
         expect(packById('max')).toMatchObject({ credits: 420, priceUsdCents: 4000, label: '420 credits - $40' });
     });
 
     it('keeps creditsForCents and centsForCredits consistent at the anchors', () => {
         expect(centsForCredits(40)).toBe(500);
-        expect(centsForCredits(88)).toBe(1000);
+        expect(centsForCredits(90)).toBe(1000);
         expect(centsForCredits(190)).toBe(2000); // quadratic → line
         expect(centsForCredits(305)).toBe(3000); // on the line
         expect(centsForCredits(420)).toBe(4000); // line → flat
@@ -173,7 +173,7 @@ describe('pricing curve', () => {
 
     it('inverts exactly on every segment, either side of each join', () => {
         // Whole credits → cents → the same credits back.
-        for (const credits of [40, 41, 60, 88, 150, 189, 190, 191, 248, 305, 400, 419, 420, 421, 525, 1000, 5000]) {
+        for (const credits of [40, 41, 60, 90, 150, 189, 190, 191, 248, 305, 400, 419, 420, 421, 525, 1000, 5000]) {
             expect(creditsForCents(centsForCredits(credits))).toBe(credits);
         }
         // A spend that buys whole credits on the nose → its credits → the same spend back.

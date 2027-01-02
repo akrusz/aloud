@@ -158,7 +158,7 @@ describe('POST /cloud/v1/billing/apple/transactions', () => {
     it('credits a replayed transaction once, whether the app or Apple repeats it', async () => {
         const { deps, app } = setup();
         const buyer = await account(deps);
-        const t = tx(buyer, { productId: 'clouds_88' });
+        const t = tx(buyer, { productId: 'clouds_90' });
         // The relay and Apple's notification racing.
         const [a, b] = await Promise.all([
             relay(app, buyer, t),
@@ -168,7 +168,7 @@ describe('POST /cloud/v1/billing/apple/transactions', () => {
         const again = await relay(app, buyer, t);
         expect(((await again.json()) as StoreCreditResponse).status).toBe('duplicate');
         await notify(app, { notificationType: 'ONE_TIME_CHARGE', transaction: t });
-        expect(await deps.ledger.balance(buyer.id)).toBe(88);
+        expect(await deps.ledger.balance(buyer.id)).toBe(90);
     });
 
     it('credits nothing for a transaction Apple already revoked, but answers 200 so it is finished', async () => {
@@ -211,12 +211,12 @@ describe('sandbox purchases', () => {
         const tester = await account(deps);
         const sandbox = { environment: 'Sandbox' as const };
         const amounts: number[] = [];
-        for (const productId of ['clouds_88', 'clouds_40', 'clouds_40']) {
+        for (const productId of ['clouds_90', 'clouds_40', 'clouds_40']) {
             const res = await relay(app, tester, tx(tester, { ...sandbox, productId }));
             expect(res.status).toBe(200);
             amounts.push(((await res.json()) as StoreCreditResponse).credits);
         }
-        expect(amounts).toEqual([88, 12, 0]);
+        expect(amounts).toEqual([90, 10, 0]);
         expect(await deps.ledger.balance(tester.id)).toBe(100);
         const reasons = (await deps.store.listEntries(tester.id)).map((e) => e.reason);
         expect(reasons.every((r) => r.includes(':apple-sandbox:'))).toBe(true);
@@ -235,9 +235,9 @@ describe('sandbox purchases', () => {
         const admin = await account(deps, 'admin@example.com');
         for (const who of [reviewer, admin]) {
             for (let i = 0; i < 3; i++) {
-                await relay(app, who, tx(who, { environment: 'Sandbox', productId: 'clouds_88' }));
+                await relay(app, who, tx(who, { environment: 'Sandbox', productId: 'clouds_90' }));
             }
-            expect(await deps.ledger.balance(who.id)).toBe(264);
+            expect(await deps.ledger.balance(who.id)).toBe(270);
         }
     });
 
@@ -253,9 +253,9 @@ describe('sandbox purchases', () => {
         const tester = await account(deps);
         const payer = await account(deps);
         await relay(app, tester, tx(tester, { environment: 'Sandbox' }));
-        await relay(app, payer, tx(payer, { productId: 'clouds_88' }));
+        await relay(app, payer, tx(payer, { productId: 'clouds_90' }));
         const m = buildMetrics(await deps.store.allAccounts(), await deps.store.allEntries(), [], 2e9, 0);
-        expect(m.totals.creditsPurchased).toBe(88);
+        expect(m.totals.creditsPurchased).toBe(90);
         // A store pack books its store price, not the web curve's.
         expect(m.totals.estGrossRevenueUsd).toBe(11.99);
     });
@@ -291,11 +291,11 @@ describe('POST /cloud/v1/billing/apple/notifications', () => {
     it('claws back only what a capped sandbox purchase added', async () => {
         const { deps, app } = setup();
         const tester = await account(deps);
-        await relay(app, tester, tx(tester, { environment: 'Sandbox', productId: 'clouds_88' }));
+        await relay(app, tester, tx(tester, { environment: 'Sandbox', productId: 'clouds_90' }));
         const t = tx(tester, { environment: 'Sandbox', productId: 'clouds_40' });
         await relay(app, tester, t); // 12 under the cap
         await notify(app, { notificationType: 'REFUND', transaction: t });
-        expect(await deps.ledger.balance(tester.id)).toBe(88);
+        expect(await deps.ledger.balance(tester.id)).toBe(90);
     });
 
     it('refuses a later credit for a transaction refunded before it was credited', async () => {
@@ -375,7 +375,7 @@ describe('with no Apple configuration', () => {
         expect(packs.store?.apple).toEqual(STORE_PACKS.map(({ productId, credits }) => ({ productId, credits })));
         expect(packs.store?.apple?.map((p) => (p as { productId: string }).productId)).toEqual([
             'clouds_40',
-            'clouds_88',
+            'clouds_90',
             'clouds_190',
             'clouds_420',
         ]);

@@ -33,7 +33,7 @@ afterEach(() => {
 function serverSellsStorePacks(): void {
     adoptStorePacks([
         { productId: 'clouds_40', credits: 40 },
-        { productId: 'clouds_88', credits: 88 },
+        { productId: 'clouds_90', credits: 90 },
     ]);
 }
 

@@ -48,8 +48,9 @@ iOS step are in section 2.
 
 - 1/2, iOS, first, about 45 minutes: in App Store Connect, the four products,
   the two notification URLs, and the app's "Apple ID" number, which then goes on
-  Fly as `APPLE_APP_STORE_ID`. No deploy: the live server has the code and
-  answers "apple billing not configured" (checked 2027-01-01).
+  Fly as `APPLE_APP_STORE_ID`. Deploy the server too ("Deploy server (Fly)",
+  after a push): the $11.99 pack became 90 ☁ (`clouds_90`) on 2027-01-01, and a
+  server from before that doesn't know it.
 - 1/2, iOS, second, about 15 minutes: a sandbox purchase on the Mac, on the
   3.2.0 TestFlight build, which has the purchase code (likely to work, untried).
 - 1/2, iOS, third, about 20 minutes, App Store Connect: the age rating
@@ -270,10 +271,10 @@ these are exposure rather than known blocks):
       'store'). Unit-tested and compiled for the Simulator; no purchase has
       run. Left, in order:
       1. **Products**: four
-         consumables in App Store Connect, ids `clouds_40`, `clouds_88`,
+         consumables in App Store Connect, ids `clouds_40`, `clouds_90`,
          `clouds_190`, `clouds_420` at $5.99, $11.99, $23.99, $47.99 (an id's
          credits never change; this is the ladder settled in
-         `meditation-pal-55kb`, and a fifth pack is a row in `STORE_PACKS`
+         `meditation-pal-55kb`, its 88 made 90 on 2027-01-01, and a fifth pack is a row in `STORE_PACKS`
          plus its consumable), display names, and a review screenshot of the
          buy modal. `clouds_420` is already in `STORE_PACKS`: until its
          consumable exists the store does not return it and the app shows
@@ -283,8 +284,8 @@ these are exposure rather than known blocks):
          `https://aloud-cloud.fly.dev/cloud/v1/billing/apple/notifications`.
       3. **Server**: the app's App Store id (the number App Information
          calls "Apple ID") as `APPLE_APP_STORE_ID` on Fly, the App Review demo account on the
-         admin panel's tester list (uncapped sandbox buys). No deploy and no
-         key is needed: 3.2.0 has the code. The sandbox never checks the Apple ID, so
+         admin panel's tester list (uncapped sandbox buys). No
+         key is needed, but the server must be deployed with `clouds_90`. The sandbox never checks the Apple ID, so
          a wrong one shows only on the first real purchase, as kept
          transactions and `billing_error` incidents (provider `apple`).
       4. **Sandbox test**: a sandbox Apple account (Users and Access →
@@ -303,12 +304,6 @@ these are exposure rather than known blocks):
          Apple and follow its refund policy), the privacy page's Payments
          line, zh for each.
       6. **Submit** with the products attached to the new version.
-- [ ] **The Small Business Program**, submitted by Alex on 2026-12-09 and
-      waiting on Apple (the 15%
-      rate starts 15 days after the end of the fiscal month of approval).
-      Left: see it read approved in App Store Connect. The Paid Apps
-      Agreement, submitted the same day, is Active (Alex, 2026-12-11), so
-      the pack steps above are open.
 - [ ] **Declared Age Range**: the capability is on (Alex, 2027-01-01, in
       `App.entitlements`), so the next build carries it. Left: on that build,
       the age check answers something other than "unavailable"

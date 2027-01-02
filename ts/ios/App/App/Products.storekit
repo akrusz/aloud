@@ -25,13 +25,13 @@
       "internalID" : "A10D0088",
       "localizations" : [
         {
-          "description" : "88 ☁ for aloud cloud",
-          "displayName" : "88 ☁",
+          "description" : "90 ☁ for aloud cloud",
+          "displayName" : "90 ☁",
           "locale" : "en_US"
         }
       ],
-      "productID" : "clouds_88",
-      "referenceName" : "clouds_88",
+      "productID" : "clouds_90",
+      "referenceName" : "clouds_90",
       "type" : "Consumable"
     },
     {
