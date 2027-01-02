@@ -56,7 +56,7 @@ import { probeNativeStt } from './adapters/stt-picker.js';
 import { withTimeout } from './net-timeout.js';
 import { wireNavBalance } from './nav-balance.js';
 import { fetchMe } from './cloud-auth.js';
-import { unmountEmberContainer } from './embers.js';
+import { closeVisualsStage } from './visuals-stage.js';
 
 type View = 'setup' | 'session' | 'history' | 'settings' | 'account';
 
@@ -481,6 +481,7 @@ function setActiveNav(view: View): void {
     // Method-tab switches don't route here, so the tour's tab-stepping is safe.
     closeGuideIfActive();
     closeSettingsTour();
+    closeVisualsStage();
     // Throttled to once an hour inside runUpdateNudge, so cheap per transition.
     runUpdateNudge();
     currentView = view;
@@ -716,6 +717,4 @@ function teardownInflightSessions(): void {
         currentNoting.teardown();
         currentNoting = null;
     }
-    // Settings' visuals, if its control was touched.
-    unmountEmberContainer();
 }

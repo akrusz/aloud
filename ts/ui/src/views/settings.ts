@@ -141,14 +141,7 @@ import {
 } from '../signature-sound.js';
 import { onBackdropClick } from '../modal-backdrop.js';
 import { applyTheme, resolveTheme, updateThemeIcon } from '../theme.js';
-import {
-    emberLevelHTML,
-    loadParticles,
-    mountEmberContainer,
-    refreshLevelControl,
-    unmountEmberContainer,
-    wireEmberControls,
-} from '../embers.js';
+import { openVisualsStage } from '../visuals-stage.js';
 
 export interface SettingsViewHandle {
     show(): Promise<void>;
@@ -192,9 +185,9 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
     let announceSaves = false;
     let savedTickTimer: number | undefined;
 
-    function persist(): void {
+    function persist(quietly = false): void {
         void saveAppSettings(settings);
-        changed();
+        changed(quietly);
     }
 
     /** The snapshot as of the last save. */
@@ -204,12 +197,12 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
      *  the view is still opening is its own repair (a model filled in, a
      *  voice replaced), not a change the person made, so the entry snapshot
      *  takes it: Undo has nothing to show for it. */
-    function changed(): void {
+    function changed(quietly = false): void {
         const now = undoSnapshot();
         if (!announceSaves) baseline = absorbRepair(baseline, lastSaved, now);
         lastSaved = now;
         updateUndoState();
-        if (announceSaves) {
+        if (announceSaves && !quietly) {
             clearTimeout(savedTickTimer);
             savedTickTimer = window.setTimeout(() => showSavedTick(), 400);
         }
@@ -1164,25 +1157,13 @@ export async function mountSettingsView(root: HTMLElement): Promise<SettingsView
             persist();
         });
 
-        // The session's own control. Nothing flies until it is touched: then
-        // the page shows what a session would, until it is left (app.ts).
-        unmountEmberContainer();
-        loadParticles(settings);
-        const visuals = root.querySelector<HTMLElement>('#s-visuals')!;
-        visuals.addEventListener(
-            'click',
-            () =>
-                mountEmberContainer({
-                    settings,
-                    save: (patch) => {
-                        Object.assign(settings, patch);
-                        persist();
-                    },
-                }),
-            { capture: true, once: true }
+        root.querySelector('#s-visuals')!.addEventListener('click', () =>
+            openVisualsStage(settings, (patch) => {
+                Object.assign(settings, patch);
+                // The change is on the screen; a toast would be too.
+                persist(true);
+            })
         );
-        wireEmberControls(visuals);
-        refreshLevelControl();
 
         // The page is sized in rem, so each step of this slider moves the
         // slider too. Every step puts it back where it was on screen, the
@@ -1820,7 +1801,6 @@ function renderProviderSection(s: AppSettings): string {
         <div id="s-provider-status" class="provider-hint hidden"></div>
 
         <p id="s-claude-proxy-note" class="form-hint${s.defaultProvider === 'claude_proxy' ? '' : ' hidden'}">${t('Replies use your Claude Code effort level and count toward your Claude usage limits. Higher effort is slower.')}</p>
-    spacious: { label: 'Spacious', baseMs: 5000, maxMs: 8000 },
 
         <!-- Per-machine recommendation + installed-model management. Visible
              only when provider == "ollama"; populated by settings-ollama.ts
@@ -1840,6 +1820,7 @@ const PAUSE_PRESETS = {
         baseMs: DEFAULT_APP_SETTINGS.silenceBaseMs,
         maxMs: DEFAULT_APP_SETTINGS.silenceMaxMs,
     },
+    spacious: { label: 'Spacious', baseMs: 5000, maxMs: 8000 },
 } as const;
 type PausePresetKey = keyof typeof PAUSE_PRESETS;
 
@@ -2093,8 +2074,8 @@ function renderAppearanceSection(s: AppSettings): string {
         </div>
         <div class="form-row">
             <div class="form-group form-group-half">
-                <label id="s-visuals-label">${t('Visuals')}</label>
-                ${emberLevelHTML('id="s-visuals" aria-labelledby="s-visuals-label"')}
+                <label for="s-visuals">${t('Visuals')}</label>
+                <button type="button" class="btn btn-secondary" id="s-visuals">${t('Choose visuals')}</button>
             </div>
         </div>
     </section>`;

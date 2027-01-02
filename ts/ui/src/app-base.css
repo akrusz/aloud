@@ -6124,6 +6124,42 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     to { opacity: 1; }
 }
 
+#s-visuals {
+    align-self: flex-start;
+}
+
+/* Settings' visuals selector (visuals-stage.ts): the page keeps its place,
+   unseen, and the control stands at the foot of the screen, as in a session. */
+.choosing-visuals {
+    overflow: hidden;
+}
+
+/* Not `visibility`: a button's `transition: all` would hold it hidden as the
+   page comes back, and it couldn't take the focus it had. */
+.choosing-visuals #app-root {
+    opacity: 0;
+}
+
+.choosing-visuals .bottom-nav {
+    display: none;
+}
+
+.visuals-stage {
+    position: fixed;
+    left: 50%;
+    translate: -50% 0;
+    bottom: calc(var(--safe-bottom-clear, 0px) + 1.5rem);
+    /* Over the gazed orb, as dragged. */
+    z-index: 160;
+    gap: 1.5rem;
+    margin: 0;
+}
+
+/* As solid as the chip beside it. */
+.visuals-stage .theme-toggle {
+    background: var(--bg-secondary);
+}
+
 /* The kind picker over the level control (particle-picker.ts). */
 .particle-picker {
     position: fixed;
@@ -9160,7 +9196,7 @@ body[data-session-active] .mobile-more-sheet .mobile-more-divider {
 
     /* The orb is a session's alone: it drops in as one begins. Elsewhere it
        keeps its room, so the wordmark doesn't move. */
-    body:not([data-session-active]) #navCenter {
+    body:not([data-session-active], .choosing-visuals) #navCenter {
         visibility: hidden;
     }
     /* A wrapper's, not the orb's own: breathing, holding and gazing each

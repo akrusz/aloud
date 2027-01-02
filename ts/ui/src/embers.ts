@@ -6,7 +6,8 @@
  * (two at once at most).
  *
  * Renders into a single fixed container at body level so particles persist
- * across view changes. The control is in the session views and in Settings. A moving pointer or a tilted phone stirs them (ember-stir.ts).
+ * across view changes. The control is in the session views and in Settings'
+ * selector (visuals-stage.ts). A moving pointer or a tilted phone stirs them (ember-stir.ts).
  * The near ones fly in a layer of their own that is in front of the gazed orb
  * or candle; what is in the sky rather than flying (stars, meteors, lights, the
  * rain) is in one behind (particle-sky.ts, particle-rain.ts).
@@ -175,8 +176,8 @@ function emberBlocksHTML(): string {
 }
 
 /** The level control: the kind chip, and the flames between − and +. */
-export function emberLevelHTML(attrs = `title="${t('Visuals')}" aria-label="${t('Visuals')}"`): string {
-    return `<div class="ember-level" role="group" ${attrs}>
+export function emberLevelHTML(): string {
+    return `<div class="ember-level" role="group" title="${t('Visuals')}" aria-label="${t('Visuals')}">
         ${emberKindButtonHTML()}
         <button class="ember-btn" id="ember-minus" type="button">−</button>
         <div class="ember-blocks" id="ember-blocks">${emberBlocksHTML()}</div>
@@ -410,9 +411,9 @@ export interface EmberMount {
     save?(patch: Partial<ParticleSettings>): void;
 }
 
-/** Take up the saved choices and level, so a control can show them before
- *  anything flies. */
-export function loadParticles(settings?: ParticleSettings): void {
+/** Called by the session views and Settings' selector on mount. */
+export function mountEmberContainer(opts: EmberMount = {}): void {
+    const { timer, settings, save } = opts;
     if (settings) {
         choices = {
             day: parseChoice(settings.particlesDay, 'day'),
@@ -420,21 +421,6 @@ export function loadParticles(settings?: ParticleSettings): void {
         };
         setGazeObject(parseGaze(settings.gazeObject));
     }
-    if (!levelLoaded) {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved !== null) {
-            const parsed = parseInt(saved, 10);
-            if (!Number.isNaN(parsed)) state.level = parsed;
-        }
-        levelLoaded = true;
-    }
-}
-
-/** Called by the session views on mount, and by Settings at the first touch of
- *  its control. */
-export function mountEmberContainer(opts: EmberMount = {}): void {
-    const { timer, settings, save } = opts;
-    loadParticles(settings);
     saveSettings = save ?? null;
     // The session/noting views render their own `.ember-container`; reuse it
     // when present, otherwise create one at body level.
@@ -443,6 +429,14 @@ export function mountEmberContainer(opts: EmberMount = {}): void {
         el.className = 'ember-container';
         document.body.appendChild(el);
         containerEl = el;
+    }
+    if (!levelLoaded) {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved !== null) {
+            const parsed = parseInt(saved, 10);
+            if (!Number.isNaN(parsed)) state.level = parsed;
+        }
+        levelLoaded = true;
     }
     // A new or resumed session draws the default flames again, so the level
     // comes back down with them: left at the egg's, the particles outran the
@@ -474,7 +468,7 @@ export function mountEmberContainer(opts: EmberMount = {}): void {
         : null;
 }
 
-/** Clears particles + container. Nothing when none are mounted. */
+/** Session view unmount - clears particles + container. */
 export function unmountEmberContainer(): void {
     window.removeEventListener('resize', onResize);
     if (resizeTimer) clearTimeout(resizeTimer);
@@ -799,10 +793,7 @@ function paintEmber(dot: HTMLElement, size: number, palette: readonly string[]):
  *  now chosen sets out, unless it is the same; the rainbow's are the same on
  *  both themes. */
 export function recolorEmbers(): void {
-    if (!flown) {
-        refreshBlocks();
-        return;
-    }
+    if (!flown) return;
     const next = chosenKind();
     if (next === flown) return;
     flown = next;
