@@ -36,6 +36,8 @@ const CROWS = [
 /** C major pentatonic, C5 to C6. The hatch ends on two of its notes. */
 const BARS = [523.25, 587.33, 659.26, 783.99, 880, 1046.5];
 const [, , , G5, , C6] = BARS;
+/** How long a vibe's bar takes to fall by 1/e. */
+const BAR_RING_S = 0.36;
 
 const sin = (turns) => Math.sin(2 * Math.PI * turns);
 
@@ -119,7 +121,7 @@ const peep = (buf, at, pitch, level, seconds) =>
 
 /** Tap, tap, pop, and two small notes up. */
 function hatch() {
-    const buf = silence(0.85);
+    const buf = silence(1.35);
     tap(buf, 0, 1750, 0.5);
     tap(buf, 0.12, 2050, 0.6);
     pop(buf, 0.25);
@@ -128,9 +130,11 @@ function hatch() {
     return buf;
 }
 
-function write(name, buf, peakDb) {
-    const fade = Math.round(0.06 * RATE);
-    for (let i = 0; i < fade; i++) buf[buf.length - 1 - i] *= i / fade;
+/** `fadeS`: the end of the file eased to nothing over this long. A ring has to
+ *  be far down before it starts, or it is heard stopping. */
+function write(name, buf, peakDb, fadeS = 0.06) {
+    const fade = Math.round(fadeS * RATE);
+    for (let i = 0; i < fade; i++) buf[buf.length - 1 - i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / fade);
     const gain = 10 ** (peakDb / 20) / buf.reduce((max, v) => Math.max(max, Math.abs(v)), 0);
     const pcm = Int16Array.from(buf, (v) => Math.round(v * gain * 32767));
     const raw = ['-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', 'pipe:0'];
@@ -142,22 +146,22 @@ function write(name, buf, peakDb) {
 
 mkdirSync(OUT, { recursive: true });
 
-write('hatch', hatch(), -15);
+write('hatch', hatch(), -15, 0.5);
 
 const last = hatch();
 peep(last, 0.56, 2350, 0.34, 0.085);
 peep(last, 0.69, 2600, 0.3, 0.07);
-write('hatch-last', last, -15);
+write('hatch-last', last, -15, 0.5);
 
 BARS.forEach((freq, i) => {
-    const buf = silence(1.5);
-    bar(buf, 0, freq, 0.6, 0.42, 0.28);
-    write(`vibes-${i + 1}`, buf, -19);
+    const buf = silence(2.3);
+    bar(buf, 0, freq, 0.6, BAR_RING_S, 0.28);
+    write(`vibes-${i + 1}`, buf, -19, 0.8);
 });
 
-const run = silence(1.9);
-BARS.forEach((freq, i) => bar(run, i * RUN_STEP_S, freq, 0.5, 0.42, 0.28));
-write('vibes-run', run, -17);
+const run = silence(2.3 + 5 * RUN_STEP_S);
+BARS.forEach((freq, i) => bar(run, i * RUN_STEP_S, freq, 0.5, BAR_RING_S, 0.28));
+write('vibes-run', run, -17, 0.8);
 
 const cue = execFileSync(
     'ffmpeg',
