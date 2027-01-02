@@ -25,8 +25,6 @@ docs/
   tips/           ← tips for speaking in a session, for once the basics are familiar,
                     and for people who already meditate. Linked from how-to/
                     and the home page.
-  how-to-use-aloud/, how-alex-uses-it/ ← redirect to how-to/, its earlier addresses.
-                    Both go away in January 2027.
   voice-commands/ ← what can be said: in any session, the judge's voice commands,
                     and on the setup screen.
                     Linked from how-to/, tips/, the FAQ, the footer and support/.
@@ -63,7 +61,7 @@ docs/
     aloud-session-{light,dark}.webp ← session screenshot (2)
     aloud-easy-{light,dark}.webp    ← the setup screen's first step, the three hills (3)
     aloud-screen-{light,dark}.webp  ← Custom's vibe step (4)
-    aloud-kasina-dark.webp          ← gazing at the orb, embers at level 4 (5; dark only)
+    aloud-kasina-dark.webp          ← gazing at the orb, the season's visuals at level 4 (5; dark only)
     aloud-film-poster.webp  ← the video's poster, a frame of the cut (11.0s in)
     sky-cloud.svg           ← the light sky's clouds: the ☁ art (ts/ui/src/assets/aloud-cloud.svg)
                               without its outline

@@ -161,7 +161,7 @@ const SHOTS = [
         kasina: true,
         // The headline is short of the whole phrase, which takes two lines
         // on a phone: it carries on into the line under it.
-        caption: ['cozy embers', 'if you prefer eyes open, tap the orb and it becomes a light to rest your gaze on.'],
+        caption: ['cozy seasonal visuals', 'if you prefer eyes open, tap the orb and it becomes a light to rest your gaze on.'],
     },
     {
         id: 'noting',
