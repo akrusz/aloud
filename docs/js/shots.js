@@ -57,7 +57,8 @@
       // Gazing turns the app dark in either theme, so one picture serves both.
       name: 'kasina',
       darkOnly: true,
-      caption: zh ? '想睁着眼睛？还有随季节变换的温馨画面' : 'Cozy seasonal visuals, if you prefer eyes open',
+      // No-break spaces after the comma, so that is where a phone wraps it.
+      caption: zh ? '想睁着眼睛？还有随季节变换的温馨画面' : 'Cozy seasonal visuals, if\u00a0you\u00a0prefer\u00a0eyes\u00a0open',
       alt: zh ? '凝视光球的冥想：光球浮在变暗的屏幕中间，周围是当季的画面'
         : 'a session gazing at the orb: it floats in the middle of a darkened screen, with the season\'s visuals around it'
     }
