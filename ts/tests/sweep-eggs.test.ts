@@ -85,6 +85,15 @@ describe('the "All of the above" egg', () => {
         expect(heard()).toEqual(['vibes-run.mp3', 'hatch.mp3']);
     });
 
+    it('has every sound loaded before the last tick, and plays nothing beside the run', async () => {
+        for (let i = 0; i < 5; i++) await tap(i);
+        expect(FakeAudio.made.map((el) => el.src)).toContain('/audio/eggs/vibes-run.mp3');
+        expect(FakeAudio.made.filter((el) => /vibes-\d/.test(el.src))).toHaveLength(12);
+        expect(FakeAudio.log).toEqual([]);
+        await tap(5);
+        expect(FakeAudio.log.filter((p) => !p.src.startsWith('data:'))).toHaveLength(1);
+    });
+
     it('fires at any pace', async () => {
         for (let i = 0; i < 6; i++) {
             await vi.advanceTimersByTimeAsync(20_000);

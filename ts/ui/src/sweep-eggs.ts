@@ -9,7 +9,7 @@
 
 import { markEggFound } from './eggs.js';
 import type { NotingParticipantConfig } from './settings.js';
-import { playCrows, playVibe, playVibesRun } from './sound-player.js';
+import { loadVibes, playCrows, playVibe, playVibesRun } from './sound-player.js';
 
 /** One card's hop (app-base.css .sweep-hop, sweepHop). */
 const HOP_MS = 340;
@@ -78,9 +78,11 @@ export function vibesEgg(cards: readonly HTMLElement[]): VibesEgg {
                 sweepWave([card]);
                 return;
             }
-            if (!cards.every(ticked)) return;
+            const left = cards.filter((c) => !ticked(c)).length;
+            if (left === 1) loadVibes(cards.length);
+            if (left > 0) return;
             quietAt = now + VIBES_REST_MS;
-            playVibesRun(cards.length);
+            playVibesRun();
             sweepWave(cards);
             void markEggFound('vibes', new Promise((resolve) => setTimeout(resolve, HATCH_AFTER_RUN_MS)));
         },

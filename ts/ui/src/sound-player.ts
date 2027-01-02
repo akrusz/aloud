@@ -397,29 +397,21 @@ export function playHatch(last: boolean, after?: Promise<unknown>): Sound {
     });
 }
 
+const VIBES_RUN = assetPath('/audio/eggs/vibes-run.mp3');
 const vibeSrc = (i: number): string => assetPath(`/audio/eggs/vibes-${i + 1}.mp3`);
 
-/** The vibe cards as a vibraphone (sweep-eggs.ts): all `count` bars in a run,
- *  with each one's elements warmed up meanwhile. */
-export function playVibesRun(count: number): Sound {
+/** The vibe cards as a vibraphone (sweep-eggs.ts): load the run and all `count`
+ *  bars, ahead of the run so that nothing holds it up. */
+export function loadVibes(count: number): void {
+    preloadSound('egg', Promise.resolve(VIBES_RUN));
     for (let i = 0; i < count; i++) {
-        for (const turn of [0, 1]) void warmVibe(`vibe-${i}-${turn}`, vibeSrc(i));
+        for (const turn of [0, 1]) preloadSound(`vibe-${i}-${turn}`, Promise.resolve(vibeSrc(i)));
     }
-    return playSound('egg', assetPath('/audio/eggs/vibes-run.mp3'), { label: 'vibes' });
 }
 
-/** Load a note and play it muted for a moment: WebKit is slow to sound an
- *  element that never has been. */
-async function warmVibe(name: SoundSlot, src: string): Promise<void> {
-    const slot = slotFor(name);
-    const { el } = slot;
-    if (slot.src || !playersMayOpenEarly()) return;
-    el.src = slot.src = src;
-    el.muted = true;
-    await el.play().catch(() => {});
-    el.pause();
-    el.currentTime = 0;
-    el.muted = false;
+/** All the bars in a run. */
+export function playVibesRun(): Sound {
+    return playSound('egg', VIBES_RUN, { label: 'vibes' });
 }
 
 /** Each bar's last strike. */
