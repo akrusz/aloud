@@ -20,6 +20,7 @@ export const PARTICLE_KIND_IDS = [
     'lights',
     'lanterns',
     'aurora',
+    'waves',
 ] as const;
 
 export type ParticleKindId = (typeof PARTICLE_KIND_IDS)[number];
@@ -178,6 +179,16 @@ export const PARTICLE_KINDS: readonly ParticleKind[] = [
         // The sky's (particle-aurora.ts).
         density: 0,
         burstMs: 8000,
+    },
+    {
+        id: 'waves',
+        name: 'Ocean',
+        families: ['night'],
+        icon: '<path class="f" d="M2 19C5.5 18.6 6.6 15.6 8 12.2C9.6 8.2 12.4 5.5 16.2 5.5C19.3 5.5 21.4 7.6 21.4 10C21.4 11.9 20 13.2 18.4 13.2C17 13.2 16 12.2 16 11C13.6 12.2 13.4 17.6 22 19Z"/>',
+        lit: ['#1f7fae', '#58c4ea'],
+        // The sea's (particle-waves.ts).
+        density: 0,
+        burstMs: 11000,
     },
 ];
 

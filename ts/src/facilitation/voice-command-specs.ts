@@ -114,9 +114,10 @@ const VISUAL_COMMANDS: readonly VoiceCommandId[] = [
 ];
 
 /** The visuals by name (ui/src/particle-kinds.ts): Jev only knows the ones it is
- *  told. */
+ *  told. Without the word "waves", or a wish for waves of feeling to stop turns
+ *  the visuals off. */
 const VISUALS =
-    'embers, petals, snow, rain, leaves, dandelion seeds, bubbles, fireflies, meteors, string lights, sky lanterns or aurora';
+    'embers, petals, snow, rain, leaves, dandelion seeds, bubbles, fireflies, meteors, string lights, sky lanterns, aurora or an ocean at night';
 
 const COMMANDS: Record<VoiceCommandId, JudgeQuestion> = {
     end_session: ask(

@@ -84,6 +84,14 @@ describe('the kinds each theme offers', () => {
         }
     });
 
+    it('offers the sea by night, and the calendar never picks it', () => {
+        expect(kindsFor('night').map((k) => k.id)).toContain('waves');
+        expect(kindsFor('day').map((k) => k.id)).not.toContain('waves');
+        for (let d = 0; d < 366; d++) {
+            expect(seasonalKind('night', new Date(2027, 0, 1 + d, 12))).not.toBe('waves');
+        }
+    });
+
     it('lists every kind on one theme or the other', () => {
         const offered = new Set([...kindsFor('day'), ...kindsFor('night')].map((k) => k.id));
         expect(offered.size).toBe(PARTICLE_KINDS.length);

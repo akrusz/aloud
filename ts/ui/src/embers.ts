@@ -10,7 +10,7 @@
  * selector (visuals-stage.ts). A moving pointer or a tilted phone stirs them (ember-stir.ts).
  * The near ones fly in a layer of their own that is in front of the gazed orb
  * or candle; what is in the sky rather than flying (stars, meteors, lights, the
- * rain) is in one behind (particle-sky.ts, particle-rain.ts).
+ * rain, the sea) is in one behind (particle-sky.ts, particle-rain.ts).
  * Beside the rainbow orb they are a starfield instead: out of it in every
  * direction, drawn over it, growing and brightening as they come
  * (spawnStarEmber).
@@ -44,6 +44,8 @@ import type { Rain } from './particle-rain.js';
 import { startRain } from './particle-rain.js';
 import type { Sky } from './particle-sky.js';
 import { createSky } from './particle-sky.js';
+import type { Lamp, Waves } from './particle-waves.js';
+import { startWaves } from './particle-waves.js';
 
 /** The level the control's flames go up to, and the one the easter egg adds. */
 const EMBER_TOP_LEVEL = 3;
@@ -139,6 +141,10 @@ const AURORA_OUT_MS = 2100;
 const SUBSTORM_MS = 9000;
 /** The aurora's stars, per ember at level 2: the same field at every level. */
 const AURORA_STARS = 5;
+/** How long the sea takes to go out once it is no longer wanted (.ember-waves
+ *  in app-base.css), and its big wave's time. */
+const WAVES_OUT_MS = 1900;
+const ROLLER_MS = 11000;
 
 /** One level of the ember control: the kind's icon (a flame for embers, two
  *  petals for petals), that grows a little with its level (sized there by
@@ -264,6 +270,8 @@ let rain: Rain | null = null;
 let rainOut: ReturnType<typeof setTimeout> | null = null;
 let aurora: Aurora | null = null;
 let auroraOut: ReturnType<typeof setTimeout> | null = null;
+let waves: Waves | null = null;
+let wavesOut: ReturnType<typeof setTimeout> | null = null;
 let up: ReturnType<typeof watchUp> | null = null;
 /** The rainbow orb, while there is one: where the star embers come from. */
 let rainbowOrb: HTMLElement | null = null;
@@ -480,6 +488,7 @@ export function unmountEmberContainer(): void {
     closeParticlePicker();
     stopRain(0);
     stopAurora(0);
+    stopWaves(0);
     sky?.clear();
     sky = null;
     up?.stop();
@@ -586,7 +595,9 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     const share = shareLeft();
     const w = window.innerWidth;
     const k = kind === 'stars' ? null : particleKind(kind);
-    s.nightSky((!!k?.nightSky || kind === 'aurora') && family() === 'night');
+    const atSea = kind === 'waves' && level > 0;
+    s.nightSky((!!k?.nightSky || kind === 'aurora' || atSea) && family() === 'night');
+    s.atSea(atSea);
     s.winterSky(!!k?.nightSky && family() === 'day');
     s.overcast(kind === 'rain' ? level : 0);
     if (kind === 'rain' && level > 0) {
@@ -597,7 +608,7 @@ function fitSky(kind: Flying, container: HTMLElement): void {
     } else if (rain && !rainOut) {
         stopRain(RAIN_OUT_MS);
     }
-    const starry = kind === 'meteors' ? emberCount(level, w) * 5 : kind === 'aurora' ? emberCount(2, w) * AURORA_STARS : 0;
+    const starry = kind === 'meteors' ? emberCount(level, w) * 5 : kind === 'aurora' || kind === 'waves' ? emberCount(2, w) * AURORA_STARS : 0;
     s.stars(level > 0 ? Math.round(starry * share) : 0);
     s.meteors(kind === 'meteors' ? level : 0, share);
     s.lights(kind === 'lights' ? level : 0, share);
@@ -608,6 +619,14 @@ function fitSky(kind: Flying, container: HTMLElement): void {
         aurora.set(level, share);
     } else if (aurora && !auroraOut) {
         stopAurora(AURORA_OUT_MS);
+    }
+    if (kind === 'waves' && level > 0) {
+        if (wavesOut) clearTimeout(wavesOut);
+        wavesOut = null;
+        waves ??= startWaves(skyLayer(container), () => up?.angle() ?? 0, gazedLight);
+        waves.set(level, share);
+    } else if (waves && !wavesOut) {
+        stopWaves(WAVES_OUT_MS);
     }
 }
 
@@ -646,6 +665,35 @@ function stopAurora(ms: number): void {
         auroraOut = null;
         a.stop();
         if (aurora === a) aurora = null;
+    }, ms);
+}
+
+/** What is gazed at, as the sea's light: the orb, or a candle or campfire while
+ *  it is lit. */
+function gazedLight(): Lamp | null {
+    const el = document.querySelector('.orb-kasina');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const bright = gazeObject() === 'orb' ? 1 : candleNow().lit ? 0.75 : 0;
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, bright };
+}
+
+/** Let the sea go out over `ms`, and take it down. */
+function stopWaves(ms: number): void {
+    if (wavesOut) clearTimeout(wavesOut);
+    wavesOut = null;
+    const v = waves;
+    if (!v) return;
+    if (!ms) {
+        v.stop();
+        waves = null;
+        return;
+    }
+    v.set(0, 0);
+    wavesOut = setTimeout(() => {
+        wavesOut = null;
+        v.stop();
+        if (waves === v) waves = null;
     }, ms);
 }
 
@@ -866,6 +914,7 @@ function spawnEmber(
         case 'lights':
         case 'rain':
         case 'aurora':
+        case 'waves':
             return;
     }
 }
@@ -1119,6 +1168,9 @@ function burst(): boolean {
             break;
         case 'aurora':
             aurora?.substorm(SUBSTORM_MS);
+            break;
+        case 'waves':
+            waves?.roller(ROLLER_MS);
             break;
     }
     startStirring(container);

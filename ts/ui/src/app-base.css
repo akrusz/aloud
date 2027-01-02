@@ -5764,12 +5764,19 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 
 /* Snow on the dark theme falls on a night sky: the light theme's bands of
    blue, deep, lifting toward the horizon. */
+@property --low {
+    syntax: "<length-percentage>";
+    inherits: false;
+    initial-value: 100%;
+}
+
 .ember-night-sky {
+    --low: calc(100% - 4rem);
     position: absolute;
     inset: 0;
     opacity: 0;
-    transition: opacity 1.5s ease;
-    background: radial-gradient(circle at 50% calc(100% - 4rem),
+    transition: opacity 1.5s ease, --low 1.5s ease;
+    background: radial-gradient(circle at 50% var(--low),
         #1f2e57 0 calc(20vmax - 0.5px),
         #1c2b51 calc(20vmax + 0.5px) calc(28vmax - 0.5px),
         #19274b calc(28vmax + 0.5px) calc(36vmax - 0.5px),
@@ -5784,6 +5791,11 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
 
 .ember-night-sky.shown {
     opacity: 1;
+}
+
+/* Over the sea (particle-waves.ts), the bands rise from its horizon. */
+.ember-night-sky.at-sea {
+    --low: 60%;
 }
 
 /* Snow on the light theme falls on a winter sky: a flat grey-blue over the
@@ -5961,6 +5973,19 @@ body:has(.session-ended-overlay:not(.hidden), .voice-modal-overlay:not(.hidden))
     position: absolute;
     left: 0;
     top: 0;
+}
+
+/* The sea (particle-waves.ts). */
+.ember-waves {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    transition: opacity 1.8s ease;
+}
+
+.ember-waves.shown {
+    opacity: 1;
 }
 
 /* The other kinds' particles (particle-flights.ts). */

@@ -1096,7 +1096,10 @@ Defined in `voice-command.ts`, with the asks in `voice-command-specs.ts`:
   says "Visuals" or "Gazing mode", and the list behind ⓘ says what those are.
   Their ids are still `embers_*` and `*_orb`: the server answers by id, and
   released apps read those. A new visual goes in `VISUALS`
-  (`voice-command-specs.ts`), or its name isn't heard. These
+  (`voice-command-specs.ts`), or its name isn't heard; score it after
+  (`scripts/evals/score-command-judge.sh`), since a name can be a word for a
+  feeling too: with "ocean waves" there, "I wish these waves would stop" turned
+  the visuals off. These
   have a threshold of their own (`VISUAL_THRESHOLD`), and the judge is told what
   visuals and gazing mode are once, in the set's `situation`. The server sends a
   command's score under its own threshold as 0 (`atOurBar` in

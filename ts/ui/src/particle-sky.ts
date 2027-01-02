@@ -58,6 +58,9 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 export interface Sky {
     nightSky(on: boolean): void;
     winterSky(on: boolean): void;
+    /** Whether the night sky's bands rise from the sea's horizon or from the
+     *  foot of the screen. */
+    atSea(on: boolean): void;
     overcast(level: number): void;
     stars(count: number): void;
     /** Meteors at a level's rate, times `share` (the timer's ebb); 0 stops them. */
@@ -383,6 +386,9 @@ export function createSky(host: HTMLElement): Sky {
         },
         winterSky(on) {
             winter.classList.toggle('shown', on);
+        },
+        atSea(on) {
+            night.classList.toggle('at-sea', on);
         },
         overcast(level) {
             cloud.style.opacity = String(OVERCAST[Math.min(level, 4)] ?? 0);
