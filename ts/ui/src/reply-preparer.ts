@@ -13,11 +13,11 @@ import type { StreamCompletionOptions, StreamCompletionResult } from './streamin
 /**
  * The cost/speed knob: how much sooner a long turn's last transcription pass
  * goes out (WhisperPcmSttEngineOptions.quickPassLeadMs), since the reply can't
- * be asked for before its words are back. 0 costs next to nothing and saves
- * most of the wait; past 1 s it gets dearer and no faster. The measured curve
- * is in the doc.
+ * be asked for before its words are back. 0 saves most of the wait for about a
+ * tenth more replies. 1000 takes off another 0.6 s for three times that, and
+ * past it nothing gets faster. The measured curve is in the doc.
  */
-export const QUICK_PASS_LEAD_MS = 1000;
+export const QUICK_PASS_LEAD_MS = 0;
 
 /** How long before the pause closes the reply is asked for, once the words are
  *  back. Past this, more replies are dropped and the wait is the same. */

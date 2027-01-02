@@ -173,13 +173,6 @@ export const PAUSE_SCENARIOS: readonly WebScenario[] = [
         sttSpeculation: true,
         sttFullPasses: true,
     },
-    {
-        ...PAUSES_BASE,
-        id: 'pauses-quick',
-        title: 'Mid-thought pauses with Quicker responses ON',
-        sttSpeculation: true,
-        quickReplies: true,
-    },
 ];
 
 export function getWebScenarios(ids: string[] | 'all'): WebScenario[] {
@@ -259,7 +252,6 @@ export function configForScenario(
             showAllModels: true,
             enableByok: true,
             ...(scenario.sttSpeculation !== undefined ? { sttSpeculation: scenario.sttSpeculation } : {}),
-            ...(scenario.quickReplies !== undefined ? { quickReplies: scenario.quickReplies } : {}),
         },
         // dev-mode.ts isSttFullPassesDebug.
         rawKv: scenario.sttFullPasses ? { debugSttFullPasses: '1' } : {},

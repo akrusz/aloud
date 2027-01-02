@@ -2261,7 +2261,7 @@ function renderAdvancedSettingsSection(s: AppSettings): string {
                         <input type="checkbox" id="s-stt-speculation"${s.sttSpeculation ? ' checked' : ''}>
                         <span>${t('Transcribe during speech pauses')}</span>
                     </label>
-                    <span class="form-hint">${t('Shows your words as you speak and waits through mid-thought pauses. Smoother experience, but uses more transcription calls (more ☁ if using aloud cloud).')}</span>
+                    <span class="form-hint">${t('Shows your words as you speak, waits through mid-thought pauses, and replies sooner. Uses more transcription and AI calls (more ☁ if using aloud cloud).')}</span>
                 </div>
             </div>
             <!-- Wired in wireResetGroup; what each clears is settings-reset.ts. -->

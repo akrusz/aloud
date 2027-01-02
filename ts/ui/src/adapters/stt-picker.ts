@@ -523,11 +523,10 @@ export function cloudSttCreditsPerHour(choice: SttEngineChoice): number {
     return cloudSttCreditsPerHour(h.route.long);
 }
 
-/** cloudSttCreditsPerHour for a choice each of whose passes sends the turn
- *  from its start, so that more passes cost more. 0 for one whose passes send
- *  only what is new (incrementalFor), as well as for the free engines. */
-export function wholePassCreditsPerHour(choice: SttEngineChoice): number {
-    return isHostedSttChoice(choice) && !HOSTED_STT[choice].takesPrompt ? cloudSttCreditsPerHour(choice) : 0;
+/** Whether sessions get their reply during the pause (reply-preparer.ts). It
+ *  rides the passes made there, so an engine told to make none has none. */
+export function quickRepliesOn(choice: SttEngineChoice, speculation: boolean): boolean {
+    return speculation || !(choice === 'whisper' || isHostedSttChoice(choice));
 }
 
 /**

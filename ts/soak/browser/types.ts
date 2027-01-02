@@ -44,8 +44,6 @@ export interface WebScenario extends Scenario {
     /** Override AppSettings.sttSpeculation for the run (default: leave the
      *  app's default). */
     sttSpeculation?: boolean;
-    /** Override AppSettings.quickReplies, as sttSpeculation above. */
-    quickReplies?: boolean;
     /** Every STT pass sends the turn from its start, even on a model that
      *  takes incremental passes (dev-mode.ts isSttFullPassesDebug): the A/B
      *  against them. Default false. */

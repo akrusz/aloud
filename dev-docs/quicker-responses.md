@@ -29,20 +29,24 @@ session's usage. Everywhere else it is cut off.
 
 ## Who has it
 
-`ui/src/quick-replies.ts`. On wherever nothing is paid for by use (Ollama or
-the Claude subscription, with a device voice and device speech recognition).
-Anywhere else it is the "Quicker responses" switch in Settings, off by default.
-The ☁/hr beside the switch, and its part of the setup screen's estimate, is
-`quickRepliesCreditsPerHour` (`credit-rate.ts`).
+Everyone but in noting, with no setting of its own (`quickRepliesOn` in
+`adapters/stt-picker.ts`). It needs the passes made during a pause, so
+"Transcribe during speech pauses" turned off turns it off too, on the
+recognizers that have them (Whisper and aloud cloud's).
 
-It needs the passes made during a pause, so turning off "Transcribe during
-speech pauses" turns it off too on the recognizers that have them.
+The setup screen's ☁/hr includes it (`DROPPED_REPLIES` in `credit-rate.ts`).
+
+Skipping it at long pauses would save next to nothing: at Spacious the reply is
+asked for 2.5 s into the pause, when most who would go on have (1 dropped for
+every 30 used, 0.14 ☁/hr with Opus), and the wait after the pause would go back
+from 0.9 s to 2.7 s. That count leaves out pauses over 3 s, which the recorded
+turns can't show.
 
 ## Speed against cost
 
-The knob is `QUICK_PASS_LEAD_MS`: how much sooner a long turn's last
-transcription goes out. The reply can't be asked for before its words are back,
-so this decides how early it is.
+The knob is `QUICK_PASS_LEAD_MS`, 0 as shipped: how much sooner a long turn's
+last transcription goes out. The reply can't be asked for before its words are
+back, so this decides how early it is.
 
 Measured 2027-01-01 by running the real engine and `ReplyPreparer` on a fake
 clock through the pauses of 275 of the dev's own turns. Model, voice and
@@ -52,26 +56,27 @@ Wait is from the end of the pause to the first word.
 
 | `QUICK_PASS_LEAD_MS` | Opus 5.5 + Harper: wait, median / p90 | added ☁/hr | Haiku 5.5 + Harper: wait | added ☁/hr |
 |---|---|---|---|---|
-| off | 2.7 / 3.7 s | 0 | 1.6 / 2.2 s | 0 |
-| 0 | 1.2 / 2.4 s | 0.4 | 0.1 / 1.1 s | under 0.1 |
+| no early reply | 2.7 / 3.7 s | 0 | 1.6 / 2.2 s | 0 |
+| **0** | 1.2 / 2.4 s | 0.4 | 0.1 / 1.1 s | under 0.1 |
 | 500 | 0.8 / 2.0 s | 0.7 | 0 / 0.8 s | 0.3 |
-| **1000** | 0.5 / 2.0 s | 1.1 | 0 / 0.5 s | 0.5 |
+| 1000 | 0.5 / 2.0 s | 1.1 | 0 / 0.5 s | 0.5 |
 | 1500 | 0.5 / 2.1 s | 1.3 | 0 / 0.7 s | 0.6 |
 
+- At 0 the transcription is the same as without early replies; all of the cost
+  is replies dropped, 1 for every 11 used.
+- Above 0 there is a second cost, since a model whose passes send the whole turn
+  (Parakeet, so Hybrid) bills for the sooner ones: 0.4 of the 1.1 ☁ at 1000.
+  `credit-rate.ts` would need that leg and a larger `DROPPED_REPLIES` (0.17 at
+  1000).
 - Past 1000 it gets dearer and no faster: sooner passes meet more mid-turn
   pauses, and one is sometimes still out when the real ending comes.
-- `REPLY_LEAD_MS` (2500): at 1500 the wait is 1.1 s for 0.7 ☁, no better than a
-  pass lead of 0 gives for 0.4; 3500 is the same as 2500.
-- Of the 1.1 ☁, 0.7 is replies dropped (1 for every 6 used) and 0.4 is
-  transcription. Dropped audio is next to nothing: the reply is rarely voiced
-  before the meditator goes on.
-- GPT recognition sends only new audio each pass, so its transcription adds
-  nothing (`wholePassCreditsPerHour`).
+- `REPLY_LEAD_MS` (2500): with the knob at 1000, 1500 waits 1.1 s for 0.7 ☁, no
+  better than the knob at 0; 3500 is the same as 2500.
 - These are one person's pauses. Someone who pauses more mid-thought pays for
   more dropped replies.
 
 Each saved session keeps what really happened (`SessionState.replyTiming`);
-`scripts/evals/compare-stt-latency.sh` ends with it, switched on against off.
+`scripts/evals/compare-stt-latency.sh` ends with it, on against off.
 
 ## Checks
 

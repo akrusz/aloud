@@ -10,7 +10,7 @@ import { streamCompletionWithChunkedTts } from '../ui/src/streaming-tts.js';
 import type { CompletionOptions, LLMProvider, Message, StreamChunk } from '../src/llm/index.js';
 import type { TtsEngine } from '../src/platform/index.js';
 import { SessionManager } from '../src/facilitation/session.js';
-import { quickRepliesFree, quickRepliesOn } from '../ui/src/quick-replies.js';
+import { quickRepliesOn } from '../ui/src/adapters/stt-picker.js';
 
 class Voice implements TtsEngine {
     log: string[] = [];
@@ -286,31 +286,13 @@ describe('the request a reply is prepared on', () => {
     });
 });
 
-describe('who has Quicker responses', () => {
-    const off = { sttSpeculation: true, quickReplies: false };
-    const on = { sttSpeculation: true, quickReplies: true };
-    const local = { provider: 'claude_proxy', voice: 'server:Samantha', stt: 'whisper' } as const;
-
-    it('a session that pays for nothing by use, always', () => {
-        expect(quickRepliesFree(local)).toBe(true);
-        expect(quickRepliesOn(off, local)).toBe(true);
-        expect(quickRepliesOn(off, { ...local, provider: 'ollama', voice: null })).toBe(true);
-    });
-
-    it('any other only once switched on', () => {
-        for (const paid of [
-            { ...local, provider: 'aloud' },
-            { ...local, provider: 'anthropic' },
-            { ...local, voice: 'aloud:Harper' },
-            { ...local, stt: 'aloud-parakeet' as const },
-        ]) {
-            expect(quickRepliesOn(off, paid)).toBe(false);
-            expect(quickRepliesOn(on, paid)).toBe(true);
+describe('quickRepliesOn', () => {
+    it('everyone, but for an engine told to make no passes during a pause', () => {
+        for (const choice of ['whisper', 'aloud-hybrid', 'web-speech', 'capacitor'] as const) {
+            expect(quickRepliesOn(choice, true)).toBe(true);
         }
-    });
-
-    it('nobody whose recognizer is told to make no passes during a pause', () => {
-        expect(quickRepliesOn({ ...on, sttSpeculation: false }, local)).toBe(false);
-        expect(quickRepliesOn({ ...on, sttSpeculation: false }, { ...local, stt: 'web-speech' })).toBe(true);
+        expect(quickRepliesOn('whisper', false)).toBe(false);
+        expect(quickRepliesOn('aloud-hybrid', false)).toBe(false);
+        expect(quickRepliesOn('web-speech', false)).toBe(true);
     });
 });

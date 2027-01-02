@@ -115,7 +115,6 @@ import {
 } from '../streaming-tts.js';
 import { stageMoveHush } from '../stage-hush.js';
 import { PreparedReply, QUICK_PASS_LEAD_MS, ReplyPreparer } from '../reply-preparer.js';
-import { quickRepliesOn } from '../quick-replies.js';
 import {
     PLAYBACK_TAIL_MS,
     bargesInOnOwnStream as streamBargesIn,
@@ -175,7 +174,7 @@ import {
     hostedSttDefault,
     sttModelForChoice,
     cloudSttCreditsPerHour,
-    wholePassCreditsPerHour,
+    quickRepliesOn,
     type SttBackend,
 } from '../adapters/stt-picker.js';
 import { buildRunRecord, conversationRunSettings, runBuild } from '../session-run-record.js';
@@ -844,10 +843,7 @@ export async function mountSessionView(
     // reports as 'server-whisper' downstream. `let`s: switchSttEngine can swap
     // a blocked browser recognizer for aloud cloud mid-session.
     let sttChoice = resolveSttChoice(appSettings.sttEngine, isWebMode());
-    // Asked again at each reply: the voice and the recognizer can change.
-    const quickRepliesNow = (recognizer: SttEngineChoice = sttChoice): boolean =>
-        quickRepliesOn(appSettings, { provider: setup.provider, voice: setup.voice, stt: recognizer });
-    const replyPreparer = quickRepliesNow() ? new ReplyPreparer({ prepare: prepareReply }) : null;
+    const replyPreparer = quickRepliesOn(sttChoice, appSettings.sttSpeculation) ? new ReplyPreparer({ prepare: prepareReply }) : null;
     const vadOpts = {
         silenceBaseMs: pacingConfig.silenceBaseMs,
         silenceMaxMs: pacingConfig.silenceMaxMs,
@@ -1408,7 +1404,7 @@ export async function mountSessionView(
         switchingStt = true;
         try {
             setStatus(t('Switching to aloud cloud speech…'));
-            if (!quickRepliesNow(choice)) vadOpts.quickPassLeadMs = null;
+            if (!quickRepliesOn(choice, appSettings.sttSpeculation)) vadOpts.quickPassLeadMs = null;
             const next = await createSttForChoice(choice, vadOpts);
             if (!next) {
                 showErrorToast(
@@ -2012,7 +2008,7 @@ export async function mountSessionView(
             voiceRate: hosted.find((v) => v.name === stripVoicePrefix(setup.voice))?.creditsPerHourTypical ?? 0,
             narratorBillable: true,
             utilityRate: cloudUtilityCreditsPerHour(),
-            ...(replyPreparer && { quickSttRate: wholePassCreditsPerHour(sttChoice) }),
+            quickReplies: replyPreparer !== null,
         }).total;
     }
 
@@ -2743,7 +2739,7 @@ export async function mountSessionView(
             awaitingHoldConfirm,
             msSinceHoldEnded: Date.now() - leftHoldAt,
         });
-        if (!quickRepliesNow() || torn || muted || busy || voiceModalOpen || closingByVoice || route !== 'normal') return null;
+        if (!quickRepliesOn(sttChoice, appSettings.sttSpeculation) || torn || muted || busy || voiceModalOpen || closingByVoice || route !== 'normal') return null;
         if (frozenSystemPrompt === null || Date.now() < endConfirmUntil) return null;
         if (isNonSpeechOnly(text) || isMuteCommand(text) || isEndCommand(text)) return null;
         const system = frozenSystemPrompt;

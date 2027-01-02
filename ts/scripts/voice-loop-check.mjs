@@ -241,6 +241,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     // reply `closingReply`, held back `closingDelayMs`. A check's answer is
     // held back `checkDelayMs`; `checksAnswered` counts the ones sent. The next
     // `blankNoted` requests that end in the trouble note get a blank reply.
+    // `classified` counts the silence classifiers' asks.
     const model = {
         calls: 0,
         checks: 0,
@@ -249,6 +250,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         closings: 0,
         closingReply: 'Rest well.',
         closingDelayMs: 0,
+        classified: 0,
         blankNoted: 0,
         requests: [],
     };
@@ -287,6 +289,17 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
                 // The page called it off (the words moved on).
             }
             return;
+        }
+        // The silence classifiers: whether a yes takes up the offer of quiet,
+        // and whether something said in the quiet ends it (core prompts.ts).
+        if (/agreeing to that silence|asked a meditation facilitator to stay silent/.test(asked)) {
+            model.classified++;
+            const verdict = /^"(Yes|I'm back)/.test(sent[sent.length - 1]?.content ?? '') ? 'YES' : 'NO';
+            return route.fulfill({
+                status: 200,
+                headers: { ...cors, 'content-type': 'application/json' },
+                body: JSON.stringify({ choices: [{ message: { content: verdict }, finish_reason: 'stop' }] }),
+            });
         }
         model.calls++;
         model.requests.push(asked);
@@ -332,6 +345,8 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
     };
     const inSession = () => page.evaluate(() => document.body.dataset.sessionActive !== undefined);
     const recognizerOpen = () => page.evaluate(() => Boolean(window.__stt.active && window.__stt.active.onresult));
+    /** The turn (window.__stt.started) the last line was said into. */
+    let saidIn = null;
     const shown = (re, ms) => until(async () => re.test(await page.evaluate(() => document.body.innerText)), ms);
     const asked = async () =>
         ((await page.evaluate(() => document.body.innerText)).match(/Would you like to end the session now\?/g) ?? []).length;
@@ -352,10 +367,20 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
         async begin() {
             await page.locator('#begin-btn').click();
         },
-        /** Wait for the app to be listening, then say it. */
+        /** Wait for the app to be listening for a new turn, then say it. A
+         *  model call is no sign that the last turn is over: the reply is
+         *  asked for during the pause. */
         async say(text) {
-            if (!(await until(recognizerOpen, 20_000))) throw new Error(`nothing was listening for: ${text}`);
-            await page.evaluate((t) => window.__say(t), text);
+            const fresh = async () => (await recognizerOpen()) && (await page.evaluate(() => window.__stt.started)) !== saidIn;
+            if (!(await until(fresh, 20_000))) throw new Error(`nothing was listening for: ${text}`);
+            await this.sayMore(text);
+        },
+        /** Said into the turn that is open: `text` is all of it so far. */
+        async sayMore(text) {
+            saidIn = await page.evaluate((t) => {
+                window.__say(t);
+                return window.__stt.started;
+            }, text);
         },
         /** As say(), but only once the app has been listening for `ms`: the
          *  noting circle drops anything heard sooner as the tail of its own
@@ -368,7 +393,7 @@ async function open(settings, setupPatch = {}, { speechCapMs = 2500, micUnasked 
             if ((await page.evaluate(() => window.__stt.started)) !== id || !(await recognizerOpen())) {
                 return this.sayAfter(ms, text);
             }
-            await page.evaluate((t) => window.__say(t), text);
+            await this.sayMore(text);
         },
         /** Wait for the next model call after `since`. */
         modelCalledSince: (since) => until(() => model.calls > since),
@@ -553,7 +578,7 @@ try {
     // The pause is 3 s here, and a word-by-word recognizer's reply is asked for
     // 1.7 s into it (UNSETTLED_WAIT_MS in ui/src/reply-preparer.ts).
     {
-        const s = await open({ setupVoice: false, saveSessionLogs: true, quickReplies: true });
+        const s = await open({ setupVoice: false, saveSessionLogs: true });
         await s.setup();
         await s.begin();
         await s.until(s.inSession);
@@ -572,7 +597,7 @@ try {
         check('quicker: with no second request', s.model.calls === calls + 1, `(${s.model.calls - calls})`);
 
         ({ calls, reply } = await ordinary('I feel tired.'));
-        await s.say('I feel tired. And a bit sad.');
+        await s.sayMore('I feel tired. And a bit sad.');
         const second = `Model reply ${calls + 2}.`;
         check('quicker: one who goes on is answered on all they said', await s.until(() => said(second)));
         check('quicker: and the reply to less is never heard', !(await said(reply)));
@@ -597,16 +622,6 @@ try {
             JSON.stringify(timing)
         );
         await s.context.close();
-
-        const off = await open({ setupVoice: false });
-        await off.setup();
-        await off.begin();
-        await off.until(off.inSession);
-        const calls0 = off.model.calls;
-        await off.say('There is a warmth in my chest.');
-        await off.page.waitForTimeout(2_500);
-        check('quicker: switched off, nothing is asked for until the turn is over', off.model.calls === calls0);
-        await off.context.close();
     }
 
     // ---- a saved session says what it ran on ------------------------------------
@@ -721,8 +736,9 @@ try {
         await s.until(() => s.model.calls > calls);
         calls = s.model.calls;
         await s.say('Yes.');
-        await s.page.waitForTimeout(3000);
-        check('and a "yes" to that begins the silence', s.model.calls === calls, `(${s.model.calls - calls} model calls)`);
+        const understood = await s.until(() => s.model.classified === 1);
+        await s.page.waitForTimeout(1500);
+        check('and a "yes" to that begins the silence', understood && s.model.calls === calls, `(${s.model.calls - calls} model calls)`);
         await s.say("I'm back, I'd like to keep going.");
         check('which a word ends', await s.modelCalledSince(calls));
         await s.until(s.recognizerOpen, 20_000);

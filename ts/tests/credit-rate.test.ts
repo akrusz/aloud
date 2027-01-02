@@ -16,7 +16,6 @@ import {
     rateBadge,
     rateSuffix,
     rateUnits,
-    quickRepliesCreditsPerHour,
     sessionCreditsPerHour,
     sessionRateEstimate,
     setSessionRateEstimate,
@@ -91,15 +90,12 @@ describe('sessionCreditsPerHour', () => {
         expect(utility).toBe(0.15);
     });
 
-    it('adds a share of each hosted leg for Quicker responses, and nothing in noting', () => {
-        const base = sessionCreditsPerHour(legs).total;
-        const quick = sessionCreditsPerHour({ ...legs, quickSttRate: 1 }).total;
-        expect(quick).toBeGreaterThan(base);
-        expect(quick - base).toBeCloseTo(quickRepliesCreditsPerHour({ ...legs, quickSttRate: 1 }));
-        const ownKey = sessionCreditsPerHour({ ...legs, hostedModel: false, quickSttRate: 0 }).total;
-        expect(ownKey - (1 + 3.8)).toBeCloseTo(quickRepliesCreditsPerHour({ ...legs, modelRate: 0, quickSttRate: 0 }));
-        const noting = { ...legs, mode: 'noting' as const };
-        expect(sessionCreditsPerHour({ ...noting, quickSttRate: 1 })).toEqual(sessionCreditsPerHour(noting));
+    it('adds the dropped replies of a hosted model, and nothing in noting or on an own key', () => {
+        const added = (l: typeof legs): number =>
+            sessionCreditsPerHour({ ...l, quickReplies: true }).total - sessionCreditsPerHour(l).total;
+        expect(added(legs)).toBeCloseTo(2.76 * 0.09);
+        expect(added({ ...legs, hostedModel: false })).toBe(0);
+        expect(added({ ...legs, mode: 'noting' as never })).toBe(0);
     });
 
     it('drops the model and background legs off aloud cloud, keeping a hosted voice and STT', () => {

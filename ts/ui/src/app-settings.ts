@@ -145,12 +145,9 @@ export interface AppSettings {
     /** Speculative (mid-pause) transcription passes for the mic-capturing STT
      *  paths: the live preview and the dangling-clause hold. Off saves the
      *  re-sent audio on hosted STT (roughly half its billed seconds) at the
-     *  cost of a turn that can end at a mid-thought pause. Default on. */
+     *  cost of a turn that can end at a mid-thought pause, and of the reply
+     *  being asked for only at its end (quickRepliesOn). Default on. */
     sttSpeculation: boolean;
-    /** Quicker responses, where they cost something (quickRepliesOn): the
-     *  reply is asked for during the pause. Off by default, since a reply
-     *  dropped to someone who goes on is paid for. */
-    quickReplies: boolean;
 
     // Pacing - used by both the session view's PacingController and
     // the STT adapter's client-side VAD.
@@ -226,7 +223,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     sparseSttEngine: null,
     micDeviceId: null,
     sttSpeculation: true,
-    quickReplies: false,
     silenceBaseMs: 3000,
     silenceMaxMs: 5000,
     responseDelayMs: 2000,

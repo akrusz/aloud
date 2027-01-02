@@ -249,8 +249,8 @@ const MIN_FINAL_PIECE_MS = 250;
 // full passes, everything since the last pass on incremental ones) AFTER
 // submit, right where the user is waiting.
 const MAX_SPECULATIVE_PASSES = 6;
-// With quickPassLeadMs, whose sooner passes meet more mid-turn pauses: at 6, one
-// real turn in 14 ran out.
+// With a quickPassLeadMs above 0, whose sooner passes meet more mid-turn pauses:
+// at 6, one real turn in 14 ran out.
 const MAX_SPECULATIVE_PASSES_QUICK = 12;
 
 /** How soon a turn answering a question may end once a speculative pass has
@@ -344,10 +344,10 @@ export interface WhisperPcmSttEngineOptions extends Partial<VadFields> {
      *  use hosted STT - at the price of no preview and a turn that can be cut
      *  at a mid-thought pause the VAD alone can't tell from an ending. */
     speculation?: boolean;
-    /** Quicker responses (reply-preparer.ts): a long turn's last pass goes out
-     *  this much sooner, a turn may have more passes, and the partials say
-     *  when the turn will end (`endsInMs`, `resumed`). Default null: none of
-     *  it. */
+    /** Quicker responses (reply-preparer.ts): the partials say when the turn
+     *  will end (`endsInMs`, `resumed`). Above 0, a long turn's last pass also
+     *  goes out this much sooner, and a turn may have more passes. Default
+     *  null: none of it. */
     quickPassLeadMs?: number | null;
     /** Send each pass only the audio the passes before it have not
      *  transcribed, with the turn's text so far as the model's prompt (the
@@ -1882,7 +1882,8 @@ export class WhisperPcmSttEngine implements SttEngine {
             let specPasses = 0;
             const { quickPassLeadMs } = this.opts;
             const quick = quickPassLeadMs !== null;
-            const maxPasses = quick ? MAX_SPECULATIVE_PASSES_QUICK : MAX_SPECULATIVE_PASSES;
+            const passLeadMs = quickPassLeadMs ?? 0;
+            const maxPasses = passLeadMs > 0 ? MAX_SPECULATIVE_PASSES_QUICK : MAX_SPECULATIVE_PASSES;
             // Last voice as of the partial the caller was told an ending for.
             let endingToldAt: number | null = null;
             // Loop, not a straight line: debounced speech AFTER the submit
@@ -1911,13 +1912,13 @@ export class WhisperPcmSttEngine implements SttEngine {
                     const answerSized = this.answerSized();
                     let specAfterMs = SPECULATIVE_SILENCE_MS;
                     // The last pass a turn gets is kept for its real ending.
-                    const lastPass = quick && specPasses === maxPasses - 1;
+                    const lastPass = passLeadMs > 0 && specPasses === maxPasses - 1;
                     if ((bufferedMs > this.opts.specEarlyMaxBufferMs || lastPass) && !answerSized) {
                         specAfterMs = Math.max(
                             SPECULATIVE_SILENCE_MS,
                             this.submitWindowMs() -
                                 terminalPassLeadMs(bufferedMs - (seam * FRAME_SIZE * 1000) / nativeRate) -
-                                (lastPass ? 0 : (quickPassLeadMs ?? 0))
+                                (lastPass ? 0 : passLeadMs)
                         );
                     }
                     if (
