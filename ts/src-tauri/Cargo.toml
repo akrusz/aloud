@@ -72,7 +72,7 @@ objc2 = "0.6"
 [target.'cfg(windows)'.dependencies]
 # Crash breadcrumbs (src/crash.rs): unhandled-exception filter, module lookup,
 # raw file write. Same major as tauri's tree, so no new crate.
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Security",
   "Win32_Storage_FileSystem",
