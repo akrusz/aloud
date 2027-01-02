@@ -1825,8 +1825,8 @@ function renderProviderSection(s: AppSettings): string {
 
 /** Named stops for the pause before a turn is submitted: people think "it
  *  cuts me off" or "it waits too long", not in milliseconds. One pick sets
- *  both pairs: the streaming one, and the shorter one a provider that
- *  doesn't stream (the Claude subscription) uses to cut latency
+ *  both pairs: the usual one, and the shorter one the Claude subscription
+ *  uses to cut latency
  *  (AppSettings.nonStreamingSilenceBaseMs). Relaxed is the shipped default.
  *  Quick and Spacious are rungs of the spoken "reply sooner" / "wait longer"
  *  ladder (PAUSE_LADDER in voice-command.ts). */

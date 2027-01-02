@@ -1085,7 +1085,7 @@ Defined in `voice-command.ts`, with the asks in `voice-command-specs.ts`:
 - **Reply sooner / wait longer.** One rung on `PAUSE_LADDER`, applied live
   through the optional `SttEngine.setPauseWindow` and saved to the pair the
   provider uses (`silenceBaseMs` / `silenceMaxMs`, or the `nonStreaming` pair
-  for one that can't stream). Settings' "Pause before responding" then shows
+  for the Claude subscription). Settings' "Pause before responding" then shows
   the preset at or below it (`pauseOptionsHTML`).
 - **Mic mute**, naturally phrased (the bare word still takes the
   `isMuteCommand` path first), and **speaker mute / unmute** as a separate pair.

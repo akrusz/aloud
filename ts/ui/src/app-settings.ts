@@ -154,8 +154,9 @@ export interface AppSettings {
     silenceMaxMs: number;
     responseDelayMs: number;
     /**
-     * Pause-detection window (VAD trailing-silence submit base + max) for
-     * non-streaming providers, i.e. the Claude subscription. These users pay
+     * Pause-detection window (VAD trailing-silence submit base + max) for the
+     * Claude subscription, which streamed nothing when these were named, and
+     * for any provider that doesn't stream. Subscription users pay
      * by subscription, so a too-early submit that a resumed utterance
      * supersedes (respondTo's turnGen/activeFullAbort) costs no money, and the
      * window is shorter than the streaming one to cut latency. It is not free:

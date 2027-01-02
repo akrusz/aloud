@@ -554,14 +554,16 @@ export async function mountSessionView(
         return { teardown: noop, requestLeave: onEnd, showInfo: noop, toggleKasina: noop };
     }
 
-    // The pause-before-submit window is provider-aware: a non-streaming
-    // provider (the Claude subscription) gets a shorter one to cut latency
-    // (AppSettings.nonStreamingSilenceBaseMs has the cost of going too short).
-    const providerStreams = canStream(provider);
-    const silenceBaseMs = providerStreams
+    // The pause-before-submit window is provider-aware: the Claude
+    // subscription, and any provider that doesn't stream, gets a shorter one
+    // to cut latency (AppSettings.nonStreamingSilenceBaseMs has the cost of
+    // going too short). Settings offers the pair by the same rule
+    // (pauseOptionsHTML).
+    const longerPause = canStream(provider) && setup.provider !== 'claude_proxy';
+    const silenceBaseMs = longerPause
         ? appSettings.silenceBaseMs
         : appSettings.nonStreamingSilenceBaseMs;
-    const silenceMaxMs = providerStreams
+    const silenceMaxMs = longerPause
         ? appSettings.silenceMaxMs
         : appSettings.nonStreamingSilenceMaxMs;
     const pacingConfig = {
@@ -2322,7 +2324,7 @@ export async function mountSessionView(
         vadOpts.silenceMaxMs = next.maxMs;
         stt.setPauseWindow(next.baseMs, next.maxMs);
         void persistSettings(
-            providerStreams
+            longerPause
                 ? { silenceBaseMs: next.baseMs, silenceMaxMs: next.maxMs }
                 : { nonStreamingSilenceBaseMs: next.baseMs, nonStreamingSilenceMaxMs: next.maxMs }
         );

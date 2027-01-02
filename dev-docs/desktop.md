@@ -126,6 +126,15 @@ Endpoints:
   then reruns the call without it and leaves it out for the rest of the
   app's run. `/app/v1/llm/claude_proxy/probe` goes through the same path.
   The live check is the ignored test `claude_cli_leaves_out_user_setup`.
+- `/app/v1/llm/claude_proxy/stream` - the facilitator's replies, as NDJSON
+  while the CLI writes them (`src-tauri/src/claude_stream.rs`). Each request
+  leaves a process started for the next one, with the same model and system
+  prompt, waiting on its stdin; it holds about 140 MB and no quota, and is let
+  go after 10 minutes. With the facilitator's prompt and a short reply, the
+  first sentence came in 1.6 s (median of 5, Opus and Haiku alike) against
+  2.4 s and 2.2 s for a whole one-shot run. A CLI too old for the flags
+  answers through `/complete`'s path. The live check is the ignored test
+  `claude_stream_live`.
 - `/app/v1/sessions` (+ `/sessions/{id}`) - desktop session persistence: one
   JSON file per session under `<app-data>/sessions/`, so saved sessions are
   durable, openable files rather than webview localStorage. `{id}` is charset-

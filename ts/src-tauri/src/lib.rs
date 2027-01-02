@@ -1,3 +1,4 @@
+mod claude_stream;
 mod crash;
 mod llm;
 mod oauth;

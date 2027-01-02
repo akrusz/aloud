@@ -6,7 +6,7 @@
 //! tokens_used}` shape the TS `ClaudeProxyHttpProvider` expects.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Output, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -18,7 +18,7 @@ use tokio::process::Command;
 use tokio::time::timeout;
 
 const DEFAULT_MODEL: &str = "sonnet";
-const TIMEOUT: Duration = Duration::from_secs(90);
+pub(crate) const TIMEOUT: Duration = Duration::from_secs(90);
 
 #[derive(Deserialize)]
 pub struct CompleteRequest {
@@ -40,6 +40,29 @@ struct Msg {
     content: String,
 }
 
+impl CompleteRequest {
+    pub(crate) fn check(&self) -> Result<(), ProxyError> {
+        let known = |m: &Msg| matches!(m.role.as_str(), "user" | "assistant" | "system");
+        if self.messages.iter().all(known) {
+            Ok(())
+        } else {
+            Err(ProxyError::new(400, "message missing valid role/content"))
+        }
+    }
+
+    pub(crate) fn model(&self) -> &str {
+        self.model.as_deref().filter(|s| !s.is_empty()).unwrap_or(DEFAULT_MODEL)
+    }
+
+    pub(crate) fn system(&self) -> Option<&str> {
+        self.system.as_deref().filter(|s| !s.is_empty())
+    }
+
+    pub(crate) fn prompt(&self) -> String {
+        format_history(&self.messages)
+    }
+}
+
 /// Error carrying the HTTP status the handler should return. 503 means the
 /// `claude` CLI is missing or unauthenticated; the TS client renders that as an
 /// "install Claude Code" message.
@@ -58,31 +81,36 @@ impl ProxyError {
 /// Run one `claude` completion, returning the `{text, finish_reason,
 /// tokens_used}` JSON body.
 pub async fn claude_complete(req: CompleteRequest, cwd: &Path) -> Result<Value, ProxyError> {
-    if !req.messages.iter().all(|m| {
-        matches!(m.role.as_str(), "user" | "assistant" | "system")
-    }) {
-        return Err(ProxyError::new(400, "message missing valid role/content"));
-    }
+    req.check()?;
+    complete_with(&claude_binary()?, cwd, &req).await
+}
 
-    let binary = which::which("claude").map_err(|_| {
+pub(crate) fn claude_binary() -> Result<PathBuf, ProxyError> {
+    which::which("claude").map_err(|_| {
         ProxyError::new(
             503,
             "claude CLI not found on PATH. Install Claude Code to use the \
              Anthropic Subscription provider.",
         )
-    })?;
+    })
+}
 
-    let model = req.model.as_deref().filter(|s| !s.is_empty()).unwrap_or(DEFAULT_MODEL);
+pub(crate) async fn complete_with(
+    binary: &Path,
+    cwd: &Path,
+    req: &CompleteRequest,
+) -> Result<Value, ProxyError> {
+    let model = req.model();
     let mut tail = Vec::new();
-    if let Some(system) = req.system.as_deref().filter(|s| !s.is_empty()) {
+    if let Some(system) = req.system() {
         tail.extend(["--system-prompt".to_string(), system.to_string()]);
     }
     // `--` ends the options. A lone user turn is passed verbatim, and without
     // it one starting with a dash was parsed as a CLI option (`--help` printed
     // the usage; `--settings`/`--mcp-config` take inline config).
-    tail.extend(["--".to_string(), format_history(&req.messages)]);
+    tail.extend(["--".to_string(), req.prompt()]);
 
-    let output = match run_claude(&binary, cwd, model, &tail, TIMEOUT).await {
+    let output = match run_claude(binary, cwd, model, &tail, TIMEOUT).await {
         Ok(o) => o,
         Err(RunError::Spawn(e)) => {
             return Err(ProxyError::new(500, format!("failed to run claude: {e}")))
@@ -105,19 +133,34 @@ pub async fn claude_complete(req: CompleteRequest, cwd: &Path) -> Result<Value, 
         return Err(ProxyError::new(500, format!("claude CLI error: {detail}")));
     }
 
-    let tokens_used = data.get("usage").map(|u| {
-        u["input_tokens"].as_u64().unwrap_or(0) + u["output_tokens"].as_u64().unwrap_or(0)
-    });
     Ok(json!({
         "text": data["result"].as_str().unwrap_or(""),
         "finish_reason": data["stop_reason"],
-        "tokens_used": tokens_used,
+        "tokens_used": tokens_used(&data),
     }))
 }
 
-/// The `claude -p` invocation shared by completions and probes, taking `model`
-/// and printing JSON. `cwd` is an app-owned, per-user scratch dir (under the
-/// app data dir) - never the .app's launch cwd, never a world-writable temp dir:
+pub(crate) fn tokens_used(result: &Value) -> Option<u64> {
+    result.get("usage").map(|u| {
+        u["input_tokens"].as_u64().unwrap_or(0) + u["output_tokens"].as_u64().unwrap_or(0)
+    })
+}
+
+/// The one-shot `claude -p` run of completions and probes: the prompt follows
+/// as an argument, and the reply is one JSON object.
+fn claude_command(binary: &Path, cwd: &Path, model: &str, safe_mode: bool) -> Command {
+    let mut cmd = claude_args(binary, cwd, model, safe_mode);
+    cmd.args(["--output-format", "json"]);
+    // tokio's `output()`, unlike std's, inherits stdin. On a pipe that never
+    // closes (a dev run started from a script) the CLI waits 3 s for stdin
+    // data before every turn.
+    cmd.stdin(Stdio::null());
+    cmd
+}
+
+/// What every `claude -p` run is given. `cwd` is an app-owned, per-user scratch
+/// dir (under the app data dir) - never the .app's launch cwd, never a
+/// world-writable temp dir:
 ///   - the CLI reads CLAUDE.md/.claude from its working dir, so an empty
 ///     app-owned dir blocks config injection (on a shared /tmp another local
 ///     user could plant config the CLI would obey);
@@ -126,7 +169,7 @@ pub async fn claude_complete(req: CompleteRequest, cwd: &Path) -> Result<Value, 
 ///
 /// The cwd can't keep out the user's own Claude Code setup (their hooks,
 /// ~/.claude/CLAUDE.md): `safe_mode` does, and `run_claude` decides it.
-fn claude_command(binary: &Path, cwd: &Path, model: &str, safe_mode: bool) -> Command {
+pub(crate) fn claude_args(binary: &Path, cwd: &Path, model: &str, safe_mode: bool) -> Command {
     let mut cmd = Command::new(binary);
     cmd.current_dir(cwd)
         .args(["-p", "--tools", "", "--no-session-persistence", "--disable-slash-commands"])
@@ -135,7 +178,7 @@ fn claude_command(binary: &Path, cwd: &Path, model: &str, safe_mode: bool) -> Co
         // definition in every turn (32,604 input tokens against 579 for a
         // two-word prompt, measured 2026-10-11) and callable mid-session.
         .arg("--strict-mcp-config")
-        .args(["--output-format", "json", "--model", model]);
+        .args(["--model", model]);
     if safe_mode {
         // Leaves out the user's hooks, every CLAUDE.md (~/.claude/CLAUDE.md
         // too, which no cwd avoids), their plugins and auto-memory; sign-in,
@@ -146,14 +189,10 @@ fn claude_command(binary: &Path, cwd: &Path, model: &str, safe_mode: bool) -> Co
         // signs in only with an API key, so it would lose the subscription.
         cmd.arg("--safe-mode");
     }
-    // tokio's `output()`, unlike std's, inherits stdin. On a pipe that never
-    // closes (a dev run started from a script) the CLI waits 3 s for stdin
-    // data before every turn.
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::piped())
+    cmd.stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        // On timeout the `output()` future is dropped mid-flight; without this
-        // the CLI is orphaned and keeps burning quota in the background.
+        // On timeout the run is dropped mid-flight; without this the CLI is
+        // orphaned and keeps burning quota in the background.
         .kill_on_drop(true);
     cmd
 }
@@ -162,7 +201,7 @@ fn claude_command(binary: &Path, cwd: &Path, model: &str, safe_mode: bool) -> Co
 /// Claude Code 2.1.169), so later calls leave it out instead of failing first.
 /// It lasts for the app's run: a CLI upgraded meanwhile gets the flag after a
 /// relaunch.
-static SAFE_MODE_REJECTED: AtomicBool = AtomicBool::new(false);
+pub(crate) static SAFE_MODE_REJECTED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug)]
 enum RunError {
@@ -223,11 +262,11 @@ fn rejects_safe_mode(output: &Output) -> bool {
 }
 
 /// The CLI can report failure in-band (`is_error`), even on a zero exit.
-fn is_error(v: &Value) -> bool {
+pub(crate) fn is_error(v: &Value) -> bool {
     v["is_error"].as_bool().unwrap_or(false)
 }
 
-fn error_detail(v: &Value) -> Option<&str> {
+pub(crate) fn error_detail(v: &Value) -> Option<&str> {
     v.get("result").or_else(|| v.get("api_error_status")).and_then(Value::as_str)
 }
 
@@ -478,7 +517,7 @@ mod tests {
             without,
             [
                 "-p", "--tools", "", "--no-session-persistence", "--disable-slash-commands",
-                "--strict-mcp-config", "--output-format", "json", "--model", "haiku",
+                "--strict-mcp-config", "--model", "haiku", "--output-format", "json",
             ]
         );
         assert_eq!(with.iter().filter(|a| *a == "--safe-mode").count(), 1);

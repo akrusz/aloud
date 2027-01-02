@@ -193,6 +193,7 @@ fn router(state: Shared, auth: Arc<AuthConfig>) -> Router {
         .route("/tts/download-model", post(tts_download_model))
         .route("/tts/uninstall-model", post(tts_uninstall_model))
         .route("/llm/claude_proxy/complete", post(llm_claude_proxy_complete))
+        .route("/llm/claude_proxy/stream", post(llm_claude_proxy_stream))
         .route("/llm/claude_proxy/probe", get(llm_claude_proxy_probe))
         .route("/providers", get(providers))
         .route("/models/{provider}", get(models))
@@ -1156,11 +1157,17 @@ where
         };
         f(&mut send);
     });
-    let stream = tokio_stream::wrappers::ReceiverStream::new(rx);
+    ndjson_response(tokio_stream::wrappers::ReceiverStream::new(rx))
+}
+
+fn ndjson_response<S>(lines: S) -> Response
+where
+    S: tokio_stream::Stream<Item = Result<String, std::io::Error>> + Send + 'static,
+{
     Response::builder()
         .header(header::CONTENT_TYPE, "application/x-ndjson")
         .header(header::CACHE_CONTROL, "no-cache")
-        .body(axum::body::Body::from_stream(stream))
+        .body(axum::body::Body::from_stream(lines))
         .expect("build ndjson response")
 }
 
@@ -1453,13 +1460,24 @@ async fn llm_claude_proxy_complete(
     State(state): State<Shared>,
     Json(req): Json<crate::llm::CompleteRequest>,
 ) -> ApiResult {
-    crate::llm::claude_complete(req, &claude_cwd(&state))
-        .await
-        .map(Json)
-        .map_err(|e| {
-            let code = StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
-            err(code, e.message)
-        })
+    crate::llm::claude_complete(req, &claude_cwd(&state)).await.map(Json).map_err(proxy_err)
+}
+
+/// `POST /app/v1/llm/claude_proxy/stream` - the same reply as it is written, as
+/// NDJSON. See `crate::claude_stream`.
+async fn llm_claude_proxy_stream(
+    State(state): State<Shared>,
+    Json(req): Json<crate::llm::CompleteRequest>,
+) -> Result<Response, ApiError> {
+    use tokio_stream::StreamExt;
+    let rx = crate::claude_stream::claude_stream(req, &claude_cwd(&state)).await.map_err(proxy_err)?;
+    let lines = tokio_stream::wrappers::ReceiverStream::new(rx)
+        .map(|v| Ok::<_, std::io::Error>(format!("{v}\n")));
+    Ok(ndjson_response(lines))
+}
+
+fn proxy_err(e: crate::llm::ProxyError) -> ApiError {
+    err(StatusCode::from_u16(e.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR), e.message)
 }
 
 fn transcribe(
