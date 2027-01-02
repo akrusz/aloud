@@ -104,7 +104,7 @@ export function showBuyCreditsModal(options: BuyCreditsModalOptions = {}): Promi
                 <input type="email" id="buy-credits-gift-email" class="signin-input buy-credits-gift-email hidden"
                     placeholder="${t("Recipient's email")}" autocomplete="off" />
                 <p class="provider-hint buy-credits-gift-note hidden" id="buy-credits-gift-note">
-                    ${t("They'll be asked to accept the gift next time they sign in. If they decline or don't within 60 days, the clouds return to you.")}
+                    ${t("They'll be asked to accept the gift next time they sign in. If they decline, or 60 days pass, the clouds return to you.")}
                 </p>
                 <div class="buy-credits-packs" id="buy-credits-packs">
                     <p class="provider-hint">${t('Loading…')}</p>

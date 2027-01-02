@@ -544,7 +544,7 @@ export const ZH: Record<string, string> = {
     "The volume is very low.": "音量很低。",
     "Theme": "主题",
     "These let the facilitator know where you intend to place your attention.": "这些会让引导者知道你打算把注意力放在哪里。",
-    "They'll be asked to accept the gift next time they sign in. If they decline or don't within 60 days, the clouds return to you.": "对方下次登录时会被询问是否接受礼物。若谢绝或 60 天内未接受，云朵会退回给你。",
+    "They'll be asked to accept the gift next time they sign in. If they decline, or 60 days pass, the clouds return to you.": "对方下次登录时会被询问是否接受礼物。若谢绝或 60 天内未接受，云朵会退回给你。",
     "Thinking…": "思考中……",
     "This browser blocked clipboard access. Click the field and press {shortcut} to paste.": "浏览器拦截了剪贴板访问。请点击输入框并按 {shortcut} 粘贴。",
     "This browser can't reach a microphone. Try Chrome, Edge, or Safari.": "此浏览器无法使用麦克风。请尝试 Chrome、Edge 或 Safari。",
